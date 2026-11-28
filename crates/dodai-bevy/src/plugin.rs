@@ -80,6 +80,7 @@ impl Plugin for DodaiUiPlugin {
             (
                 crate::disabled::apply_disabled,
                 crate::disabled::dismiss_on_escape,
+                crate::disabled::dismiss_on_press,
                 crate::gizmo::style_gizmo_roots,
                 crate::gizmo::style_gizmo_parts,
             )

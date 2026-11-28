@@ -384,6 +384,7 @@ choice!(
 pub struct Banner {
     tone: Tone,
     message: String,
+    dismissible: bool,
 }
 
 impl Banner {
@@ -392,6 +393,7 @@ impl Banner {
         Self {
             tone,
             message: String::new(),
+            dismissible: false,
         }
     }
     /// Message text.
@@ -400,9 +402,25 @@ impl Banner {
         self.message = m.into();
         self
     }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::components::banner(self.tone, self.message)
+    /// Show a close button; pressing it sends `Dismiss` and despawns the banner.
+    #[must_use]
+    pub fn dismissible(mut self, on: bool) -> Self {
+        self.dismissible = on;
+        self
+    }
+    /// Spawn it.
+    pub fn spawn<'a>(self, commands: &'a mut Commands) -> bevy::ecs::system::EntityCommands<'a> {
+        let mut e = commands.spawn(crate::components::banner(self.tone, self.message));
+        if self.dismissible {
+            let id = e.id();
+            e.with_children(|c| {
+                c.spawn((
+                    crate::form::icon_button(dodai_icons::IconId::Close, ButtonVariant::Ghost),
+                    crate::disabled::UiDismissButton(id),
+                ));
+            });
+        }
+        e
     }
 }
 
@@ -690,7 +708,6 @@ mod tests {
         is_bundle(Tag::new("x", Tone::Info).solid(true).bundle());
         is_bundle(Spinner::new().size(16.0).bundle());
         is_bundle(Chip::new("c").selected(true).bundle());
-        is_bundle(Banner::new(Tone::Info).message("m").bundle());
         is_bundle(Snackbar::new("s").bundle());
         is_bundle(Dialog::new("d").bundle());
         is_bundle(Segmented::new(["a", "b"]).selected(1).bundle());

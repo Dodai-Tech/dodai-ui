@@ -13,6 +13,30 @@ pub struct UiDisabled(pub bool);
 #[derive(Component, Clone, Copy, Debug, Default)]
 pub struct UiDismiss;
 
+/// A close button that dismisses `.0` when pressed.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct UiDismissButton(pub Entity);
+
+pub(crate) fn dismiss_on_press(
+    q: Query<&UiDismissButton>,
+    mut messages: ResMut<Messages<ControlEvent>>,
+    mut cursor: Local<bevy::ecs::message::MessageCursor<ControlEvent>>,
+    mut commands: Commands,
+) {
+    let targets: Vec<Entity> = cursor
+        .read(&messages)
+        .filter(|e| e.kind == ControlKind::Click)
+        .filter_map(|e| q.get(e.entity).ok().map(|d| d.0))
+        .collect();
+    for t in targets {
+        messages.write(ControlEvent {
+            entity: t,
+            kind: ControlKind::Dismiss,
+        });
+        commands.entity(t).despawn();
+    }
+}
+
 pub(crate) fn dismiss_on_escape(
     keys: Option<Res<ButtonInput<KeyCode>>>,
     q: Query<Entity, With<UiDismiss>>,
@@ -61,6 +85,21 @@ pub(crate) fn apply_disabled(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn close_button_dismisses_its_target() {
+        let mut app = App::new();
+        app.add_message::<ControlEvent>()
+            .add_systems(Update, dismiss_on_press);
+        let banner = app.world_mut().spawn_empty().id();
+        let btn = app.world_mut().spawn(UiDismissButton(banner)).id();
+        app.world_mut().write_message(ControlEvent {
+            entity: btn,
+            kind: ControlKind::Click,
+        });
+        app.update();
+        assert!(app.world().get_entity(banner).is_err());
+    }
 
     #[test]
     fn escape_dismisses_overlays() {
