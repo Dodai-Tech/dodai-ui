@@ -353,7 +353,7 @@ pub(crate) fn tag_chips_remove(
         if *p == ControlPointer::Pressed {
             out.write(ControlEvent {
                 entity: e,
-                kind: ControlKind::Close,
+                kind: ControlKind::Remove,
             });
             commands.entity(e).despawn();
         }

@@ -45,7 +45,7 @@ impl BottomSheet {
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::nav::bottom_sheet()
+        (crate::nav::bottom_sheet(), crate::disabled::UiDismiss)
     }
 }
 
@@ -63,7 +63,10 @@ impl SideSheet {
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::nav::side_sheet(self.title)
+        (
+            crate::nav::side_sheet(self.title),
+            crate::disabled::UiDismiss,
+        )
     }
 }
 
@@ -236,7 +239,10 @@ impl CommandPalette {
     pub fn bundle(self) -> impl Bundle {
         {
             let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
-            crate::overlay::command_palette(&o)
+            (
+                crate::overlay::command_palette(&o),
+                crate::disabled::UiDismiss,
+            )
         }
     }
 }
@@ -656,7 +662,10 @@ impl FullScreenDialog {
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::overlay::full_screen_dialog(self.title)
+        (
+            crate::overlay::full_screen_dialog(self.title),
+            crate::disabled::UiDismiss,
+        )
     }
 }
 
@@ -1130,7 +1139,10 @@ impl ModalDrawer {
     pub fn bundle(self) -> impl Bundle {
         {
             let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
-            crate::nav::modal_drawer(&self.headline, &o, self.selected)
+            (
+                crate::nav::modal_drawer(&self.headline, &o, self.selected),
+                crate::disabled::UiDismiss,
+            )
         }
     }
 }

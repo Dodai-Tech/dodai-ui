@@ -391,6 +391,10 @@ pub enum ControlKind {
     Select,
     /// The close cross of a tab was pressed; the app despawns it (spec event `close`).
     Close,
+    /// A tag chip was removed (spec event `remove`); the chip despawns itself.
+    Remove,
+    /// An overlay was dismissed with Escape (spec event `dismiss`); the overlay despawns itself.
+    Dismiss,
     /// The "+" of a tab row was pressed; the app spawns the new tab (spec event `add`).
     Add,
     /// A slider, knob or stepper value changed (spec event `change`).

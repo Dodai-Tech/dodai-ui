@@ -56,7 +56,7 @@ pub mod widgets;
 #[cfg(test)]
 mod testing;
 
-pub use disabled::UiDisabled;
+pub use disabled::{UiDisabled, UiDismiss};
 pub use plugin::{theme_hotkeys, DodaiSet, DodaiUiPlugin, ScanlineOverlay};
 pub use systems::FocusedInput;
 pub use theme::{color, DodaiTheme};

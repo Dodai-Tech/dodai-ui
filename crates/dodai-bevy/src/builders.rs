@@ -430,7 +430,10 @@ impl Dialog {
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::components::dialog(self.0)
+        (
+            crate::components::dialog(self.0),
+            crate::disabled::UiDismiss,
+        )
     }
 }
 
