@@ -1,0 +1,1739 @@
+//! More spec-named builders (see `builders.rs` and `docs/NAMING.md`).
+
+#![allow(clippy::new_without_default)]
+
+use bevy::prelude::{Bundle, Color, Handle};
+use dodai_core::{ButtonVariant, Tone};
+
+/// An orientation gizmo.
+pub struct AxisGizmo {
+    size: f32,
+}
+
+impl AxisGizmo {
+    /// A new one. Content: size.
+    pub fn new(size: f32) -> Self {
+        Self { size }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::gizmo::axis_gizmo(self.size)
+    }
+}
+
+/// A bar of actions at the bottom edge.
+pub struct BottomAppBar {}
+
+impl BottomAppBar {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {}
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::nav::bottom_app_bar()
+    }
+}
+
+/// A sheet rising from the bottom edge.
+pub struct BottomSheet {}
+
+impl BottomSheet {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {}
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::nav::bottom_sheet()
+    }
+}
+
+/// A sheet at the side.
+pub struct SideSheet {
+    title: String,
+}
+
+impl SideSheet {
+    /// A new one. Content: title.
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::nav::side_sheet(self.title)
+    }
+}
+
+/// Items scrolled horizontally.
+pub struct Carousel {
+    labels: Vec<String>,
+    visible: usize,
+}
+
+impl Carousel {
+    /// A new one. Content: labels.
+    pub fn new(labels: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self {
+            labels: labels.into_iter().map(Into::into).collect(),
+            visible: 3,
+        }
+    }
+    /// How many items show at once.
+    #[must_use]
+    pub fn visible(mut self, visible: usize) -> Self {
+        self.visible = visible;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let l = self
+                .labels
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<&str>>();
+            crate::data::carousel(&l, self.visible)
+        }
+    }
+}
+
+/// A ring of progress.
+pub struct CircularProgress {
+    value: Option<f32>,
+    wavy: bool,
+}
+
+impl CircularProgress {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {
+            value: None,
+            wavy: false,
+        }
+    }
+    /// Fraction filled; unset is indeterminate.
+    #[must_use]
+    pub fn value(mut self, value: f32) -> Self {
+        self.value = Some(value);
+        self
+    }
+    /// Material 3 Expressive wavy ring.
+    #[must_use]
+    pub fn wavy(mut self, wavy: bool) -> Self {
+        self.wavy = wavy;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::spinner::circular_progress(self.value, self.wavy)
+    }
+}
+
+/// An analogue clock.
+pub struct Clock {
+    size: f32,
+}
+
+impl Clock {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self { size: 160.0 }
+    }
+    /// Side in px.
+    #[must_use]
+    pub fn size(mut self, size: f32) -> Self {
+        self.size = size;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::time::clock(self.size)
+    }
+}
+
+/// Monospace source text.
+pub struct CodeBlock {
+    source: String,
+}
+
+impl CodeBlock {
+    /// A new one. Content: source.
+    pub fn new(source: impl Into<String>) -> Self {
+        Self {
+            source: source.into(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::components::code_block(self.source)
+    }
+}
+
+/// A palette of swatches.
+pub struct ColorPicker {
+    colors: Vec<Color>,
+    selected: usize,
+}
+
+impl ColorPicker {
+    /// A new one. Content: colors.
+    pub fn new(colors: Vec<Color>) -> Self {
+        Self {
+            colors,
+            selected: 0,
+        }
+    }
+    /// Index of the chosen swatch.
+    #[must_use]
+    pub fn selected(mut self, selected: usize) -> Self {
+        self.selected = selected;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::form::color_picker(&self.colors, self.selected)
+    }
+}
+
+/// A text field with suggestions.
+pub struct Combobox {
+    options: Vec<String>,
+    placeholder: String,
+}
+
+impl Combobox {
+    /// A new one. Content: options.
+    pub fn new(options: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self {
+            options: options.into_iter().map(Into::into).collect(),
+            placeholder: String::new(),
+        }
+    }
+    /// Dimmed hint shown while empty.
+    #[must_use]
+    pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
+        self.placeholder = placeholder.into();
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self
+                .options
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<&str>>();
+            crate::overlay::combobox(&o, self.placeholder)
+        }
+    }
+}
+
+/// A list of commands.
+pub struct Command {
+    items: Vec<String>,
+}
+
+impl Command {
+    /// A new one. Content: items.
+    pub fn new(items: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self {
+            items: items.into_iter().map(Into::into).collect(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
+            crate::overlay::command(&o)
+        }
+    }
+}
+
+/// A searchable command list in a dialog.
+pub struct CommandPalette {
+    items: Vec<String>,
+}
+
+impl CommandPalette {
+    /// A new one. Content: items.
+    pub fn new(items: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self {
+            items: items.into_iter().map(Into::into).collect(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
+            crate::overlay::command_palette(&o)
+        }
+    }
+}
+
+/// A menu opened by secondary click.
+pub struct ContextMenu {
+    items: Vec<String>,
+}
+
+impl ContextMenu {
+    /// A new one. Content: items.
+    pub fn new(items: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self {
+            items: items.into_iter().map(Into::into).collect(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
+            crate::overlay::context_menu(&o)
+        }
+    }
+}
+
+/// A list of choices.
+pub struct Menu {
+    items: Vec<String>,
+}
+
+impl Menu {
+    /// A new one. Content: items.
+    pub fn new(items: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self {
+            items: items.into_iter().map(Into::into).collect(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
+            crate::overlay::menu(&o)
+        }
+    }
+}
+
+/// A button that opens a menu.
+pub struct DropdownMenu {
+    label: String,
+    items: Vec<String>,
+}
+
+impl DropdownMenu {
+    /// A new one. Content: label, items.
+    pub fn new(
+        label: impl Into<String>,
+        items: impl IntoIterator<Item = impl Into<String>>,
+    ) -> Self {
+        Self {
+            label: label.into(),
+            items: items.into_iter().map(Into::into).collect(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
+            crate::overlay::dropdown_menu(self.label, &o)
+        }
+    }
+}
+
+/// A button with a menu beside it.
+pub struct SplitButton {
+    label: String,
+    items: Vec<String>,
+}
+
+impl SplitButton {
+    /// A new one. Content: label, items.
+    pub fn new(
+        label: impl Into<String>,
+        items: impl IntoIterator<Item = impl Into<String>>,
+    ) -> Self {
+        Self {
+            label: label.into(),
+            items: items.into_iter().map(Into::into).collect(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
+            crate::overlay::split_button(self.label, &o)
+        }
+    }
+}
+
+/// A floating button that fans out actions.
+pub struct FabMenu {
+    actions: Vec<String>,
+}
+
+impl FabMenu {
+    /// A new one. Content: actions.
+    pub fn new(actions: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self {
+            actions: actions.into_iter().map(Into::into).collect(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self
+                .actions
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<&str>>();
+            crate::overlay::fab_menu(&o)
+        }
+    }
+}
+
+/// A floating action button.
+pub struct Fab {
+    extended: bool,
+}
+
+impl Fab {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self { extended: false }
+    }
+    /// Show the label next to the icon.
+    #[must_use]
+    pub fn extended(mut self, extended: bool) -> Self {
+        self.extended = extended;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::components::fab(self.extended)
+    }
+}
+
+/// A number that counts up to a target.
+pub struct CountUp {
+    target: f32,
+}
+
+impl CountUp {
+    /// A new one. Content: target.
+    pub fn new(target: f32) -> Self {
+        Self { target }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::time::count_up(self.target)
+    }
+}
+
+/// Typed date entry.
+pub struct DateInput {}
+
+impl DateInput {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {}
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::time::date_input()
+    }
+}
+
+/// Typed time entry.
+pub struct TimeInput {}
+
+impl TimeInput {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {}
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::time::time_input()
+    }
+}
+
+/// A month calendar.
+pub struct DatePicker {
+    date: dodai_core::calendar::Date,
+}
+
+impl DatePicker {
+    /// A new one. Content: date.
+    pub fn new(date: dodai_core::calendar::Date) -> Self {
+        Self { date }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::time::date_picker(self.date)
+    }
+}
+
+/// Pick a range of dates.
+pub struct DateTimeRangePicker {
+    date: dodai_core::calendar::Date,
+}
+
+impl DateTimeRangePicker {
+    /// A new one. Content: date.
+    pub fn new(date: dodai_core::calendar::Date) -> Self {
+        Self { date }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::time::date_time_range_picker(self.date)
+    }
+}
+
+/// Pick a time of day.
+pub struct TimePicker {
+    hour: u32,
+    minute: u32,
+}
+
+impl TimePicker {
+    /// A new one. Content: hour, minute.
+    pub fn new(hour: u32, minute: u32) -> Self {
+        Self { hour, minute }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::time::time_picker(self.hour, self.minute)
+    }
+}
+
+/// Pick a date and a time.
+pub struct DateTimePicker {
+    date: dodai_core::calendar::Date,
+    hour: u32,
+    minute: u32,
+}
+
+impl DateTimePicker {
+    /// A new one. Content: date, hour, minute.
+    pub fn new(date: dodai_core::calendar::Date, hour: u32, minute: u32) -> Self {
+        Self { date, hour, minute }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::time::date_time_picker(self.date, self.hour, self.minute)
+    }
+}
+
+/// Counts up with laps.
+pub struct Stopwatch {}
+
+impl Stopwatch {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {}
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::time::stopwatch()
+    }
+}
+
+/// Counts down.
+pub struct Timer {
+    minutes: u64,
+}
+
+impl Timer {
+    /// A new one. Content: minutes.
+    pub fn new(minutes: u64) -> Self {
+        Self { minutes }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::time::timer(self.minutes)
+    }
+}
+
+/// Tap to measure a tempo.
+pub struct TapTempo {}
+
+impl TapTempo {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {}
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::time::tap_tempo()
+    }
+}
+
+/// A target for dropped files.
+pub struct FileDropZone {
+    label: String,
+}
+
+impl FileDropZone {
+    /// A new one. Content: label.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::form::file_drop_zone(self.label)
+    }
+}
+
+/// A labelled control with a message.
+pub struct FormField {
+    label: String,
+}
+
+impl FormField {
+    /// A new one. Content: label.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::form::form_field(self.label, crate::widgets::text_input(""), None)
+    }
+}
+
+/// A scene to frost behind.
+pub struct FrostedScene {
+    width: f32,
+    height: f32,
+}
+
+impl FrostedScene {
+    /// A new one. Content: width, height.
+    pub fn new(width: f32, height: f32) -> Self {
+        Self { width, height }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::effects::frosted_scene(self.width, self.height)
+    }
+}
+
+/// A dialog filling the screen.
+pub struct FullScreenDialog {
+    title: String,
+}
+
+impl FullScreenDialog {
+    /// A new one. Content: title.
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::overlay::full_screen_dialog(self.title)
+    }
+}
+
+/// A card shown while hovering a trigger.
+pub struct HoverCard {
+    trigger: String,
+    title: String,
+    body: String,
+}
+
+impl HoverCard {
+    /// A new one. Content: trigger, title, body.
+    pub fn new(
+        trigger: impl Into<String>,
+        title: impl Into<String>,
+        body: impl Into<String>,
+    ) -> Self {
+        Self {
+            trigger: trigger.into(),
+            title: title.into(),
+            body: body.into(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::overlay::hover_card(self.trigger, self.title, self.body)
+    }
+}
+
+/// An icon with a count.
+pub struct IconBadge {
+    icon: dodai_icons::IconId,
+    count: String,
+    tone: Tone,
+}
+
+impl IconBadge {
+    /// A new one. Content: icon, count.
+    pub fn new(icon: dodai_icons::IconId, count: impl Into<String>) -> Self {
+        Self {
+            icon,
+            count: count.into(),
+            tone: Tone::Info,
+        }
+    }
+    /// Colour by status tone.
+    #[must_use]
+    pub fn tone(mut self, tone: Tone) -> Self {
+        self.tone = tone;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::form::icon_badge(self.icon, self.count, self.tone)
+    }
+}
+
+/// A button with only an icon.
+pub struct IconButton {
+    icon: dodai_icons::IconId,
+    variant: ButtonVariant,
+}
+
+impl IconButton {
+    /// A new one. Content: icon.
+    pub fn new(icon: dodai_icons::IconId) -> Self {
+        Self {
+            icon,
+            variant: ButtonVariant::Primary,
+        }
+    }
+    /// Emphasis variant.
+    #[must_use]
+    pub fn variant(mut self, variant: ButtonVariant) -> Self {
+        self.variant = variant;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::form::icon_button(self.icon, self.variant)
+    }
+}
+
+/// A bar for work of unknown length.
+pub struct IndeterminateBar {}
+
+impl IndeterminateBar {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {}
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::form::indeterminate_bar()
+    }
+}
+
+/// A pulsing indicator.
+pub struct LoadingIndicator {
+    size: f32,
+}
+
+impl LoadingIndicator {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self { size: 32.0 }
+    }
+    /// Side in px.
+    #[must_use]
+    pub fn size(mut self, size: f32) -> Self {
+        self.size = size;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::form::loading_indicator(self.size)
+    }
+}
+
+/// A field with a prefix and suffix.
+pub struct InputBox {
+    placeholder: String,
+    prefix: Option<String>,
+    suffix: Option<String>,
+}
+
+impl InputBox {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {
+            placeholder: String::new(),
+            prefix: None,
+            suffix: None,
+        }
+    }
+    /// Dimmed hint shown while empty.
+    #[must_use]
+    pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
+        self.placeholder = placeholder.into();
+        self
+    }
+    /// Text before the input.
+    #[must_use]
+    pub fn prefix(mut self, prefix: impl Into<String>) -> Self {
+        self.prefix = Some(prefix.into());
+        self
+    }
+    /// Text after the input.
+    #[must_use]
+    pub fn suffix(mut self, suffix: impl Into<String>) -> Self {
+        self.suffix = Some(suffix.into());
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::form::input_box(
+            self.placeholder,
+            self.prefix.as_deref(),
+            self.suffix.as_deref(),
+        )
+    }
+}
+
+/// A keyboard key.
+pub struct Kbd {
+    key: String,
+}
+
+impl Kbd {
+    /// A new one. Content: key.
+    pub fn new(key: impl Into<String>) -> Self {
+        Self { key: key.into() }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::components::kbd(self.key)
+    }
+}
+
+/// A rotary control.
+pub struct Knob {
+    value: f32,
+    min: f32,
+    max: f32,
+    size: f32,
+}
+
+impl Knob {
+    /// A new one. Content: value.
+    pub fn new(value: f32) -> Self {
+        Self {
+            value,
+            min: 0.0,
+            max: 1.0,
+            size: 64.0,
+        }
+    }
+    /// Lowest value.
+    #[must_use]
+    pub fn min(mut self, min: f32) -> Self {
+        self.min = min;
+        self
+    }
+    /// Highest value.
+    #[must_use]
+    pub fn max(mut self, max: f32) -> Self {
+        self.max = max;
+        self
+    }
+    /// Side in px.
+    #[must_use]
+    pub fn size(mut self, size: f32) -> Self {
+        self.size = size;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::knob::knob(self.value, self.min, self.max, self.size)
+    }
+}
+
+/// A number with plus and minus.
+pub struct NumberStepper {
+    value: f32,
+    min: f32,
+    max: f32,
+    step: f32,
+}
+
+impl NumberStepper {
+    /// A new one. Content: value.
+    pub fn new(value: f32) -> Self {
+        Self {
+            value,
+            min: 0.0,
+            max: 100.0,
+            step: 1.0,
+        }
+    }
+    /// Lowest value.
+    #[must_use]
+    pub fn min(mut self, min: f32) -> Self {
+        self.min = min;
+        self
+    }
+    /// Highest value.
+    #[must_use]
+    pub fn max(mut self, max: f32) -> Self {
+        self.max = max;
+        self
+    }
+    /// Amount per press.
+    #[must_use]
+    pub fn step(mut self, step: f32) -> Self {
+        self.step = step;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::form::number_stepper(self.value, self.min, self.max, self.step)
+    }
+}
+
+/// One box per digit of a code.
+pub struct OtpInput {
+    len: usize,
+}
+
+impl OtpInput {
+    /// A new one. Content: len.
+    pub fn new(len: usize) -> Self {
+        Self { len }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::form::otp_input(self.len)
+    }
+}
+
+/// A field that turns entries into tags.
+pub struct TagField {
+    tags: Vec<String>,
+}
+
+impl TagField {
+    /// A new one. Content: tags.
+    pub fn new(tags: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self {
+            tags: tags.into_iter().map(Into::into).collect(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self.tags.iter().map(String::as_str).collect::<Vec<&str>>();
+            crate::form::tag_field(&o)
+        }
+    }
+}
+
+/// Destinations along the bottom.
+pub struct NavigationBar {
+    labels: Vec<String>,
+    selected: usize,
+}
+
+impl NavigationBar {
+    /// A new one. Content: labels.
+    pub fn new(labels: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self {
+            labels: labels.into_iter().map(Into::into).collect(),
+            selected: 0,
+        }
+    }
+    /// Index of the active destination.
+    #[must_use]
+    pub fn selected(mut self, selected: usize) -> Self {
+        self.selected = selected;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self
+                .labels
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<&str>>();
+            crate::nav::navigation_bar(&o, self.selected)
+        }
+    }
+}
+
+/// Destinations along the side.
+pub struct NavigationRail {
+    labels: Vec<String>,
+    selected: usize,
+}
+
+impl NavigationRail {
+    /// A new one. Content: labels.
+    pub fn new(labels: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self {
+            labels: labels.into_iter().map(Into::into).collect(),
+            selected: 0,
+        }
+    }
+    /// Index of the active destination.
+    #[must_use]
+    pub fn selected(mut self, selected: usize) -> Self {
+        self.selected = selected;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self
+                .labels
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<&str>>();
+            crate::nav::navigation_rail(&o, self.selected)
+        }
+    }
+}
+
+/// A list of destinations with a title.
+pub struct NavigationDrawer {
+    title: String,
+    labels: Vec<String>,
+    selected: usize,
+}
+
+impl NavigationDrawer {
+    /// A new one. Content: title, labels.
+    pub fn new(
+        title: impl Into<String>,
+        labels: impl IntoIterator<Item = impl Into<String>>,
+    ) -> Self {
+        Self {
+            title: title.into(),
+            labels: labels.into_iter().map(Into::into).collect(),
+            selected: 0,
+        }
+    }
+    /// Index of the active destination.
+    #[must_use]
+    pub fn selected(mut self, selected: usize) -> Self {
+        self.selected = selected;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self
+                .labels
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<&str>>();
+            crate::nav::navigation_drawer(&self.title, &o, self.selected)
+        }
+    }
+}
+
+/// A navigation drawer over a scrim.
+pub struct ModalDrawer {
+    title: String,
+    labels: Vec<String>,
+    selected: usize,
+}
+
+impl ModalDrawer {
+    /// A new one. Content: title, labels.
+    pub fn new(
+        title: impl Into<String>,
+        labels: impl IntoIterator<Item = impl Into<String>>,
+    ) -> Self {
+        Self {
+            title: title.into(),
+            labels: labels.into_iter().map(Into::into).collect(),
+            selected: 0,
+        }
+    }
+    /// Index of the active destination.
+    #[must_use]
+    pub fn selected(mut self, selected: usize) -> Self {
+        self.selected = selected;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self
+                .labels
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<&str>>();
+            crate::nav::modal_drawer(&self.title, &o, self.selected)
+        }
+    }
+}
+
+/// One destination.
+pub struct NavigationItem {
+    label: String,
+    selected: bool,
+}
+
+impl NavigationItem {
+    /// A new one. Content: label.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            selected: false,
+        }
+    }
+    /// The active destination.
+    #[must_use]
+    pub fn selected(mut self, selected: bool) -> Self {
+        self.selected = selected;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::nav::navigation_item(self.label, self.selected)
+    }
+}
+
+/// A title bar.
+pub struct TopAppBar {
+    title: String,
+}
+
+impl TopAppBar {
+    /// A new one. Content: title.
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::nav::top_app_bar(self.title)
+    }
+}
+
+/// A search field.
+pub struct SearchBar {
+    placeholder: String,
+}
+
+impl SearchBar {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {
+            placeholder: String::new(),
+        }
+    }
+    /// Dimmed hint shown while empty.
+    #[must_use]
+    pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
+        self.placeholder = placeholder.into();
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::nav::search_bar(self.placeholder)
+    }
+}
+
+/// A search field with results.
+pub struct SearchView {
+    results: Vec<String>,
+    placeholder: String,
+}
+
+impl SearchView {
+    /// A new one. Content: results.
+    pub fn new(results: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self {
+            results: results.into_iter().map(Into::into).collect(),
+            placeholder: String::new(),
+        }
+    }
+    /// Dimmed hint shown while empty.
+    #[must_use]
+    pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
+        self.placeholder = placeholder.into();
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self
+                .results
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<&str>>();
+            crate::nav::search_view(self.placeholder, &o)
+        }
+    }
+}
+
+/// A layout that switches at a width.
+pub struct ResponsiveShell {
+    breakpoint: f32,
+}
+
+impl ResponsiveShell {
+    /// A new one. Content: breakpoint.
+    pub fn new(breakpoint: f32) -> Self {
+        Self { breakpoint }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::nav::responsive_shell(self.breakpoint)
+    }
+}
+
+/// Nested rows that open and close.
+pub struct TreeView {
+    items: Vec<crate::nav::TreeItem>,
+}
+
+impl TreeView {
+    /// A new one. Content: items.
+    pub fn new(items: Vec<crate::nav::TreeItem>) -> Self {
+        Self { items }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::nav::tree_view(self.items)
+    }
+}
+
+/// A tree used as navigation.
+pub struct TreeNavigation {
+    items: Vec<crate::nav::TreeItem>,
+}
+
+impl TreeNavigation {
+    /// A new one. Content: items.
+    pub fn new(items: Vec<crate::nav::TreeItem>) -> Self {
+        Self { items }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::nav::tree_navigation(self.items)
+    }
+}
+
+/// A floating panel.
+pub struct Popover {}
+
+impl Popover {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {}
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::components::popover()
+    }
+}
+
+/// A tooltip with a title and body.
+pub struct RichTooltip {
+    title: String,
+    body: String,
+}
+
+impl RichTooltip {
+    /// A new one. Content: title, body.
+    pub fn new(title: impl Into<String>, body: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            body: body.into(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::components::rich_tooltip(self.title, self.body)
+    }
+}
+
+/// A hint shown on hover.
+pub struct Tooltip {
+    text: String,
+}
+
+impl Tooltip {
+    /// A new one. Content: text.
+    pub fn new(text: impl Into<String>) -> Self {
+        Self { text: text.into() }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::components::tooltip(self.text)
+    }
+}
+
+/// A tooltip in the design's own style.
+pub struct DodaiTooltip {
+    text: String,
+}
+
+impl DodaiTooltip {
+    /// A new one. Content: text.
+    pub fn new(text: impl Into<String>) -> Self {
+        Self { text: text.into() }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::overlay::dodai_tooltip(self.text)
+    }
+}
+
+/// A placeholder shape while loading.
+pub struct Skeleton {
+    width: f32,
+    height: f32,
+}
+
+impl Skeleton {
+    /// A new one. Content: width, height.
+    pub fn new(width: f32, height: f32) -> Self {
+        Self { width, height }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::components::skeleton(self.width, self.height)
+    }
+}
+
+/// A row of actions.
+pub struct Toolbar {
+    floating: bool,
+    vibrant: bool,
+}
+
+impl Toolbar {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {
+            floating: false,
+            vibrant: false,
+        }
+    }
+    /// Float above the content.
+    #[must_use]
+    pub fn floating(mut self, floating: bool) -> Self {
+        self.floating = floating;
+        self
+    }
+    /// Use the vibrant colours.
+    #[must_use]
+    pub fn vibrant(mut self, vibrant: bool) -> Self {
+        self.vibrant = vibrant;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::components::toolbar(self.floating, self.vibrant)
+    }
+}
+
+/// A region that scrolls.
+pub struct ScrollArea {
+    height: f32,
+}
+
+impl ScrollArea {
+    /// A new one. Content: height.
+    pub fn new(height: f32) -> Self {
+        Self { height }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::data::scroll_area(self.height)
+    }
+}
+
+/// A list that follows the scroll position.
+pub struct ScrollSpy {
+    sections: Vec<String>,
+}
+
+impl ScrollSpy {
+    /// A new one. Content: sections.
+    pub fn new(sections: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self {
+            sections: sections.into_iter().map(Into::into).collect(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self
+                .sections
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<&str>>();
+            crate::data::scroll_spy(&o)
+        }
+    }
+}
+
+/// Items that snap into place.
+pub struct SnapStack {
+    len: usize,
+}
+
+impl SnapStack {
+    /// A new one. Content: len.
+    pub fn new(len: usize) -> Self {
+        Self { len }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::data::snap_stack(self.len)
+    }
+}
+
+/// Two panes with a draggable divider.
+pub struct SplitPane {
+    fraction: f32,
+}
+
+impl SplitPane {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self { fraction: 0.5 }
+    }
+    /// Share of the first pane (0..1).
+    #[must_use]
+    pub fn fraction(mut self, fraction: f32) -> Self {
+        self.fraction = fraction;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::data::split_pane(self.fraction)
+    }
+}
+
+/// A grid of pages.
+pub struct PageGrid {}
+
+impl PageGrid {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {}
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::data::page_grid()
+    }
+}
+
+/// A table with sorting.
+pub struct DataTable {
+    columns: Vec<crate::data::Column>,
+    rows: Vec<Vec<String>>,
+}
+
+impl DataTable {
+    /// A new one. Content: columns, rows.
+    pub fn new(columns: Vec<crate::data::Column>, rows: Vec<Vec<String>>) -> Self {
+        Self { columns, rows }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::data::data_table(self.columns, self.rows)
+    }
+}
+
+/// A table.
+pub struct Table {
+    columns: Vec<crate::data::Column>,
+    rows: Vec<Vec<String>>,
+}
+
+impl Table {
+    /// A new one. Content: columns, rows.
+    pub fn new(columns: Vec<crate::data::Column>, rows: Vec<Vec<String>>) -> Self {
+        Self { columns, rows }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::data::table(self.columns, self.rows)
+    }
+}
+
+/// Rows of content.
+pub struct List {
+    rows: Vec<crate::data::ListRow>,
+}
+
+impl List {
+    /// A new one. Content: rows.
+    pub fn new(rows: Vec<crate::data::ListRow>) -> Self {
+        Self { rows }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::data::list(self.rows)
+    }
+}
+
+/// Pick a theme.
+pub struct ThemeSelector {
+    theme: crate::DodaiTheme,
+}
+
+impl ThemeSelector {
+    /// A new one. Content: theme.
+    pub fn new(theme: crate::DodaiTheme) -> Self {
+        Self { theme }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::themes::theme_selector(&self.theme)
+    }
+}
+
+/// Pick a design system.
+pub struct DesignSystemSelector {
+    theme: crate::DodaiTheme,
+}
+
+impl DesignSystemSelector {
+    /// A new one. Content: theme.
+    pub fn new(theme: crate::DodaiTheme) -> Self {
+        Self { theme }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::themes::design_system_selector(&self.theme)
+    }
+}
+
+/// One choice in a list.
+pub struct SelectOption {
+    label: String,
+    selected: bool,
+    index: usize,
+}
+
+impl SelectOption {
+    /// A new one. Content: label.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            selected: false,
+            index: 0,
+        }
+    }
+    /// The chosen option.
+    #[must_use]
+    pub fn selected(mut self, selected: bool) -> Self {
+        self.selected = selected;
+        self
+    }
+    /// Position in its list.
+    #[must_use]
+    pub fn index(mut self, index: usize) -> Self {
+        self.index = index;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::overlay::select_option(self.label, self.selected, self.index)
+    }
+}
+
+/// A picture.
+pub struct Image {
+    width: f32,
+    height: f32,
+    source: Option<Handle<bevy::prelude::Image>>,
+}
+
+impl Image {
+    /// A new one. Content: width, height.
+    pub fn new(width: f32, height: f32) -> Self {
+        Self {
+            width,
+            height,
+            source: None,
+        }
+    }
+    /// The image to draw.
+    #[must_use]
+    pub fn source(mut self, source: Handle<bevy::prelude::Image>) -> Self {
+        self.source = Some(source);
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::data::image(self.source, self.width, self.height)
+    }
+}
+
+/// A dialog with a message and actions.
+pub struct DialogCard {
+    title: String,
+    message: String,
+    actions: Vec<String>,
+}
+
+impl DialogCard {
+    /// A new one. Content: title, message, actions.
+    pub fn new(
+        title: impl Into<String>,
+        message: impl Into<String>,
+        actions: impl IntoIterator<Item = impl Into<String>>,
+    ) -> Self {
+        Self {
+            title: title.into(),
+            message: message.into(),
+            actions: actions.into_iter().map(Into::into).collect(),
+        }
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self
+                .actions
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<&str>>();
+            crate::overlay::dialog_card(self.title, self.message, &o)
+        }
+    }
+}
+
+/// A track with a marker over the chosen label.
+pub struct SelectionTrack {
+    labels: Vec<String>,
+    selected: usize,
+    marker: crate::effects::SelectionMarker,
+}
+
+impl SelectionTrack {
+    /// A new one. Content: labels.
+    pub fn new(labels: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self {
+            labels: labels.into_iter().map(Into::into).collect(),
+            selected: 0,
+            marker: crate::effects::SelectionMarker::Fill,
+        }
+    }
+    /// Index of the chosen label.
+    #[must_use]
+    pub fn selected(mut self, selected: usize) -> Self {
+        self.selected = selected;
+        self
+    }
+    /// The marker drawn.
+    #[must_use]
+    pub fn marker(mut self, marker: crate::effects::SelectionMarker) -> Self {
+        self.marker = marker;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        {
+            let o = self
+                .labels
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<&str>>();
+            crate::effects::selection_track(&o, self.selected, self.marker)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_builder_makes_a_bundle() {
+        fn is_bundle(_: impl Bundle) {}
+        is_bundle(AxisGizmo::new(1.0).bundle());
+        is_bundle(BottomAppBar::new().bundle());
+        is_bundle(BottomSheet::new().bundle());
+        is_bundle(SideSheet::new("x").bundle());
+        is_bundle(Carousel::new(["a", "b"]).bundle());
+        is_bundle(CircularProgress::new().bundle());
+        is_bundle(Clock::new().bundle());
+        is_bundle(CodeBlock::new("x").bundle());
+        is_bundle(ColorPicker::new(vec![Color::WHITE]).bundle());
+        is_bundle(Combobox::new(["a", "b"]).bundle());
+        is_bundle(Command::new(["a", "b"]).bundle());
+        is_bundle(CommandPalette::new(["a", "b"]).bundle());
+        is_bundle(ContextMenu::new(["a", "b"]).bundle());
+        is_bundle(Menu::new(["a", "b"]).bundle());
+        is_bundle(DropdownMenu::new("x", ["a", "b"]).bundle());
+        is_bundle(SplitButton::new("x", ["a", "b"]).bundle());
+        is_bundle(FabMenu::new(["a", "b"]).bundle());
+        is_bundle(Fab::new().bundle());
+        is_bundle(CountUp::new(1.0).bundle());
+        is_bundle(DateInput::new().bundle());
+        is_bundle(TimeInput::new().bundle());
+        is_bundle(DatePicker::new(dodai_core::calendar::Date::new(2026, 1, 1)).bundle());
+        is_bundle(DateTimeRangePicker::new(dodai_core::calendar::Date::new(2026, 1, 1)).bundle());
+        is_bundle(TimePicker::new(1, 1).bundle());
+        is_bundle(DateTimePicker::new(dodai_core::calendar::Date::new(2026, 1, 1), 1, 1).bundle());
+        is_bundle(Stopwatch::new().bundle());
+        is_bundle(Timer::new(1).bundle());
+        is_bundle(TapTempo::new().bundle());
+        is_bundle(FileDropZone::new("x").bundle());
+        is_bundle(FormField::new("x").bundle());
+        is_bundle(FrostedScene::new(1.0, 1.0).bundle());
+        is_bundle(FullScreenDialog::new("x").bundle());
+        is_bundle(HoverCard::new("x", "x", "x").bundle());
+        is_bundle(IconBadge::new(dodai_icons::IconId::Check, "x").bundle());
+        is_bundle(IconButton::new(dodai_icons::IconId::Check).bundle());
+        is_bundle(IndeterminateBar::new().bundle());
+        is_bundle(LoadingIndicator::new().bundle());
+        is_bundle(InputBox::new().bundle());
+        is_bundle(Kbd::new("x").bundle());
+        is_bundle(Knob::new(1.0).bundle());
+        is_bundle(NumberStepper::new(1.0).bundle());
+        is_bundle(OtpInput::new(3).bundle());
+        is_bundle(TagField::new(["a", "b"]).bundle());
+        is_bundle(NavigationBar::new(["a", "b"]).bundle());
+        is_bundle(NavigationRail::new(["a", "b"]).bundle());
+        is_bundle(NavigationDrawer::new("x", ["a", "b"]).bundle());
+        is_bundle(ModalDrawer::new("x", ["a", "b"]).bundle());
+        is_bundle(NavigationItem::new("x").bundle());
+        is_bundle(TopAppBar::new("x").bundle());
+        is_bundle(SearchBar::new().bundle());
+        is_bundle(SearchView::new(["a", "b"]).bundle());
+        is_bundle(ResponsiveShell::new(1.0).bundle());
+        is_bundle(TreeView::new(vec![]).bundle());
+        is_bundle(TreeNavigation::new(vec![]).bundle());
+        is_bundle(Popover::new().bundle());
+        is_bundle(RichTooltip::new("x", "x").bundle());
+        is_bundle(Tooltip::new("x").bundle());
+        is_bundle(DodaiTooltip::new("x").bundle());
+        is_bundle(Skeleton::new(1.0, 1.0).bundle());
+        is_bundle(Toolbar::new().bundle());
+        is_bundle(ScrollArea::new(1.0).bundle());
+        is_bundle(ScrollSpy::new(["a", "b"]).bundle());
+        is_bundle(SnapStack::new(3).bundle());
+        is_bundle(SplitPane::new().bundle());
+        is_bundle(PageGrid::new().bundle());
+        is_bundle(DataTable::new(vec![], vec![]).bundle());
+        is_bundle(Table::new(vec![], vec![]).bundle());
+        is_bundle(List::new(vec![]).bundle());
+        is_bundle(ThemeSelector::new(crate::DodaiTheme::default()).bundle());
+        is_bundle(DesignSystemSelector::new(crate::DodaiTheme::default()).bundle());
+        is_bundle(SelectOption::new("x").bundle());
+        is_bundle(Image::new(1.0, 1.0).bundle());
+        is_bundle(DialogCard::new("x", "x", ["a", "b"]).bundle());
+        is_bundle(SelectionTrack::new(["a", "b"]).bundle());
+    }
+}

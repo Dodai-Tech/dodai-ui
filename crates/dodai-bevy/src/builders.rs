@@ -5,6 +5,8 @@
 use bevy::prelude::*;
 use dodai_core::Tone;
 
+pub use crate::builders_more::*;
+
 use crate::components::{alert, avatar, badge, breadcrumb, chip};
 use crate::overlay::accordion;
 use crate::widgets::{self, ButtonSpec, TextRole};
