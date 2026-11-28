@@ -275,13 +275,16 @@ def canon-names [fns: list<record>]: nothing -> list<string> {
 # not expose under the same name. `nu scripts/design.nu conform bevy`
 def "main conform" [toolkit: string, --list] {
     let ref = (gpui-api)
+    # Bevy is message-based: its events are the variants of `ControlKind` (docs/NAMING.md).
+    let messages = if $toolkit == "bevy" { ["click", "toggle", "select", "close", "add", "change"] } else { [] }
     let src = (glob $"crates/dodai-($toolkit)/src/**/*.rs" | sort | each { |f| open --raw $f } | str join "\n")
     let have = (api-of $src)
     let comps = (open dist/design/components.json | get components | where { |c| $toolkit in $c.toolkits })
     let rows = ($comps | each { |c|
         let want = (canon-names ($ref | get -o $c.name | default []))
         let got = (canon-names ($have | get -o $c.name | default []))
-        let missing = ($want | where { |w| $w not-in $got })
+        let events = ($ref | get -o $c.name | default [] | get name | where { $in | str starts-with "on_" } | each { str replace "on_" "" })
+        let missing = ($want | where { |w| ($w not-in $got) and (not ($w in $events and $w in $messages)) })
         { component: $c.name, spec: ($want | length), matched: (($want | length) - ($missing | length)), missing: $missing }
     } | where spec > 0)
     let total = ($rows | get spec | math sum)

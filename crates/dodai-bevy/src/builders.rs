@@ -525,6 +525,8 @@ impl ListItem {
 pub struct Tabs {
     labels: Vec<String>,
     selected: usize,
+    closable: bool,
+    add: bool,
 }
 
 impl Tabs {
@@ -533,7 +535,22 @@ impl Tabs {
         Self {
             labels: labels.into_iter().map(Into::into).collect(),
             selected: 0,
+            closable: false,
+            add: false,
         }
+    }
+    /// Give every tab a close cross; the app despawns the tab on the `Close` event.
+    #[must_use]
+    pub fn closable(mut self, on: bool) -> Self {
+        self.closable = on;
+        self
+    }
+    /// Append a "+" tab; the app spawns the tab on the `Add` event.
+    #[must_use]
+    #[allow(clippy::should_implement_trait)]
+    pub fn add(mut self, on: bool) -> Self {
+        self.add = on;
+        self
     }
     /// Index of the active tab.
     #[must_use]
@@ -544,7 +561,7 @@ impl Tabs {
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         let l: Vec<&str> = self.labels.iter().map(String::as_str).collect();
-        widgets::tabs(&l, self.selected)
+        widgets::tabs_editable(&l, self.selected, self.closable, self.add)
     }
 }
 
@@ -623,7 +640,13 @@ mod tests {
         is_bundle(Stepper::new(["a", "b"]).current(1).bundle());
         is_bundle(Rating::new(3).max(5).bundle());
         is_bundle(ListItem::new("x").selected(true).bundle());
-        is_bundle(Tabs::new(["a", "b"]).selected(1).bundle());
+        is_bundle(
+            Tabs::new(["a", "b"])
+                .selected(1)
+                .closable(true)
+                .add(true)
+                .bundle(),
+        );
         is_bundle(TextInput::new().placeholder("p").multiline(3).bundle());
         is_bundle(Toggle::new(true).disabled(true).bundle());
         is_bundle(Checkbox::new(false).bundle());
