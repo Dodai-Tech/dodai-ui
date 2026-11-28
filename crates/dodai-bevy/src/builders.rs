@@ -430,24 +430,18 @@ impl Segmented {
 
 /// Page numbers with a current page.
 pub struct Pagination {
-    pages: usize,
-    current: usize,
+    page: usize,
+    total: usize,
 }
 
 impl Pagination {
-    /// `pages` pages, the first current.
-    pub fn new(pages: usize) -> Self {
-        Self { pages, current: 0 }
-    }
-    /// Index of the current page.
-    #[must_use]
-    pub fn current(mut self, i: usize) -> Self {
-        self.current = i;
-        self
+    /// Page `page` (1-based) of `total`.
+    pub fn new(page: usize, total: usize) -> Self {
+        Self { page, total }
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::components::pagination(self.pages, self.current)
+        crate::components::pagination(self.total, self.page.saturating_sub(1))
     }
 }
 
@@ -625,7 +619,7 @@ mod tests {
         is_bundle(Snackbar::new("s").bundle());
         is_bundle(Dialog::new("d").bundle());
         is_bundle(Segmented::new(["a", "b"]).selected(1).bundle());
-        is_bundle(Pagination::new(5).current(2).bundle());
+        is_bundle(Pagination::new(3, 5).bundle());
         is_bundle(Stepper::new(["a", "b"]).current(1).bundle());
         is_bundle(Rating::new(3).max(5).bundle());
         is_bundle(ListItem::new("x").selected(true).bundle());
