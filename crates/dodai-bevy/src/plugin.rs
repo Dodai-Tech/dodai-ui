@@ -103,6 +103,12 @@ impl Plugin for DodaiUiPlugin {
                 .chain()
                 .after(button_input),
         )
+        .add_systems(
+            Update,
+            crate::kit::style_tints
+                .after(crate::kit::style_kits)
+                .in_set(DodaiSet),
+        )
         .add_systems(Startup, spawn_tooltip)
         .add_systems(
             Update,

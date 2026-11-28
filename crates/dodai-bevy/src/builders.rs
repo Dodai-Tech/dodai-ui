@@ -17,6 +17,8 @@ use dodai_core::{ButtonVariant, ControlSize, Crop};
 pub struct Avatar {
     initials: String,
     size: f32,
+    tone: Option<Tone>,
+    solid: bool,
 }
 
 impl Avatar {
@@ -25,6 +27,8 @@ impl Avatar {
         Self {
             initials: initials.into(),
             size: 32.0,
+            tone: None,
+            solid: false,
         }
     }
     /// Size in px.
@@ -33,9 +37,27 @@ impl Avatar {
         self.size = s;
         self
     }
+    /// Colour by status tone instead of the avatar's own fill.
+    #[must_use]
+    pub fn tone(mut self, t: Tone) -> Self {
+        self.tone = Some(t);
+        self
+    }
+    /// Solid fill (with `tone`) instead of an outline.
+    #[must_use]
+    pub fn solid(mut self, on: bool) -> Self {
+        self.solid = on;
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        avatar(self.initials, self.size)
+        (
+            avatar(self.initials, self.size),
+            crate::kit::UiTint {
+                tone: self.tone,
+                solid: self.solid,
+            },
+        )
     }
 }
 

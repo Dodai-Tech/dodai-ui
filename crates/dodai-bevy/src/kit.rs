@@ -68,6 +68,34 @@ pub(crate) fn style_kits(
     }
 }
 
+/// Colours a kit box (avatar, chip) by status tone instead of its own fill.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct UiTint {
+    /// Status tone; `None` leaves the kit's own colours.
+    pub tone: Option<dodai_core::Tone>,
+    /// Solid fill vs outlined.
+    pub solid: bool,
+}
+
+pub(crate) fn style_tints(
+    theme: Res<DodaiTheme>,
+    mut q: Query<(&UiTint, &mut Surface, &mut Foreground)>,
+) {
+    for (t, mut s, mut fg) in &mut q {
+        let Some(tone) = t.tone else { continue };
+        let c = theme.tag(tone, t.solid);
+        if s.fill != c.background {
+            s.fill = c.background;
+        }
+        if s.border != c.border {
+            s.border = c.border;
+        }
+        if fg.0 != c.foreground {
+            fg.0 = c.foreground;
+        }
+    }
+}
+
 type PointerChanged = (Changed<ControlPointer>, With<UiPress>);
 
 pub(crate) fn press_input(
