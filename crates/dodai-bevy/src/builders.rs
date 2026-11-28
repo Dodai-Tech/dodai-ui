@@ -281,6 +281,7 @@ impl Spinner {
 
 /// A selectable pill.
 pub struct Chip {
+    disabled: bool,
     label: String,
     selected: bool,
 }
@@ -289,6 +290,7 @@ impl Chip {
     /// A chip labelled `label`.
     pub fn new(label: impl Into<String>) -> Self {
         Self {
+            disabled: false,
             label: label.into(),
             selected: false,
         }
@@ -299,9 +301,18 @@ impl Chip {
         self.selected = on;
         self
     }
+    /// Ignore the pointer and keyboard.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        chip(self.label, self.selected)
+        (
+            chip(self.label, self.selected),
+            crate::disabled::UiDisabled(self.disabled),
+        )
     }
 }
 
@@ -403,6 +414,7 @@ impl Dialog {
 
 /// A row of exclusive choices.
 pub struct Segmented {
+    disabled: bool,
     labels: Vec<String>,
     selected: usize,
 }
@@ -411,6 +423,7 @@ impl Segmented {
     /// A segmented control over `labels`.
     pub fn new<S: Into<String>>(labels: impl IntoIterator<Item = S>) -> Self {
         Self {
+            disabled: false,
             labels: labels.into_iter().map(Into::into).collect(),
             selected: 0,
         }
@@ -421,10 +434,19 @@ impl Segmented {
         self.selected = i;
         self
     }
+    /// Ignore the pointer and keyboard.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         let l: Vec<&str> = self.labels.iter().map(String::as_str).collect();
-        crate::components::segmented(&l, self.selected)
+        (
+            crate::components::segmented(&l, self.selected),
+            crate::disabled::UiDisabled(self.disabled),
+        )
     }
 }
 
@@ -523,6 +545,7 @@ impl ListItem {
 
 /// A tab strip.
 pub struct Tabs {
+    disabled: bool,
     labels: Vec<String>,
     selected: usize,
     closable: bool,
@@ -533,6 +556,7 @@ impl Tabs {
     /// Tabs labelled `labels`.
     pub fn new<S: Into<String>>(labels: impl IntoIterator<Item = S>) -> Self {
         Self {
+            disabled: false,
             labels: labels.into_iter().map(Into::into).collect(),
             selected: 0,
             closable: false,
@@ -558,10 +582,19 @@ impl Tabs {
         self.selected = i;
         self
     }
+    /// Ignore the pointer and keyboard.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         let l: Vec<&str> = self.labels.iter().map(String::as_str).collect();
-        widgets::tabs_editable(&l, self.selected, self.closable, self.add)
+        (
+            widgets::tabs_editable(&l, self.selected, self.closable, self.add),
+            crate::disabled::UiDisabled(self.disabled),
+        )
     }
 }
 

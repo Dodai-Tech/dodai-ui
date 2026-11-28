@@ -78,6 +78,7 @@ impl Plugin for DodaiUiPlugin {
         .add_systems(
             Update,
             (
+                crate::disabled::apply_disabled,
                 crate::gizmo::style_gizmo_roots,
                 crate::gizmo::style_gizmo_parts,
             )

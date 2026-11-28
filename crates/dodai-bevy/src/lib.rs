@@ -27,6 +27,7 @@ pub mod builders_more;
 pub mod builders_props;
 pub mod components;
 pub mod data;
+pub mod disabled;
 pub mod effects;
 pub mod form;
 pub mod gizmo;
@@ -55,6 +56,7 @@ pub mod widgets;
 #[cfg(test)]
 mod testing;
 
+pub use disabled::UiDisabled;
 pub use plugin::{theme_hotkeys, DodaiSet, DodaiUiPlugin, ScanlineOverlay};
 pub use systems::FocusedInput;
 pub use theme::{color, DodaiTheme};

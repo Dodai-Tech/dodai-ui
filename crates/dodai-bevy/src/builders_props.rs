@@ -124,6 +124,7 @@ impl Heading {
 
 /// A draggable value in a range.
 pub struct Slider {
+    disabled: bool,
     value: f32,
     min: f32,
     max: f32,
@@ -135,6 +136,7 @@ impl Slider {
     /// A slider at `value`, over 0..=1 until `range` says otherwise.
     pub fn new(value: f32) -> Self {
         Self {
+            disabled: false,
             value,
             min: 0.0,
             max: 1.0,
@@ -161,9 +163,15 @@ impl Slider {
         self.length = px;
         self
     }
+    /// Ignore the pointer and keyboard.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
     /// Spawn it.
     pub fn spawn<'a>(self, commands: &'a mut Commands) -> EntityCommands<'a> {
-        match self.orientation {
+        let mut e = match self.orientation {
             Orientation::Horizontal => {
                 commands.spawn(widgets::slider(self.value, self.min, self.max))
             }
@@ -173,12 +181,15 @@ impl Slider {
                 self.max,
                 self.length,
             )),
-        }
+        };
+        e.insert(crate::disabled::UiDisabled(self.disabled));
+        e
     }
 }
 
 /// A slider with two thumbs.
 pub struct RangeSlider {
+    disabled: bool,
     low: f32,
     high: f32,
     min: f32,
@@ -191,6 +202,7 @@ impl RangeSlider {
     /// Thumbs at `low` and `high`, over 0..=1 until `range` says otherwise.
     pub fn new(low: f32, high: f32) -> Self {
         Self {
+            disabled: false,
             low,
             high,
             min: 0.0,
@@ -218,10 +230,19 @@ impl RangeSlider {
         self.length = px;
         self
     }
+    /// Ignore the pointer and keyboard.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         let vertical = (self.orientation == Orientation::Vertical).then_some(self.length);
-        widgets::range_slider(self.low, self.high, self.min, self.max, vertical)
+        (
+            widgets::range_slider(self.low, self.high, self.min, self.max, vertical),
+            crate::disabled::UiDisabled(self.disabled),
+        )
     }
 }
 

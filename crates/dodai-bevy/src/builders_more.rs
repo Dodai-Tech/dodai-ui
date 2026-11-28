@@ -730,6 +730,7 @@ impl IconBadge {
 
 /// A button with only an icon.
 pub struct IconButton {
+    disabled: bool,
     glyph: dodai_icons::IconId,
     variant: ButtonVariant,
 }
@@ -738,6 +739,7 @@ impl IconButton {
     /// A new one. Content: glyph.
     pub fn new(glyph: dodai_icons::IconId) -> Self {
         Self {
+            disabled: false,
             glyph,
             variant: ButtonVariant::Primary,
         }
@@ -748,9 +750,18 @@ impl IconButton {
         self.variant = variant;
         self
     }
+    /// Ignore the pointer and keyboard.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::form::icon_button(self.glyph, self.variant)
+        (
+            crate::form::icon_button(self.glyph, self.variant),
+            crate::disabled::UiDisabled(self.disabled),
+        )
     }
 }
 
@@ -838,6 +849,7 @@ impl Kbd {
 
 /// A rotary control.
 pub struct Knob {
+    disabled: bool,
     value: f32,
     min: f32,
     max: f32,
@@ -848,6 +860,7 @@ impl Knob {
     /// A new one. Content: value.
     pub fn new(value: f32) -> Self {
         Self {
+            disabled: false,
             value,
             min: 0.0,
             max: 1.0,
@@ -872,9 +885,18 @@ impl Knob {
         self.size = size;
         self
     }
+    /// Ignore the pointer and keyboard.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::knob::knob(self.value, self.min, self.max, self.size)
+        (
+            crate::knob::knob(self.value, self.min, self.max, self.size),
+            crate::disabled::UiDisabled(self.disabled),
+        )
     }
 }
 
