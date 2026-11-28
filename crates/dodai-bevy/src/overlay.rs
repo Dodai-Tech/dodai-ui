@@ -107,7 +107,7 @@ fn owned(items: &[&str]) -> Vec<String> {
 }
 
 /// A button that opens a list below it; picking an entry closes it and reports
-/// [`ControlKind::Selected`] from the entry.
+/// [`ControlKind::Select`] from the entry.
 pub fn dropdown_menu(label: impl Into<String>, items: &[&str]) -> impl Bundle {
     dropdown_with(label.into(), owned(items), ())
 }
@@ -528,7 +528,7 @@ pub(crate) fn combobox_keys(
                     }
                     out.write(ControlEvent {
                         entity: o,
-                        kind: ControlKind::Selected,
+                        kind: ControlKind::Select,
                     });
                 }
                 Key::Escape if !root.always_open => root.open = false,
@@ -567,7 +567,7 @@ pub(crate) fn combobox_pick(
         }
         out.write(ControlEvent {
             entity: e,
-            kind: ControlKind::Selected,
+            kind: ControlKind::Select,
         });
     }
 }

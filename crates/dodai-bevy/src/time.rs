@@ -786,7 +786,7 @@ pub(crate) fn day_presses(
         }
         out.write(ControlEvent {
             entity: e,
-            kind: ControlKind::Selected,
+            kind: ControlKind::Select,
         });
     }
 }

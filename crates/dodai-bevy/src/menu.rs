@@ -305,7 +305,7 @@ pub(crate) fn menu_keys(
                     {
                         out.write(ControlEvent {
                             entity: e,
-                            kind: ControlKind::Pressed,
+                            kind: ControlKind::Click,
                         });
                     }
                 }
@@ -360,7 +360,7 @@ pub(crate) fn drive_menus(
     let mut pressed_title: Option<(Entity, usize)> = None;
     let mut closing = false;
     for e in events.read() {
-        if e.kind != ControlKind::Pressed {
+        if e.kind != ControlKind::Click {
             continue;
         }
         if let Ok((_, t, _, _)) = titles.get(e.entity) {
@@ -458,7 +458,7 @@ mod tests {
     fn press(app: &mut App, e: Entity) {
         app.world_mut().write_message(ControlEvent {
             entity: e,
-            kind: ControlKind::Pressed,
+            kind: ControlKind::Click,
         });
         app.update();
     }

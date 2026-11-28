@@ -16,7 +16,7 @@ pub use dodai_core::{Kit, KitStyle};
 #[require(Surface, Foreground, ControlPointer)]
 pub struct UiKit(pub Kit);
 
-/// Reports [`ControlKind::Pressed`] when the pointer goes down on the entity.
+/// Reports [`ControlKind::Click`] when the pointer goes down on the entity.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct UiPress;
 
@@ -78,7 +78,7 @@ pub(crate) fn press_input(
         if *p == ControlPointer::Pressed {
             out.write(ControlEvent {
                 entity,
-                kind: ControlKind::Pressed,
+                kind: ControlKind::Click,
             });
         }
     }

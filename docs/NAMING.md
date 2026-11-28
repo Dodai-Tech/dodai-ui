@@ -35,3 +35,8 @@ the way its language spells them. Internals are free.
 ## Checking
 `nu scripts/design.nu conform <toolkit>` lists the spec names a toolkit lacks. Deviations are bugs, not
 styles: rename the toolkit, or change the spec for everyone.
+
+## Exceptions
+
+- **Host-framework clashes.** A component whose name is also a type of the host framework stays out of the toolkit's prelude and is reached through a module (bevy: `builders::Button`, `builders::Text`, `builders::Image`).
+- **Message-based toolkits (bevy).** Events are not callbacks: a control sends one `ControlEvent { entity, kind }` message, and `kind` uses the spec stem as the variant name (`Click`, `Toggle`, `Select`, `Close`, `Add`, `Change`, `ChangeRange`, `ChangeText`).

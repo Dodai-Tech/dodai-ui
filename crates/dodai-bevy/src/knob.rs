@@ -174,7 +174,7 @@ pub(crate) fn knob_input(
                 k.value = v;
                 out.write(ControlEvent {
                     entity,
-                    kind: ControlKind::Slid(v),
+                    kind: ControlKind::Change(v),
                 });
             }
         };
@@ -366,7 +366,7 @@ mod tests {
         let mut r = app.world_mut().resource_mut::<Messages<ControlEvent>>();
         r.drain()
             .filter_map(|e| match e.kind {
-                ControlKind::Slid(v) => Some(v),
+                ControlKind::Change(v) => Some(v),
                 _ => None,
             })
             .collect()

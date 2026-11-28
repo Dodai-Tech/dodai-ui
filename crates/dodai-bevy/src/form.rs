@@ -339,7 +339,7 @@ pub(crate) fn tag_field_keys(
         });
         out.write(ControlEvent {
             entity: f,
-            kind: ControlKind::Selected,
+            kind: ControlKind::Select,
         });
     }
 }
@@ -353,7 +353,7 @@ pub(crate) fn tag_chips_remove(
         if *p == ControlPointer::Pressed {
             out.write(ControlEvent {
                 entity: e,
-                kind: ControlKind::TabClosed,
+                kind: ControlKind::Close,
             });
             commands.entity(e).despawn();
         }

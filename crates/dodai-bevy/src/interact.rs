@@ -162,7 +162,7 @@ pub(crate) fn roving_keys(
                 light(kids, order[to].1, &mut items);
                 out.write(ControlEvent {
                     entity: order[to].0,
-                    kind: ControlKind::Selected,
+                    kind: ControlKind::Select,
                 });
             }
         }
@@ -181,7 +181,7 @@ pub(crate) fn roving_keys(
                 r.value = next;
                 out.write(ControlEvent {
                     entity,
-                    kind: ControlKind::Slid(f32::from(next)),
+                    kind: ControlKind::Change(f32::from(next)),
                 });
             }
         }
@@ -206,7 +206,7 @@ pub(crate) fn roving_keys(
                 }
                 out.write(ControlEvent {
                     entity,
-                    kind: ControlKind::Slid(next),
+                    kind: ControlKind::Change(next),
                 });
             }
         }
@@ -239,7 +239,7 @@ pub(crate) fn slider_carousel_keys(
                 s.value = s.lo.map_or(to, |lo| to.max(lo));
                 out.write(ControlEvent {
                     entity,
-                    kind: ControlKind::Slid(s.value),
+                    kind: ControlKind::Change(s.value),
                 });
             }
         }
@@ -276,7 +276,7 @@ pub(crate) fn select_groups(
         light(kids, sel.0, &mut items);
         out.write(ControlEvent {
             entity,
-            kind: ControlKind::Selected,
+            kind: ControlKind::Select,
         });
     }
 }
@@ -304,7 +304,7 @@ pub(crate) fn disclosures(
         }
         out.write(ControlEvent {
             entity,
-            kind: ControlKind::Toggled(d.open),
+            kind: ControlKind::Toggle(d.open),
         });
     }
 }
@@ -356,7 +356,7 @@ pub(crate) fn steppers(
         }
         out.write(ControlEvent {
             entity,
-            kind: ControlKind::Slid(next),
+            kind: ControlKind::Change(next),
         });
     }
 }
@@ -391,7 +391,7 @@ pub(crate) fn ratings(
         r.value = next;
         out.write(ControlEvent {
             entity,
-            kind: ControlKind::Slid(f32::from(next)),
+            kind: ControlKind::Change(f32::from(next)),
         });
     }
 }

@@ -113,7 +113,7 @@ pub fn handle(
     for e in ev.read() {
         let Ok(b) = bound.get(e.entity) else { continue };
         match (b, e.kind) {
-            (Bound::Menu(name), ControlKind::Pressed) => {
+            (Bound::Menu(name), ControlKind::Click) => {
                 open.0 = if open.0 == Some(*name) {
                     None
                 } else {
@@ -123,7 +123,7 @@ pub fn handle(
                 // A select inside the page redraws the page too.
                 dirty.content |= name.starts_with("sel:");
             }
-            (Bound::Act(a), ControlKind::Pressed | ControlKind::TabSelected) => {
+            (Bound::Act(a), ControlKind::Click | ControlKind::Select) => {
                 let filter = matches!(a, Action::Filter(_));
                 if open.0.take().is_some() {
                     dirty.top = true;
@@ -141,13 +141,13 @@ pub fn handle(
                     dirty.all();
                 }
             }
-            (Bound::Toggle(k), ControlKind::Toggled(on)) => {
+            (Bound::Toggle(k), ControlKind::Toggle(on)) => {
                 model.0.update(Action::Set(k.clone(), Value::Bool(on)));
             }
-            (Bound::Radio(g, i), ControlKind::Toggled(true)) => {
+            (Bound::Radio(g, i), ControlKind::Toggle(true)) => {
                 model.0.update(Action::Set(g.clone(), Value::Index(*i)));
             }
-            (Bound::Slide { key, step }, ControlKind::Slid(v)) => {
+            (Bound::Slide { key, step }, ControlKind::Change(v)) => {
                 let v = dials.set(e.entity, v, *step);
                 if let Some(v) = v {
                     model.0.update(Action::Set(key.clone(), Value::Num(v)));
@@ -161,28 +161,28 @@ pub fn handle(
                     step,
                     span: (min, max),
                 },
-                ControlKind::Ranged(a, b),
+                ControlKind::ChangeRange(a, b),
             ) => {
                 let snap = |v| crate::render::snap(v, *min, *max, *step);
                 model.0.update(Action::Set(lo.clone(), Value::Num(snap(a))));
                 model.0.update(Action::Set(hi.clone(), Value::Num(snap(b))));
                 dirty.settle = crate::SETTLE_FRAMES;
             }
-            (Bound::Text(k), ControlKind::TextChanged) => {
+            (Bound::Text(k), ControlKind::ChangeText) => {
                 if let Ok(i) = inputs.get(e.entity) {
                     model
                         .0
                         .update(Action::Set(k.clone(), Value::Text(i.value.clone())));
                 }
             }
-            (Bound::Filter, ControlKind::TextChanged) => {
+            (Bound::Filter, ControlKind::ChangeText) => {
                 if let Ok(i) = inputs.get(e.entity) {
                     model.0.update(Action::Filter(i.value.clone()));
                     dirty.nav = true;
                     dirty.content = true;
                 }
             }
-            (Bound::Step { key, by, default }, ControlKind::Pressed) => {
+            (Bound::Step { key, by, default }, ControlKind::Click) => {
                 let cur = model
                     .0
                     .values
@@ -206,7 +206,7 @@ pub fn tree_toggle(
     mut chevrons: Query<&mut UiIcon, With<TreeChevron>>,
 ) {
     for e in ev.read() {
-        if e.kind != ControlKind::Pressed {
+        if e.kind != ControlKind::Click {
             continue;
         }
         let Ok((mut row, parent, kids)) = rows.get_mut(e.entity) else {
@@ -528,7 +528,7 @@ mod tests {
                 },
             ))
             .id();
-        send(&mut a, e, ControlKind::Slid(0.4));
+        send(&mut a, e, ControlKind::Change(0.4));
         assert_eq!(model(&a).values.num(&Bind::new("k", 0.0)), 0.4);
         assert_eq!(a.world().get::<UiKnob>(e).unwrap().value, 0.4);
         assert_eq!(a.world().resource::<Dirty>().settle, crate::SETTLE_FRAMES);
@@ -579,7 +579,7 @@ mod tests {
             .world_mut()
             .spawn(Bound::Act(Action::Category(Some(2))))
             .id();
-        send(&mut a, e, ControlKind::Pressed);
+        send(&mut a, e, ControlKind::Click);
         assert_eq!(model(&a).category(), Some(2));
         let d = a.world().resource::<Dirty>();
         assert!(d.nav && d.content && d.top);
@@ -598,7 +598,7 @@ mod tests {
                 },
             ))
             .id();
-        send(&mut a, e, ControlKind::TextChanged);
+        send(&mut a, e, ControlKind::ChangeText);
         assert_eq!(model(&a).filter(), "tabs");
         let d = a.world().resource::<Dirty>();
         assert!(d.nav && d.content && !d.top);
@@ -623,7 +623,7 @@ mod tests {
                 },
             ))
             .id();
-        send(&mut a, e, ControlKind::Slid(6.6));
+        send(&mut a, e, ControlKind::Change(6.6));
         assert_eq!(model(&a).values.num(&Bind::new("s", 0.0)), 7.0);
         assert_eq!(a.world().get::<UiSlider>(e).unwrap().value, 7.0);
         // Sliding does not rebuild the page at once (a rebuild would drop the drag); it is
@@ -636,14 +636,14 @@ mod tests {
     fn toggles_radios_and_text_store_their_values() {
         let mut a = app();
         let t = a.world_mut().spawn(Bound::Toggle("sw".into())).id();
-        send(&mut a, t, ControlKind::Toggled(true));
+        send(&mut a, t, ControlKind::Toggle(true));
         assert!(model(&a).values.flag(&Bind::new("sw", false)));
         let r = a.world_mut().spawn(Bound::Radio("g".into(), 2)).id();
-        send(&mut a, r, ControlKind::Toggled(true));
+        send(&mut a, r, ControlKind::Toggle(true));
         assert_eq!(model(&a).values.index_of("g", 0), 2);
         // A radio switching off stores nothing.
         let r0 = a.world_mut().spawn(Bound::Radio("g".into(), 0)).id();
-        send(&mut a, r0, ControlKind::Toggled(false));
+        send(&mut a, r0, ControlKind::Toggle(false));
         assert_eq!(model(&a).values.index_of("g", 9), 2);
         let i = a
             .world_mut()
@@ -655,7 +655,7 @@ mod tests {
                 },
             ))
             .id();
-        send(&mut a, i, ControlKind::TextChanged);
+        send(&mut a, i, ControlKind::ChangeText);
         assert_eq!(model(&a).values.text(&Bind::new("t", String::new())), "hi");
     }
 
@@ -670,7 +670,7 @@ mod tests {
                 default: 0,
             })
             .id();
-        send(&mut a, down, ControlKind::Pressed);
+        send(&mut a, down, ControlKind::Click);
         assert_eq!(model(&a).values.int(&Bind::new("n", 0)), STEPPER_RANGE.0);
         let up = a
             .world_mut()
@@ -681,7 +681,7 @@ mod tests {
             })
             .id();
         for _ in 0..(STEPPER_RANGE.1 + 5) {
-            send(&mut a, up, ControlKind::Pressed);
+            send(&mut a, up, ControlKind::Click);
         }
         assert_eq!(model(&a).values.int(&Bind::new("n", 0)), STEPPER_RANGE.1);
     }
@@ -690,13 +690,13 @@ mod tests {
     fn a_menu_opens_closes_and_closes_when_an_item_is_picked() {
         let mut a = app();
         let m = a.world_mut().spawn(Bound::Menu("theme")).id();
-        send(&mut a, m, ControlKind::Pressed);
+        send(&mut a, m, ControlKind::Click);
         assert_eq!(a.world().resource::<OpenMenu>().0, Some("theme"));
-        send(&mut a, m, ControlKind::Pressed);
+        send(&mut a, m, ControlKind::Click);
         assert_eq!(a.world().resource::<OpenMenu>().0, None);
-        send(&mut a, m, ControlKind::Pressed);
+        send(&mut a, m, ControlKind::Click);
         let item = a.world_mut().spawn(Bound::Act(Action::Variant(1))).id();
-        send(&mut a, item, ControlKind::Pressed);
+        send(&mut a, item, ControlKind::Click);
         assert_eq!(a.world().resource::<OpenMenu>().0, None);
         assert_eq!(model(&a).variant_index(), 1);
     }
@@ -705,9 +705,9 @@ mod tests {
     fn unbound_and_mismatched_events_change_nothing() {
         let mut a = app();
         let plain = a.world_mut().spawn_empty().id();
-        send(&mut a, plain, ControlKind::Pressed);
+        send(&mut a, plain, ControlKind::Click);
         let tog = a.world_mut().spawn(Bound::Toggle("x".into())).id();
-        send(&mut a, tog, ControlKind::Pressed);
+        send(&mut a, tog, ControlKind::Click);
         assert!(!model(&a).values.flag(&Bind::new("x", false)));
         assert!(!a.world().resource::<Dirty>().content);
     }

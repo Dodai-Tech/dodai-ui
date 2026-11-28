@@ -173,12 +173,12 @@ pub struct UiTab {
 }
 
 /// The close cross inside a tab (see [`tab_closable`]). Pressing it sends
-/// [`ControlKind::TabClosed`] for the tab and does not select it.
+/// [`ControlKind::Close`] for the tab and does not select it.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[require(ControlPointer)]
 pub struct TabClose;
 
-/// Marks the "+" tab of [`tabs_editable`]: pressing it sends [`ControlKind::TabAdded`] and
+/// Marks the "+" tab of [`tabs_editable`]: pressing it sends [`ControlKind::Add`] and
 /// never becomes the active tab. Put it on a [`UiTab`].
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct TabAdd;
@@ -383,24 +383,22 @@ pub struct ControlEvent {
 /// Kind of [`ControlEvent`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ControlKind {
-    /// Button pressed.
-    Pressed,
-    /// Switch/checkbox/radio now has this state.
-    Toggled(bool),
-    /// Tab became active.
-    TabSelected,
-    /// The close cross of this tab was pressed; the app despawns it (the strip never does).
-    TabClosed,
-    /// The "+" of a tab row was pressed; the app spawns the new tab.
-    TabAdded,
-    /// List row became selected.
-    Selected,
-    /// Slider value changed.
-    Slid(f32),
-    /// A range slider's thumbs moved to `(low, high)`.
-    Ranged(f32, f32),
-    /// Text input content changed.
-    TextChanged,
+    /// Pressed (spec event `click`).
+    Click,
+    /// Switch/checkbox/radio now has this state (spec event `toggle`).
+    Toggle(bool),
+    /// A tab, row, option or segment became the chosen one (spec event `select`).
+    Select,
+    /// The close cross of a tab was pressed; the app despawns it (spec event `close`).
+    Close,
+    /// The "+" of a tab row was pressed; the app spawns the new tab (spec event `add`).
+    Add,
+    /// A slider, knob or stepper value changed (spec event `change`).
+    Change(f32),
+    /// A range slider's thumbs moved to `(low, high)` (spec event `change`).
+    ChangeRange(f32, f32),
+    /// Text input content changed (spec event `change`).
+    ChangeText,
 }
 
 fn abs_fill() -> Node {
@@ -819,8 +817,8 @@ pub fn tab_closable(label: impl Into<String>, active: bool) -> impl Bundle {
 }
 
 /// [`tabs`] with editing: `closable` gives every tab a close cross ([`TabClose`]), `addable`
-/// appends a "+" tab ([`TabAdd`]). Listen for [`ControlKind::TabClosed`] and
-/// [`ControlKind::TabAdded`] and spawn or despawn the tabs yourself.
+/// appends a "+" tab ([`TabAdd`]). Listen for [`ControlKind::Close`] and
+/// [`ControlKind::Add`] and spawn or despawn the tabs yourself.
 pub fn tabs_editable(
     labels: &[&str],
     active: usize,

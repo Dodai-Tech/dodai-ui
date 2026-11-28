@@ -79,7 +79,7 @@ pub(crate) fn button_input(
         if *i == ControlPointer::Pressed && !b.disabled {
             out.write(ControlEvent {
                 entity,
-                kind: ControlKind::Pressed,
+                kind: ControlKind::Click,
             });
         }
     }
@@ -103,7 +103,7 @@ pub(crate) fn toggle_input(
         }
         out.write(ControlEvent {
             entity,
-            kind: ControlKind::Toggled(t.on),
+            kind: ControlKind::Toggle(t.on),
         });
     }
 }
@@ -157,7 +157,7 @@ pub(crate) fn tab_input(
         }
         out.write(ControlEvent {
             entity,
-            kind: ControlKind::TabSelected,
+            kind: ControlKind::Select,
         });
     }
 }
@@ -214,7 +214,7 @@ pub(crate) fn tab_keys(
                 }
                 out.write(ControlEvent {
                     entity: items[to].0,
-                    kind: ControlKind::TabSelected,
+                    kind: ControlKind::Select,
                 });
             }
         }
@@ -231,7 +231,7 @@ pub(crate) fn tab_edit_input(
         if *p == ControlPointer::Pressed {
             out.write(ControlEvent {
                 entity: parent.parent(),
-                kind: ControlKind::TabClosed,
+                kind: ControlKind::Close,
             });
         }
     }
@@ -239,7 +239,7 @@ pub(crate) fn tab_edit_input(
         if *p == ControlPointer::Pressed {
             out.write(ControlEvent {
                 entity,
-                kind: ControlKind::TabAdded,
+                kind: ControlKind::Add,
             });
         }
     }
@@ -261,7 +261,7 @@ pub(crate) fn list_input(
         }
         out.write(ControlEvent {
             entity,
-            kind: ControlKind::Selected,
+            kind: ControlKind::Select,
         });
     }
 }
@@ -289,7 +289,7 @@ pub(crate) fn slider_input(
                     s.value = b;
                     out.write(ControlEvent {
                         entity,
-                        kind: ControlKind::Ranged(a, b),
+                        kind: ControlKind::ChangeRange(a, b),
                     });
                 }
                 continue;
@@ -298,7 +298,7 @@ pub(crate) fn slider_input(
                 s.value = v;
                 out.write(ControlEvent {
                     entity,
-                    kind: ControlKind::Slid(v),
+                    kind: ControlKind::Change(v),
                 });
             }
         }
@@ -353,7 +353,7 @@ pub(crate) fn input_keys(
         }
         out.write(ControlEvent {
             entity: e,
-            kind: ControlKind::TextChanged,
+            kind: ControlKind::ChangeText,
         });
     }
 }
@@ -1443,7 +1443,7 @@ mod vertical_slider_tests {
             .drain()
             .map(|e| (e.entity, e.kind))
             .collect();
-        assert_eq!(events, vec![(closer.1, ControlKind::TabClosed)]);
+        assert_eq!(events, vec![(closer.1, ControlKind::Close)]);
         assert!(!w.get::<UiTab>(closer.1).unwrap().active);
     }
 
