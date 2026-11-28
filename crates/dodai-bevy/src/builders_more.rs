@@ -100,38 +100,6 @@ impl Carousel {
     }
 }
 
-/// A ring of progress.
-pub struct CircularProgress {
-    value: Option<f32>,
-    wavy: bool,
-}
-
-impl CircularProgress {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {
-            value: None,
-            wavy: false,
-        }
-    }
-    /// Fraction filled; unset is indeterminate.
-    #[must_use]
-    pub fn value(mut self, value: f32) -> Self {
-        self.value = Some(value);
-        self
-    }
-    /// Material 3 Expressive wavy ring.
-    #[must_use]
-    pub fn wavy(mut self, wavy: bool) -> Self {
-        self.wavy = wavy;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::spinner::circular_progress(self.value, self.wavy)
-    }
-}
-
 /// An analogue clock.
 pub struct Clock {
     size: f32,
@@ -720,20 +688,6 @@ impl IconButton {
     }
 }
 
-/// A bar for work of unknown length.
-pub struct IndeterminateBar {}
-
-impl IndeterminateBar {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {}
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::form::indeterminate_bar()
-    }
-}
-
 /// A pulsing indicator.
 pub struct LoadingIndicator {
     size: f32,
@@ -1294,23 +1248,6 @@ impl DodaiTooltip {
     }
 }
 
-/// A placeholder shape while loading.
-pub struct Skeleton {
-    width: f32,
-    height: f32,
-}
-
-impl Skeleton {
-    /// A new one. Content: width, height.
-    pub fn new(width: f32, height: f32) -> Self {
-        Self { width, height }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::components::skeleton(self.width, self.height)
-    }
-}
-
 /// A row of actions.
 pub struct Toolbar {
     floating: bool,
@@ -1340,22 +1277,6 @@ impl Toolbar {
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         crate::components::toolbar(self.floating, self.vibrant)
-    }
-}
-
-/// A region that scrolls.
-pub struct ScrollArea {
-    height: f32,
-}
-
-impl ScrollArea {
-    /// A new one. Content: height.
-    pub fn new(height: f32) -> Self {
-        Self { height }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::data::scroll_area(self.height)
     }
 }
 
@@ -1666,7 +1587,6 @@ mod tests {
         is_bundle(BottomSheet::new().bundle());
         is_bundle(SideSheet::new("x").bundle());
         is_bundle(Carousel::new(["a", "b"]).bundle());
-        is_bundle(CircularProgress::new().bundle());
         is_bundle(Clock::new().bundle());
         is_bundle(CodeBlock::new("x").bundle());
         is_bundle(ColorPicker::new(vec![Color::WHITE]).bundle());
@@ -1696,7 +1616,6 @@ mod tests {
         is_bundle(HoverCard::new("x", "x", "x").bundle());
         is_bundle(IconBadge::new(dodai_icons::IconId::Check, "x").bundle());
         is_bundle(IconButton::new(dodai_icons::IconId::Check).bundle());
-        is_bundle(IndeterminateBar::new().bundle());
         is_bundle(LoadingIndicator::new().bundle());
         is_bundle(InputBox::new().bundle());
         is_bundle(Kbd::new("x").bundle());
@@ -1719,9 +1638,7 @@ mod tests {
         is_bundle(RichTooltip::new("x", "x").bundle());
         is_bundle(Tooltip::new("x").bundle());
         is_bundle(DodaiTooltip::new("x").bundle());
-        is_bundle(Skeleton::new(1.0, 1.0).bundle());
         is_bundle(Toolbar::new().bundle());
-        is_bundle(ScrollArea::new(1.0).bundle());
         is_bundle(ScrollSpy::new(["a", "b"]).bundle());
         is_bundle(SnapStack::new(3).bundle());
         is_bundle(SplitPane::new().bundle());

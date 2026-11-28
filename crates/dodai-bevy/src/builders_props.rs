@@ -1,0 +1,558 @@
+//! Builders whose properties change which components are inserted. They end in
+//! `.spawn(&mut commands)` instead of `.bundle()`, because the result is not one fixed bundle
+//! type. Names follow the spec (`docs/NAMING.md`).
+
+use bevy::ecs::system::EntityCommands;
+use bevy::prelude::*;
+use dodai_core::{CardVariant, ProgressStyle, Tone};
+
+use crate::components::{alert, badge, banner, card, dot};
+use crate::spinner::{circular_progress, styled_progress, wavy_progress};
+use crate::widgets::{self, text, TextRole};
+
+/// Direction a control runs in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Orientation {
+    /// Left to right, full width.
+    #[default]
+    Horizontal,
+    /// Bottom to top, a fixed length.
+    Vertical,
+}
+
+/// A count or short label in a tone.
+pub struct Badge {
+    text: String,
+    tone: Tone,
+    dot: bool,
+}
+
+impl Badge {
+    /// A badge showing `text` in `tone`.
+    pub fn new(text: impl Into<String>, tone: Tone) -> Self {
+        Self {
+            text: text.into(),
+            tone,
+            dot: false,
+        }
+    }
+    /// Label-less status dot.
+    #[must_use]
+    pub fn dot(mut self, on: bool) -> Self {
+        self.dot = on;
+        self
+    }
+    /// Spawn it.
+    pub fn spawn<'a>(self, commands: &'a mut Commands) -> EntityCommands<'a> {
+        if self.dot {
+            commands.spawn(dot(Some(self.tone)))
+        } else {
+            commands.spawn(badge(self.text, self.tone))
+        }
+    }
+}
+
+/// A message bar in a tone.
+pub struct Alert {
+    tone: Tone,
+    message: String,
+    banner: bool,
+}
+
+impl Alert {
+    /// An alert of `tone`.
+    pub fn new(tone: Tone) -> Self {
+        Self {
+            tone,
+            message: String::new(),
+            banner: false,
+        }
+    }
+    /// Message text.
+    #[must_use]
+    pub fn message(mut self, m: impl Into<String>) -> Self {
+        self.message = m.into();
+        self
+    }
+    /// Solid full-width banner instead of a tinted bar.
+    #[must_use]
+    pub fn banner(mut self, on: bool) -> Self {
+        self.banner = on;
+        self
+    }
+    /// Spawn it.
+    pub fn spawn<'a>(self, commands: &'a mut Commands) -> EntityCommands<'a> {
+        if self.banner {
+            commands.spawn(banner(self.tone, self.message))
+        } else {
+            commands.spawn(alert(self.tone, self.message))
+        }
+    }
+}
+
+/// Heading text.
+pub struct Heading {
+    text: String,
+    level: u8,
+}
+
+impl Heading {
+    /// A heading reading `text`, level 1.
+    pub fn new(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            level: 1,
+        }
+    }
+    /// Level 1 (largest) to 4 (smallest).
+    #[must_use]
+    pub fn level(mut self, level: u8) -> Self {
+        self.level = level.clamp(1, 4);
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let role = match self.level {
+            1 => TextRole::Heading,
+            2 => TextRole::Subheading,
+            3 => TextRole::Body,
+            _ => TextRole::Label,
+        };
+        text(self.text, role)
+    }
+}
+
+/// A draggable value in a range.
+pub struct Slider {
+    value: f32,
+    min: f32,
+    max: f32,
+    orientation: Orientation,
+    length: f32,
+}
+
+impl Slider {
+    /// A slider at `value`, over 0..=1 until `range` says otherwise.
+    pub fn new(value: f32) -> Self {
+        Self {
+            value,
+            min: 0.0,
+            max: 1.0,
+            orientation: Orientation::Horizontal,
+            length: 160.0,
+        }
+    }
+    /// Value range.
+    #[must_use]
+    pub fn range(mut self, min: f32, max: f32) -> Self {
+        self.min = min;
+        self.max = max;
+        self
+    }
+    /// Horizontal (full width) or vertical (fixed `length`).
+    #[must_use]
+    pub fn orientation(mut self, o: Orientation) -> Self {
+        self.orientation = o;
+        self
+    }
+    /// Height in px of a vertical slider.
+    #[must_use]
+    pub fn length(mut self, px: f32) -> Self {
+        self.length = px;
+        self
+    }
+    /// Spawn it.
+    pub fn spawn<'a>(self, commands: &'a mut Commands) -> EntityCommands<'a> {
+        match self.orientation {
+            Orientation::Horizontal => {
+                commands.spawn(widgets::slider(self.value, self.min, self.max))
+            }
+            Orientation::Vertical => commands.spawn(widgets::vertical_slider(
+                self.value,
+                self.min,
+                self.max,
+                self.length,
+            )),
+        }
+    }
+}
+
+/// A slider with two thumbs.
+pub struct RangeSlider {
+    low: f32,
+    high: f32,
+    min: f32,
+    max: f32,
+    orientation: Orientation,
+    length: f32,
+}
+
+impl RangeSlider {
+    /// Thumbs at `low` and `high`, over 0..=1 until `range` says otherwise.
+    pub fn new(low: f32, high: f32) -> Self {
+        Self {
+            low,
+            high,
+            min: 0.0,
+            max: 1.0,
+            orientation: Orientation::Horizontal,
+            length: 160.0,
+        }
+    }
+    /// Value range.
+    #[must_use]
+    pub fn range(mut self, min: f32, max: f32) -> Self {
+        self.min = min;
+        self.max = max;
+        self
+    }
+    /// Horizontal (full width) or vertical (fixed `length`).
+    #[must_use]
+    pub fn orientation(mut self, o: Orientation) -> Self {
+        self.orientation = o;
+        self
+    }
+    /// Height in px of a vertical slider.
+    #[must_use]
+    pub fn length(mut self, px: f32) -> Self {
+        self.length = px;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let vertical = (self.orientation == Orientation::Vertical).then_some(self.length);
+        widgets::range_slider(self.low, self.high, self.min, self.max, vertical)
+    }
+}
+
+/// A bar filled to a fraction.
+pub struct ProgressBar {
+    value: f32,
+    tone: Option<Tone>,
+    style: Option<ProgressStyle>,
+    wavy: bool,
+}
+
+impl ProgressBar {
+    /// A bar filled to `value` (0..=1).
+    pub fn new(value: f32) -> Self {
+        Self {
+            value,
+            tone: None,
+            style: None,
+            wavy: false,
+        }
+    }
+    /// Colour by status tone (default: the brand colour); the plain bar only.
+    #[must_use]
+    pub fn tone(mut self, t: Tone) -> Self {
+        self.tone = Some(t);
+        self
+    }
+    /// Draw this style instead of the plain bar.
+    #[must_use]
+    pub fn style(mut self, s: ProgressStyle) -> Self {
+        self.style = Some(s);
+        self
+    }
+    /// Material 3 Expressive wavy bar.
+    #[must_use]
+    pub fn wavy(mut self, on: bool) -> Self {
+        self.wavy = on;
+        self
+    }
+    /// Spawn it.
+    pub fn spawn<'a>(self, commands: &'a mut Commands) -> EntityCommands<'a> {
+        match (self.style, self.wavy) {
+            (Some(s), _) => commands.spawn(styled_progress(s, Some(self.value))),
+            (None, true) => commands.spawn(wavy_progress(Some(self.value))),
+            (None, false) => commands.spawn(widgets::progress(self.value, self.tone)),
+        }
+    }
+}
+
+/// A bar for work of unknown length.
+pub struct IndeterminateBar {
+    style: Option<ProgressStyle>,
+    wavy: bool,
+}
+
+impl IndeterminateBar {
+    /// A plain indeterminate bar.
+    pub fn new() -> Self {
+        Self {
+            style: None,
+            wavy: false,
+        }
+    }
+    /// Draw this style instead of the plain bar.
+    #[must_use]
+    pub fn style(mut self, s: ProgressStyle) -> Self {
+        self.style = Some(s);
+        self
+    }
+    /// Material 3 Expressive wavy bar.
+    #[must_use]
+    pub fn wavy(mut self, on: bool) -> Self {
+        self.wavy = on;
+        self
+    }
+    /// Spawn it.
+    pub fn spawn<'a>(self, commands: &'a mut Commands) -> EntityCommands<'a> {
+        match (self.style, self.wavy) {
+            (Some(s), _) => commands.spawn(styled_progress(s, None)),
+            (None, true) => commands.spawn(wavy_progress(None)),
+            (None, false) => commands.spawn(crate::form::indeterminate_bar()),
+        }
+    }
+}
+
+impl Default for IndeterminateBar {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// A ring of progress.
+pub struct CircularProgress {
+    value: f32,
+    indeterminate: bool,
+    size: f32,
+    wavy: bool,
+}
+
+impl CircularProgress {
+    /// A ring filled to `value` (0..=1).
+    pub fn new(value: f32) -> Self {
+        Self {
+            value,
+            indeterminate: false,
+            size: 48.0,
+            wavy: false,
+        }
+    }
+    /// Show the indeterminate state.
+    #[must_use]
+    pub fn indeterminate(mut self, on: bool) -> Self {
+        self.indeterminate = on;
+        self
+    }
+    /// Size in px.
+    #[must_use]
+    pub fn size(mut self, px: f32) -> Self {
+        self.size = px;
+        self
+    }
+    /// Material 3 Expressive wavy ring.
+    #[must_use]
+    pub fn wavy(mut self, on: bool) -> Self {
+        self.wavy = on;
+        self
+    }
+    /// Spawn it.
+    pub fn spawn<'a>(self, commands: &'a mut Commands) -> EntityCommands<'a> {
+        let value = (!self.indeterminate).then_some(self.value);
+        let mut e = commands.spawn(circular_progress(value, self.wavy));
+        e.insert(Node {
+            width: Val::Px(self.size),
+            height: Val::Px(self.size),
+            ..default()
+        });
+        e
+    }
+}
+
+/// A placeholder shape while content loads.
+pub struct Skeleton {
+    width: Option<f32>,
+    height: f32,
+}
+
+impl Skeleton {
+    /// A skeleton filling the parent's width, 16 px tall.
+    pub fn new() -> Self {
+        Self {
+            width: None,
+            height: 16.0,
+        }
+    }
+    /// Fixed width in px (default: fill the parent).
+    #[must_use]
+    pub fn width(mut self, px: f32) -> Self {
+        self.width = Some(px);
+        self
+    }
+    /// Height in px.
+    #[must_use]
+    pub fn height(mut self, px: f32) -> Self {
+        self.height = px;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        (
+            crate::kit::kit(crate::kit::Kit::Skeleton),
+            Node {
+                width: self.width.map_or(Val::Percent(100.0), Val::Px),
+                height: Val::Px(self.height),
+                ..default()
+            },
+        )
+    }
+}
+
+impl Default for Skeleton {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// A region that scrolls vertically.
+pub struct ScrollArea {
+    height: f32,
+    max_height: Option<f32>,
+}
+
+impl ScrollArea {
+    /// A scroll area 240 px tall.
+    pub fn new() -> Self {
+        Self {
+            height: 240.0,
+            max_height: None,
+        }
+    }
+    /// Viewport height in px.
+    #[must_use]
+    pub fn height(mut self, px: f32) -> Self {
+        self.height = px;
+        self
+    }
+    /// Grow with the content up to `px`, then scroll.
+    #[must_use]
+    pub fn max_height(mut self, px: f32) -> Self {
+        self.max_height = Some(px);
+        self
+    }
+    /// Spawn it.
+    pub fn spawn<'a>(self, commands: &'a mut Commands) -> EntityCommands<'a> {
+        let mut e = commands.spawn(crate::data::scroll_area(self.height));
+        if let Some(m) = self.max_height {
+            e.insert(Node {
+                width: Val::Percent(100.0),
+                max_height: Val::Px(m),
+                flex_direction: FlexDirection::Column,
+                overflow: Overflow::scroll_y(),
+                ..default()
+            });
+        }
+        e
+    }
+}
+
+impl Default for ScrollArea {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// A surface that groups content.
+pub struct Card {
+    variant: CardVariant,
+    width: Option<f32>,
+    headline: Option<String>,
+    supporting: Option<String>,
+}
+
+impl Card {
+    /// A card of `variant`.
+    pub fn new(variant: CardVariant) -> Self {
+        Self {
+            variant,
+            width: None,
+            headline: None,
+            supporting: None,
+        }
+    }
+    /// Fixed width in px (default: fill the parent).
+    #[must_use]
+    pub fn width(mut self, px: f32) -> Self {
+        self.width = Some(px);
+        self
+    }
+    /// Headline text.
+    #[must_use]
+    pub fn headline(mut self, t: impl Into<String>) -> Self {
+        self.headline = Some(t.into());
+        self
+    }
+    /// Supporting text.
+    #[must_use]
+    pub fn supporting(mut self, t: impl Into<String>) -> Self {
+        self.supporting = Some(t.into());
+        self
+    }
+    /// Spawn it.
+    pub fn spawn<'a>(self, commands: &'a mut Commands) -> EntityCommands<'a> {
+        let mut e = commands.spawn(card(self.variant));
+        if let Some(w) = self.width {
+            e.insert(Node {
+                width: Val::Px(w),
+                flex_direction: FlexDirection::Column,
+                ..default()
+            });
+        }
+        e.with_children(|c| {
+            if let Some(h) = self.headline {
+                c.spawn(text(h, TextRole::Subheading));
+            }
+            if let Some(s) = self.supporting {
+                c.spawn(text(s, TextRole::Muted));
+            }
+        });
+        e
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn spawning_builders_make_entities() {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins);
+        let w = app.world_mut();
+        let mut q = bevy::ecs::world::CommandQueue::default();
+        let mut c = Commands::new(&mut q, w);
+        Badge::new("1", Tone::Info).dot(true).spawn(&mut c);
+        Alert::new(Tone::Info)
+            .message("m")
+            .banner(true)
+            .spawn(&mut c);
+        Slider::new(0.5)
+            .orientation(Orientation::Vertical)
+            .length(90.0)
+            .spawn(&mut c);
+        ProgressBar::new(0.2).wavy(true).spawn(&mut c);
+        ProgressBar::new(0.2)
+            .style(ProgressStyle::Hud)
+            .spawn(&mut c);
+        IndeterminateBar::new().wavy(true).spawn(&mut c);
+        CircularProgress::new(0.4)
+            .size(24.0)
+            .indeterminate(true)
+            .spawn(&mut c);
+        ScrollArea::new().max_height(100.0).spawn(&mut c);
+        Card::new(CardVariant::Filled)
+            .width(200.0)
+            .headline("h")
+            .supporting("s")
+            .spawn(&mut c);
+        q.apply(app.world_mut());
+        let _ = Heading::new("t").level(3).bundle();
+        let _ = RangeSlider::new(0.2, 0.8)
+            .orientation(Orientation::Vertical)
+            .bundle();
+        let _ = Skeleton::new().width(10.0).height(4.0).bundle();
+    }
+}

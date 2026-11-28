@@ -24,6 +24,7 @@
 
 pub mod builders;
 pub mod builders_more;
+pub mod builders_props;
 pub mod components;
 pub mod data;
 pub mod effects;
@@ -61,8 +62,8 @@ pub use theme::{color, DodaiTheme};
 /// Everything needed to build a themed UI.
 pub mod prelude {
     pub use crate::builders::{
-        Accordion, Alert, Avatar, Badge, Breadcrumb, Checkbox, Chip, Divider, Heading, ProgressBar,
-        Radio, Slider, Spinner, Tag, Toggle,
+        Accordion, Alert, Avatar, Badge, Breadcrumb, Checkbox, Chip, Divider, Heading, Orientation,
+        ProgressBar, Radio, RangeSlider, Slider, Spinner, Tag, Toggle,
     };
     pub use crate::components::*;
     pub use crate::data::*;

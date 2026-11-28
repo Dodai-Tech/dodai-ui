@@ -6,31 +6,12 @@ use bevy::prelude::*;
 use dodai_core::Tone;
 
 pub use crate::builders_more::*;
+pub use crate::builders_props::*;
 
-use crate::components::{alert, avatar, badge, breadcrumb, chip};
+use crate::components::{avatar, breadcrumb, chip};
 use crate::overlay::accordion;
 use crate::widgets::{self, ButtonSpec, TextRole};
 use dodai_core::{ButtonVariant, ControlSize, Crop};
-
-/// A count or short label in a tone.
-pub struct Badge {
-    text: String,
-    tone: Tone,
-}
-
-impl Badge {
-    /// A badge showing `text` in `tone`.
-    pub fn new(text: impl Into<String>, tone: Tone) -> Self {
-        Self {
-            text: text.into(),
-            tone,
-        }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        badge(self.text, self.tone)
-    }
-}
 
 /// A round avatar with initials.
 pub struct Avatar {
@@ -104,32 +85,6 @@ impl Accordion {
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         accordion(self.items, self.expanded)
-    }
-}
-
-/// A message in a tone.
-pub struct Alert {
-    tone: Tone,
-    message: String,
-}
-
-impl Alert {
-    /// An alert of `tone`.
-    pub fn new(tone: Tone) -> Self {
-        Self {
-            tone,
-            message: String::new(),
-        }
-    }
-    /// Message text.
-    #[must_use]
-    pub fn message(mut self, m: impl Into<String>) -> Self {
-        self.message = m.into();
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        alert(self.tone, self.message)
     }
 }
 
@@ -220,20 +175,6 @@ impl Divider {
             node,
             BackgroundColor::default(),
         )
-    }
-}
-
-/// Section title text.
-pub struct Heading(String);
-
-impl Heading {
-    /// A heading reading `text`.
-    pub fn new(text: impl Into<String>) -> Self {
-        Self(text.into())
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        widgets::heading(self.0)
     }
 }
 
@@ -405,88 +346,6 @@ choice!(
     Radio,
     widgets::ToggleKind::Radio
 );
-
-/// A draggable value in a range.
-pub struct Slider {
-    value: f32,
-    min: f32,
-    max: f32,
-}
-
-impl Slider {
-    /// A slider at `value`, over 0..=1 until `range` says otherwise.
-    pub fn new(value: f32) -> Self {
-        Self {
-            value,
-            min: 0.0,
-            max: 1.0,
-        }
-    }
-    /// Value range.
-    #[must_use]
-    pub fn range(mut self, min: f32, max: f32) -> Self {
-        self.min = min;
-        self.max = max;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        widgets::slider(self.value, self.min, self.max)
-    }
-}
-
-/// A bar filled to a fraction.
-pub struct ProgressBar {
-    value: f32,
-    tone: Option<Tone>,
-}
-
-impl ProgressBar {
-    /// A bar filled to `value` (0..=1).
-    pub fn new(value: f32) -> Self {
-        Self { value, tone: None }
-    }
-    /// Colour by status tone (default: the brand colour).
-    #[must_use]
-    pub fn tone(mut self, t: Tone) -> Self {
-        self.tone = Some(t);
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        widgets::progress(self.value, self.tone)
-    }
-}
-
-/// A surface that groups content.
-pub struct Card {
-    variant: dodai_core::CardVariant,
-}
-
-impl Card {
-    /// A card of the default (filled) variant.
-    pub fn new() -> Self {
-        Self {
-            variant: dodai_core::CardVariant::Filled,
-        }
-    }
-    /// Filled, elevated or outlined.
-    #[must_use]
-    pub fn variant(mut self, v: dodai_core::CardVariant) -> Self {
-        self.variant = v;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::components::card(self.variant)
-    }
-}
-
-impl Default for Card {
-    fn default() -> Self {
-        Self::new()
-    }
-}
 
 /// A full-width message in a tone.
 pub struct Banner {
@@ -748,11 +607,9 @@ mod tests {
     #[test]
     fn builders_make_bundles() {
         fn is_bundle(_: impl Bundle) {}
-        is_bundle(Badge::new("3", Tone::Info).bundle());
         is_bundle(Avatar::new("AB").size(40.0).bundle());
         is_bundle(Breadcrumb::new(["Home", "Docs"]).bundle());
         is_bundle(Accordion::new().item("a", "b").expanded(0).bundle());
-        is_bundle(Alert::new(Tone::Warning).message("Low").bundle());
         is_bundle(
             Button::new("Go")
                 .variant(ButtonVariant::Ghost)
@@ -760,12 +617,10 @@ mod tests {
                 .bundle(),
         );
         is_bundle(Divider::new().vertical(true).bundle());
-        is_bundle(Heading::new("T").bundle());
         is_bundle(Text::new(TextRole::Content, "t").muted(true).bundle());
         is_bundle(Tag::new("x", Tone::Info).solid(true).bundle());
         is_bundle(Spinner::new().size(16.0).bundle());
         is_bundle(Chip::new("c").selected(true).bundle());
-        is_bundle(Card::new().bundle());
         is_bundle(Banner::new(Tone::Info).message("m").bundle());
         is_bundle(Snackbar::new("s").bundle());
         is_bundle(Dialog::new("d").bundle());
@@ -779,7 +634,5 @@ mod tests {
         is_bundle(Toggle::new(true).disabled(true).bundle());
         is_bundle(Checkbox::new(false).bundle());
         is_bundle(Radio::new(true).bundle());
-        is_bundle(Slider::new(0.5).range(0.0, 2.0).bundle());
-        is_bundle(ProgressBar::new(0.3).tone(Tone::Success).bundle());
     }
 }
