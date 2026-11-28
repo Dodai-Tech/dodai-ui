@@ -1062,7 +1062,7 @@ pub fn text_input(placeholder: impl Into<String>) -> impl Bundle {
     text_field(placeholder, false, 1)
 }
 
-fn text_field(placeholder: impl Into<String>, masked: bool, lines: u8) -> impl Bundle {
+pub(crate) fn text_field(placeholder: impl Into<String>, masked: bool, lines: u8) -> impl Bundle {
     text_field_with(placeholder, masked, lines, |_| {})
 }
 

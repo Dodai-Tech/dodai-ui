@@ -456,6 +456,289 @@ impl ProgressBar {
     }
 }
 
+/// A surface that groups content.
+pub struct Card {
+    variant: dodai_core::CardVariant,
+}
+
+impl Card {
+    /// A card of the default (filled) variant.
+    pub fn new() -> Self {
+        Self {
+            variant: dodai_core::CardVariant::Filled,
+        }
+    }
+    /// Filled, elevated or outlined.
+    #[must_use]
+    pub fn variant(mut self, v: dodai_core::CardVariant) -> Self {
+        self.variant = v;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::components::card(self.variant)
+    }
+}
+
+impl Default for Card {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// A full-width message in a tone.
+pub struct Banner {
+    tone: Tone,
+    message: String,
+}
+
+impl Banner {
+    /// A banner of `tone`.
+    pub fn new(tone: Tone) -> Self {
+        Self {
+            tone,
+            message: String::new(),
+        }
+    }
+    /// Message text.
+    #[must_use]
+    pub fn message(mut self, m: impl Into<String>) -> Self {
+        self.message = m.into();
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::components::banner(self.tone, self.message)
+    }
+}
+
+/// A brief message at the screen edge.
+pub struct Snackbar(String);
+
+impl Snackbar {
+    /// A snackbar reading `message`.
+    pub fn new(message: impl Into<String>) -> Self {
+        Self(message.into())
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::components::snackbar(self.0)
+    }
+}
+
+/// A modal dialog.
+pub struct Dialog(String);
+
+impl Dialog {
+    /// A dialog titled `title`.
+    pub fn new(title: impl Into<String>) -> Self {
+        Self(title.into())
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::components::dialog(self.0)
+    }
+}
+
+/// A row of exclusive choices.
+pub struct Segmented {
+    labels: Vec<String>,
+    selected: usize,
+}
+
+impl Segmented {
+    /// A segmented control over `labels`.
+    pub fn new<S: Into<String>>(labels: impl IntoIterator<Item = S>) -> Self {
+        Self {
+            labels: labels.into_iter().map(Into::into).collect(),
+            selected: 0,
+        }
+    }
+    /// Index of the chosen segment.
+    #[must_use]
+    pub fn selected(mut self, i: usize) -> Self {
+        self.selected = i;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let l: Vec<&str> = self.labels.iter().map(String::as_str).collect();
+        crate::components::segmented(&l, self.selected)
+    }
+}
+
+/// Page numbers with a current page.
+pub struct Pagination {
+    pages: usize,
+    current: usize,
+}
+
+impl Pagination {
+    /// `pages` pages, the first current.
+    pub fn new(pages: usize) -> Self {
+        Self { pages, current: 0 }
+    }
+    /// Index of the current page.
+    #[must_use]
+    pub fn current(mut self, i: usize) -> Self {
+        self.current = i;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::components::pagination(self.pages, self.current)
+    }
+}
+
+/// Steps of a process with a current one.
+pub struct Stepper {
+    labels: Vec<String>,
+    current: usize,
+}
+
+impl Stepper {
+    /// A stepper over `labels`.
+    pub fn new<S: Into<String>>(labels: impl IntoIterator<Item = S>) -> Self {
+        Self {
+            labels: labels.into_iter().map(Into::into).collect(),
+            current: 0,
+        }
+    }
+    /// Index of the current step.
+    #[must_use]
+    pub fn current(mut self, i: usize) -> Self {
+        self.current = i;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let l: Vec<&str> = self.labels.iter().map(String::as_str).collect();
+        crate::components::stepper(&l, self.current)
+    }
+}
+
+/// Star rating.
+pub struct Rating {
+    value: u8,
+    max: u8,
+}
+
+impl Rating {
+    /// `value` stars of five.
+    pub fn new(value: u8) -> Self {
+        Self { value, max: 5 }
+    }
+    /// Number of stars.
+    #[must_use]
+    pub fn max(mut self, m: u8) -> Self {
+        self.max = m;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        crate::form::rating(self.value, self.max)
+    }
+}
+
+/// A row of a list.
+pub struct ListItem {
+    label: String,
+    selected: bool,
+}
+
+impl ListItem {
+    /// A row reading `label`.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            selected: false,
+        }
+    }
+    /// The selected row.
+    #[must_use]
+    pub fn selected(mut self, on: bool) -> Self {
+        self.selected = on;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        widgets::list_item(self.label, self.selected)
+    }
+}
+
+/// A tab strip.
+pub struct Tabs {
+    labels: Vec<String>,
+    selected: usize,
+}
+
+impl Tabs {
+    /// Tabs labelled `labels`.
+    pub fn new<S: Into<String>>(labels: impl IntoIterator<Item = S>) -> Self {
+        Self {
+            labels: labels.into_iter().map(Into::into).collect(),
+            selected: 0,
+        }
+    }
+    /// Index of the active tab.
+    #[must_use]
+    pub fn selected(mut self, i: usize) -> Self {
+        self.selected = i;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let l: Vec<&str> = self.labels.iter().map(String::as_str).collect();
+        widgets::tabs(&l, self.selected)
+    }
+}
+
+/// A single-line text field.
+pub struct TextInput {
+    placeholder: String,
+    lines: u8,
+    password: bool,
+}
+
+impl TextInput {
+    /// An empty single-line field.
+    pub fn new() -> Self {
+        Self {
+            placeholder: String::new(),
+            lines: 1,
+            password: false,
+        }
+    }
+    /// Dimmed hint shown while empty.
+    #[must_use]
+    pub fn placeholder(mut self, p: impl Into<String>) -> Self {
+        self.placeholder = p.into();
+        self
+    }
+    /// Show a bullet per character.
+    #[must_use]
+    pub fn password(mut self, on: bool) -> Self {
+        self.password = on;
+        self
+    }
+    /// Textarea of `rows` lines.
+    #[must_use]
+    pub fn multiline(mut self, rows: u8) -> Self {
+        self.lines = rows;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        widgets::text_field(self.placeholder, self.password, self.lines)
+    }
+}
+
+impl Default for TextInput {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -480,6 +763,17 @@ mod tests {
         is_bundle(Tag::new("x", Tone::Info).solid(true).bundle());
         is_bundle(Spinner::new().size(16.0).bundle());
         is_bundle(Chip::new("c").selected(true).bundle());
+        is_bundle(Card::new().bundle());
+        is_bundle(Banner::new(Tone::Info).message("m").bundle());
+        is_bundle(Snackbar::new("s").bundle());
+        is_bundle(Dialog::new("d").bundle());
+        is_bundle(Segmented::new(["a", "b"]).selected(1).bundle());
+        is_bundle(Pagination::new(5).current(2).bundle());
+        is_bundle(Stepper::new(["a", "b"]).current(1).bundle());
+        is_bundle(Rating::new(3).max(5).bundle());
+        is_bundle(ListItem::new("x").selected(true).bundle());
+        is_bundle(Tabs::new(["a", "b"]).selected(1).bundle());
+        is_bundle(TextInput::new().placeholder("p").multiline(3).bundle());
         is_bundle(Toggle::new(true).disabled(true).bundle());
         is_bundle(Checkbox::new(false).bundle());
         is_bundle(Radio::new(true).bundle());
