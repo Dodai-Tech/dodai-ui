@@ -13,7 +13,7 @@ use dodai_core::{CardVariant, Tone};
 use crate::interact::{UiSelectGroup, UiSelectable};
 use crate::kit::{kit, kit_pressable, Kit};
 use crate::parts::{caption, column, glyph, row, wide, Glyph};
-use crate::widgets::{divider, text, ControlPointer, TextRole, UiText};
+use crate::widgets::{divider, text, ControlEvent, ControlKind, ControlPointer, TextRole, UiText};
 
 type Spawner<'a> = ChildSpawner<'a>;
 
@@ -314,6 +314,7 @@ pub(crate) fn data_table_sort(
     heads: Query<(&DataHead, &ControlPointer, &ChildOf), Changed<ControlPointer>>,
     parents: Query<&ChildOf>,
     mut tables: Query<&mut UiDataTable>,
+    mut out: MessageWriter<ControlEvent>,
 ) {
     for (h, p, parent) in &heads {
         if *p != ControlPointer::Pressed || !h.sortable {
@@ -330,6 +331,10 @@ pub(crate) fn data_table_sort(
             Some((c, true)) if c == h.col => Some((h.col, false)),
             _ => Some((h.col, true)),
         };
+        out.write(ControlEvent {
+            entity: row.parent(),
+            kind: ControlKind::Sort,
+        });
     }
 }
 

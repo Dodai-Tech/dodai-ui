@@ -391,6 +391,8 @@ pub enum ControlKind {
     Select,
     /// The close cross of a tab was pressed; the app despawns it (spec event `close`).
     Close,
+    /// A data table was sorted (spec event `sort`); read the table's `UiDataTable::sort`.
+    Sort,
     /// A tag chip was removed (spec event `remove`); the chip despawns itself.
     Remove,
     /// An overlay was dismissed with Escape (spec event `dismiss`); the overlay despawns itself.

@@ -276,7 +276,7 @@ def canon-names [fns: list<record>]: nothing -> list<string> {
 def "main conform" [toolkit: string, --list] {
     let ref = (gpui-api)
     # Bevy is message-based: its events are the variants of `ControlKind` (docs/NAMING.md).
-    let messages = if $toolkit == "bevy" { ["click", "toggle", "select", "close", "add", "change"] } else { [] }
+    let messages = if $toolkit == "bevy" { ["click", "toggle", "select", "close", "add", "change", "sort"] } else { [] }
     let src = (glob $"crates/dodai-($toolkit)/src/**/*.rs" | sort | each { |f| open --raw $f } | str join "\n")
     let have = (api-of $src | do { |a| let m = ($a | get -o '$name' | default []); $a | upsert Toggle (($a | get -o Toggle | default []) | append $m) | upsert Checkbox (($a | get -o Checkbox | default []) | append $m) | upsert Radio (($a | get -o Radio | default []) | append $m) | reject -o '$name' } $in)
     let comps = (open dist/design/components.json | get components | where { |c| $toolkit in $c.toolkits })
