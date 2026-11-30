@@ -1467,6 +1467,8 @@ impl PageGrid {
 pub struct DataTable {
     columns: Vec<crate::data::Column>,
     rows: Vec<Vec<String>>,
+    filter: String,
+    height: Option<f32>,
 }
 
 impl DataTable {
@@ -1475,6 +1477,8 @@ impl DataTable {
         Self {
             columns: Vec::new(),
             rows: Vec::new(),
+            filter: String::new(),
+            height: None,
         }
     }
     /// The columns.
@@ -1489,9 +1493,21 @@ impl DataTable {
         self.rows = rows;
         self
     }
+    /// Show only rows containing this text.
+    #[must_use]
+    pub fn filter(mut self, filter: impl Into<String>) -> Self {
+        self.filter = filter.into();
+        self
+    }
+    /// Viewport height in px; the rows scroll inside it.
+    #[must_use]
+    pub fn height(mut self, px: f32) -> Self {
+        self.height = Some(px);
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::data::data_table(self.columns, self.rows)
+        crate::data::data_table_with(self.columns, self.rows, &self.filter, self.height)
     }
 }
 

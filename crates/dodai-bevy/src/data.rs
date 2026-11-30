@@ -226,12 +226,23 @@ pub struct UiDataTable {
     pub rows: Vec<Vec<String>>,
     /// `(column, ascending)`.
     pub sort: Option<(usize, bool)>,
+    /// Show only rows with a cell containing this text (case-insensitive); empty shows all.
+    pub filter: String,
 }
 
 impl UiDataTable {
-    /// The row indices in display order: numeric columns sort by value, others by text.
+    /// The row indices in display order: filtered, then sorted (numeric columns by value,
+    /// others by text).
     pub fn order(&self) -> Vec<usize> {
-        let mut idx: Vec<usize> = (0..self.rows.len()).collect();
+        let needle = self.filter.to_lowercase();
+        let mut idx: Vec<usize> = (0..self.rows.len())
+            .filter(|i| {
+                needle.is_empty()
+                    || self.rows[*i]
+                        .iter()
+                        .any(|c| c.to_lowercase().contains(&needle))
+            })
+            .collect();
         if let Some((c, asc)) = self.sort {
             idx.sort_by(|a, b| {
                 let (x, y) = (self.rows[*a].get(c), self.rows[*b].get(c));
@@ -270,13 +281,30 @@ pub(crate) struct DataCell {
 /// A table whose sortable headers sort the rows (a second press reverses; the header shows the
 /// arrow).
 pub fn data_table(columns: Vec<Column>, rows: Vec<Vec<String>>) -> impl Bundle {
+    data_table_with(columns, rows, "", None)
+}
+
+/// [`data_table`] showing only rows that contain `filter`, in a viewport of `height` px
+/// (the rows scroll inside it) when given.
+pub fn data_table_with(
+    columns: Vec<Column>,
+    rows: Vec<Vec<String>>,
+    filter: &str,
+    height: Option<f32>,
+) -> impl Bundle {
     let data = UiDataTable {
         rows: rows.clone(),
         sort: None,
+        filter: filter.to_string(),
     };
+    let mut node = wide(column());
+    if let Some(h) = height {
+        node.height = Val::Px(h);
+        node.overflow = Overflow::scroll_y();
+    }
     (
         data,
-        wide(column()),
+        node,
         Children::spawn(SpawnWith(move |c: &mut Spawner| {
             let cols = columns.clone();
             c.spawn((kit(Kit::TableHead), wide(row(8.0))))
@@ -343,6 +371,7 @@ pub(crate) fn data_table_cells(
     parents: Query<&ChildOf>,
     mut cells: Query<(Entity, &DataCell, &Children)>,
     mut texts: Query<&mut UiText>,
+    mut nodes: Query<&mut Node>,
 ) {
     for (table, t) in &tables {
         let order = t.order();
@@ -354,6 +383,13 @@ pub(crate) fn data_table_cells(
             };
             if tt.parent() != table {
                 continue;
+            }
+            let shown = order.get(c.row).is_some();
+            if let Ok(mut n) = nodes.get_mut(r.parent()) {
+                let want = if shown { Display::Flex } else { Display::None };
+                if n.display != want {
+                    n.display = want;
+                }
             }
             let Some(src) = order.get(c.row) else {
                 continue;
@@ -1052,6 +1088,7 @@ mod tests {
                 vec!["c".into(), "100".into()],
             ],
             sort: Some((1, true)),
+            filter: String::new(),
         };
         assert_eq!(t.order(), vec![1, 0, 2]);
         t.sort = Some((1, false));
@@ -1200,5 +1237,29 @@ mod tests {
             .id();
         app.update();
         assert_eq!(app.world().get::<Children>(t).unwrap().len(), 2);
+    }
+}
+
+#[cfg(test)]
+mod filter_tests {
+    use super::*;
+
+    #[test]
+    fn filter_keeps_matching_rows_then_sorts() {
+        let t = UiDataTable {
+            rows: vec![
+                vec!["b".into(), "2".into()],
+                vec!["a".into(), "10".into()],
+                vec!["c".into(), "1".into()],
+            ],
+            sort: Some((1, true)),
+            filter: "".into(),
+        };
+        assert_eq!(t.order(), vec![2, 0, 1]);
+        let t = UiDataTable {
+            filter: "A".into(),
+            ..t
+        };
+        assert_eq!(t.order(), vec![1]);
     }
 }
