@@ -228,6 +228,8 @@ pub struct UiDataTable {
     pub sort: Option<(usize, bool)>,
     /// Show only rows with a cell containing this text (case-insensitive); empty shows all.
     pub filter: String,
+    /// Source-row indices that are checked (the `selectable` column).
+    pub selected: Vec<usize>,
 }
 
 impl UiDataTable {
@@ -278,10 +280,18 @@ pub(crate) struct DataCell {
     pub col: usize,
 }
 
+/// The checkbox of display row `.0` in a selectable table.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct DataCheck(pub usize);
+
+/// The select-all checkbox in the header of a selectable table.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct DataCheckAll;
+
 /// A table whose sortable headers sort the rows (a second press reverses; the header shows the
 /// arrow).
 pub fn data_table(columns: Vec<Column>, rows: Vec<Vec<String>>) -> impl Bundle {
-    data_table_with(columns, rows, "", None)
+    data_table_with(columns, rows, "", None, false)
 }
 
 /// [`data_table`] showing only rows that contain `filter`, in a viewport of `height` px
@@ -291,11 +301,13 @@ pub fn data_table_with(
     rows: Vec<Vec<String>>,
     filter: &str,
     height: Option<f32>,
+    selectable: bool,
 ) -> impl Bundle {
     let data = UiDataTable {
         rows: rows.clone(),
         sort: None,
         filter: filter.to_string(),
+        selected: Vec::new(),
     };
     let mut node = wide(column());
     if let Some(h) = height {
@@ -309,6 +321,9 @@ pub fn data_table_with(
             let cols = columns.clone();
             c.spawn((kit(Kit::TableHead), wide(row(8.0))))
                 .with_children(|h| {
+                    if selectable {
+                        h.spawn((crate::widgets::checkbox(false), DataCheckAll));
+                    }
                     for (i, col) in cols.iter().enumerate() {
                         let mut e = h.spawn((
                             cell(col.title.clone(), col, TextRole::Label),
@@ -326,6 +341,9 @@ pub fn data_table_with(
                 let cols = columns.clone();
                 c.spawn((kit(Kit::TableRow(ri % 2 == 1)), wide(row(8.0))))
                     .with_children(|rw| {
+                        if selectable {
+                            rw.spawn((crate::widgets::checkbox(false), DataCheck(ri)));
+                        }
                         for (ci, (col, v)) in cols.iter().zip(r).enumerate() {
                             rw.spawn((
                                 cell(v, col, TextRole::Content),
@@ -363,6 +381,85 @@ pub(crate) fn data_table_sort(
             entity: row.parent(),
             kind: ControlKind::Sort,
         });
+    }
+}
+
+/// Row checkboxes and the header checkbox edit `UiDataTable::selected` and send
+/// [`ControlKind::Change`]; a changed selection updates every checkbox.
+pub(crate) fn data_table_select(
+    mut messages: ResMut<Messages<ControlEvent>>,
+    mut cursor: Local<bevy::ecs::message::MessageCursor<ControlEvent>>,
+    checks: Query<(&ChildOf, Option<&DataCheck>, Option<&DataCheckAll>)>,
+    parents: Query<&ChildOf>,
+    mut tables: Query<&mut UiDataTable>,
+) {
+    let toggles: Vec<(Entity, bool)> = cursor
+        .read(&messages)
+        .filter_map(|e| match e.kind {
+            ControlKind::Toggle(on) => Some((e.entity, on)),
+            _ => None,
+        })
+        .collect();
+    for (e, on) in toggles {
+        let Ok((row, one, all)) = checks.get(e) else {
+            continue;
+        };
+        if one.is_none() && all.is_none() {
+            continue;
+        }
+        let Ok(table) = parents.get(row.parent()) else {
+            continue;
+        };
+        let Ok(mut t) = tables.get_mut(table.parent()) else {
+            continue;
+        };
+        let order = t.order();
+        if let Some(DataCheck(r)) = one {
+            if let Some(src) = order.get(*r).copied() {
+                t.selected.retain(|s| *s != src);
+                if on {
+                    t.selected.push(src);
+                }
+            }
+        } else {
+            t.selected = if on { order } else { Vec::new() };
+        }
+        t.selected.sort_unstable();
+        messages.write(ControlEvent {
+            entity: table.parent(),
+            kind: ControlKind::Change(t.selected.len() as f32),
+        });
+    }
+}
+
+pub(crate) fn data_table_checks(
+    tables: Query<(Entity, &UiDataTable), Changed<UiDataTable>>,
+    mut checks: Query<(
+        &ChildOf,
+        Option<&DataCheck>,
+        Option<&DataCheckAll>,
+        &mut crate::widgets::UiToggle,
+    )>,
+    parents: Query<&ChildOf>,
+) {
+    for (table, t) in &tables {
+        let order = t.order();
+        for (row, one, all, mut tg) in &mut checks {
+            let Ok(tr) = parents.get(row.parent()) else {
+                continue;
+            };
+            if tr.parent() != table {
+                continue;
+            }
+            let on = match (one, all) {
+                (Some(DataCheck(r)), _) => order.get(*r).is_some_and(|s| t.selected.contains(s)),
+                (_, Some(_)) => !order.is_empty() && order.iter().all(|s| t.selected.contains(s)),
+                _ => continue,
+            };
+            if tg.on != on {
+                tg.on = on;
+            }
+        }
     }
 }
 
@@ -1016,6 +1113,8 @@ pub(crate) fn add(app: &mut App) {
             Update,
             (
                 data_table_sort,
+                data_table_select,
+                data_table_checks,
                 data_table_cells,
                 scroll_wheel,
                 snap_stacks,
@@ -1089,6 +1188,7 @@ mod tests {
             ],
             sort: Some((1, true)),
             filter: String::new(),
+            selected: Vec::new(),
         };
         assert_eq!(t.order(), vec![1, 0, 2]);
         t.sort = Some((1, false));
@@ -1254,6 +1354,7 @@ mod filter_tests {
             ],
             sort: Some((1, true)),
             filter: "".into(),
+            selected: Vec::new(),
         };
         assert_eq!(t.order(), vec![2, 0, 1]);
         let t = UiDataTable {
@@ -1261,5 +1362,65 @@ mod filter_tests {
             ..t
         };
         assert_eq!(t.order(), vec![1]);
+    }
+}
+
+#[cfg(test)]
+mod select_tests {
+    use super::*;
+    use crate::widgets::ToggleKind;
+
+    #[test]
+    fn row_and_header_checkboxes_edit_the_selection() {
+        let mut app = App::new();
+        app.add_message::<ControlEvent>()
+            .add_systems(Update, (data_table_select, data_table_checks).chain());
+        let table = app
+            .world_mut()
+            .spawn(UiDataTable {
+                rows: vec![vec!["a".into()], vec!["b".into()]],
+                sort: None,
+                filter: String::new(),
+                selected: Vec::new(),
+            })
+            .id();
+        let head = app.world_mut().spawn_empty().id();
+        app.world_mut().entity_mut(table).add_child(head);
+        fn mk(app: &mut App, head: Entity, c: impl Bundle) -> Entity {
+            let e = app
+                .world_mut()
+                .spawn((
+                    c,
+                    crate::widgets::UiToggle {
+                        kind: ToggleKind::Checkbox,
+                        on: false,
+                        disabled: false,
+                    },
+                ))
+                .id();
+            app.world_mut().entity_mut(head).add_child(e);
+            e
+        }
+        let one = mk(&mut app, head, DataCheck(1));
+        let all = mk(&mut app, head, DataCheckAll);
+        app.world_mut().write_message(ControlEvent {
+            entity: one,
+            kind: ControlKind::Toggle(true),
+        });
+        app.update();
+        assert_eq!(
+            app.world().get::<UiDataTable>(table).unwrap().selected,
+            vec![1]
+        );
+        app.world_mut().write_message(ControlEvent {
+            entity: all,
+            kind: ControlKind::Toggle(true),
+        });
+        app.update();
+        assert_eq!(
+            app.world().get::<UiDataTable>(table).unwrap().selected,
+            vec![0, 1]
+        );
+        assert!(app.world().get::<crate::widgets::UiToggle>(all).unwrap().on);
     }
 }

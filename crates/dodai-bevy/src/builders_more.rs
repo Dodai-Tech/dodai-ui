@@ -1469,6 +1469,7 @@ pub struct DataTable {
     rows: Vec<Vec<String>>,
     filter: String,
     height: Option<f32>,
+    selectable: bool,
 }
 
 impl DataTable {
@@ -1479,6 +1480,7 @@ impl DataTable {
             rows: Vec::new(),
             filter: String::new(),
             height: None,
+            selectable: false,
         }
     }
     /// The columns.
@@ -1505,9 +1507,22 @@ impl DataTable {
         self.height = Some(px);
         self
     }
+    /// Add a checkbox column with select-all; the table sends `Change` and keeps the checked
+    /// source rows in `UiDataTable::selected`.
+    #[must_use]
+    pub fn selectable(mut self, on: bool) -> Self {
+        self.selectable = on;
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::data::data_table_with(self.columns, self.rows, &self.filter, self.height)
+        crate::data::data_table_with(
+            self.columns,
+            self.rows,
+            &self.filter,
+            self.height,
+            self.selectable,
+        )
     }
 }
 
