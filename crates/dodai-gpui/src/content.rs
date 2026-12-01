@@ -315,7 +315,7 @@ impl CodeBlock {
                     .text_color(hsla(if done { p.success } else { p.text_muted }))
                     .flex()
                     .items_center()
-                    .gap(px(4.0))
+                    .gap(px(t.spacing.xs))
                     .child(if done { "Copied" } else { "Copy" })
                     .children(done.then(|| {
                         crate::icons::Icon::new(crate::icons::IconName::Check)
