@@ -766,3 +766,66 @@ impl Default for InputBox {
         Self::new()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use widgets::{ControlEvent, ControlKind};
+
+    #[test]
+    fn a_filled_code_completes_once_and_digits_only_filters_letters() {
+        let mut app = crate::testing::component_app();
+        app.add_systems(Update, (crate::deferred::run_deferred, otp_rules).chain());
+        let otp = app
+            .world_mut()
+            .spawn(OtpInput::new(2).value("1a").bundle())
+            .id();
+        app.update();
+        app.update();
+        let kids: Vec<Entity> = app.world().get::<Children>(otp).unwrap().iter().collect();
+        let values: Vec<String> = kids
+            .iter()
+            .map(|k| app.world().get::<UiTextInput>(*k).unwrap().value.clone())
+            .collect();
+        // The letter is dropped, so the code is not complete yet.
+        assert_eq!(values, ["1", ""]);
+        app.world_mut()
+            .get_mut::<UiTextInput>(kids[1])
+            .unwrap()
+            .value = "2".into();
+        app.update();
+        app.update();
+        let done: Vec<_> = app
+            .world_mut()
+            .resource_mut::<Messages<ControlEvent>>()
+            .drain()
+            .filter(|e| e.kind == ControlKind::Complete)
+            .collect();
+        assert_eq!(done.len(), 1);
+    }
+
+    #[test]
+    fn a_form_field_shows_the_error_instead_of_the_help() {
+        let mut app = crate::testing::component_app();
+        let f = app
+            .world_mut()
+            .spawn(
+                FormField::new("Name")
+                    .required(true)
+                    .help("h")
+                    .error("bad")
+                    .bundle(),
+            )
+            .id();
+        app.update();
+        let texts: Vec<String> = app
+            .world()
+            .iter_entities()
+            .filter_map(|e| e.get::<widgets::UiText>().map(|t| t.raw.clone()))
+            .collect();
+        assert!(texts.contains(&"bad".to_string()));
+        assert!(!texts.contains(&"h".to_string()));
+        assert!(texts.contains(&"*".to_string()));
+        let _ = f;
+    }
+}
