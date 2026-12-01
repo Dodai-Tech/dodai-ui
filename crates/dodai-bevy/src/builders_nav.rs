@@ -734,7 +734,10 @@ impl Banner {
             }
             if self.dismissible {
                 c.spawn((
-                    crate::form::icon_button(IconId::Close, ButtonVariant::Ghost),
+                    widgets::ButtonSpec::new("", ButtonVariant::Ghost)
+                        .icon(IconId::Close)
+                        .size(dodai_core::ControlSize::Small)
+                        .bundle(),
                     crate::disabled::UiDismissButton(id),
                 ));
             }
