@@ -104,7 +104,7 @@ impl ResponsiveShell {
             content: None,
             breakpoint: 640.0,
             sidebar_width: 220.0,
-            menu_label: "☰ Menu".into(),
+            menu_label: "Menu".into(),
             rail: None,
             rail_width: 64.0,
             collapsed: false,
@@ -368,6 +368,10 @@ impl RenderOnce for ResponsiveShell {
                     cx.notify()
                 })
             })
+            .flex()
+            .items_center()
+            .gap(px(t.spacing.sm))
+            .child(crate::icons::Icon::new(crate::icons::IconName::Menu).size(t.sizes().icon_sm))
             .child(self.menu_label);
         root = root.child(
             div()

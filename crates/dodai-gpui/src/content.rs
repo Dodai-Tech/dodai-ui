@@ -313,7 +313,15 @@ impl CodeBlock {
                     .id((self.id.clone(), "copy"))
                     .cursor_pointer()
                     .text_color(hsla(if done { p.success } else { p.text_muted }))
-                    .child(if done { "Copied ✓" } else { "Copy" })
+                    .flex()
+                    .items_center()
+                    .gap(px(4.0))
+                    .child(if done { "Copied" } else { "Copy" })
+                    .children(done.then(|| {
+                        crate::icons::Icon::new(crate::icons::IconName::Check)
+                            .size(t.sizes().icon_sm)
+                            .color(hsla(p.success))
+                    }))
                     .on_click(move |_, _, cx| {
                         cx.write_to_clipboard(ClipboardItem::new_string(code.to_string()));
                         copied.update(cx, |c, cx| {
