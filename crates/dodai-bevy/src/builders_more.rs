@@ -7,16 +7,33 @@ use bevy::prelude::Bundle;
 /// An orientation gizmo.
 pub struct AxisGizmo {
     size: f32,
+    axes: Vec<crate::gizmo::AxisId>,
 }
 
 impl AxisGizmo {
-    /// A new one. Content: size.
+    /// A new one. Content: size (the side in px).
     pub fn new(size: f32) -> Self {
-        Self { size }
+        Self {
+            size,
+            axes: crate::gizmo::AxisId::DEFAULT.to_vec(),
+        }
     }
-    /// The bundle to spawn.
+    /// Side of the round gizmo in px (default 130).
+    #[must_use]
+    pub fn size(mut self, px: f32) -> Self {
+        self.size = px;
+        self
+    }
+    /// Which axes to show (default +X, +Y, +Z, -X, -Y).
+    #[must_use]
+    pub fn axes(mut self, axes: impl IntoIterator<Item = crate::gizmo::AxisId>) -> Self {
+        self.axes = axes.into_iter().collect();
+        self
+    }
+    /// The bundle to spawn. The home button and dragging report through `GizmoEvent`
+    /// (`GizmoKind::Home`, `GizmoKind::Drag`).
     pub fn bundle(self) -> impl Bundle {
-        crate::gizmo::axis_gizmo(self.size)
+        crate::gizmo::axis_gizmo_with(self.size, &self.axes)
     }
 }
 
@@ -1122,6 +1139,36 @@ impl SelectionTrack {
                 .collect::<Vec<&str>>();
             crate::effects::selection_track(&o, self.selected, self.marker)
         }
+    }
+}
+
+/// Hides what is far outside the window, so a long page only draws what is near.
+pub struct Lazy {
+    margin: f32,
+}
+
+impl Lazy {
+    /// A new one with a margin of 500 px. Content: none.
+    pub fn new() -> Self {
+        Self { margin: 500.0 }
+    }
+    /// Distance outside the window (px) within which the child is realised.
+    #[must_use]
+    pub fn margin(mut self, px: f32) -> Self {
+        self.margin = px;
+        self
+    }
+    /// The component to add to the node.
+    pub fn bundle(self) -> impl Bundle {
+        crate::effects::UiLazy {
+            margin: self.margin,
+        }
+    }
+}
+
+impl Default for Lazy {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

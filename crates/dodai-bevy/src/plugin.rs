@@ -114,6 +114,7 @@ impl Plugin for DodaiUiPlugin {
                 crate::pace::toggle_marks,
                 crate::deferred::run_deferred,
                 crate::builders_misc::clear_fields,
+                crate::builders_misc::style_code_spans,
                 crate::builders_misc::style_fab_variants.after(crate::kit::style_kits),
                 crate::builders_form::float_labels,
                 crate::builders_form::otp_rules,

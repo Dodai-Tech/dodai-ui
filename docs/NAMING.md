@@ -61,9 +61,6 @@ These are shaped by gpui's retained element tree or by a platform service bevy d
 | `Icon` | `weight`, `pack` | bevy rasterises from the theme's pack |
 | `Menu`/`MenuItem` | `select_sub`, `submenu` | cascading menus are not built yet |
 | `Rating` | `half` | `UiRating` counts whole stars |
-| `AxisGizmo` | `size`, `axes`, `home`, `drag` | not built yet |
-| `CodeBlock` | `language`, `copy_button`, `scrollbar` | no highlighter or clipboard wired in bevy yet |
+| `CodeBlock` | `copy_button`, `scrollbar` | no clipboard in bevy; bevy_ui draws no scrollbars |
 | `ResponsiveShell` | `menu_label`, `collapse` | the collapse handle and drawer are not built yet |
 | `ThemeSelector` / `DesignSystemSelector` | `system`, `popup_surface` (design selector) | no OS-appearance follow; the design selector has no popup |
-| `Lazy` | `margin` | bevy culls by the viewport only |
-| `Fab` | none left | |

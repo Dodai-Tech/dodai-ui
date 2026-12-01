@@ -344,6 +344,7 @@ pub struct CodeBlock {
     code: String,
     line_numbers: bool,
     max_height: Option<f32>,
+    language: Option<String>,
 }
 
 impl CodeBlock {
@@ -353,7 +354,14 @@ impl CodeBlock {
             code: code.into(),
             line_numbers: false,
             max_height: None,
+            language: None,
         }
+    }
+    /// Highlight the code as this language (`rust`, `js`, `json`, ...).
+    #[must_use]
+    pub fn language(mut self, l: impl Into<String>) -> Self {
+        self.language = Some(l.into());
+        self
     }
     /// A column of line numbers before the code.
     #[must_use]
@@ -369,19 +377,79 @@ impl CodeBlock {
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        let code = if self.line_numbers {
-            let n = self.code.lines().count().max(1);
-            let w = n.to_string().len();
+        let n = self.code.lines().count().max(1);
+        let w = n.to_string().len();
+        let numbered = self.line_numbers;
+        let prefix = move |i: usize| {
+            if numbered {
+                format!("{:>w$}  ", i + 1)
+            } else {
+                String::new()
+            }
+        };
+        let lang = self.language.clone();
+        let code = if self.line_numbers && lang.is_none() {
             self.code
                 .lines()
                 .enumerate()
-                .map(|(i, l)| format!("{:>w$}  {l}", i + 1))
+                .map(|(i, l)| format!("{}{l}", prefix(i)))
                 .collect::<Vec<_>>()
                 .join("\n")
         } else {
-            self.code
+            self.code.clone()
         };
         let mut later = Later::default();
+        if let Some(lang) = lang {
+            // Coloured spans: the plain text of the block is empty and the spans carry it.
+            let lines = dodai_core::syntax::highlight_lines(&self.code, &lang);
+            let source = self.code.clone();
+            later.then(move |e| {
+                let kids: Vec<Entity> = e
+                    .get::<Children>()
+                    .map(|c| c.iter().collect())
+                    .unwrap_or_default();
+                let Some(root) = kids.first().copied() else {
+                    return;
+                };
+                e.world_scope(|w| {
+                    if let Some(mut t) = w.get_mut::<widgets::UiText>(root) {
+                        t.raw = String::new();
+                    }
+                    let text_lines: Vec<&str> = source.split('\n').collect();
+                    for (i, line) in text_lines.iter().enumerate() {
+                        let mut spans: Vec<(String, Option<dodai_core::syntax::CodeToken>)> =
+                            Vec::new();
+                        if numbered {
+                            spans.push((prefix(i), Some(dodai_core::syntax::CodeToken::Comment)));
+                        }
+                        let mut at = 0;
+                        for (r, tok) in lines.get(i).into_iter().flatten() {
+                            if r.start > at {
+                                spans.push((line[at..r.start].to_string(), None));
+                            }
+                            spans.push((line[r.clone()].to_string(), Some(*tok)));
+                            at = r.end;
+                        }
+                        if at < line.len() {
+                            spans.push((line[at..].to_string(), None));
+                        }
+                        if i + 1 < text_lines.len() {
+                            spans.push(("\n".to_string(), None));
+                        }
+                        for (txt, tok) in spans {
+                            let span = w
+                                .spawn((
+                                    TextSpan::new(txt),
+                                    TextColor(Color::WHITE),
+                                    UiCodeSpan(tok),
+                                ))
+                                .id();
+                            w.entity_mut(root).add_child(span);
+                        }
+                    }
+                });
+            });
+        }
         if let Some(h) = self.max_height {
             later.node(move |n| {
                 n.max_height = Val::Px(h);
@@ -392,6 +460,32 @@ impl CodeBlock {
             });
         }
         (crate::components::code_block(code), later.into_deferred())
+    }
+}
+
+/// A coloured stretch of a highlighted code block; `None` is plain code.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UiCodeSpan(pub Option<dodai_core::syntax::CodeToken>);
+
+/// Colours the spans of highlighted code blocks from the theme.
+pub(crate) fn style_code_spans(
+    theme: Res<crate::theme::DodaiTheme>,
+    mut spans: Query<(&UiCodeSpan, &mut TextColor)>,
+) {
+    use dodai_core::syntax::CodeToken as T;
+    let p = &theme.palette;
+    for (s, mut c) in &mut spans {
+        let want = crate::theme::color(match s.0 {
+            None => p.text,
+            Some(T::Keyword) => p.primary,
+            Some(T::Str) => p.success,
+            Some(T::Comment) => p.text_muted,
+            Some(T::Number) => p.warning,
+            Some(T::Type) => p.info,
+        });
+        if c.0 != want {
+            c.0 = want;
+        }
     }
 }
 
@@ -559,25 +653,24 @@ pub struct UiClearField(pub Entity);
 /// Empties the field of every pressed clear button, and shows the button only while the field
 /// has text.
 pub(crate) fn clear_fields(
-    messages: Res<Messages<widgets::ControlEvent>>,
+    mut messages: ResMut<Messages<widgets::ControlEvent>>,
     mut cursor: Local<bevy::ecs::message::MessageCursor<widgets::ControlEvent>>,
     buttons: Query<(Entity, &UiClearField)>,
     mut inputs: Query<&mut widgets::UiTextInput>,
     mut nodes: Query<&mut Node>,
-    mut out: MessageWriter<widgets::ControlEvent>,
 ) {
-    for ev in cursor.read(&messages) {
-        if ev.kind != widgets::ControlKind::Click {
-            continue;
-        }
-        if let Ok((_, c)) = buttons.get(ev.entity) {
-            if let Ok(mut i) = inputs.get_mut(c.0) {
-                i.value.clear();
-                out.write(widgets::ControlEvent {
-                    entity: c.0,
-                    kind: widgets::ControlKind::ChangeText,
-                });
-            }
+    let cleared: Vec<Entity> = cursor
+        .read(&messages)
+        .filter(|e| e.kind == widgets::ControlKind::Click)
+        .filter_map(|e| buttons.get(e.entity).ok().map(|(_, c)| c.0))
+        .collect();
+    for field in cleared {
+        if let Ok(mut i) = inputs.get_mut(field) {
+            i.value.clear();
+            messages.write(widgets::ControlEvent {
+                entity: field,
+                kind: widgets::ControlKind::ChangeText,
+            });
         }
     }
     for (b, c) in &buttons {
@@ -1002,5 +1095,45 @@ impl ThemeSelector {
                 });
             }),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_highlighted_code_block_carries_its_text_in_coloured_spans() {
+        let mut app = crate::testing::component_app();
+        app.add_systems(Update, crate::deferred::run_deferred);
+        let e = app
+            .world_mut()
+            .spawn(
+                CodeBlock::new("fn main() {}\nlet x = 1;")
+                    .language("rust")
+                    .line_numbers(true)
+                    .bundle(),
+            )
+            .id();
+        app.update();
+        app.update();
+        let spans: Vec<(String, Option<dodai_core::syntax::CodeToken>)> = app
+            .world_mut()
+            .query::<(&TextSpan, &UiCodeSpan)>()
+            .iter(app.world())
+            .map(|(t, c)| (t.0.clone(), c.0))
+            .collect();
+        let joined: String = spans.iter().map(|(t, _)| t.as_str()).collect();
+        assert_eq!(joined, "1  fn main() {}\n2  let x = 1;");
+        assert!(spans
+            .iter()
+            .any(|(t, k)| t == "fn" && *k == Some(dodai_core::syntax::CodeToken::Keyword)));
+        let _ = e;
+    }
+
+    #[test]
+    fn an_icon_badge_count_caps_at_99() {
+        assert_eq!(count_text(7), "7");
+        assert_eq!(count_text(100), "99+");
     }
 }

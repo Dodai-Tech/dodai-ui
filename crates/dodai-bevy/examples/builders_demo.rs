@@ -2,7 +2,7 @@
 #![allow(clippy::vec_init_then_push)]
 
 use bevy::prelude::*;
-use dodai_bevy::builders::{Banner, Card, DataTable};
+use dodai_bevy::builders::{Banner, Card, CodeBlock, DataTable, Select};
 use dodai_bevy::prelude::*;
 use dodai_core::{CardVariant, Tone};
 
@@ -70,6 +70,21 @@ fn setup(mut commands: Commands) {
                     .height(140.0)
                     .bundle(),
             )
+            .id(),
+    );
+    kids.push(
+        commands
+            .spawn(
+                CodeBlock::new("fn main() {\n    let n = 42;\n}")
+                    .language("rust")
+                    .line_numbers(true)
+                    .bundle(),
+            )
+            .id(),
+    );
+    kids.push(
+        commands
+            .spawn(Select::new().options(["One", "Two"]).selected(1).bundle())
             .id(),
     );
     commands.entity(root).add_children(&kids);

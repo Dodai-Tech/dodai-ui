@@ -136,9 +136,14 @@ fn abs(left: f32, top: f32, w: f32, h: f32) -> Node {
 
 /// Spawn an orientation gizmo `size` px wide. Add your own `Node` next to it for the position.
 pub fn axis_gizmo(size: f32) -> impl Bundle {
+    axis_gizmo_with(size, &AxisId::DEFAULT)
+}
+
+/// [`axis_gizmo`] showing only `axes` (the stems and balls of the others are not spawned).
+pub fn axis_gizmo_with(size: f32, axes: &[AxisId]) -> impl Bundle {
     let layout = GizmoLayout::new(size);
-    let axes = AxisId::DEFAULT;
-    let stems = axes.into_iter().map(move |a| {
+    let axes: Vec<AxisId> = axes.to_vec();
+    let stems = axes.clone().into_iter().map(move |a| {
         (
             GizmoPart::Stem(a),
             Node {
@@ -598,6 +603,24 @@ pub(crate) fn gizmo_click(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_gizmo_with_chosen_axes_spawns_only_those_balls() {
+        let mut app = App::new();
+        let e = app
+            .world_mut()
+            .spawn(axis_gizmo_with(100.0, &[AxisId::PosX, AxisId::NegZ]))
+            .id();
+        app.update();
+        let _ = e;
+        let balls = app
+            .world_mut()
+            .query::<&GizmoPart>()
+            .iter(app.world())
+            .filter(|p| matches!(p, GizmoPart::Ball(_)))
+            .count();
+        assert_eq!(balls, 2);
+    }
+
     use super::*;
 
     fn app() -> App {
