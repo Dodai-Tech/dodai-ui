@@ -11,6 +11,7 @@ use dodai_core::{ButtonVariant, CardVariant};
 
 use crate::kit::{kit, kit_pressable, Kit};
 use crate::parts::{column, glyph, row, Glyph};
+use crate::theme::DodaiTheme;
 use crate::widgets::{
     button, text, text_input_with, ControlEvent, ControlKind, ControlPointer, TextRole, UiProgress,
     UiText, UiTextInput,
@@ -27,6 +28,24 @@ pub struct UiClock {
     pub offset_min: Option<i32>,
     /// A fixed Unix time instead of the system clock (tests, screenshots).
     pub fixed: Option<f64>,
+    /// Which face to draw.
+    pub face: dodai_core::clock_math::ClockFace,
+    /// Show the second hand.
+    pub seconds: bool,
+    /// Show `HH:MM:SS` under the face.
+    pub digital: bool,
+}
+
+/// The machine's UTC offset in minutes (0 where the platform has no time zone).
+pub fn local_utc_offset_minutes() -> i32 {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        jiff::Zoned::now().offset().seconds() / 60
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        0
+    }
 }
 
 impl UiClock {
@@ -48,12 +67,19 @@ pub(crate) struct ClockHand(pub u8);
 #[derive(Component, Debug, Clone, Copy)]
 pub(crate) struct ClockReadout;
 
+/// The round dial of a [`clock`].
+#[derive(Component, Debug, Clone, Copy)]
+pub(crate) struct ClockDial;
+
 /// A round clock of `size` px.
 pub fn clock(size: f32) -> impl Bundle {
     (
         UiClock {
             offset_min: None,
             fixed: None,
+            face: dodai_core::clock_math::ClockFace::Analog,
+            seconds: true,
+            digital: true,
         },
         Node {
             flex_direction: FlexDirection::Column,
@@ -63,6 +89,7 @@ pub fn clock(size: f32) -> impl Bundle {
         },
         Children::spawn(SpawnWith(move |c: &mut Spawner| {
             c.spawn((
+                ClockDial,
                 kit(Kit::Avatar),
                 Node {
                     width: Val::Px(size),
@@ -108,28 +135,68 @@ pub fn clock(size: f32) -> impl Bundle {
 }
 
 pub(crate) fn clock_tick(
+    theme: Res<DodaiTheme>,
     clocks: Query<(&UiClock, &Children)>,
     dials: Query<&Children, Without<UiClock>>,
-    mut hands: Query<(&ClockHand, &mut UiTransform)>,
-    mut readouts: Query<&mut UiText, With<ClockReadout>>,
+    mut hands: Query<(&ClockHand, &mut UiTransform, &mut Node)>,
+    mut faces: Query<&mut Node, (With<ClockDial>, Without<ClockHand>)>,
+    mut readouts: Query<
+        (&mut UiText, &mut Node),
+        (With<ClockReadout>, Without<ClockDial>, Without<ClockHand>),
+    >,
 ) {
     for (c, kids) in &clocks {
+        let digital_face = c.face.is_digital(theme.shape.kind());
         let secs = clock_math::day_secs(c.now(), c.offset());
         let (h, m, s) = clock_math::hand_angles(secs);
         let shown = clock_math::hms(secs as u64);
         for k in kids.iter() {
-            if let Ok(mut t) = readouts.get_mut(k) {
+            if let Ok((mut t, mut n)) = readouts.get_mut(k) {
                 if t.raw != shown {
                     t.raw = shown.clone();
+                }
+                let role = if digital_face {
+                    TextRole::Heading
+                } else {
+                    TextRole::Mono
+                };
+                if t.role != role {
+                    t.role = role;
+                }
+                let d = if digital_face || c.digital {
+                    Display::Flex
+                } else {
+                    Display::None
+                };
+                if n.display != d {
+                    n.display = d;
+                }
+            }
+            if let Ok(mut dial) = faces.get_mut(k) {
+                let d = if digital_face {
+                    Display::None
+                } else {
+                    Display::Flex
+                };
+                if dial.display != d {
+                    dial.display = d;
                 }
             }
             if let Ok(parts) = dials.get(k) {
                 for p in parts.iter() {
-                    if let Ok((hand, mut tf)) = hands.get_mut(p) {
+                    if let Ok((hand, mut tf, mut n)) = hands.get_mut(p) {
                         let a = [h, m, s][usize::from(hand.0)];
                         let want = Rot2::radians(a);
                         if tf.rotation != want {
                             tf.rotation = want;
+                        }
+                        let d = if hand.0 == 2 && !c.seconds {
+                            Display::None
+                        } else {
+                            Display::Flex
+                        };
+                        if n.display != d {
+                            n.display = d;
                         }
                     }
                 }
@@ -166,6 +233,8 @@ pub struct UiStopwatch {
     pub ms: u64,
     /// Total at each lap press.
     pub laps: Vec<u64>,
+    /// How many of the newest laps are listed.
+    pub max_laps: usize,
     carry: f64,
 }
 
@@ -176,7 +245,10 @@ fn action(label: &'static str, a: TimeAction, v: ButtonVariant) -> impl Bundle {
 /// A stopwatch: start/stop, lap and reset, with the newest laps listed.
 pub fn stopwatch() -> impl Bundle {
     (
-        UiStopwatch::default(),
+        UiStopwatch {
+            max_laps: 5,
+            ..default()
+        },
         Node {
             row_gap: Val::Px(8.0),
             ..column()
@@ -194,11 +266,7 @@ pub fn stopwatch() -> impl Bundle {
                     r.spawn(action("Reset", TimeAction::Reset, ButtonVariant::Ghost));
                 })),
             ));
-            c.spawn((
-                LapList,
-                column(),
-                Children::spawn(SpawnWith(|_: &mut Spawner| {})),
-            ));
+            c.spawn((LapList, text("", TextRole::Mono)));
         })),
     )
 }
@@ -227,7 +295,12 @@ pub(crate) fn stopwatch_tick(
                     t.raw = shown.clone();
                 }
             }
-            let _ = &mut lists;
+            if let Ok(mut l) = lists.get_mut(k) {
+                let lines = lap_lines(&s.laps, s.max_laps).join("\n");
+                if l.raw != lines {
+                    l.raw = lines;
+                }
+            }
         }
     }
 }
@@ -311,7 +384,11 @@ pub struct TimerFinished {
 
 /// A countdown of `minutes` with a progress bar, start/pause, reset and ±1 min.
 pub fn timer(minutes: u64) -> impl Bundle {
-    let total = minutes * 60_000;
+    timer_ms(minutes * 60_000)
+}
+
+/// A countdown of `total` milliseconds (see [`timer`]).
+pub fn timer_ms(total: u64) -> impl Bundle {
     (
         UiTimer {
             running: false,
@@ -351,6 +428,7 @@ pub(crate) fn timer_tick(
     mut readouts: Query<&mut UiText, With<TimeReadout>>,
     mut bars: Query<&mut UiProgress, With<TimerBar>>,
     mut done: MessageWriter<TimerFinished>,
+    mut events: MessageWriter<ControlEvent>,
 ) {
     for (e, mut t, kids) in &mut q {
         if t.running {
@@ -361,6 +439,10 @@ pub(crate) fn timer_tick(
             if t.left_ms == 0 {
                 t.running = false;
                 done.write(TimerFinished { entity: e });
+                events.write(ControlEvent {
+                    entity: e,
+                    kind: ControlKind::Finish,
+                });
             }
         }
         let shown = clock_math::countdown_text(t.left_ms);
@@ -438,7 +520,13 @@ pub(crate) fn timer_buttons(
 pub struct UiTapTempo {
     /// Tap times, seconds.
     pub taps: Vec<f64>,
+    /// Beats per bar in the metronome lights.
+    pub beats: usize,
 }
+
+/// One metronome light of a [`tap_tempo`].
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct BeatLight(pub usize);
 
 impl UiTapTempo {
     /// The tempo of the taps so far.
@@ -449,14 +537,38 @@ impl UiTapTempo {
 
 /// A tap button with the BPM and the tempo's name.
 pub fn tap_tempo() -> impl Bundle {
+    tap_tempo_beats(4)
+}
+
+/// [`tap_tempo`] with `beats` lights per bar.
+pub fn tap_tempo_beats(beats: usize) -> impl Bundle {
     (
-        UiTapTempo::default(),
+        UiTapTempo {
+            taps: Vec::new(),
+            beats,
+        },
         Node {
             row_gap: Val::Px(8.0),
             ..column()
         },
-        Children::spawn(SpawnWith(|c: &mut Spawner| {
+        Children::spawn(SpawnWith(move |c: &mut Spawner| {
             c.spawn((TimeReadout, text("-- BPM", TextRole::Heading)));
+            c.spawn((
+                row(8.0),
+                Children::spawn(SpawnWith(move |r: &mut Spawner| {
+                    for i in 0..beats {
+                        r.spawn((
+                            BeatLight(i),
+                            kit(Kit::Dot(None)),
+                            Node {
+                                width: Val::Px(12.0),
+                                height: Val::Px(12.0),
+                                ..default()
+                            },
+                        ));
+                    }
+                })),
+            ));
             c.spawn((
                 row(8.0),
                 Children::spawn(SpawnWith(|r: &mut Spawner| {
@@ -474,6 +586,8 @@ pub(crate) fn tap_buttons(
     parents: Query<&ChildOf>,
     mut taps: Query<(&mut UiTapTempo, &Children)>,
     mut readouts: Query<&mut UiText, With<TimeReadout>>,
+    rows: Query<&Children, Without<UiTapTempo>>,
+    mut lights: Query<(&BeatLight, &mut crate::kit::UiKit)>,
 ) {
     for (a, p, row_parent) in &pressed {
         if !press_of(p) {
@@ -494,16 +608,32 @@ pub(crate) fn tap_buttons(
             Some(b) => format!("{b:.0} BPM · {}", clock_math::tempo_name(b)),
             None => "-- BPM".to_string(),
         };
+        // The light of the beat just tapped is lit.
+        let lit = t.taps.len().checked_sub(1).map(|n| n % t.beats.max(1));
         for k in kids.iter() {
             if let Ok(mut r) = readouts.get_mut(k) {
                 r.raw = shown.clone();
+            }
+            if let Ok(dots) = rows.get(k) {
+                for d in dots.iter() {
+                    if let Ok((b, mut ui)) = lights.get_mut(d) {
+                        let want = if Some(b.0) == lit {
+                            Kit::Dot(Some(dodai_core::Tone::Success))
+                        } else {
+                            Kit::Dot(None)
+                        };
+                        if ui.0 != want {
+                            ui.0 = want;
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 /// A number that counts up from 0 to `target` in about a second.
-#[derive(Component, Debug, Clone, Copy, PartialEq)]
+#[derive(Component, Debug, Clone, PartialEq)]
 pub struct UiCountUp {
     /// The final value.
     pub target: f32,
@@ -511,18 +641,22 @@ pub struct UiCountUp {
     pub t: f32,
     /// Seconds the count takes.
     pub secs: f32,
+    /// Text before the number.
+    pub prefix: String,
+    /// Text after the number.
+    pub suffix: String,
+    /// Digits after the decimal point; as many as the target has (at most one) when `None`.
+    pub decimals: Option<usize>,
 }
 
 /// A readout that counts up to `target`.
 pub fn count_up(target: f32) -> impl Bundle {
-    (
-        UiCountUp {
-            target,
-            t: 0.0,
-            secs: 1.0,
-        },
-        text("0", TextRole::Heading),
-    )
+    count_up_with(UiCountUp::to(target))
+}
+
+/// A count-up readout configured by `count`.
+pub fn count_up_with(count: UiCountUp) -> impl Bundle {
+    (count, text("0", TextRole::Heading))
 }
 
 pub(crate) fn count_ups(time: Res<Time>, mut q: Query<(&mut UiCountUp, &mut UiText)>) {
@@ -534,11 +668,8 @@ pub(crate) fn count_ups(time: Res<Time>, mut q: Query<(&mut UiCountUp, &mut UiTe
         // ease-out cubic
         let eased = 1.0 - (1.0 - f).powi(3);
         let v = c.target * eased;
-        let shown = if c.target.fract() == 0.0 {
-            format!("{}", v.round() as i64)
-        } else {
-            format!("{v:.1}")
-        };
+        let digits = c.decimals.unwrap_or(usize::from(c.target.fract() != 0.0));
+        let shown = format!("{}{v:.digits$}{}", c.prefix, c.suffix);
         if t.raw != shown {
             t.raw = shown;
         }
@@ -1250,5 +1381,73 @@ mod tests {
             .id();
         app.update();
         assert_eq!(app.world().get::<Children>(p).unwrap().len(), 2);
+    }
+}
+
+/// Clock options a builder carries to [`apply_settings`].
+#[derive(Component, Debug, Clone, Copy)]
+pub struct ClockSettings {
+    pub(crate) face: clock_math::ClockFace,
+    pub(crate) seconds: bool,
+    pub(crate) digital: bool,
+    pub(crate) offset: i32,
+}
+
+/// The lap count a [`crate::builders::Stopwatch`] asked for.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct StopwatchSettings(pub usize);
+
+/// The width a [`crate::builders::Timer`] asked for.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct TimerWidth(pub Option<f32>);
+
+/// The font size a [`crate::builders::CountUp`] asked for.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct CountSize(pub Option<f32>);
+
+impl UiCountUp {
+    /// A count to `target` with no affixes.
+    pub fn to(target: f32) -> Self {
+        Self {
+            target,
+            t: 0.0,
+            secs: 1.0,
+            prefix: String::new(),
+            suffix: String::new(),
+            decimals: None,
+        }
+    }
+}
+
+/// Moves builder options onto the widgets they configure, once they exist.
+pub(crate) fn apply_settings(
+    mut clocks: Query<(&mut UiClock, &ClockSettings), Added<ClockSettings>>,
+    mut watches: Query<(&mut UiStopwatch, &StopwatchSettings), Added<StopwatchSettings>>,
+    mut timers: Query<(&mut Node, &TimerWidth), Added<TimerWidth>>,
+    mut counts: Query<(&mut UiText, &CountSize), Added<CountSize>>,
+) {
+    for (mut c, s) in &mut clocks {
+        c.face = s.face;
+        c.seconds = s.seconds;
+        c.digital = s.digital;
+        c.offset_min = (s.offset != 0).then_some(s.offset);
+    }
+    for (mut w, s) in &mut watches {
+        w.max_laps = s.0;
+    }
+    for (mut n, w) in &mut timers {
+        if let Some(px) = w.0 {
+            n.width = Val::Px(px);
+        }
+    }
+    for (mut t, s) in &mut counts {
+        if let Some(size) = s.0 {
+            t.role = TextRole::Styled {
+                size,
+                family: crate::widgets::Family::Display,
+                ink: crate::widgets::Ink::Text,
+                upper: false,
+            };
+        }
     }
 }

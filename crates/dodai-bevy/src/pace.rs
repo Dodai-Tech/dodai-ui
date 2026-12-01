@@ -37,6 +37,38 @@ impl UiPace {
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct UiMotion(pub Option<Motion>);
 
+/// How a selection indicator travels. `Glitch` and `Lift` have no travelling fade, so they make
+/// the control's colour changes jump.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UiAnimation(pub Option<dodai_core::motion::SelectionMotion>);
+
+/// The motion a surface follows: the nearest [`UiMotion`] up its ancestors (three levels), made
+/// instant by a [`UiAnimation`] that jumps, else the design's.
+pub(crate) fn motion_of(
+    start: Entity,
+    own: &Query<(Option<&UiMotion>, Option<&UiAnimation>, Option<&ChildOf>)>,
+    theme: Motion,
+) -> Motion {
+    use dodai_core::motion::SelectionMotion as S;
+    let mut at = start;
+    let mut motion = None;
+    let mut snap = false;
+    for _ in 0..4 {
+        let Ok((m, a, up)) = own.get(at) else { break };
+        motion = motion.or(m.and_then(|m| m.0));
+        snap |= a.is_some_and(|a| matches!(a.0, Some(S::Glitch | S::Lift)));
+        match up {
+            Some(p) => at = p.parent(),
+            None => break,
+        }
+    }
+    let mut out = motion.unwrap_or(theme);
+    if snap {
+        out.duration = std::time::Duration::ZERO;
+    }
+    out
+}
+
 /// Records when each [`UiPace`] started.
 pub(crate) fn stamp_pace(time: Res<Time>, mut q: Query<&mut UiPace, Added<UiPace>>) {
     for mut p in &mut q {

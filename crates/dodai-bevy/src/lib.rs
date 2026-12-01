@@ -49,6 +49,7 @@ pub mod style;
 pub mod surface;
 pub mod surface_fx;
 mod systems;
+pub mod tabs_extra;
 pub mod theme;
 pub mod themes;
 pub mod time;

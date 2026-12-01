@@ -105,15 +105,25 @@ impl Carousel {
     }
 }
 
-/// An analogue clock.
+/// A live clock: an analogue dial or a digital readout.
 pub struct Clock {
     size: f32,
+    face: dodai_core::clock_math::ClockFace,
+    seconds: bool,
+    digital: bool,
+    offset: i32,
 }
 
 impl Clock {
     /// A new one. Content: none.
     pub fn new() -> Self {
-        Self { size: 160.0 }
+        Self {
+            size: 160.0,
+            face: dodai_core::clock_math::ClockFace::Analog,
+            seconds: true,
+            digital: true,
+            offset: 0,
+        }
     }
     /// Side in px.
     #[must_use]
@@ -121,9 +131,47 @@ impl Clock {
         self.size = size;
         self
     }
+    /// The face: `Analog` a dial, `Digital` the readout alone, `Auto` follows the design.
+    #[must_use]
+    pub fn face(mut self, face: dodai_core::clock_math::ClockFace) -> Self {
+        self.face = face;
+        self
+    }
+    /// Show the second hand (default on).
+    #[must_use]
+    pub fn seconds(mut self, on: bool) -> Self {
+        self.seconds = on;
+        self
+    }
+    /// Show `HH:MM:SS` under the dial (default on).
+    #[must_use]
+    pub fn digital(mut self, on: bool) -> Self {
+        self.digital = on;
+        self
+    }
+    /// Offset from UTC in minutes (default 0 = UTC).
+    #[must_use]
+    pub fn utc_offset_minutes(mut self, minutes: i32) -> Self {
+        self.offset = minutes;
+        self
+    }
+    /// Use this machine's time zone.
+    #[must_use]
+    pub fn local(mut self) -> Self {
+        self.offset = crate::time::local_utc_offset_minutes();
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::time::clock(self.size)
+        (
+            crate::time::clock(self.size),
+            crate::time::ClockSettings {
+                face: self.face,
+                seconds: self.seconds,
+                digital: self.digital,
+                offset: self.offset,
+            },
+        )
     }
 }
 
@@ -405,16 +453,57 @@ impl Fab {
 /// A number that counts up to a target.
 pub struct CountUp {
     value: f32,
+    prefix: String,
+    suffix: String,
+    decimals: Option<usize>,
+    size: Option<f32>,
 }
 
 impl CountUp {
     /// A new one. Content: value.
     pub fn new(value: f32) -> Self {
-        Self { value }
+        Self {
+            value,
+            prefix: String::new(),
+            suffix: String::new(),
+            decimals: None,
+            size: None,
+        }
+    }
+    /// Text before the number.
+    #[must_use]
+    pub fn prefix(mut self, text: impl Into<String>) -> Self {
+        self.prefix = text.into();
+        self
+    }
+    /// Text after the number.
+    #[must_use]
+    pub fn suffix(mut self, text: impl Into<String>) -> Self {
+        self.suffix = text.into();
+        self
+    }
+    /// Digits after the decimal point.
+    #[must_use]
+    pub fn decimals(mut self, digits: usize) -> Self {
+        self.decimals = Some(digits);
+        self
+    }
+    /// Font size in px (default: the theme's large size).
+    #[must_use]
+    pub fn size(mut self, px: f32) -> Self {
+        self.size = Some(px);
+        self
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::time::count_up(self.value)
+        let mut count = crate::time::UiCountUp::to(self.value);
+        count.prefix = self.prefix;
+        count.suffix = self.suffix;
+        count.decimals = self.decimals;
+        (
+            crate::time::count_up_with(count),
+            crate::time::CountSize(self.size),
+        )
     }
 }
 
@@ -540,52 +629,90 @@ impl DateTimePicker {
 }
 
 /// Counts up with laps.
-pub struct Stopwatch {}
+pub struct Stopwatch {
+    max_laps: usize,
+}
 
 impl Stopwatch {
     /// A new one. Content: none.
     pub fn new() -> Self {
-        Self {}
+        Self { max_laps: 5 }
+    }
+    /// How many of the newest laps to list (default 5).
+    #[must_use]
+    pub fn max_laps(mut self, n: usize) -> Self {
+        self.max_laps = n;
+        self
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::time::stopwatch()
+        (
+            crate::time::stopwatch(),
+            crate::time::StopwatchSettings(self.max_laps),
+        )
     }
 }
 
 /// Counts down.
 pub struct Timer {
-    minutes: u64,
+    total_ms: u64,
+    size: Option<f32>,
 }
 
 impl Timer {
     /// A new one. Content: none.
     pub fn new() -> Self {
-        Self { minutes: 5 }
+        Self {
+            total_ms: 5 * 60_000,
+            size: None,
+        }
     }
-    /// Minutes to count down from.
+    /// Duration in seconds.
     #[must_use]
-    pub fn minutes(mut self, minutes: u64) -> Self {
-        self.minutes = minutes;
+    pub fn seconds(mut self, seconds: u64) -> Self {
+        self.total_ms = seconds * 1000;
         self
     }
-    /// The bundle to spawn.
+    /// Duration in minutes.
+    #[must_use]
+    pub fn minutes(mut self, minutes: u64) -> Self {
+        self.total_ms = minutes * 60_000;
+        self
+    }
+    /// Width in px.
+    #[must_use]
+    pub fn size(mut self, px: f32) -> Self {
+        self.size = Some(px);
+        self
+    }
+    /// The bundle to spawn. Listen for `ControlKind::Finish` when it reaches zero.
     pub fn bundle(self) -> impl Bundle {
-        crate::time::timer(self.minutes)
+        (
+            crate::time::timer_ms(self.total_ms),
+            crate::time::TimerWidth(self.size),
+        )
     }
 }
 
 /// Tap to measure a tempo.
-pub struct TapTempo {}
+pub struct TapTempo {
+    beats: usize,
+}
 
 impl TapTempo {
     /// A new one. Content: none.
     pub fn new() -> Self {
-        Self {}
+        Self { beats: 4 }
+    }
+    /// Beats per bar in the metronome lights (default 4).
+    #[must_use]
+    pub fn beats(mut self, beats: usize) -> Self {
+        self.beats = beats;
+        self
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::time::tap_tempo()
+        crate::time::tap_tempo_beats(self.beats)
     }
 }
 

@@ -314,6 +314,8 @@ def "main conform" [toolkit: string, --list] {
     let ref = (gpui-api)
     # Bevy is message-based: its events are the variants of `ControlKind` (docs/NAMING.md).
     let messages = if $toolkit == "bevy" { ["click", "toggle", "select", "close", "add", "change", "sort"] } else { [] }
+    # Events a bevy component really sends, beyond the shared ones above.
+    let sends = if $toolkit == "bevy" { {Timer: ["finish"]} } else { {} }
     let src = (glob $"crates/dodai-($toolkit)/src/**/*.rs" | sort | each { |f| open --raw $f } | str join "\n")
     let have = (api-of $src | do { |a| let m = ($a | get -o '$name' | default []); $a | upsert Toggle (($a | get -o Toggle | default []) | append $m) | upsert Checkbox (($a | get -o Checkbox | default []) | append $m) | upsert Radio (($a | get -o Radio | default []) | append $m) | reject -o '$name' } $in)
     let comps = (open dist/design/components.json | get components | where { |c| $toolkit in $c.toolkits })
@@ -321,7 +323,8 @@ def "main conform" [toolkit: string, --list] {
         let want = (canon-names ($ref | get -o $c.name | default [] | where { |f| not (internal-fn $f) }))
         let got = (canon-names ($have | get -o $c.name | default []))
         let events = ($ref | get -o $c.name | default [] | get name | where { $in | str starts-with "on_" } | each { str replace "on_" "" })
-        let missing = ($want | where { |w| ($w not-in $got) and (not ($w in $events and $w in $messages)) })
+        let extra = ($sends | get -o $c.name | default [])
+        let missing = ($want | where { |w| ($w not-in $got) and (not ($w in $events and ($w in $messages or $w in $extra))) })
         { component: $c.name, spec: ($want | length), matched: (($want | length) - ($missing | length)), missing: $missing }
     } | where spec > 0)
     let total = ($rows | get spec | math sum)

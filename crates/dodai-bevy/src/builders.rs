@@ -656,23 +656,39 @@ impl ListItem {
 
 /// A tab strip.
 pub struct Tabs {
-    disabled: bool,
+    disabled: Vec<usize>,
     labels: Vec<String>,
     selected: usize,
     closable: bool,
     add: bool,
+    icons: Vec<dodai_icons::IconId>,
+    secondary: bool,
+    scrollable: bool,
+    animation: Option<dodai_core::motion::SelectionMotion>,
+    motion: Option<dodai_core::motion::Motion>,
 }
 
 impl Tabs {
     /// Tabs labelled `labels`.
     pub fn new<S: Into<String>>(labels: impl IntoIterator<Item = S>) -> Self {
         Self {
-            disabled: false,
+            disabled: Vec::new(),
             labels: labels.into_iter().map(Into::into).collect(),
             selected: 0,
             closable: false,
             add: false,
+            icons: Vec::new(),
+            secondary: false,
+            scrollable: false,
+            animation: None,
+            motion: None,
         }
+    }
+    /// Tab labels in order.
+    #[must_use]
+    pub fn labels<S: Into<String>>(mut self, labels: impl IntoIterator<Item = S>) -> Self {
+        self.labels = labels.into_iter().map(Into::into).collect();
+        self
     }
     /// Give every tab a close cross; the app despawns the tab on the `Close` event.
     #[must_use]
@@ -693,10 +709,40 @@ impl Tabs {
         self.selected = i;
         self
     }
-    /// Ignore the pointer and keyboard.
+    /// The tabs (by index) that cannot be picked: dimmed, ignoring the pointer.
     #[must_use]
-    pub fn disabled(mut self, on: bool) -> Self {
-        self.disabled = on;
+    pub fn disabled(mut self, tabs: impl IntoIterator<Item = usize>) -> Self {
+        self.disabled = tabs.into_iter().collect();
+        self
+    }
+    /// One icon per tab, above its label.
+    #[must_use]
+    pub fn icons(mut self, icons: impl IntoIterator<Item = dodai_icons::IconId>) -> Self {
+        self.icons = icons.into_iter().collect();
+        self
+    }
+    /// Secondary tabs: an underline in the primary colour, for sub-navigation.
+    #[must_use]
+    pub fn secondary(mut self, on: bool) -> Self {
+        self.secondary = on;
+        self
+    }
+    /// Keep every tab at its natural width and scroll the strip sideways when it overflows.
+    #[must_use]
+    pub fn scrollable(mut self, on: bool) -> Self {
+        self.scrollable = on;
+        self
+    }
+    /// How the selection changes between tabs: `Glitch` and `Lift` jump, the others fade.
+    #[must_use]
+    pub fn animation(mut self, a: dodai_core::motion::SelectionMotion) -> Self {
+        self.animation = Some(a);
+        self
+    }
+    /// Pace and easing of the tab transitions.
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.motion = Some(m);
         self
     }
     /// The bundle to spawn.
@@ -704,7 +750,14 @@ impl Tabs {
         let l: Vec<&str> = self.labels.iter().map(String::as_str).collect();
         (
             widgets::tabs_editable(&l, self.selected, self.closable, self.add),
-            crate::disabled::UiDisabled(self.disabled),
+            crate::tabs_extra::UiTabsExtra {
+                disabled: self.disabled,
+                icons: self.icons,
+                secondary: self.secondary,
+                scrollable: self.scrollable,
+            },
+            crate::pace::UiMotion(self.motion),
+            crate::pace::UiAnimation(self.animation),
         )
     }
 }

@@ -11,29 +11,7 @@ use gpui::{
 
 // ───────────────────────────── clock ─────────────────────────────
 
-/// Which clock face to draw.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub enum ClockFace {
-    /// Follow the theme: cut-corner themes get the futuristic digital face,
-    /// the others the analog dial.
-    #[default]
-    Auto,
-    /// A dial with hands.
-    Analog,
-    /// Glowing seven-segment readout with ghost segments and a seconds bar.
-    Digital,
-}
-
-impl ClockFace {
-    /// Whether this face resolves to the digital readout for a theme shape.
-    pub fn is_digital(self, kind: dodai_core::ShapeKind) -> bool {
-        match self {
-            ClockFace::Digital => true,
-            ClockFace::Analog => false,
-            ClockFace::Auto => kind == dodai_core::ShapeKind::Chamfered,
-        }
-    }
-}
+pub use dodai_core::clock_math::ClockFace;
 
 /// Live clock: analog dial, or a futuristic seven-segment face (see [`ClockFace`]).
 ///

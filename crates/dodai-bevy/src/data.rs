@@ -610,6 +610,10 @@ pub fn scroll_area(height: f32) -> impl Bundle {
     )
 }
 
+/// A scroll area that scrolls sideways (the wheel moves it left and right).
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct UiScrollX;
+
 pub(crate) fn scroll_wheel(
     mut wheel: MessageReader<bevy::input::mouse::MouseWheel>,
     mut areas: Query<
@@ -617,6 +621,7 @@ pub(crate) fn scroll_wheel(
             &bevy::ui::RelativeCursorPosition,
             &mut ScrollPosition,
             &ComputedNode,
+            Has<UiScrollX>,
         ),
         With<UiScrollArea>,
     >,
@@ -632,12 +637,19 @@ pub(crate) fn scroll_wheel(
     if dy == 0.0 {
         return;
     }
-    for (rel, mut pos, node) in &mut areas {
+    for (rel, mut pos, node, sideways) in &mut areas {
         if !rel.cursor_over() {
             continue;
         }
-        let max = ((node.content_size().y - node.size().y) * node.inverse_scale_factor()).max(0.0);
-        pos.y = (pos.y + dy).clamp(0.0, max);
+        if sideways {
+            let max =
+                ((node.content_size().x - node.size().x) * node.inverse_scale_factor()).max(0.0);
+            pos.x = (pos.x + dy).clamp(0.0, max);
+        } else {
+            let max =
+                ((node.content_size().y - node.size().y) * node.inverse_scale_factor()).max(0.0);
+            pos.y = (pos.y + dy).clamp(0.0, max);
+        }
     }
 }
 

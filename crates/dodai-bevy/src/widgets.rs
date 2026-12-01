@@ -430,6 +430,14 @@ pub enum ControlKind {
     ChangeRange(f32, f32),
     /// Text input content changed (spec event `change`).
     ChangeText,
+    /// A countdown reached zero (spec event `finish`).
+    Finish,
+    /// A code was filled in completely (spec event `complete`).
+    Complete,
+    /// A command was run, by index into the palette's commands (spec event `run`).
+    Run(usize),
+    /// A field was submitted with Enter (spec event `submit`).
+    Submit,
 }
 
 fn abs_fill() -> Node {
