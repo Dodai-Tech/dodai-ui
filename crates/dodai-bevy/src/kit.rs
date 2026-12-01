@@ -39,6 +39,7 @@ pub(crate) fn style_kits(
             border: st.border,
             glow: st.glow,
             pill: st.pill,
+            role: None,
         };
         if *s != surface {
             *s = surface;

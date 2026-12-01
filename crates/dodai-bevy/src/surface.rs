@@ -26,6 +26,9 @@ pub struct Surface {
     pub glow: bool,
     /// Fully round when the theme is `Rounded` (switch thumbs, radios).
     pub pill: bool,
+    /// Take the corner radius of this component role (a checkbox box is squarer than a card)
+    /// instead of the theme's general radius.
+    pub role: Option<dodai_core::ShapeRole>,
 }
 
 /// The colours a [`Surface`] shows right now: its fill and border glide to each new value over the
@@ -228,7 +231,13 @@ fn base_paint(theme: &Theme, s: &Surface) -> Paint {
     match sh.kind() {
         ShapeKind::Square => Paint::Native { radius: 0.0 },
         ShapeKind::Rounded => Paint::Native {
-            radius: if s.pill { 9999.0 } else { sh.radius },
+            radius: if s.pill {
+                9999.0
+            } else if let Some(role) = s.role {
+                theme.role_shape(role).radius
+            } else {
+                sh.radius
+            },
         },
         ShapeKind::Chamfered => Paint::Chamfer {
             chamfer: sh.chamfer,
@@ -545,6 +554,7 @@ mod tests {
     fn pill_only_rounds_rounded_themes() {
         let s = Surface {
             pill: true,
+            role: None,
             ..Default::default()
         };
         assert!(

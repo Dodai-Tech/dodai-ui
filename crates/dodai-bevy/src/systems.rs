@@ -389,6 +389,7 @@ pub(crate) fn style_buttons(
                 border: t.border,
                 glow: !b.disabled && (lit || b.variant == ButtonVariant::Primary),
                 pill: !b.square && theme.look().tonal,
+                role: None,
             },
         );
         upd(&mut fg.0, t.foreground);
@@ -488,6 +489,7 @@ pub(crate) fn style_panels(
                 border: Some(t.border),
                 glow: p.focused,
                 pill: false,
+                role: None,
             },
         );
         upd(&mut fg.0, t.title);
@@ -510,6 +512,7 @@ pub(crate) fn style_tags(
                 border: t.border,
                 glow: false,
                 pill: true,
+                role: None,
             },
         );
         upd(&mut fg.0, t.foreground);
@@ -546,6 +549,7 @@ pub(crate) fn style_tabs(
                 border: None,
                 glow: false,
                 pill: false,
+                role: None,
             },
         );
         let ink = if disabled {
@@ -606,6 +610,7 @@ pub(crate) fn style_toggles(
                 border: Some(k.border),
                 glow: on && !t.disabled && t.kind != ToggleKind::Switch,
                 pill: t.kind != ToggleKind::Checkbox,
+                role: (t.kind == ToggleKind::Checkbox).then_some(dodai_core::ShapeRole::Checkbox),
             },
         );
         upd(&mut n.width, Val::Px(w));
@@ -641,6 +646,7 @@ pub(crate) fn style_toggles(
                         border: None,
                         glow: false,
                         pill: true,
+                        role: None,
                     },
                 );
             }
@@ -663,6 +669,8 @@ pub(crate) fn style_toggles(
                         border: None,
                         glow: false,
                         pill: t.kind == ToggleKind::Radio,
+                        role: (t.kind == ToggleKind::Checkbox)
+                            .then_some(dodai_core::ShapeRole::Checkbox),
                     },
                 );
             }
@@ -685,6 +693,7 @@ pub(crate) fn style_progress(
                 border: Some(k.border),
                 glow: false,
                 pill: false,
+                role: None,
             },
         );
         upd(&mut n.height, Val::Px(theme.spacing.sm + 2.0));
@@ -702,6 +711,7 @@ pub(crate) fn style_progress(
                 border: None,
                 glow: p.value > 0.0,
                 pill: false,
+                role: None,
             },
         );
     }
@@ -746,6 +756,7 @@ pub(crate) fn style_sliders(
                 border: Some(p.border),
                 glow: false,
                 pill: false,
+                role: None,
             },
         );
         if sl.vertical {
@@ -780,6 +791,7 @@ pub(crate) fn style_sliders(
                 border: None,
                 glow: false,
                 pill: false,
+                role: None,
             },
         );
     }
@@ -800,6 +812,7 @@ pub(crate) fn style_sliders(
                     border: None,
                     glow: false,
                     pill: false,
+                    role: None,
                 },
             );
         } else if let Some(b) = bubble {
@@ -824,6 +837,7 @@ pub(crate) fn style_sliders(
                     border: Some(p.border),
                     glow: false,
                     pill: false,
+                    role: None,
                 },
             );
         }
@@ -857,6 +871,7 @@ pub(crate) fn style_sliders(
                 border: Some(p.on_primary),
                 glow: true,
                 pill: true,
+                role: None,
             },
         );
     }
@@ -879,6 +894,7 @@ pub(crate) fn style_inputs(
                 border: Some(k.border),
                 glow: focused,
                 pill: false,
+                role: None,
             },
         );
         upd(&mut n.height, Val::Px(input_height(&theme, i.lines)));
@@ -956,6 +972,7 @@ pub(crate) fn style_list_items(
                 border: None,
                 glow: false,
                 pill: false,
+                role: None,
             },
         );
         upd(&mut fg.0, k.foreground);
@@ -1053,6 +1070,7 @@ pub(crate) fn update_tooltip(
             border: Some(p.border_strong),
             glow: false,
             pill: false,
+            role: None,
         },
     );
     let pad = UiRect::axes(Val::Px(theme.spacing.sm), Val::Px(theme.spacing.xs));

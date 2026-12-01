@@ -413,6 +413,12 @@ impl Banner {
         let mut e = commands.spawn(crate::components::banner(self.tone, self.message));
         if self.dismissible {
             let id = e.id();
+            e.queue(|mut w: EntityWorldMut| {
+                if let Some(mut n) = w.get_mut::<Node>() {
+                    n.justify_content = JustifyContent::SpaceBetween;
+                    n.align_items = AlignItems::Center;
+                }
+            });
             e.with_children(|c| {
                 c.spawn((
                     crate::form::icon_button(dodai_icons::IconId::Close, ButtonVariant::Ghost),
