@@ -189,7 +189,7 @@ def ty-word [t: string]: nothing -> string {
 
 # gpui plumbing that is no part of the public, toolkit-agnostic surface.
 def internal-fn [f: record]: nothing -> bool {
-    ($f.name in ["view" "element_id" "id" "refine" "child" "build" "control_state" "answering_input" "here" "named" "sub"]) or ($f.name | str starts-with "set_") or ($f.name | str starts-with "with_") or ($f.args | split row ', ' | any { |a| $a in ["cx" "window"] })
+    ($f.name in ["view" "element_id" "id" "refine" "child" "build" "control_state" "answering_input" "here" "named" "sub" "is_interactive" "focus_fn"]) or ($f.name | str starts-with "set_") or ($f.name | str starts-with "with_") or ($f.args | split row ', ' | any { |a| $a in ["cx" "window"] })
 }
 
 # "### Name" blocks listing the options of the given names.

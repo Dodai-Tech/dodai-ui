@@ -139,7 +139,7 @@ impl ScatterPlot {
                     .h(px(t.sizes().scatter_dot * gi))
                     .rounded_full()
                     .bg(scale_alpha(c, 0.85));
-                if self.follow.interactive() {
+                if self.follow.is_interactive() {
                     dot = dot
                         .hover(move |d| d.bg(c))
                         .tooltip(DodaiTooltip::text(format!(
@@ -277,7 +277,7 @@ impl Heatmap {
         let lens: Rc<Vec<usize>> = Rc::new(self.rows.iter().map(Vec::len).collect());
         let outline = hsla(t.palette.text);
         let hov_w = hov.clone();
-        let (interactive, on_focus) = (self.follow.interactive(), self.follow.on_focus());
+        let (interactive, on_focus) = (self.follow.is_interactive(), self.follow.focus_fn());
         let canvas = gpui::canvas(
             |_, _, _| (),
             move |b: gpui::Bounds<gpui::Pixels>, _, w, _| {

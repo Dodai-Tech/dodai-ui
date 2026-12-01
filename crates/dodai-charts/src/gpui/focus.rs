@@ -112,9 +112,9 @@ impl Focus {
                 lift: shown.get(2 * i + 1).copied().unwrap_or(0.0).max(0.0),
             })
             .collect();
-        let gate = follow.interactive().then(|| Gate {
+        let gate = follow.is_interactive().then(|| Gate {
             state: state.clone(),
-            on_focus: follow.on_focus(),
+            on_focus: follow.focus_fn(),
         });
         Self { state, items, gate }
     }

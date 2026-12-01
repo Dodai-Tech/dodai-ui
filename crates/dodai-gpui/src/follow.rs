@@ -172,13 +172,13 @@ impl Follow {
         }
     }
     /// Turns following on or off for this component; off, it shows its value at once.
-    pub fn with_animated(mut self, on: bool) -> Self {
+    pub fn animate(mut self, on: bool) -> Self {
         self.animated = on;
         self
     }
     /// Whether the component reacts to the pointer (hover readouts, click selection,
     /// tooltips). Off, it is a plain picture.
-    pub fn with_interactive(mut self, on: bool) -> Self {
+    pub fn interactive(mut self, on: bool) -> Self {
         self.interactive = on;
         self
     }
@@ -191,7 +191,7 @@ impl Follow {
     }
     /// Marks the data as moving on its own (a feed, a simulation) rather than because of the
     /// user: it then eases only while the Animate switch is on, even right after a click.
-    pub fn with_self_moving(mut self, on: bool) -> Self {
+    pub fn self_moving(mut self, on: bool) -> Self {
         self.self_moving = on;
         self
     }
@@ -208,16 +208,16 @@ impl Follow {
         )
     }
     /// Whether the component reacts to the pointer.
-    pub fn interactive(&self) -> bool {
+    pub fn is_interactive(&self) -> bool {
         self.interactive
     }
     /// Sets the callback told which item has the focus.
-    pub fn with_on_focus(mut self, f: FocusFn) -> Self {
+    pub fn focus(mut self, f: FocusFn) -> Self {
         self.on_focus = Some(f);
         self
     }
     /// The callback told which item has the focus, if one is set.
-    pub fn on_focus(&self) -> Option<FocusFn> {
+    pub fn focus_fn(&self) -> Option<FocusFn> {
         self.on_focus.clone()
     }
     /// A sibling identity for a second piece of state of the same component.
@@ -252,13 +252,13 @@ impl Follow {
         }
     }
     /// Replaces the id.
-    pub fn with_id(mut self, id: impl Into<ElementId>) -> Self {
+    pub fn id(mut self, id: impl Into<ElementId>) -> Self {
         self.id = id.into();
         self.slot = None;
         self
     }
     /// Overrides the design's response.
-    pub fn with_response(mut self, r: NeedleResponse) -> Self {
+    pub fn response(mut self, r: NeedleResponse) -> Self {
         self.response = Some(r);
         self
     }
@@ -271,30 +271,30 @@ macro_rules! follow_api {
         /// Stable id of this instrument's animation state. Needed only when several
         /// instruments are built from one source line and their order can change.
         pub fn id(mut self, id: impl Into<gpui::ElementId>) -> Self {
-            self.follow = self.follow.with_id(id);
+            self.follow = self.follow.id(id);
             self
         }
         /// How the needle follows a changing value; by default the design's own.
         pub fn response(mut self, r: dodai_core::NeedleResponse) -> Self {
-            self.follow = self.follow.with_response(r);
+            self.follow = self.follow.response(r);
             self
         }
         /// Animates towards new values (the default) or shows them at once. The global
         /// Animate switch still turns every component off.
         pub fn animate(mut self, on: bool) -> Self {
-            self.follow = self.follow.with_animated(on);
+            self.follow = self.follow.animate(on);
             self
         }
         /// Whether the component reacts to the pointer: hover readouts, click selection and
         /// tooltips. Off, it is a plain picture. On by default.
         pub fn interactive(mut self, on: bool) -> Self {
-            self.follow = self.follow.with_interactive(on);
+            self.follow = self.follow.interactive(on);
             self
         }
         /// Marks the data as moving on its own (a feed, a simulation), not because of the user:
         /// it then eases only while the Animate switch is on, even just after a click.
         pub fn self_moving(mut self, on: bool) -> Self {
-            self.follow = self.follow.with_self_moving(on);
+            self.follow = self.follow.self_moving(on);
             self
         }
         /// Called with the item that has the focus (hovered, else selected) each time it
@@ -303,7 +303,7 @@ macro_rules! follow_api {
             mut self,
             f: impl Fn(Option<usize>, &mut Window, &mut App) + 'static,
         ) -> Self {
-            self.follow = self.follow.with_on_focus(std::rc::Rc::new(f));
+            self.follow = self.follow.focus(std::rc::Rc::new(f));
             self
         }
         /// Like `response` for an optional override (`None` keeps the design's own).

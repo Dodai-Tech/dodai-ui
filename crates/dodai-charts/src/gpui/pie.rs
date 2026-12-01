@@ -842,7 +842,7 @@ impl PieChart {
             controlled,
             sel,
             on_select,
-            on_focus: self.follow.on_focus(),
+            on_focus: self.follow.focus_fn(),
         });
         // A top half-ring (arc 0.75 + 0.5) only needs the upper half of the box.
         let top_half = self.sweep <= 0.5 && (self.start - 0.75).abs() < 0.01;
@@ -854,7 +854,7 @@ impl PieChart {
             .h(px(disc_h))
             .overflow_hidden()
             .child(cvs);
-        if self.follow.interactive() {
+        if self.follow.is_interactive() {
             disc = disc
                 .on_mouse_move({
                     let input = input.clone();

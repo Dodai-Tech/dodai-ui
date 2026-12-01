@@ -809,8 +809,11 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `interactive` | property | flag | Whether the component reacts to the pointer. |
-| `focus` | event | — | The callback told which item has the focus, if one is set. |
+| `animate` | property | flag | Turns following on or off for this component; off, it shows its value at once. |
+| `interactive` | property | flag | Whether the component reacts to the pointer (hover readouts, click selection, tooltips). Off, it is a plain picture. |
+| `self_moving` | property | flag | Marks the data as moving on its own (a feed, a simulation) rather than because of the user: it then eases only while the Animate switch is on, even right after a click. |
+| `focus` | property | FocusFn | Sets the callback told which item has the focus. |
+| `response` | property | NeedleResponse | Overrides the design's response. |
 
 ### FormField
 

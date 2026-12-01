@@ -49,7 +49,7 @@ These are shaped by gpui's retained element tree or by a platform service bevy d
 
 | component | names | why |
 | --- | --- | --- |
-| `Follow` | `interactive`, `focus` | gpui focus handles and element callbacks |
+| `Follow` | `animate`, `interactive`, `self_moving`, `focus`, `response` | bevy has no instruments or charts to follow data; its pace is `UiPace`/`UiMotion`, and focus is a gpui element callback |
 | `SelectionTrack` | `container`, `item` | gpui bounds-recording plumbing (bevy measures with layout) |
 | `ScrollSpy` | `pin`, `release`, `current` | needs a gpui `ScrollHandle` |
 | `DodaiTooltip` | `text` | gpui builds the tooltip from a closure |
