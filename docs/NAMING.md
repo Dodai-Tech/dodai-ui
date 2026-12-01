@@ -40,3 +40,30 @@ styles: rename the toolkit, or change the spec for everyone.
 
 - **Host-framework clashes.** A component whose name is also a type of the host framework stays out of the toolkit's prelude and is reached through a module (bevy: `builders::Button`, `builders::Text`, `builders::Image`).
 - **Message-based toolkits (bevy).** Events are not callbacks: a control sends one `ControlEvent { entity, kind }` message, and `kind` uses the spec stem as the variant name (`Click`, `Toggle`, `Select`, `Close`, `Add`, `Change`, `ChangeRange`, `ChangeText`).
+- **Events in bevy** also include `Remove`, `Dismiss`, `Sort`, `Finish`, `Complete`, `Run(index)`, `Submit`, `Month(year, month)` and `Time(hour, minute)`. `conform` counts them for the components that send them (the `$sends` table in `scripts/design.nu`).
+- **Spawn or bundle.** A bevy builder whose properties add children or change which components exist ends in `.spawn(&mut commands)`; the others end in `.bundle()`. Properties that must act on the entity after it exists go through `deferred::Later`.
+
+### Spec names bevy does not carry
+
+These are shaped by gpui's retained element tree or by a platform service bevy does not have, so a bevy property of the same name would do nothing:
+
+| component | names | why |
+| --- | --- | --- |
+| `Follow` | `interactive`, `focus` | gpui focus handles and element callbacks |
+| `SelectionTrack` | `container`, `item` | gpui bounds-recording plumbing (bevy measures with layout) |
+| `ScrollSpy` | `pin`, `release`, `current` | needs a gpui `ScrollHandle` |
+| `DodaiTooltip` | `text` | gpui builds the tooltip from a closure |
+| `TextInput` | `text` | a getter; read `UiTextInput::value` |
+| `Image` | `url` | no network loader in bevy_ui |
+| `ScrollArea` | `scrollbar` | bevy_ui draws no scrollbars |
+| `Live` | `advance`, `scroll` | gpui animation-clock hooks |
+| `FrostedScene` | `mesh`, `pixels`, `panel` | gpui image generation and absolute panels |
+| `Icon` | `weight`, `pack` | bevy rasterises from the theme's pack |
+| `Menu`/`MenuItem` | `select_sub`, `submenu` | cascading menus are not built yet |
+| `Rating` | `half` | `UiRating` counts whole stars |
+| `AxisGizmo` | `size`, `axes`, `home`, `drag` | not built yet |
+| `CodeBlock` | `language`, `copy_button`, `scrollbar` | no highlighter or clipboard wired in bevy yet |
+| `ResponsiveShell` | `menu_label`, `collapse` | the collapse handle and drawer are not built yet |
+| `ThemeSelector` / `DesignSystemSelector` | `system`, `popup_surface` (design selector) | no OS-appearance follow; the design selector has no popup |
+| `Lazy` | `margin` | bevy culls by the viewport only |
+| `Fab` | none left | |

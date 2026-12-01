@@ -710,54 +710,6 @@ impl Default for Skeleton {
     }
 }
 
-/// A region that scrolls vertically.
-pub struct ScrollArea {
-    height: f32,
-    max_height: Option<f32>,
-}
-
-impl ScrollArea {
-    /// A scroll area 240 px tall.
-    pub fn new() -> Self {
-        Self {
-            height: 240.0,
-            max_height: None,
-        }
-    }
-    /// Viewport height in px.
-    #[must_use]
-    pub fn height(mut self, px: f32) -> Self {
-        self.height = px;
-        self
-    }
-    /// Grow with the content up to `px`, then scroll.
-    #[must_use]
-    pub fn max_height(mut self, px: f32) -> Self {
-        self.max_height = Some(px);
-        self
-    }
-    /// Spawn it.
-    pub fn spawn<'a>(self, commands: &'a mut Commands) -> EntityCommands<'a> {
-        let mut e = commands.spawn(crate::data::scroll_area(self.height));
-        if let Some(m) = self.max_height {
-            e.insert(Node {
-                width: Val::Percent(100.0),
-                max_height: Val::Px(m),
-                flex_direction: FlexDirection::Column,
-                overflow: Overflow::scroll_y(),
-                ..default()
-            });
-        }
-        e
-    }
-}
-
-impl Default for ScrollArea {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 /// A surface that groups content.
 pub struct Card {
     variant: CardVariant,
@@ -985,7 +937,9 @@ mod tests {
             .size(24.0)
             .indeterminate(true)
             .spawn(&mut c);
-        ScrollArea::new().max_height(100.0).spawn(&mut c);
+        crate::builders_misc::ScrollArea::new()
+            .max_height(100.0)
+            .spawn(&mut c);
         Card::new(CardVariant::Filled)
             .width(200.0)
             .headline("h")

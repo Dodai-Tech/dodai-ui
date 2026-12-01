@@ -656,28 +656,6 @@ impl NavigationBar {
     }
 }
 
-/// A layout that switches at a width.
-pub struct ResponsiveShell {
-    breakpoint: f32,
-}
-
-impl ResponsiveShell {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self { breakpoint: 720.0 }
-    }
-    /// Width in px at which it switches.
-    #[must_use]
-    pub fn breakpoint(mut self, breakpoint: f32) -> Self {
-        self.breakpoint = breakpoint;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::nav::responsive_shell(self.breakpoint)
-    }
-}
-
 /// Nested rows that open and close.
 pub struct TreeView {
     items: Vec<crate::nav::TreeItem>,
@@ -1087,22 +1065,6 @@ impl Table {
             c.weight = w.max(0.1);
         }
         crate::data::table_with(self.columns, self.rows, self.selected, self.sorted)
-    }
-}
-
-/// Pick a theme.
-pub struct ThemeSelector {
-    theme: crate::DodaiTheme,
-}
-
-impl ThemeSelector {
-    /// A new one. Content: theme.
-    pub fn new(theme: crate::DodaiTheme) -> Self {
-        Self { theme }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::themes::theme_selector(&self.theme)
     }
 }
 

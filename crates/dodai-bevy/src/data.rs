@@ -666,23 +666,34 @@ pub(crate) fn scroll_wheel(
             &mut ScrollPosition,
             &ComputedNode,
             Has<UiScrollX>,
+            &Node,
         ),
         With<UiScrollArea>,
     >,
 ) {
     use bevy::input::mouse::MouseScrollUnit;
-    let dy: f32 = wheel
-        .read()
-        .map(|w| match w.unit {
-            MouseScrollUnit::Line => -w.y * 28.0,
-            MouseScrollUnit::Pixel => -w.y,
-        })
-        .sum();
-    if dy == 0.0 {
+    let (mut dx, mut dy) = (0.0f32, 0.0f32);
+    for w in wheel.read() {
+        let k = match w.unit {
+            MouseScrollUnit::Line => 28.0,
+            MouseScrollUnit::Pixel => 1.0,
+        };
+        dx -= w.x * k;
+        dy -= w.y * k;
+    }
+    if dy == 0.0 && dx == 0.0 {
         return;
     }
-    for (rel, mut pos, node, sideways) in &mut areas {
+    for (rel, mut pos, node, sideways, style) in &mut areas {
         if !rel.cursor_over() {
+            continue;
+        }
+        if !sideways && style.overflow.x == OverflowAxis::Scroll && dx != 0.0 {
+            let max =
+                ((node.content_size().x - node.size().x) * node.inverse_scale_factor()).max(0.0);
+            pos.x = (pos.x + dx).clamp(0.0, max);
+        }
+        if dy == 0.0 {
             continue;
         }
         if sideways {

@@ -325,15 +325,20 @@ pub(crate) fn scope_restart(mut commands: Commands, scopes: Query<&Children, Cha
     }
 }
 
+/// Seconds the children of an entry scope wait before they start entering.
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+pub struct UiEntryDelay(pub f32);
+
 pub(crate) fn entry_start(
-    scopes: Query<(&UiEntryScope, &Children)>,
+    scopes: Query<(&UiEntryScope, &Children, Option<&UiEntryDelay>)>,
     started: Query<(), With<EntryAnim>>,
     mut commands: Commands,
 ) {
-    for (s, kids) in &scopes {
+    for (s, kids, delay) in &scopes {
         for k in kids.iter() {
             if !started.contains(k) {
-                commands.entity(k).insert(EntryAnim { set: s.0, t: 0.0 });
+                let wait = delay.map_or(0.0, |d| d.0.max(0.0));
+                commands.entity(k).insert(EntryAnim { set: s.0, t: -wait });
             }
         }
     }
@@ -348,7 +353,7 @@ pub(crate) fn entry_step(time: Res<Time>, mut q: Query<(&mut EntryAnim, &mut UiT
             continue;
         }
         a.t = (a.t + time.delta_secs()).min(total);
-        let (_, dx, dy) = a.set.frame(a.t / total, ENTRY_DEFAULT);
+        let (_, dx, dy) = a.set.frame(a.t.max(0.0) / total, ENTRY_DEFAULT);
         tf.translation = Val2::px(dx, dy);
     }
 }

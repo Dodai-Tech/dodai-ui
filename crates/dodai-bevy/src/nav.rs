@@ -353,20 +353,38 @@ pub fn responsive_shell(breakpoint: f32) -> impl Bundle {
     )
 }
 
+/// The icon-only sidebar of a [`UiResponsive`] shell, shown in place of the sidebar while
+/// collapsed.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct ShellRail;
+
+/// A shell whose sidebar is collapsed to its rail (wide layout only).
+#[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct UiShellCollapsed(pub bool);
+
 pub(crate) fn responsive_shells(
     windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
-    shells: Query<(&UiResponsive, &Children)>,
-    mut panes: Query<&mut Node>,
+    shells: Query<(&UiResponsive, &Children, Option<&UiShellCollapsed>)>,
+    mut panes: Query<(&mut Node, Has<ShellRail>)>,
 ) {
     let Ok(w) = windows.single() else { return };
-    for (r, kids) in &shells {
+    for (r, kids, collapsed) in &shells {
         let wide = w.width() >= r.breakpoint;
-        if let Some(first) = kids.first() {
-            if let Ok(mut n) = panes.get_mut(*first) {
-                let d = if wide { Display::Flex } else { Display::None };
-                if n.display != d {
-                    n.display = d;
-                }
+        let collapsed = collapsed.is_some_and(|c| c.0);
+        for (i, k) in kids.iter().enumerate() {
+            let Ok((mut n, is_rail)) = panes.get_mut(k) else {
+                continue;
+            };
+            let show = if is_rail {
+                wide && collapsed
+            } else if i == 0 {
+                wide && !collapsed
+            } else {
+                true
+            };
+            let d = if show { Display::Flex } else { Display::None };
+            if n.display != d {
+                n.display = d;
             }
         }
     }

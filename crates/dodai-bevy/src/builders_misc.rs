@@ -655,3 +655,352 @@ pub(crate) fn style_fab_variants(
         }
     }
 }
+
+// ------------------------------------------------------------------ icon
+
+/// A vector icon.
+pub struct Icon {
+    icon: IconId,
+    size: u32,
+    color: Option<dodai_core::Color>,
+    state: Option<dodai_core::SymbolState>,
+    filled: bool,
+    modifier: Option<dodai_icons::Modifier>,
+}
+
+impl Icon {
+    /// A new one. Content: the icon.
+    pub fn new(icon: IconId) -> Self {
+        Self {
+            icon,
+            size: 24,
+            color: None,
+            state: None,
+            filled: false,
+            modifier: None,
+        }
+    }
+    /// Size in px.
+    #[must_use]
+    pub fn size(mut self, px: u32) -> Self {
+        self.size = px;
+        self
+    }
+    /// Colour (default: the text colour).
+    #[must_use]
+    pub fn color(mut self, c: dodai_core::Color) -> Self {
+        self.color = Some(c);
+        self
+    }
+    /// What the symbol reports, as a theme colour (an explicit colour wins).
+    #[must_use]
+    pub fn state(mut self, s: dodai_core::SymbolState) -> Self {
+        self.state = Some(s);
+        self
+    }
+    /// The filled form where the pack has one.
+    #[must_use]
+    pub fn filled(mut self, on: bool) -> Self {
+        self.filled = on;
+        self
+    }
+    /// A derived variant of a hand-drawn Cyberpunk icon.
+    #[must_use]
+    pub fn modifier(mut self, m: dodai_icons::Modifier) -> Self {
+        self.modifier = Some(m);
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let (filled, modifier, color, state) = (self.filled, self.modifier, self.color, self.state);
+        (
+            widgets::icon(self.icon, self.size),
+            crate::deferred::Deferred::new(move |e| {
+                if let Some(mut i) = e.get_mut::<widgets::UiIcon>() {
+                    i.filled = filled;
+                    i.modifier = modifier;
+                }
+                if let Some(c) = color {
+                    e.insert(widgets::Foreground(c));
+                } else if let Some(s) = state {
+                    let p = e
+                        .world()
+                        .resource::<crate::theme::DodaiTheme>()
+                        .palette
+                        .clone();
+                    e.insert(widgets::Foreground(s.color(&p)));
+                }
+            }),
+        )
+    }
+}
+
+// ------------------------------------------------------------------ entry scope
+
+/// A node whose children enter with an effect.
+pub struct EntryScope {
+    set: dodai_core::motion::EntrySet,
+    key: u64,
+    delay: f32,
+}
+
+impl EntryScope {
+    /// A new one. Content: the effect.
+    pub fn new(kind: impl Into<dodai_core::motion::EntrySet>) -> Self {
+        Self {
+            set: kind.into(),
+            key: 0,
+            delay: 0.0,
+        }
+    }
+    /// Changing the key makes the children enter again.
+    #[must_use]
+    pub fn key(mut self, key: u64) -> Self {
+        self.key = key;
+        self
+    }
+    /// Start entering after this many seconds (stagger).
+    #[must_use]
+    pub fn delay(mut self, secs: f32) -> Self {
+        self.delay = secs;
+        self
+    }
+    /// The bundle to spawn; add the children.
+    pub fn bundle(self) -> impl Bundle {
+        (
+            crate::effects::entry_scope(self.set),
+            crate::effects::UiScopeKey(self.key),
+            crate::effects::UiEntryDelay(self.delay),
+        )
+    }
+}
+
+// ------------------------------------------------------------------ scroll area
+
+/// A box that scrolls its content.
+pub struct ScrollArea {
+    height: f32,
+    max_height: Option<f32>,
+    horizontal: bool,
+}
+
+impl ScrollArea {
+    /// A scroll area 240 px tall.
+    pub fn new() -> Self {
+        Self {
+            height: 240.0,
+            max_height: None,
+            horizontal: false,
+        }
+    }
+    /// Viewport height in px.
+    #[must_use]
+    pub fn height(mut self, px: f32) -> Self {
+        self.height = px;
+        self
+    }
+    /// Grow with the content up to `px`, then scroll.
+    #[must_use]
+    pub fn max_height(mut self, px: f32) -> Self {
+        self.max_height = Some(px);
+        self
+    }
+    /// Also scroll sideways when the content is wider than the viewport.
+    #[must_use]
+    pub fn horizontal(mut self, on: bool) -> Self {
+        self.horizontal = on;
+        self
+    }
+    /// Spawn it.
+    pub fn spawn<'a>(self, commands: &'a mut Commands) -> bevy::ecs::system::EntityCommands<'a> {
+        let mut e = commands.spawn(crate::data::scroll_area(self.height));
+        let (max, horizontal) = (self.max_height, self.horizontal);
+        e.queue(move |mut w: EntityWorldMut| {
+            if let Some(mut n) = w.get_mut::<Node>() {
+                if let Some(m) = max {
+                    n.max_height = Val::Px(m);
+                }
+                n.overflow = if horizontal {
+                    Overflow::scroll()
+                } else {
+                    Overflow::scroll_y()
+                };
+            }
+        });
+        e
+    }
+}
+
+impl Default for ScrollArea {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+// ------------------------------------------------------------------ responsive shell
+
+/// A sidebar beside the content that collapses on a narrow window.
+pub struct ResponsiveShell {
+    breakpoint: f32,
+    sidebar: Option<Part>,
+    content: Option<Part>,
+    rail: Option<Part>,
+    sidebar_width: Option<f32>,
+    rail_width: f32,
+    collapsed: bool,
+}
+
+impl ResponsiveShell {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {
+            breakpoint: 720.0,
+            sidebar: None,
+            content: None,
+            rail: None,
+            sidebar_width: None,
+            rail_width: 64.0,
+            collapsed: false,
+        }
+    }
+    /// Width in px at which it switches.
+    #[must_use]
+    pub fn breakpoint(mut self, breakpoint: f32) -> Self {
+        self.breakpoint = breakpoint;
+        self
+    }
+    /// The sidebar content.
+    #[must_use]
+    pub fn sidebar(mut self, sidebar: impl Bundle) -> Self {
+        self.sidebar = Some(Box::new(move |l: &mut Later| l.child(sidebar)));
+        self
+    }
+    /// The page content.
+    #[must_use]
+    pub fn content(mut self, content: impl Bundle) -> Self {
+        self.content = Some(Box::new(move |l: &mut Later| l.child(content)));
+        self
+    }
+    /// Sidebar width in px.
+    #[must_use]
+    pub fn sidebar_width(mut self, px: f32) -> Self {
+        self.sidebar_width = Some(px);
+        self
+    }
+    /// An icon-only sidebar shown while collapsed (wide layout only).
+    #[must_use]
+    pub fn rail(mut self, rail: impl Bundle) -> Self {
+        self.rail = Some(Box::new(move |l: &mut Later| {
+            l.child((crate::nav::ShellRail, rail));
+        }));
+        self
+    }
+    /// Collapsed rail width in px.
+    #[must_use]
+    pub fn rail_width(mut self, px: f32) -> Self {
+        self.rail_width = px;
+        self
+    }
+    /// Show the rail instead of the sidebar.
+    #[must_use]
+    pub fn collapsed(mut self, on: bool) -> Self {
+        self.collapsed = on;
+        self
+    }
+    /// The bundle to spawn: sidebar, rail, content.
+    pub fn bundle(self) -> impl Bundle {
+        let mut later = Later::default();
+        let (sw, rw) = (self.sidebar_width, self.rail_width);
+        if let Some(s) = self.sidebar {
+            s(&mut later);
+        } else {
+            later.child(Node::default());
+        }
+        if let Some(r) = self.rail {
+            r(&mut later);
+        } else {
+            later.child((crate::nav::ShellRail, Node::default()));
+        }
+        if let Some(c) = self.content {
+            c(&mut later);
+        }
+        later.then(move |e| {
+            let kids: Vec<Entity> = e
+                .get::<Children>()
+                .map(|c| c.iter().collect())
+                .unwrap_or_default();
+            e.world_scope(|w| {
+                if let (Some(px), Some(k)) = (sw, kids.first()) {
+                    if let Some(mut n) = w.get_mut::<Node>(*k) {
+                        n.width = Val::Px(px);
+                    }
+                }
+                if let Some(k) = kids.get(1) {
+                    if let Some(mut n) = w.get_mut::<Node>(*k) {
+                        n.width = Val::Px(rw);
+                    }
+                }
+            });
+        });
+        (
+            crate::nav::responsive_shell(self.breakpoint),
+            crate::nav::UiShellCollapsed(self.collapsed),
+            later.into_deferred(),
+        )
+    }
+}
+
+impl Default for ResponsiveShell {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+// ------------------------------------------------------------------ theme selector
+
+/// Pick a theme from a list.
+pub struct ThemeSelector {
+    theme: crate::DodaiTheme,
+    popup_surface: Option<dodai_core::Surface>,
+}
+
+impl ThemeSelector {
+    /// A new one. Content: theme.
+    pub fn new(theme: crate::DodaiTheme) -> Self {
+        Self {
+            theme,
+            popup_surface: None,
+        }
+    }
+    /// Frost and opacity of the open list.
+    #[must_use]
+    pub fn popup_surface(mut self, s: dodai_core::Surface) -> Self {
+        self.popup_surface = Some(s);
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let surface = self.popup_surface;
+        (
+            crate::themes::theme_selector(&self.theme),
+            crate::deferred::Deferred::new(move |e| {
+                let Some(over) = surface else { return };
+                let kids: Vec<Entity> = e
+                    .get::<Children>()
+                    .map(|c| c.iter().collect())
+                    .unwrap_or_default();
+                e.world_scope(|w| {
+                    for k in kids {
+                        if w.get::<crate::interact::DisclosureBody>(k).is_some() {
+                            w.entity_mut(k).insert(crate::glass::UiGlass {
+                                class: Some(dodai_core::SurfaceClass::Panel),
+                                over,
+                                floating: true,
+                            });
+                        }
+                    }
+                });
+            }),
+        )
+    }
+}
