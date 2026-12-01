@@ -130,6 +130,13 @@ pub struct Slider {
     max: f32,
     orientation: Orientation,
     length: f32,
+    step: Option<f32>,
+    ticks: bool,
+    centered: bool,
+    icon: Option<dodai_icons::IconId>,
+    value_label: bool,
+    bubble: Option<dodai_core::BubblePlacement>,
+    format: Option<crate::slider_extra::SliderFormat>,
 }
 
 impl Slider {
@@ -142,6 +149,13 @@ impl Slider {
             max: 1.0,
             orientation: Orientation::Horizontal,
             length: 160.0,
+            step: None,
+            ticks: false,
+            centered: false,
+            icon: None,
+            value_label: false,
+            bubble: None,
+            format: None,
         }
     }
     /// Value range.
@@ -167,6 +181,48 @@ impl Slider {
     #[must_use]
     pub fn disabled(mut self, on: bool) -> Self {
         self.disabled = on;
+        self
+    }
+    /// Snap to multiples of `step` from the minimum.
+    #[must_use]
+    pub fn step(mut self, step: f32) -> Self {
+        self.step = Some(step);
+        self
+    }
+    /// Draw a tick mark at every `step` (needs `step`).
+    #[must_use]
+    pub fn ticks(mut self, on: bool) -> Self {
+        self.ticks = on;
+        self
+    }
+    /// The active track grows from the middle of the range towards the handle (a balance).
+    #[must_use]
+    pub fn centered(mut self, on: bool) -> Self {
+        self.centered = on;
+        self
+    }
+    /// An icon inset at the start of the track (horizontal only).
+    #[must_use]
+    pub fn icon(mut self, icon: dodai_icons::IconId) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+    /// Show the current value after the track (leave room for it; horizontal only).
+    #[must_use]
+    pub fn value_label(mut self, on: bool) -> Self {
+        self.value_label = on;
+        self
+    }
+    /// A value bubble that follows the thumb, above or below it (horizontal only; leave room).
+    #[must_use]
+    pub fn bubble(mut self, placement: dodai_core::BubblePlacement) -> Self {
+        self.bubble = Some(placement);
+        self
+    }
+    /// How the value is written in the label and the bubble.
+    #[must_use]
+    pub fn format(mut self, f: impl Fn(f32) -> String + Send + Sync + 'static) -> Self {
+        self.format = Some(crate::slider_extra::SliderFormat(std::sync::Arc::new(f)));
         self
     }
     /// Spawn it.
@@ -183,8 +239,67 @@ impl Slider {
             )),
         };
         e.insert(crate::disabled::UiDisabled(self.disabled));
+        if self.centered {
+            e.insert(widgets::SliderCentred);
+        }
+        if let Some(f) = self.format {
+            e.insert(f);
+        }
+        if let Some(step) = self.step {
+            e.insert(crate::slider_extra::SliderStep(step));
+            if self.ticks && step > 0.0 && self.max > self.min {
+                let n = ((self.max - self.min) / step).round() as usize;
+                e.with_children(|c| {
+                    for i in 0..=n {
+                        c.spawn(widgets::slider_tick(i as f32 / n.max(1) as f32));
+                    }
+                });
+            }
+        }
+        extras(&mut e, self.icon, self.value_label, self.bubble);
         e
     }
+}
+
+/// The inset icon, the value label and the bubble a slider asks for.
+fn extras(
+    e: &mut EntityCommands,
+    icon: Option<dodai_icons::IconId>,
+    label: bool,
+    bubble: Option<dodai_core::BubblePlacement>,
+) {
+    e.with_children(|c| {
+        if let Some(icon) = icon {
+            c.spawn((
+                widgets::icon_sm(icon),
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::Px(8.0),
+                    ..default()
+                },
+                ZIndex(2),
+                Pickable::IGNORE,
+            ));
+        }
+        if label {
+            c.spawn((
+                widgets::text("", widgets::TextRole::Caption),
+                crate::slider_extra::SliderReadout,
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::Percent(100.0),
+                    margin: UiRect::left(Val::Px(10.0)),
+                    ..default()
+                },
+            ));
+        }
+        if let Some(p) = bubble {
+            c.spawn(widgets::slider_bubble(
+                "",
+                p == dodai_core::BubblePlacement::Above,
+            ));
+        }
+    });
 }
 
 /// A slider with two thumbs.
@@ -196,6 +311,9 @@ pub struct RangeSlider {
     max: f32,
     orientation: Orientation,
     length: f32,
+    step: Option<f32>,
+    ticks: bool,
+    value_label: bool,
 }
 
 impl RangeSlider {
@@ -209,6 +327,9 @@ impl RangeSlider {
             max: 1.0,
             orientation: Orientation::Horizontal,
             length: 160.0,
+            step: None,
+            ticks: false,
+            value_label: false,
         }
     }
     /// Value range.
@@ -236,12 +357,64 @@ impl RangeSlider {
         self.disabled = on;
         self
     }
+    /// Snap both thumbs to multiples of `step` from the minimum.
+    #[must_use]
+    pub fn step(mut self, step: f32) -> Self {
+        self.step = Some(step);
+        self
+    }
+    /// Draw a tick mark at every `step` (needs `step`).
+    #[must_use]
+    pub fn ticks(mut self, on: bool) -> Self {
+        self.ticks = on;
+        self
+    }
+    /// Show `lo – hi` after the track (leave room for it; horizontal only).
+    #[must_use]
+    pub fn value_label(mut self, on: bool) -> Self {
+        self.value_label = on;
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         let vertical = (self.orientation == Orientation::Vertical).then_some(self.length);
+        let mut later = crate::deferred::Later::default();
+        let (min, max, step) = (self.min, self.max, self.step);
+        if let Some(step) = step {
+            later.then(move |e| {
+                e.insert(crate::slider_extra::SliderStep(step));
+            });
+            if self.ticks && step > 0.0 && max > min {
+                let n = ((max - min) / step).round() as usize;
+                later.then(move |e| {
+                    e.with_children(|c| {
+                        for i in 0..=n {
+                            c.spawn(widgets::slider_tick(i as f32 / n.max(1) as f32));
+                        }
+                    });
+                });
+            }
+        }
+        if self.value_label {
+            later.then(|e| {
+                e.with_children(|c| {
+                    c.spawn((
+                        widgets::text("", widgets::TextRole::Caption),
+                        crate::slider_extra::SliderReadout,
+                        Node {
+                            position_type: PositionType::Absolute,
+                            left: Val::Percent(100.0),
+                            margin: UiRect::left(Val::Px(10.0)),
+                            ..default()
+                        },
+                    ));
+                });
+            });
+        }
         (
             widgets::range_slider(self.low, self.high, self.min, self.max, vertical),
             crate::disabled::UiDisabled(self.disabled),
+            later.into_deferred(),
         )
     }
 }

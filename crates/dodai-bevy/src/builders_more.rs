@@ -3,7 +3,6 @@
 #![allow(clippy::new_without_default)]
 
 use bevy::prelude::{Bundle, Color, Handle};
-use dodai_core::{ButtonVariant, Tone};
 
 /// An orientation gizmo.
 pub struct AxisGizmo {
@@ -251,84 +250,6 @@ impl ColorPicker {
     }
 }
 
-/// A text field with suggestions.
-pub struct Combobox {
-    options: Vec<String>,
-    placeholder: String,
-}
-
-impl Combobox {
-    /// A new one. Content: options.
-    pub fn new(options: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        Self {
-            options: options.into_iter().map(Into::into).collect(),
-            placeholder: String::new(),
-        }
-    }
-    /// Dimmed hint shown while empty.
-    #[must_use]
-    pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
-        self.placeholder = placeholder.into();
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        {
-            let o = self
-                .options
-                .iter()
-                .map(String::as_str)
-                .collect::<Vec<&str>>();
-            crate::overlay::combobox(&o, self.placeholder)
-        }
-    }
-}
-
-/// A list of commands.
-pub struct Command {
-    items: Vec<String>,
-}
-
-impl Command {
-    /// A new one. Content: items.
-    pub fn new(items: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        Self {
-            items: items.into_iter().map(Into::into).collect(),
-        }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        {
-            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
-            crate::overlay::command(&o)
-        }
-    }
-}
-
-/// A searchable command list in a dialog.
-pub struct CommandPalette {
-    items: Vec<String>,
-}
-
-impl CommandPalette {
-    /// A new one. Content: items.
-    pub fn new(items: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        Self {
-            items: items.into_iter().map(Into::into).collect(),
-        }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        {
-            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
-            (
-                crate::overlay::command_palette(&o),
-                crate::disabled::UiDismiss,
-            )
-        }
-    }
-}
-
 /// A menu opened by secondary click.
 pub struct ContextMenu {
     items: Vec<String>,
@@ -459,28 +380,6 @@ impl FabMenu {
             let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
             crate::overlay::fab_menu(&o)
         }
-    }
-}
-
-/// A floating action button.
-pub struct Fab {
-    extended: bool,
-}
-
-impl Fab {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self { extended: false }
-    }
-    /// Show the label next to the icon.
-    #[must_use]
-    pub fn extended(mut self, extended: bool) -> Self {
-        self.extended = extended;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::components::fab(self.extended)
     }
 }
 
@@ -849,71 +748,6 @@ impl HoverCard {
     }
 }
 
-/// An icon with a count.
-pub struct IconBadge {
-    icon: dodai_icons::IconId,
-    count: String,
-    tone: Tone,
-}
-
-impl IconBadge {
-    /// A new one. Content: icon, count.
-    pub fn new(icon: dodai_icons::IconId, count: impl Into<String>) -> Self {
-        Self {
-            icon,
-            count: count.into(),
-            tone: Tone::Info,
-        }
-    }
-    /// Colour by status tone.
-    #[must_use]
-    pub fn tone(mut self, tone: Tone) -> Self {
-        self.tone = tone;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::form::icon_badge(self.icon, self.count, self.tone)
-    }
-}
-
-/// A button with only an icon.
-pub struct IconButton {
-    disabled: bool,
-    glyph: dodai_icons::IconId,
-    variant: ButtonVariant,
-}
-
-impl IconButton {
-    /// A new one. Content: glyph.
-    pub fn new(glyph: dodai_icons::IconId) -> Self {
-        Self {
-            disabled: false,
-            glyph,
-            variant: ButtonVariant::Primary,
-        }
-    }
-    /// Emphasis variant.
-    #[must_use]
-    pub fn variant(mut self, variant: ButtonVariant) -> Self {
-        self.variant = variant;
-        self
-    }
-    /// Ignore the pointer and keyboard.
-    #[must_use]
-    pub fn disabled(mut self, on: bool) -> Self {
-        self.disabled = on;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        (
-            crate::form::icon_button(self.glyph, self.variant),
-            crate::disabled::UiDisabled(self.disabled),
-        )
-    }
-}
-
 /// A pulsing indicator.
 pub struct LoadingIndicator {
     size: f32,
@@ -1068,6 +902,7 @@ pub struct Knob {
     min: f32,
     max: f32,
     size: f32,
+    step: Option<f32>,
 }
 
 impl Knob {
@@ -1079,6 +914,7 @@ impl Knob {
             min: 0.0,
             max: 1.0,
             size: 64.0,
+            step: None,
         }
     }
     /// Lowest value.
@@ -1091,6 +927,19 @@ impl Knob {
     #[must_use]
     pub fn max(mut self, max: f32) -> Self {
         self.max = max;
+        self
+    }
+    /// Value range.
+    #[must_use]
+    pub fn range(mut self, min: f32, max: f32) -> Self {
+        self.min = min;
+        self.max = max;
+        self
+    }
+    /// Snap to multiples of `step` from the minimum.
+    #[must_use]
+    pub fn step(mut self, step: f32) -> Self {
+        self.step = Some(step);
         self
     }
     /// Side in px.
@@ -1107,9 +956,15 @@ impl Knob {
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
+        let step = self.step;
         (
             crate::knob::knob(self.value, self.min, self.max, self.size),
             crate::disabled::UiDisabled(self.disabled),
+            crate::deferred::Deferred::new(move |e| {
+                if let Some(mut k) = e.get_mut::<crate::knob::UiKnob>() {
+                    k.step = step;
+                }
+            }),
         )
     }
 }
@@ -1141,6 +996,13 @@ impl NumberStepper {
     /// Highest value.
     #[must_use]
     pub fn max(mut self, max: f32) -> Self {
+        self.max = max;
+        self
+    }
+    /// Value range.
+    #[must_use]
+    pub fn range(mut self, min: f32, max: f32) -> Self {
+        self.min = min;
         self.max = max;
         self
     }
@@ -1693,28 +1555,6 @@ impl Table {
     }
 }
 
-/// Rows of content.
-pub struct List {
-    items: Vec<crate::data::ListRow>,
-}
-
-impl List {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self { items: Vec::new() }
-    }
-    /// The rows.
-    #[must_use]
-    pub fn items(mut self, items: Vec<crate::data::ListRow>) -> Self {
-        self.items = items;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::data::list(self.items)
-    }
-}
-
 /// Pick a theme.
 pub struct ThemeSelector {
     theme: crate::DodaiTheme,
@@ -1865,6 +1705,7 @@ impl SelectionTrack {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::builders_items::*;
     use crate::builders_nav::*;
 
     #[test]
@@ -1878,15 +1719,15 @@ mod tests {
         is_bundle(Clock::new().bundle());
         is_bundle(CodeBlock::new("x").bundle());
         is_bundle(ColorPicker::new(vec![Color::WHITE]).bundle());
-        is_bundle(Combobox::new(["a", "b"]).bundle());
-        is_bundle(Command::new(["a", "b"]).bundle());
-        is_bundle(CommandPalette::new(["a", "b"]).bundle());
+        is_bundle(Combobox::new().options(["a", "b"]).bundle());
+        is_bundle(Command::new("a").hint("b").bundle());
+        is_bundle(CommandPalette::new().commands(["a", "b"]).bundle());
         is_bundle(ContextMenu::new().bundle());
         is_bundle(Menu::new().bundle());
         is_bundle(DropdownMenu::new("x").bundle());
         is_bundle(SplitButton::new("x").bundle());
         is_bundle(FabMenu::new().bundle());
-        is_bundle(Fab::new().bundle());
+        is_bundle(Fab::new("+").bundle());
         is_bundle(CountUp::new(1.0).bundle());
         is_bundle(DateInput::new().bundle());
         is_bundle(TimeInput::new().bundle());

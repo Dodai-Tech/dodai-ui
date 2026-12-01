@@ -81,6 +81,7 @@ impl Plugin for DodaiUiPlugin {
                 crate::disabled::apply_disabled,
                 crate::disabled::dismiss_on_escape,
                 crate::disabled::dismiss_on_press,
+                crate::disabled::remove_on_press,
                 crate::gizmo::style_gizmo_roots,
                 crate::gizmo::style_gizmo_parts,
             )
@@ -112,6 +113,9 @@ impl Plugin for DodaiUiPlugin {
                 crate::pace::animate_sweeps.after(crate::pace::stamp_pace),
                 crate::pace::toggle_marks,
                 crate::deferred::run_deferred,
+                crate::systems::style_fab_sizes,
+                crate::slider_extra::snap_sliders,
+                crate::slider_extra::slider_readouts,
                 crate::time::apply_settings,
                 crate::tabs_extra::apply_tab_extras,
                 crate::systems::glide_thumbs,

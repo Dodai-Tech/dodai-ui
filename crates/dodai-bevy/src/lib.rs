@@ -23,6 +23,7 @@
 //! [`material`] (shader materials), [`plugin`].
 
 pub mod builders;
+pub mod builders_items;
 pub mod builders_more;
 pub mod builders_nav;
 pub mod builders_props;
@@ -46,6 +47,7 @@ mod parts;
 pub mod plot;
 pub mod plugin;
 pub mod shimmer;
+pub mod slider_extra;
 pub mod spinner;
 pub mod style;
 pub mod surface;
@@ -60,7 +62,7 @@ pub mod widgets;
 #[cfg(test)]
 mod testing;
 
-pub use disabled::{UiDisabled, UiDismiss};
+pub use disabled::{UiDisabled, UiDismiss, UiRemoveButton};
 pub use pace::{UiMotion, UiPace};
 pub use plugin::{theme_hotkeys, DodaiSet, DodaiUiPlugin, ScanlineOverlay};
 pub use systems::FocusedInput;

@@ -383,7 +383,10 @@ pub fn slider_bubble(label: impl Into<String>, above: bool) -> impl Bundle {
         },
         Surface::default(),
         Pickable::IGNORE,
-        children![text(label, TextRole::Caption)],
+        children![(
+            text(label, TextRole::Caption),
+            crate::slider_extra::SliderReadout
+        )],
     )
 }
 

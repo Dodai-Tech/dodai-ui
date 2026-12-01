@@ -194,28 +194,7 @@ pub(crate) fn glyph_el(glyph: SharedString, size: f32, color: gpui::Hsla) -> gpu
     }
 }
 
-/// Width of an [`IconButton`] relative to its height (Material 3: narrow, default, wide).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub enum IconWidth {
-    /// Narrow icon button.
-    Narrow,
-    /// Default width.
-    #[default]
-    Default,
-    /// Wide icon button.
-    Wide,
-}
-
-impl IconWidth {
-    /// Width as a multiple of the height.
-    pub fn factor(self) -> f32 {
-        match self {
-            Self::Narrow => 0.8,
-            Self::Default => 1.0,
-            Self::Wide => 1.3,
-        }
-    }
-}
+pub use dodai_core::IconWidth;
 
 /// Square icon button. Pass any glyph string (emoji, symbol, icon-font char).
 #[derive(IntoElement)]
@@ -393,37 +372,7 @@ crate::entry_render!(IconButton);
 
 // ────────────────────────────── FAB ──────────────────────────────
 
-/// Floating action button size.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub enum FabSize {
-    /// Small.
-    Small,
-    /// Regular.
-    #[default]
-    Regular,
-    /// Large.
-    Large,
-}
-
-impl FabSize {
-    /// Side length in px relative to the theme control height.
-    pub fn side(self, theme: &Theme) -> f32 {
-        let h = theme.shape.control_height;
-        if theme.look().tonal {
-            // M3: 40 / 56 / 96.
-            return match self {
-                FabSize::Small => 40.0,
-                FabSize::Regular => 56.0,
-                FabSize::Large => 96.0,
-            };
-        }
-        match self {
-            FabSize::Small => h,
-            FabSize::Regular => h * 1.2,
-            FabSize::Large => h * 1.8,
-        }
-    }
-}
+pub use dodai_core::FabSize;
 
 /// Floating action button; `extended` adds a text label.
 #[derive(IntoElement)]

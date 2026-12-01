@@ -5,62 +5,15 @@
 use bevy::prelude::*;
 use dodai_core::Tone;
 
+pub use crate::builders_items::*;
 pub use crate::builders_more::*;
 pub use crate::builders_nav::*;
 pub use crate::builders_props::*;
 
-use crate::components::{avatar, breadcrumb, chip};
+use crate::components::breadcrumb;
 use crate::overlay::accordion;
 use crate::widgets::{self, ButtonSpec, TextRole};
 use dodai_core::{ButtonVariant, ControlSize, Crop};
-
-/// A round avatar with initials.
-pub struct Avatar {
-    initials: String,
-    size: f32,
-    tone: Option<Tone>,
-    solid: bool,
-}
-
-impl Avatar {
-    /// An avatar showing `initials`.
-    pub fn new(initials: impl Into<String>) -> Self {
-        Self {
-            initials: initials.into(),
-            size: 32.0,
-            tone: None,
-            solid: false,
-        }
-    }
-    /// Size in px.
-    #[must_use]
-    pub fn size(mut self, s: f32) -> Self {
-        self.size = s;
-        self
-    }
-    /// Colour by status tone instead of the avatar's own fill.
-    #[must_use]
-    pub fn tone(mut self, t: Tone) -> Self {
-        self.tone = Some(t);
-        self
-    }
-    /// Solid fill (with `tone`) instead of an outline.
-    #[must_use]
-    pub fn solid(mut self, on: bool) -> Self {
-        self.solid = on;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        (
-            avatar(self.initials, self.size),
-            crate::kit::UiTint {
-                tone: self.tone,
-                solid: self.solid,
-            },
-        )
-    }
-}
 
 /// A trail of places, the last one current.
 pub struct Breadcrumb {
@@ -399,43 +352,6 @@ impl Spinner {
     }
 }
 
-/// A selectable pill.
-pub struct Chip {
-    disabled: bool,
-    label: String,
-    selected: bool,
-}
-
-impl Chip {
-    /// A chip labelled `label`.
-    pub fn new(label: impl Into<String>) -> Self {
-        Self {
-            disabled: false,
-            label: label.into(),
-            selected: false,
-        }
-    }
-    /// Shown selected.
-    #[must_use]
-    pub fn selected(mut self, on: bool) -> Self {
-        self.selected = on;
-        self
-    }
-    /// Ignore the pointer and keyboard.
-    #[must_use]
-    pub fn disabled(mut self, on: bool) -> Self {
-        self.disabled = on;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        (
-            chip(self.label, self.selected),
-            crate::disabled::UiDisabled(self.disabled),
-        )
-    }
-}
-
 macro_rules! choice {
     ($(#[$m:meta])* $name:ident, $kind:expr) => {
         $(#[$m])*
@@ -638,55 +554,6 @@ impl Stepper {
     }
 }
 
-/// Star rating.
-pub struct Rating {
-    value: u8,
-    max: u8,
-}
-
-impl Rating {
-    /// `value` stars of five.
-    pub fn new(value: u8) -> Self {
-        Self { value, max: 5 }
-    }
-    /// Number of stars.
-    #[must_use]
-    pub fn max(mut self, m: u8) -> Self {
-        self.max = m;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::form::rating(self.value, self.max)
-    }
-}
-
-/// A row of a list.
-pub struct ListItem {
-    label: String,
-    selected: bool,
-}
-
-impl ListItem {
-    /// A row reading `label`.
-    pub fn new(label: impl Into<String>) -> Self {
-        Self {
-            label: label.into(),
-            selected: false,
-        }
-    }
-    /// The selected row.
-    #[must_use]
-    pub fn selected(mut self, on: bool) -> Self {
-        self.selected = on;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        widgets::list_item(self.label, self.selected)
-    }
-}
-
 /// A tab strip.
 pub struct Tabs {
     disabled: Vec<usize>,
@@ -861,7 +728,7 @@ mod tests {
         is_bundle(Text::new(TextRole::Content, "t").muted(true).bundle());
         is_bundle(Tag::new("x", Tone::Info).solid(true).bundle());
         is_bundle(Spinner::new().size(16.0).bundle());
-        is_bundle(Chip::new("c").selected(true).bundle());
+        let _ = Chip::new("c").selected(true).remove(true);
         is_bundle(Snackbar::new("s").bundle());
         is_bundle(Dialog::new("d").bundle());
         is_bundle(Segmented::new(["a", "b"]).selected(1).bundle());

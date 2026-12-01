@@ -21,14 +21,7 @@ pub fn toggle_style(theme: &Theme, on: bool, state: ControlState) -> ShapeStyle 
     )
 }
 
-/// Where a slider's value bubble sits relative to the thumb.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BubblePlacement {
-    /// Above the thumb.
-    Above,
-    /// Below the thumb.
-    Below,
-}
+pub use dodai_core::BubblePlacement;
 
 type FloatHandler = Rc<dyn Fn(f32, &mut Window, &mut App)>;
 

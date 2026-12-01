@@ -37,6 +37,29 @@ pub(crate) fn dismiss_on_press(
     }
 }
 
+/// A cross that tells `.0` to go (a chip's remove): it sends [`ControlKind::Remove`] for it and
+/// leaves the removing to the app.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct UiRemoveButton(pub Entity);
+
+pub(crate) fn remove_on_press(
+    q: Query<&UiRemoveButton>,
+    mut messages: ResMut<Messages<ControlEvent>>,
+    mut cursor: Local<bevy::ecs::message::MessageCursor<ControlEvent>>,
+) {
+    let targets: Vec<Entity> = cursor
+        .read(&messages)
+        .filter(|e| e.kind == ControlKind::Click)
+        .filter_map(|e| q.get(e.entity).ok().map(|d| d.0))
+        .collect();
+    for t in targets {
+        messages.write(ControlEvent {
+            entity: t,
+            kind: ControlKind::Remove,
+        });
+    }
+}
+
 pub(crate) fn dismiss_on_escape(
     keys: Option<Res<ButtonInput<KeyCode>>>,
     q: Query<Entity, With<UiDismiss>>,

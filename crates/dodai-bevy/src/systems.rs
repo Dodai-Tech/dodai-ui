@@ -1592,3 +1592,37 @@ mod vertical_slider_tests {
         assert_eq!(thumb.left, Val::Percent(50.0));
     }
 }
+
+/// The size step of a floating action button.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UiFabSize(pub dodai_core::FabSize);
+
+/// The width step of an icon button.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UiIconWidth(pub dodai_core::IconWidth);
+
+/// Sizes floating action buttons and widens icon buttons by their step.
+pub(crate) fn style_fab_sizes(
+    theme: Res<DodaiTheme>,
+    mut fabs: Query<(&UiFabSize, &mut Node), Without<UiIconWidth>>,
+    mut icons: Query<(&UiIconWidth, &mut Node), Without<UiFabSize>>,
+) {
+    for (s, mut n) in &mut fabs {
+        let side = Val::Px(s.0.side(&theme));
+        if n.width != side {
+            n.width = side;
+            n.height = side;
+        }
+    }
+    for (w, mut n) in &mut icons {
+        if w.0 == dodai_core::IconWidth::Default {
+            continue;
+        }
+        if let Val::Px(h) = n.height {
+            let want = Val::Px(h * w.0.factor());
+            if n.width != want {
+                n.width = want;
+            }
+        }
+    }
+}

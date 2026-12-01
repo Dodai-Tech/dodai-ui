@@ -329,10 +329,27 @@ pub(crate) struct ComboInput;
 pub(crate) struct ComboList;
 
 fn combo(options: Vec<String>, placeholder: String, always_open: bool) -> impl Bundle {
+    combo_with(
+        options.into_iter().map(|o| (o, None)).collect(),
+        placeholder,
+        always_open,
+        false,
+        None,
+    )
+}
+
+/// A [`combo`] whose options may carry a hint; `open` starts it open, `max_rows` caps the list.
+pub(crate) fn combo_with(
+    options: Vec<(String, Option<String>)>,
+    placeholder: String,
+    always_open: bool,
+    open: bool,
+    max_rows: Option<usize>,
+) -> impl Bundle {
     (
         UiCombobox {
             always_open,
-            open: always_open,
+            open: always_open || open,
             highlight: None,
         },
         Node {
@@ -350,16 +367,37 @@ fn combo(options: Vec<String>, placeholder: String, always_open: bool) -> impl B
                 Node {
                     flex_direction: FlexDirection::Column,
                     align_items: AlignItems::Stretch,
-                    display: if always_open {
+                    display: if always_open || open {
                         Display::Flex
                     } else {
                         Display::None
                     },
+                    max_height: max_rows.map_or(Val::Auto, |n| Val::Px(36.0 * n as f32)),
+                    overflow: if max_rows.is_some() {
+                        Overflow::scroll_y()
+                    } else {
+                        Overflow::visible()
+                    },
                     ..default()
                 },
+                crate::data::UiScrollArea,
                 Children::spawn(SpawnWith(move |l: &mut Spawner| {
-                    for o in options {
-                        l.spawn((ComboOption(o.clone()), navigation_item(o, false)));
+                    for (o, hint) in options {
+                        let mut later = crate::deferred::Later::default();
+                        if let Some(h) = hint {
+                            later.child((
+                                text(h, TextRole::Caption),
+                                Node {
+                                    margin: UiRect::left(Val::Auto),
+                                    ..default()
+                                },
+                            ));
+                        }
+                        l.spawn((
+                            ComboOption(o.clone()),
+                            navigation_item(o, false),
+                            later.into_deferred(),
+                        ));
                     }
                 })),
             ));
@@ -488,6 +526,12 @@ pub(crate) fn combobox_keys(
                     options.contains(*o) && nodes.get(*o).is_ok_and(|n| n.display != Display::None)
                 })
                 .collect();
+            let all: Vec<Entity> = kids
+                .iter()
+                .filter_map(|c| lists.get(c).ok())
+                .flat_map(|l| l.iter())
+                .filter(|o| options.contains(*o))
+                .collect();
             let at = root
                 .highlight
                 .and_then(|h| shown.iter().position(|o| *o == h));
@@ -530,6 +574,14 @@ pub(crate) fn combobox_keys(
                         entity: o,
                         kind: ControlKind::Select,
                     });
+                    if root.always_open {
+                        if let Some(i) = all.iter().position(|x| *x == o) {
+                            out.write(ControlEvent {
+                                entity: o,
+                                kind: ControlKind::Run(i),
+                            });
+                        }
+                    }
                 }
                 Key::Escape if !root.always_open => root.open = false,
                 _ => {}
@@ -553,7 +605,9 @@ pub(crate) fn combobox_pick(
         let Ok(root) = parents.get(list.parent()) else {
             continue;
         };
+        let mut run = false;
         if let Ok(mut r) = roots.get_mut(root.parent()) {
+            run = r.always_open;
             if !r.always_open {
                 r.open = false;
             }
@@ -569,6 +623,18 @@ pub(crate) fn combobox_pick(
             entity: e,
             kind: ControlKind::Select,
         });
+        if run {
+            if let Some(i) = kids
+                .get(list.parent())
+                .ok()
+                .and_then(|l| l.iter().position(|x| x == e))
+            {
+                out.write(ControlEvent {
+                    entity: e,
+                    kind: ControlKind::Run(i),
+                });
+            }
+        }
     }
 }
 
