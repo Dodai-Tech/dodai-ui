@@ -8,6 +8,7 @@ use dodai_core::Tone;
 pub use crate::builders_form::*;
 pub use crate::builders_items::*;
 pub use crate::builders_menu::*;
+pub use crate::builders_misc::*;
 pub use crate::builders_more::*;
 pub use crate::builders_nav::*;
 pub use crate::builders_props::*;
@@ -438,23 +439,6 @@ choice!(
     Radio,
     widgets::ToggleKind::Radio
 );
-
-/// A modal dialog.
-pub struct Dialog(String);
-
-impl Dialog {
-    /// A dialog titled `title`.
-    pub fn new(title: impl Into<String>) -> Self {
-        Self(title.into())
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        (
-            crate::components::dialog(self.0),
-            crate::disabled::UiDismiss,
-        )
-    }
-}
 
 /// A row of exclusive choices.
 pub struct Segmented {

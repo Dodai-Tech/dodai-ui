@@ -100,7 +100,8 @@ pub use motion::{Easing, EntryKind, EntrySet, Motion};
 pub use palette::{Mode, Palette, Roles, SymbolState, Tone};
 pub use panel_border::{AccentCorner, BorderStyle, HardShadow, Outline, PanelFrame};
 pub use placement::{
-    AppBarSize, BubblePlacement, FabSize, IconWidth, PopoverPlacement, SearchMode, SheetEdge,
+    AppBarSize, BubblePlacement, FabSize, IconWidth, ImageFit, PopoverPlacement, SearchMode,
+    SheetEdge,
 };
 pub use shape_system::{
     Corner, CornerSpec, CornerStyle, DefaultShape, RoleShape, ShapePreset, ShapeRole, ShapeScale,

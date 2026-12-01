@@ -100,3 +100,15 @@ pub enum BubblePlacement {
     /// Below the thumb.
     Below,
 }
+
+/// How an image fills its frame.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ImageFit {
+    /// Fill the frame, cropping the overflow.
+    #[default]
+    Cover,
+    /// Whole image visible, letterboxed.
+    Contain,
+    /// Stretch to the frame.
+    Fill,
+}

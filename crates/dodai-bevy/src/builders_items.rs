@@ -466,6 +466,7 @@ pub struct Fab {
     extended: bool,
     icon: Option<IconId>,
     size: dodai_core::FabSize,
+    variant: Option<ButtonVariant>,
 }
 
 impl Fab {
@@ -476,7 +477,14 @@ impl Fab {
             extended: false,
             icon: None,
             size: dodai_core::FabSize::Regular,
+            variant: None,
         }
+    }
+    /// Take the colours of this button variant instead of the design's FAB colours.
+    #[must_use]
+    pub fn variant(mut self, v: ButtonVariant) -> Self {
+        self.variant = Some(v);
+        self
     }
     /// Show the label next to the icon (wider).
     #[must_use]
@@ -503,6 +511,12 @@ impl Fab {
             Some(i) => later.child(widgets::icon_std(i)),
             None => later.child(text(self.glyph, TextRole::Control)),
         }
+        let variant = self.variant;
+        later.then(move |e| {
+            if let Some(v) = variant {
+                e.insert(crate::builders_misc::UiFabVariant(v));
+            }
+        });
         (
             crate::components::fab(self.extended),
             crate::systems::UiFabSize(self.size),
@@ -604,6 +618,7 @@ pub struct IconBadge {
     count: String,
     tone: Tone,
     dot: bool,
+    hidden: bool,
 }
 
 impl IconBadge {
@@ -614,12 +629,20 @@ impl IconBadge {
             count: count.into(),
             tone: Tone::Info,
             dot: false,
+            hidden: false,
         }
     }
     /// Colour by status tone.
     #[must_use]
     pub fn tone(mut self, tone: Tone) -> Self {
         self.tone = tone;
+        self
+    }
+    /// The count as a number: `99+` past 99, no badge at zero.
+    #[must_use]
+    pub fn count(mut self, n: u32) -> Self {
+        self.hidden = n == 0;
+        self.count = crate::builders_misc::count_text(n);
         self
     }
     /// A status dot instead of the count.
@@ -631,6 +654,14 @@ impl IconBadge {
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         let mut later = Later::default();
+        if self.hidden && !self.dot {
+            later.then(|e| {
+                let last = e.get::<Children>().and_then(|c| c.last().copied());
+                if let Some(last) = last {
+                    e.world_scope(|w| w.despawn(last));
+                }
+            });
+        }
         if self.dot {
             let tone = self.tone;
             later.then(move |e| {

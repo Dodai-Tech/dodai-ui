@@ -565,6 +565,13 @@ impl TimelineEvent {
         }
     }
 
+    /// The time label.
+    #[must_use]
+    pub fn time(mut self, t: impl Into<String>) -> Self {
+        self.time = t.into();
+        self
+    }
+
     /// With more text.
     #[must_use]
     pub fn detail(mut self, d: impl Into<String>) -> Self {
@@ -1273,6 +1280,13 @@ impl Feed {
         }
     }
 
+    /// Queues several samples, oldest first.
+    pub fn push_all(&self, values: impl IntoIterator<Item = f32>) {
+        if let Ok(mut q) = self.queue.lock() {
+            q.extend(values);
+        }
+    }
+
     /// Takes the queued samples.
     pub fn drain(&self) -> Vec<f32> {
         self.queue
@@ -1309,6 +1323,26 @@ impl Live {
     /// The samples, oldest first.
     pub fn samples(&self) -> Vec<f32> {
         self.window.to_vec()
+    }
+
+    /// The samples, oldest first (the same as [`Live::samples`]).
+    pub fn values(&self) -> Vec<f32> {
+        self.samples()
+    }
+
+    /// Adds a sample now.
+    pub fn push(&mut self, v: f32) {
+        self.window.push(v);
+    }
+
+    /// A window already full of `sample(0..capacity)`, so a chart does not start flat.
+    #[must_use]
+    pub fn prefilled(mut self, sample: impl Fn(usize) -> f32) -> Self {
+        let n = self.window.capacity();
+        for i in 0..n {
+            self.window.push(sample(i));
+        }
+        self
     }
 }
 

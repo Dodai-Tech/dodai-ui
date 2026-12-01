@@ -1,0 +1,657 @@
+//! Builders for layout, media and display components with their spec properties (see
+//! `docs/NAMING.md`).
+
+use bevy::prelude::*;
+use dodai_core::ImageFit;
+use dodai_icons::IconId;
+
+use crate::deferred::Later;
+use crate::widgets::{self, text, TextRole};
+
+type Part = Box<dyn FnOnce(&mut Later) + Send + Sync>;
+
+// ------------------------------------------------------------------ layout
+
+/// Two panes with a draggable divider.
+pub struct SplitPane {
+    ratio: f32,
+    height: Option<f32>,
+    first: Option<Part>,
+    second: Option<Part>,
+}
+
+impl SplitPane {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {
+            ratio: 0.5,
+            height: None,
+            first: None,
+            second: None,
+        }
+    }
+    /// Share of the first pane (0..1).
+    #[must_use]
+    pub fn ratio(mut self, ratio: f32) -> Self {
+        self.ratio = ratio;
+        self
+    }
+    /// Height in px.
+    #[must_use]
+    pub fn height(mut self, px: f32) -> Self {
+        self.height = Some(px);
+        self
+    }
+    /// The first pane.
+    #[must_use]
+    pub fn first(mut self, pane: impl Bundle) -> Self {
+        self.first = Some(Box::new(move |l: &mut Later| l.child(pane)));
+        self
+    }
+    /// The second pane.
+    #[must_use]
+    pub fn second(mut self, pane: impl Bundle) -> Self {
+        self.second = Some(Box::new(move |l: &mut Later| l.child(pane)));
+        self
+    }
+    /// The bundle to spawn: first pane, handle, second pane.
+    pub fn bundle(self) -> impl Bundle {
+        let mut later = Later::default();
+        if let Some(f) = self.first {
+            f(&mut later);
+        }
+        later.child(crate::data::split_handle());
+        if let Some(s) = self.second {
+            s(&mut later);
+        }
+        if let Some(h) = self.height {
+            later.node(move |n| n.height = Val::Px(h));
+        }
+        (crate::data::split_pane(self.ratio), later.into_deferred())
+    }
+}
+
+impl Default for SplitPane {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// A wrapping grid of the design's columns.
+pub struct PageGrid {
+    width: Option<f32>,
+    cells: Vec<Part>,
+}
+
+impl PageGrid {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {
+            width: None,
+            cells: Vec::new(),
+        }
+    }
+    /// The width the grid lays out in, instead of the window's.
+    #[must_use]
+    pub fn width(mut self, px: f32) -> Self {
+        self.width = Some(px);
+        self
+    }
+    /// A cell spanning `span` columns.
+    #[must_use]
+    pub fn cell(mut self, span: u32, content: impl Bundle) -> Self {
+        self.cells.push(Box::new(move |l: &mut Later| {
+            l.child((crate::data::UiGridSpan(span.max(1)), content));
+        }));
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let mut later = Later::default();
+        for c in self.cells {
+            c(&mut later);
+        }
+        let width = self.width;
+        later.then(move |e| {
+            if let Some(mut g) = e.get_mut::<crate::data::UiPageGrid>() {
+                g.width = width;
+            }
+        });
+        (crate::data::page_grid(), later.into_deferred())
+    }
+}
+
+impl Default for PageGrid {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+// ------------------------------------------------------------------ image
+
+/// A picture with an optional caption.
+pub struct Image {
+    width: f32,
+    height: f32,
+    source: Option<Handle<bevy::prelude::Image>>,
+    path: Option<String>,
+    fit: ImageFit,
+    caption: Option<String>,
+    caption_on_image: bool,
+    video: bool,
+}
+
+impl Image {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {
+            width: 100.0,
+            height: 100.0,
+            source: None,
+            path: None,
+            fit: ImageFit::Cover,
+            caption: None,
+            caption_on_image: false,
+            video: false,
+        }
+    }
+    /// Width and height in px.
+    #[must_use]
+    pub fn size(mut self, width: f32, height: f32) -> Self {
+        self.width = width;
+        self.height = height;
+        self
+    }
+    /// Width in px.
+    #[must_use]
+    pub fn width(mut self, width: f32) -> Self {
+        self.width = width;
+        self
+    }
+    /// Height in px.
+    #[must_use]
+    pub fn height(mut self, height: f32) -> Self {
+        self.height = height;
+        self
+    }
+    /// An already loaded picture.
+    #[must_use]
+    pub fn source(mut self, source: Handle<bevy::prelude::Image>) -> Self {
+        self.source = Some(source);
+        self
+    }
+    /// Load the picture from an asset path.
+    #[must_use]
+    pub fn path(mut self, path: impl Into<String>) -> Self {
+        self.path = Some(path.into());
+        self
+    }
+    /// How the picture fills its box.
+    #[must_use]
+    pub fn fit(mut self, fit: ImageFit) -> Self {
+        self.fit = fit;
+        self
+    }
+    /// Caption text.
+    #[must_use]
+    pub fn caption(mut self, c: impl Into<String>) -> Self {
+        self.caption = Some(c.into());
+        self
+    }
+    /// Lay the caption over the picture on a dark fade instead of below it.
+    #[must_use]
+    pub fn caption_on_image(mut self, on: bool) -> Self {
+        self.caption_on_image = on;
+        self
+    }
+    /// Overlay a play badge (a video poster).
+    #[must_use]
+    pub fn video(mut self, on: bool) -> Self {
+        self.video = on;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let mut later = Later::default();
+        let (w, h, fit, path) = (self.width, self.height, self.fit, self.path);
+        later.then(move |e| {
+            if let Some(path) = path {
+                let handle: Handle<bevy::prelude::Image> =
+                    e.world().resource::<AssetServer>().load(path);
+                if let Some(mut i) = e.get_mut::<ImageNode>() {
+                    i.image = handle;
+                }
+            }
+            if let Some(mut i) = e.get_mut::<ImageNode>() {
+                i.image_mode = match fit {
+                    ImageFit::Fill => NodeImageMode::Stretch,
+                    ImageFit::Cover | ImageFit::Contain => NodeImageMode::Auto,
+                };
+            }
+            if let Some(mut n) = e.get_mut::<Node>() {
+                n.width = Val::Px(w);
+                n.height = Val::Px(h);
+                n.overflow = Overflow::clip();
+                n.align_items = AlignItems::Center;
+                n.justify_content = JustifyContent::Center;
+            }
+        });
+        if self.video {
+            later.child((
+                widgets::icon(IconId::Check, 28),
+                Node {
+                    position_type: PositionType::Absolute,
+                    ..default()
+                },
+            ));
+        }
+        if let Some(c) = self.caption {
+            let over = self.caption_on_image;
+            later.child((
+                text(c, TextRole::Caption),
+                Node {
+                    position_type: if over {
+                        PositionType::Absolute
+                    } else {
+                        PositionType::Relative
+                    },
+                    bottom: if over { Val::Px(0.0) } else { Val::Auto },
+                    padding: UiRect::all(Val::Px(6.0)),
+                    ..default()
+                },
+                BackgroundColor(if over {
+                    Color::srgba(0.0, 0.0, 0.0, 0.55)
+                } else {
+                    Color::NONE
+                }),
+            ));
+        }
+        (
+            crate::data::image(self.source, self.width, self.height),
+            later.into_deferred(),
+        )
+    }
+}
+
+impl Default for Image {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+// ------------------------------------------------------------------ small display
+
+/// A row of a select list.
+pub struct SelectOption {
+    label: String,
+    selected: bool,
+    index: usize,
+    swatches: Vec<Color>,
+}
+
+impl SelectOption {
+    /// A new one. Content: label.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            selected: false,
+            index: 0,
+            swatches: Vec::new(),
+        }
+    }
+    /// The chosen option.
+    #[must_use]
+    pub fn selected(mut self, selected: bool) -> Self {
+        self.selected = selected;
+        self
+    }
+    /// Position in its list.
+    #[must_use]
+    pub fn index(mut self, index: usize) -> Self {
+        self.index = index;
+        self
+    }
+    /// Colour swatches shown beside the label.
+    #[must_use]
+    pub fn swatches(mut self, colors: impl IntoIterator<Item = Color>) -> Self {
+        self.swatches = colors.into_iter().collect();
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let mut later = Later::default();
+        for c in self.swatches {
+            later.child((
+                Node {
+                    width: Val::Px(12.0),
+                    height: Val::Px(12.0),
+                    border_radius: BorderRadius::all(Val::Px(6.0)),
+                    margin: UiRect::left(Val::Px(6.0)),
+                    ..default()
+                },
+                BackgroundColor(c),
+            ));
+        }
+        (
+            crate::overlay::select_option(self.label, self.selected, self.index),
+            later.into_deferred(),
+        )
+    }
+}
+
+/// Monospace source text.
+pub struct CodeBlock {
+    code: String,
+    line_numbers: bool,
+    max_height: Option<f32>,
+}
+
+impl CodeBlock {
+    /// A new one. Content: code.
+    pub fn new(code: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            line_numbers: false,
+            max_height: None,
+        }
+    }
+    /// A column of line numbers before the code.
+    #[must_use]
+    pub fn line_numbers(mut self, on: bool) -> Self {
+        self.line_numbers = on;
+        self
+    }
+    /// Scroll vertically past `px` instead of growing with the code.
+    #[must_use]
+    pub fn max_height(mut self, px: f32) -> Self {
+        self.max_height = Some(px);
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let code = if self.line_numbers {
+            let n = self.code.lines().count().max(1);
+            let w = n.to_string().len();
+            self.code
+                .lines()
+                .enumerate()
+                .map(|(i, l)| format!("{:>w$}  {l}", i + 1))
+                .collect::<Vec<_>>()
+                .join("\n")
+        } else {
+            self.code
+        };
+        let mut later = Later::default();
+        if let Some(h) = self.max_height {
+            later.node(move |n| {
+                n.max_height = Val::Px(h);
+                n.overflow = Overflow::scroll_y();
+            });
+            later.then(|e| {
+                e.insert(crate::data::UiScrollArea);
+            });
+        }
+        (crate::components::code_block(code), later.into_deferred())
+    }
+}
+
+/// An icon with a count or a dot.
+pub fn count_text(n: u32) -> String {
+    if n > 99 {
+        "99+".into()
+    } else {
+        n.to_string()
+    }
+}
+
+// ------------------------------------------------------------------ search view
+
+/// A search bar with its results below.
+pub struct SearchView {
+    items: Vec<String>,
+    placeholder: String,
+    open: bool,
+    full_screen: bool,
+    recent: usize,
+    max_rows: Option<usize>,
+    clear: bool,
+}
+
+impl SearchView {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {
+            items: Vec::new(),
+            placeholder: String::new(),
+            open: true,
+            full_screen: false,
+            recent: 0,
+            max_rows: None,
+            clear: false,
+        }
+    }
+    /// The results.
+    #[must_use]
+    pub fn items(mut self, items: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.items = items.into_iter().map(Into::into).collect();
+        self
+    }
+    /// Dimmed hint shown while empty.
+    #[must_use]
+    pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
+        self.placeholder = placeholder.into();
+        self
+    }
+    /// Whether the results are shown (default shown).
+    #[must_use]
+    pub fn open(mut self, on: bool) -> Self {
+        self.open = on;
+        self
+    }
+    /// Docked (drops down) or full-screen (fills the parent).
+    #[must_use]
+    pub fn mode(mut self, mode: dodai_core::SearchMode) -> Self {
+        self.full_screen = mode == dodai_core::SearchMode::FullScreen;
+        self
+    }
+    /// The first `n` results are recent searches and get the history icon.
+    #[must_use]
+    pub fn recent(mut self, n: usize) -> Self {
+        self.recent = n;
+        self
+    }
+    /// Most rows shown before scrolling.
+    #[must_use]
+    pub fn max_rows(mut self, n: usize) -> Self {
+        self.max_rows = Some(n);
+        self
+    }
+    /// Show a cross button that empties the field.
+    #[must_use]
+    pub fn clear(mut self, on: bool) -> Self {
+        self.clear = on;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let o: Vec<&str> = self.items.iter().map(String::as_str).collect();
+        let (open, full, recent, max_rows, clear) = (
+            self.open,
+            self.full_screen,
+            self.recent,
+            self.max_rows,
+            self.clear,
+        );
+        (
+            crate::nav::search_view(self.placeholder, &o),
+            crate::deferred::Deferred::new(move |e| {
+                if full {
+                    if let Some(mut n) = e.get_mut::<Node>() {
+                        n.position_type = PositionType::Absolute;
+                        n.left = Val::Px(0.0);
+                        n.top = Val::Px(0.0);
+                        n.width = Val::Percent(100.0);
+                        n.height = Val::Percent(100.0);
+                    }
+                }
+                let kids: Vec<Entity> = e
+                    .get::<Children>()
+                    .map(|c| c.iter().collect())
+                    .unwrap_or_default();
+                e.world_scope(|w| {
+                    let (bar, list) = (kids.first().copied(), kids.get(1).copied());
+                    if let (Some(list), false) = (list, open) {
+                        if let Some(mut n) = w.get_mut::<Node>(list) {
+                            n.display = Display::None;
+                        }
+                    }
+                    if let (Some(list), Some(rows)) = (list, max_rows) {
+                        if let Some(mut n) = w.get_mut::<Node>(list) {
+                            n.max_height = Val::Px(36.0 * rows as f32);
+                            n.overflow = Overflow::scroll_y();
+                        }
+                        w.entity_mut(list).insert(crate::data::UiScrollArea);
+                    }
+                    if let Some(list) = list {
+                        let rows: Vec<Entity> = w
+                            .get::<Children>(list)
+                            .map(|c| c.iter().collect())
+                            .unwrap_or_default();
+                        for r in rows.into_iter().take(recent) {
+                            let icon = w.spawn(widgets::icon_sm(IconId::Search)).id();
+                            w.entity_mut(r).insert_children(0, &[icon]);
+                        }
+                    }
+                    if let (Some(bar), true) = (bar, clear) {
+                        let field = w.get::<Children>(bar).and_then(|c| {
+                            c.iter()
+                                .find(|k| w.get::<widgets::UiTextInput>(*k).is_some())
+                        });
+                        if let Some(field) = field {
+                            let x = w
+                                .spawn((
+                                    crate::form::icon_button(
+                                        IconId::Close,
+                                        dodai_core::ButtonVariant::Ghost,
+                                    ),
+                                    UiClearField(field),
+                                ))
+                                .id();
+                            w.entity_mut(bar).add_child(x);
+                        }
+                    }
+                });
+            }),
+        )
+    }
+}
+
+impl Default for SearchView {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// A button that empties a text field.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct UiClearField(pub Entity);
+
+/// Empties the field of every pressed clear button, and shows the button only while the field
+/// has text.
+pub(crate) fn clear_fields(
+    messages: Res<Messages<widgets::ControlEvent>>,
+    mut cursor: Local<bevy::ecs::message::MessageCursor<widgets::ControlEvent>>,
+    buttons: Query<(Entity, &UiClearField)>,
+    mut inputs: Query<&mut widgets::UiTextInput>,
+    mut nodes: Query<&mut Node>,
+    mut out: MessageWriter<widgets::ControlEvent>,
+) {
+    for ev in cursor.read(&messages) {
+        if ev.kind != widgets::ControlKind::Click {
+            continue;
+        }
+        if let Ok((_, c)) = buttons.get(ev.entity) {
+            if let Ok(mut i) = inputs.get_mut(c.0) {
+                i.value.clear();
+                out.write(widgets::ControlEvent {
+                    entity: c.0,
+                    kind: widgets::ControlKind::ChangeText,
+                });
+            }
+        }
+    }
+    for (b, c) in &buttons {
+        let show = inputs.get(c.0).is_ok_and(|i| !i.value.is_empty());
+        if let Ok(mut n) = nodes.get_mut(b) {
+            let d = if show { Display::Flex } else { Display::None };
+            if n.display != d {
+                n.display = d;
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ dialog surface
+
+/// A modal dialog.
+pub struct Dialog {
+    title: String,
+    surface: Option<dodai_core::Surface>,
+}
+
+impl Dialog {
+    /// A dialog titled `title`.
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            surface: None,
+        }
+    }
+    /// Texture and effects of the dialog box (frost, opacity).
+    #[must_use]
+    pub fn surface(mut self, s: dodai_core::Surface) -> Self {
+        self.surface = Some(s);
+        self
+    }
+    /// The bundle to spawn. Escape sends `ControlKind::Dismiss` and closes it.
+    pub fn bundle(self) -> impl Bundle {
+        let surface = self.surface;
+        (
+            crate::components::dialog(self.title),
+            crate::disabled::UiDismiss,
+            crate::deferred::Deferred::new(move |e| {
+                if let Some(over) = surface {
+                    e.insert(crate::glass::UiGlass {
+                        class: Some(dodai_core::SurfaceClass::Panel),
+                        over,
+                        floating: true,
+                    });
+                }
+            }),
+        )
+    }
+}
+
+/// Floating action button look: which button variant's colours it takes.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UiFabVariant(pub dodai_core::ButtonVariant);
+
+/// Paints floating action buttons that asked for a variant with that variant's colours.
+pub(crate) fn style_fab_variants(
+    theme: Res<crate::theme::DodaiTheme>,
+    mut q: Query<(
+        &UiFabVariant,
+        &mut crate::surface::Surface,
+        &mut widgets::Foreground,
+    )>,
+) {
+    for (v, mut s, mut fg) in &mut q {
+        let t = theme.button(v.0, dodai_core::ControlState::default());
+        if s.fill != t.background {
+            s.fill = t.background;
+        }
+        if fg.0 != t.foreground {
+            fg.0 = t.foreground;
+        }
+    }
+}

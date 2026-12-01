@@ -34,6 +34,11 @@ impl DodaiTheme {
         }
     }
 
+    /// The colour of a status tone in the active theme.
+    pub fn tone(&self, tone: dodai_core::Tone) -> dodai_core::Color {
+        self.theme.palette.tone(tone)
+    }
+
     /// The resolved active theme (glow override applied).
     pub fn theme(&self) -> &Theme {
         &self.theme

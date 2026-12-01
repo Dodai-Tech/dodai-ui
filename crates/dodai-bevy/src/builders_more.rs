@@ -2,7 +2,7 @@
 
 #![allow(clippy::new_without_default)]
 
-use bevy::prelude::{Bundle, Handle};
+use bevy::prelude::Bundle;
 
 /// An orientation gizmo.
 pub struct AxisGizmo {
@@ -205,22 +205,6 @@ impl Clock {
                 offset: self.offset,
             },
         )
-    }
-}
-
-/// Monospace source text.
-pub struct CodeBlock {
-    code: String,
-}
-
-impl CodeBlock {
-    /// A new one. Content: code.
-    pub fn new(code: impl Into<String>) -> Self {
-        Self { code: code.into() }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::components::code_block(self.code)
     }
 }
 
@@ -672,41 +656,6 @@ impl NavigationBar {
     }
 }
 
-/// A search field with results.
-pub struct SearchView {
-    items: Vec<String>,
-    placeholder: String,
-}
-
-impl SearchView {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {
-            items: Vec::new(),
-            placeholder: String::new(),
-        }
-    }
-    /// The results.
-    #[must_use]
-    pub fn items(mut self, items: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        self.items = items.into_iter().map(Into::into).collect();
-        self
-    }
-    /// Dimmed hint shown while empty.
-    #[must_use]
-    pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
-        self.placeholder = placeholder.into();
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        {
-            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
-            crate::nav::search_view(self.placeholder, &o)
-        }
-    }
-}
-
 /// A layout that switches at a width.
 pub struct ResponsiveShell {
     breakpoint: f32,
@@ -994,42 +943,6 @@ impl SnapStack {
     }
 }
 
-/// Two panes with a draggable divider.
-pub struct SplitPane {
-    ratio: f32,
-}
-
-impl SplitPane {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self { ratio: 0.5 }
-    }
-    /// Share of the first pane (0..1).
-    #[must_use]
-    pub fn ratio(mut self, ratio: f32) -> Self {
-        self.ratio = ratio;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::data::split_pane(self.ratio)
-    }
-}
-
-/// A grid of pages.
-pub struct PageGrid {}
-
-impl PageGrid {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {}
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::data::page_grid()
-    }
-}
-
 /// A table with sorting.
 pub struct DataTable {
     columns: Vec<crate::data::Column>,
@@ -1209,80 +1122,6 @@ impl DesignSystemSelector {
     }
 }
 
-/// One choice in a list.
-pub struct SelectOption {
-    label: String,
-    selected: bool,
-    index: usize,
-}
-
-impl SelectOption {
-    /// A new one. Content: label.
-    pub fn new(label: impl Into<String>) -> Self {
-        Self {
-            label: label.into(),
-            selected: false,
-            index: 0,
-        }
-    }
-    /// The chosen option.
-    #[must_use]
-    pub fn selected(mut self, selected: bool) -> Self {
-        self.selected = selected;
-        self
-    }
-    /// Position in its list.
-    #[must_use]
-    pub fn index(mut self, index: usize) -> Self {
-        self.index = index;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::overlay::select_option(self.label, self.selected, self.index)
-    }
-}
-
-/// A picture.
-pub struct Image {
-    width: f32,
-    height: f32,
-    source: Option<Handle<bevy::prelude::Image>>,
-}
-
-impl Image {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {
-            width: 100.0,
-            height: 100.0,
-            source: None,
-        }
-    }
-    /// Width in px.
-    #[must_use]
-    pub fn width(mut self, width: f32) -> Self {
-        self.width = width;
-        self
-    }
-    /// Height in px.
-    #[must_use]
-    pub fn height(mut self, height: f32) -> Self {
-        self.height = height;
-        self
-    }
-    /// The image to draw.
-    #[must_use]
-    pub fn source(mut self, source: Handle<bevy::prelude::Image>) -> Self {
-        self.source = Some(source);
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::data::image(self.source, self.width, self.height)
-    }
-}
-
 /// A track with a marker over the chosen label.
 pub struct SelectionTrack {
     labels: Vec<String>,
@@ -1330,6 +1169,7 @@ mod tests {
     use crate::builders_form::*;
     use crate::builders_items::*;
     use crate::builders_menu::*;
+    use crate::builders_misc::*;
     use crate::builders_nav::*;
 
     #[test]
