@@ -106,7 +106,7 @@ impl Showcase {
                     Slider::new("ld-dur", lms as f32)
                         .range(0.0, 10000.0)
                         .step(100.0)
-                        .show_value(true)
+                        .value_label(true)
                         .format(|v| {
                             if v < 1.0 {
                                 "default".to_string()

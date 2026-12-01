@@ -50,7 +50,7 @@ fn sliders() -> impl IntoElement {
                 .range(0.0, 10.0)
                 .step(1.0)
                 .ticks(true)
-                .show_value(true),
+                .value_label(true),
         )
 }
 // end snippet

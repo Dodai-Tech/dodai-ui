@@ -94,7 +94,6 @@ impl Panel {
             refine: None,
         }
     }
-    /// Title shown above the content (uppercased per theme).
     /// Entry effects for the components *inside* the panel (the panel itself
     /// keeps the app-wide motion).
     pub fn scope(mut self, set: Option<crate::motion::EntrySet>) -> Self {

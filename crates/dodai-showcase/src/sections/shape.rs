@@ -840,7 +840,7 @@ impl Showcase {
                     Slider::new(id, v)
                         .range(lo, hi)
                         .step(0.25)
-                        .show_value(true)
+                        .value_label(true)
                         .format(move |v| format!("{v:.2}{unit}"))
                         .on_change(move |v, _, cx| {
                             let b = dodai_gpui::section_border(cx);
@@ -994,7 +994,7 @@ fn tune_slider(
     let slider = Slider::new(id, value)
         .range(0.0, max)
         .step(step)
-        .show_value(true)
+        .value_label(true)
         .format(unit)
         .on_change(move |v, _, cx| edit_tune(cx, |tune| set(tune, v)));
     setting(
@@ -1175,7 +1175,7 @@ fn shape_props(t: &dodai_core::Theme, glow: f32) -> gpui::Div {
                 Slider::new("glow-slider", glow)
                     .range(0.0, 2.0)
                     .step(0.05)
-                    .show_value(true)
+                    .value_label(true)
                     .format(|v| format!("{v:.2}"))
                     .on_change(move |v, _, cx| set_glow_intensity(cx, v)),
             ),
@@ -1195,7 +1195,7 @@ fn fx_amount(
     let slider = Slider::new(id, v)
         .range(0.0, max)
         .step(0.05)
-        .show_value(true)
+        .value_label(true)
         .format(|v| format!("{v:.2}"))
         .on_change(move |v, _, cx| {
             let mut f = dodai_gpui::resolved_surface(&dodai_gpui::theme_of(cx));

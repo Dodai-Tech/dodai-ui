@@ -37,7 +37,7 @@ pub struct Slider {
     max: f32,
     step: Option<f32>,
     ticks: bool,
-    show_value: bool,
+    value_label: bool,
     centered: bool,
     icon: Option<crate::icons::IconName>,
     bubble: Option<BubblePlacement>,
@@ -62,7 +62,7 @@ impl Slider {
             max: 1.0,
             step: None,
             ticks: false,
-            show_value: false,
+            value_label: false,
             centered: false,
             icon: None,
             bubble: None,
@@ -94,8 +94,8 @@ impl Slider {
         self
     }
     /// Show the current value next to the slider.
-    pub fn show_value(mut self, on: bool) -> Self {
-        self.show_value = on;
+    pub fn value_label(mut self, on: bool) -> Self {
+        self.value_label = on;
         self
     }
     /// Value bubble that follows the thumb, above or below it (horizontal only).
@@ -232,7 +232,7 @@ impl Slider {
                 thumb_d
             }));
         let rail = self.rail_el(&t, frac, thumb, thumb_d, vertical, bubble_h);
-        let readout = self.show_value.then(|| {
+        let readout = self.value_label.then(|| {
             let txt = self.value_text();
             div()
                 .font_family(crate::text::first_family(t.typography.mono))

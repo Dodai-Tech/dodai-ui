@@ -67,7 +67,7 @@ struct Cfg {
     links: bool,
     labels: bool,
     borders: bool,
-    show_sites: bool,
+    site_dots: bool,
     shade: bool,
     metric: voronoi::Metric,
     weighted: bool,
@@ -92,7 +92,7 @@ impl Default for Cfg {
             links: false,
             labels: true,
             borders: true,
-            show_sites: true,
+            site_dots: true,
             shade: false,
             metric: voronoi::Metric::Euclidean,
             weighted: false,
@@ -191,7 +191,7 @@ impl VoronoiChart {
         let mut c = Self::new(pts);
         c.cfg.gradient = Some(Gradient::Viridis);
         c.cfg.labels = false;
-        c.cfg.show_sites = false;
+        c.cfg.site_dots = false;
         c.cfg.borders = false;
         c
     }
@@ -217,7 +217,7 @@ impl VoronoiChart {
     );
     setter!(
         /// Draw a dot on each point (default: on).
-        show_sites, show_sites: bool
+        site_dots, site_dots: bool
     );
     setter!(
         /// Fade each pixel with its distance from its point (default: off).
@@ -555,7 +555,7 @@ impl VoronoiChart {
             }
             for (k, p) in dot_at.iter().enumerate().take(n) {
                 let r = (3.5 + 2.5 * looks[k].lift) * a;
-                if cfg.show_sites {
+                if cfg.site_dots {
                     fill_circle(w, b.origin, *p, r, scale_alpha(dots[k], a));
                     stroke_circle(w, b.origin, *p, r, 1.5, scale_alpha(page, a));
                 }

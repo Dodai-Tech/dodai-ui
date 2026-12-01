@@ -34,7 +34,7 @@ pub struct RangeSlider {
     max: f32,
     step: Option<f32>,
     ticks: bool,
-    show_value: bool,
+    value_label: bool,
     on_change: Option<RangeHandler>,
     corners: Option<dodai_core::Corners>,
 }
@@ -55,7 +55,7 @@ impl RangeSlider {
             max: 1.0,
             step: None,
             ticks: false,
-            show_value: false,
+            value_label: false,
             on_change: None,
         }
     }
@@ -86,8 +86,8 @@ impl RangeSlider {
         self
     }
     /// Show `lo – hi` readout.
-    pub fn show_value(mut self, on: bool) -> Self {
-        self.show_value = on;
+    pub fn value_label(mut self, on: bool) -> Self {
+        self.value_label = on;
         self
     }
     crate::callback!(
@@ -299,7 +299,7 @@ impl RangeSlider {
             .on_mouse_up_out(MouseButton::Left, move |_, _, cx| {
                 up2.update(cx, |s, _| s.active = None)
             });
-        if self.show_value {
+        if self.value_label {
             self.with_value(&t, slider)
         } else {
             slider.into_any_element()

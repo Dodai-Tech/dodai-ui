@@ -70,7 +70,7 @@ pub struct Pulse {
     beat_led: bool,
     label: Option<SharedString>,
     readout: Option<(SharedString, SharedString)>,
-    show_rate: bool,
+    rate_label: bool,
     alarm: Option<(f32, f32)>,
     footer: Option<SharedString>,
     w: f32,
@@ -105,7 +105,7 @@ impl Pulse {
             beat_led: false,
             label: None,
             readout: None,
-            show_rate: false,
+            rate_label: false,
             alarm: None,
             footer: None,
             w: 480.0,
@@ -274,8 +274,8 @@ impl Pulse {
         self
     }
     /// Show the signal's rate as the readout (bpm for ECG, rpm for resp).
-    pub fn show_rate(mut self, on: bool) -> Self {
-        self.show_rate = on;
+    pub fn rate_label(mut self, on: bool) -> Self {
+        self.rate_label = on;
         self
     }
     /// Alarm limits for the rate readout: outside `lo..=hi` it turns red and
@@ -568,7 +568,7 @@ impl RenderOnce for Pulse {
         )
         .absolute()
         .size_full();
-        let shown = match (&self.readout, self.show_rate) {
+        let shown = match (&self.readout, self.rate_label) {
             (Some((v, u)), _) => Some((v.to_string(), u.clone())),
             (None, true) => self.rate().map(|r| {
                 (

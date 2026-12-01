@@ -256,7 +256,7 @@ Series colours are the `color/series/*` roles; plot sizes come from the `size/ch
 | Legend | Colour swatch + name row, shared by all multi-series charts. |
 | Bullet | Bullet graph: a value bar over qualitative range bands with a target tick. |
 | PairedBars | Before/after bars per row. Each row is scaled to its own larger value, so |
-| Lollipop | Stems with dots; with [`Lollipop::compare`] a dumbbell (two dots joined by |
+| Lollipop | Stems with dots; with `compare` a dumbbell (two dots joined by |
 | SlopeChart | Two-state slope chart: one line per item from its left to its right value, |
 | Histogram | Histogram of raw values with equal-width bins. |
 | BoxPlot | Box-and-whisker plot from raw samples per category. |
@@ -296,7 +296,7 @@ Series colours are the `color/series/*` roles; plot sizes come from the `size/ch
 | PieChart | Pie or donut chart; `center` is shown in the donut hole. |
 | ControlChart | Control chart (individuals): the values against their centre line and ±3σ control limits |
 | EventTimeline | Event timeline: one lane per system or person, coloured by the state it was in over time |
-| Pulse | A professional pulse / vital-sign trace. Build with [`Pulse::ecg`], |
+| Pulse | A professional pulse / vital-sign trace. Build with `ecg`, |
 | RadarChart | Radar (spider) chart: one polygon per series over shared axes. |
 | ShardMap | Shard map (a Voronoi treemap): an outline (a circle by default, or a hexagon or square) |
 | Sparkline | Tiny inline line, no axes. |
@@ -304,7 +304,7 @@ Series colours are the `color/series/*` roles; plot sizes come from the `size/ch
 | Ecdf | Empirical cumulative distribution: for each value, the share of samples at or below it. |
 | ErrorBars | Error bars (a forest plot): one row per estimate, a mark at the value and a whisker over |
 | SlotGrid | A band of numbered slots and, per row, the blocks laid over them: which channels a radio |
-| StatusStrip | Health over time as one thin strip: each span coloured by its [`Tone`], gaps left empty. |
+| StatusStrip | Health over time as one thin strip: each span coloured by its Tone, gaps left empty. |
 | BucketBar | Counts in graded buckets, worst on the left: every bucket tinted from bad to good, the ones |
 | StageBars | Success per stage of a flow (connect, sign in, get an address, resolve names): each stage a |
 | GradientScale | A reading on a scale that runs from bad to good (signal strength, density, latency): a |
@@ -365,12 +365,12 @@ Entry effects: Fade, Rise, Drop, Slide from left, Slide from right. Overscroll f
 
 | component | what it does | toolkits |
 | --- | --- | --- |
-| DodaiTheme | Global theme state: the [`ThemeSwitcher`] plus the active theme. | gpui, dioxus, bevy, leptos, yew |
-| EntryScope | Wraps a subtree so every component inside uses `kind` for its entry and value-in animation instead of the default [`Motion::entry`]. Components render while their parent lays out, so the override is installed around the child's `request_layout` and restored afterwards. | gpui, dioxus, bevy, leptos, yew |
+| DodaiTheme | Global theme state: the ThemeSwitcher plus the active theme. | gpui, dioxus, bevy, leptos, yew |
+| EntryScope | Wraps a subtree so every component inside uses `kind` for its entry and value-in animation instead of the default `entry`. Components render while their parent lays out, so the override is installed around the child's `request_layout` and restored afterwards. | gpui, dioxus, bevy, leptos, yew |
 | Feed |  | gpui, dioxus, bevy, leptos, yew |
 | Follow | Animation identity and feel of one instrument. | gpui, dioxus, bevy, leptos, yew |
 | Interact | Pointer state of one control (kept in gpui keyed element state). | gpui, dioxus, bevy, leptos, yew |
-| Lazy | See [`lazy`]. | gpui, dioxus, bevy, leptos, yew |
+| Lazy | See lazy. | gpui, dioxus, bevy, leptos, yew |
 | Live |  | gpui, dioxus, bevy, leptos, yew |
 | PageGrid | The design's page grid (columns, gap and outer margins at the viewport width) laid out as wrapping rows of cells that each span a number of columns. | gpui, dioxus, bevy, leptos, yew |
 
@@ -382,9 +382,9 @@ Content is what a component is built from; a property sets how it looks or behav
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `motion` | property | m | Pace, easing and travel of opening and closing (a spring overshoots a little). Defaults |
-| `item` | property | title, body | Add an item. |
-| `expanded` | property | open | Indices expanded initially. |
+| `motion` | property | Motion | Pace, easing and travel of opening and closing (a spring overshoots a little). Defaults to the design's motion. |
+| `item` | property | text, text | Add an item. |
+| `expanded` | property | list of integer | Indices expanded initially. |
 
 ### Alert
 
@@ -392,8 +392,8 @@ Content: `tone`, `title`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `message` | property | m | Message text. |
-| `banner` | property | b | Solid, borderless banner style. |
+| `message` | property | text | Message text. |
+| `banner` | property | flag | Solid, borderless banner style. |
 
 ### Avatar
 
@@ -401,10 +401,10 @@ Content: `initials`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `size` | property | s | Size in px. |
-| `status` | property | t | Small presence dot at the bottom-right. |
-| `solid` | property | on | Opaque tile (tint pre-mixed with the surface), so overlapping avatars |
-| `tone` | property | t | Tint the tile with a tone instead of the brand colour. |
+| `size` | property | number | Size in px. |
+| `status` | property | Tone | Small presence dot at the bottom-right. |
+| `solid` | property | flag | Opaque tile (tint pre-mixed with the surface), so overlapping avatars don't show through each other. |
+| `tone` | property | Tone | Tint the tile with a tone instead of the brand colour. |
 
 ### AxisGizmo
 
@@ -412,11 +412,11 @@ Content: `basis`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `size` | property | px | Side of the round gizmo in px (default 130). |
-| `axes` | property | axes | Which axes to show (default: +X, +Y, +Z, -X, -Y). |
-| `home` | event | f | Called when the home button is clicked. |
-| `select` | event | v | Called when an axis ball is clicked: show the view from that side |
-| `drag` | event | v | Called with the pointer movement in px while dragging inside the gizmo |
+| `size` | property | number | Side of the round gizmo in px (default 130). |
+| `axes` | property | list of AxisId | Which axes to show (default: +X, +Y, +Z, -X, -Y). |
+| `home` | event | — | Called when the home button is clicked. |
+| `select` | event | AxisId | Called when an axis ball is clicked: show the view from that side (`view_angles`). |
+| `drag` | event | f32, | Called with the pointer movement in px while dragging inside the gizmo (feed it to orbit). |
 
 ### Badge
 
@@ -424,7 +424,7 @@ Content: `text`, `tone`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `dot` | property | tone | Label-less status dot. |
+| `dot` | property | Tone | Label-less status dot. |
 
 ### Banner
 
@@ -432,9 +432,9 @@ Content: `tone`, `message`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `action` | property | label, f | Text button on the right, e.g. "Undo". |
-| `dismissible` | property | on | Show a dismiss button. |
-| `dismiss` | event | flag | Called when the surface is dismissed. |
+| `action` | property | text | Text button on the right, e.g. "Undo". |
+| `dismissible` | property | flag | Show a dismiss button. |
+| `dismiss` | event | — | Called when the surface is dismissed. |
 
 ### BottomAppBar
 
@@ -442,15 +442,15 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `trailing` | property | e | Element pinned to the end (e.g. a crate::Fab). |
+| `trailing` | property | impl IntoElement | Element pinned to the end (e.g. a `Fab`). |
 
 ### BottomSheet
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `title` | property | t | Title text. |
-| `height` | property | h | Height in px. |
-| `dismiss` | event | flag | Called when the surface is dismissed. |
+| `title` | property | text | Title text. |
+| `height` | property | number | Height in px. |
+| `dismiss` | event | — | Called when the surface is dismissed. |
 
 ### Breadcrumb
 
@@ -458,7 +458,7 @@ Content: `items`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `select` | event | v | Called when an item is chosen, with the index. |
+| `select` | event | integer | Called when an item is chosen, with the index. |
 
 ### Button
 
@@ -466,18 +466,17 @@ Content: `label`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `variant` | property | v | Choose the emphasis variant (default `Primary`). |
-| `disabled` | property | d | Disable interaction and use disabled tokens. |
-| `click` | event | f | Click callback (not called when disabled). |
-| `refine` | property | f | Escape hatch for extra layout styling (width, margin…) on the root div. |
-| `corners` | property | c | Cut these corners instead of the theme's (e.g. `Corners::TOP_LEFT`, |
-| `radii` | property | r | Per-corner radii `[top-left, top-right, bottom-right, bottom-left]` in px on rounded |
-| `elevated` | property | on | Material elevated button: tonal surface lifted by a shadow (1 dp, 2 dp on hover). |
-| `size` | property | s | One of the five sizes (XS 32 … XL 136 under Material); default is the theme's own |
-| `square` | property | on | Square (rounded-rectangle) shape instead of the pill, on rounded designs. |
-| `crop` | property | c | Crop one end, drawn the way the current design crops it (a cut corner with a tick, a |
-| `cut_gap` | property | px | Space in px between the two bars of a cropped button's edge tick, left open in the border |
-| `shimmer` | property | on | Sweep a shimmer highlight over the button (e.g. while busy), clipped to its shape. |
+| `variant` | property | ButtonVariant | Choose the emphasis variant (default `Primary`). |
+| `disabled` | property | flag | Disable interaction and use disabled tokens. |
+| `click` | event | ClickEvent | Click callback (not called when disabled). |
+| `corners` | property | Corners | Cut these corners instead of the theme's (e.g. `TOP_LEFT`, `DIAGONAL`, or any combination). Has an effect on themes with a chamfer size. |
+| `radii` | property | list of number | Per-corner radii `[top-left, top-right, bottom-right, bottom-left]` in px on rounded themes (connected button groups, split buttons). Ignored by other shapes. |
+| `elevated` | property | flag | Material elevated button: tonal surface lifted by a shadow (1 dp, 2 dp on hover). Other design systems draw the `Secondary` variant. |
+| `size` | property | ControlSize | One of the five sizes (XS 32 … XL 136 under Material); default is the theme's own control height. |
+| `square` | property | flag | Square (rounded-rectangle) shape instead of the pill, on rounded designs. |
+| `crop` | property | Crop | Crop one end, drawn the way the current design crops it (a cut corner with a tick, a leaf, a connected end, a ticket stub…). Designs without a crop for that end ignore it. |
+| `cut_gap` | property | number | Space in px between the two bars of a cropped button's edge tick, left open in the border (default: the theme's `xs` spacing). `0.0` draws a single tick. Only used with `crop`. |
+| `shimmer` | property | flag | Sweep a shimmer highlight over the button (e.g. while busy), clipped to its shape. |
 
 ### Card
 
@@ -485,27 +484,27 @@ Content: `variant`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `accent` | property | on | Fills the card with the accent colour (primary) and switches text to the on-accent colour. |
-| `headline` | property | t | Headline text. |
-| `width` | property | w | Fixed width in px (default: fill the parent). |
-| `corners` | property | c | Cut these corners instead of the theme's. |
-| `supporting` | property | t | Supporting text. |
+| `accent` | property | flag | Fills the card with the accent colour (primary) and switches text to the on-accent colour. |
+| `headline` | property | text | Headline text. |
+| `width` | property | number | Fixed width in px (default: fill the parent). |
+| `corners` | property | Corners | Cut these corners instead of the theme's. |
+| `supporting` | property | text | Supporting text. |
 
 ### Carousel
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `disabled` | property | d | Disable paging: dimmed arrows, no drag, wheel or keys. |
-| `item` | property | e | Add an item. |
-| `selected` | property | i | The selected item (controlled). |
-| `visible` | property | n | Items shown at once (default 3). |
-| `item_width` | property | w | Width of each item in px. |
-| `layout` | property | l | Item arrangement; the contained layouts ignore `visible` / `item_width`. |
-| `width` | property | w | Total width of the item row for the contained layouts. |
-| `fill` | property | on | Fill the parent's width: items (uncontained) or the item row (contained layouts) are |
-| `motion` | property | m | Pace, easing and travel of paging and of a throw landing (a spring keeps the throw's |
-| `item_height` | property | h | Item height for the contained layouts. |
-| `select` | event | v | Called when an item is chosen, with the index. |
+| `disabled` | property | flag | Disable paging: dimmed arrows, no drag, wheel or keys. |
+| `item` | property | impl IntoElement | Add an item. |
+| `selected` | property | integer | The selected item (controlled). |
+| `visible` | property | integer | Items shown at once (default 3). |
+| `item_width` | property | number | Width of each item in px. |
+| `layout` | property | CarouselLayout | Item arrangement; the contained layouts ignore `visible` / `item_width`. |
+| `width` | property | number | Total width of the item row for the contained layouts. |
+| `fill` | property | flag | Fill the parent's width: items (uncontained) or the item row (contained layouts) are sized from the measured space between the arrows, ignoring `item_width` and `width`. |
+| `motion` | property | Motion | Pace, easing and travel of paging and of a throw landing (a spring keeps the throw's momentum). Defaults to the design's motion. |
+| `item_height` | property | number | Item height for the contained layouts. |
+| `select` | event | integer | Called when an item is chosen, with the index. |
 
 ### Checkbox
 
@@ -513,13 +512,13 @@ Content: `on`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `disabled` | property | d | Disable interaction. |
-| `indeterminate` | property | m | Half-checked ("some children selected"): drawn as a dash; |
-| `variant` | property | v | Size / look under Material themes; see CheckboxVariant. Meaningful for |
-| `icons` | property | on | Show a check / cross in the thumb (Material switch with icons); Toggle only. |
-| `animation` | property | a | How the switch thumb travels and the tick or dot appears; `None` (the default) is the |
-| `motion` | property | m | Pace, easing and travel (eased or spring); defaults to the design's motion. |
-| `change` | event | f | Called with the requested new value on click. |
+| `disabled` | property | flag | Disable interaction. |
+| `indeterminate` | property | flag | Half-checked ("some children selected"): drawn as a dash; clicking requests `true`. Meaningful for Checkbox only. |
+| `variant` | property | CheckboxVariant | Size / look under Material themes; see CheckboxVariant. Meaningful for Checkbox and Radio (sizes only); other design systems ignore it. |
+| `icons` | property | flag | Show a check / cross in the thumb (Material switch with icons); Toggle only. |
+| `animation` | property | SelectionMotion | How the switch thumb travels and the tick or dot appears; `None` (the default) is the design's own (`selection`). |
+| `motion` | property | Motion | Pace, easing and travel (eased or spring); defaults to the design's motion. |
+| `change` | event | flag | Called with the requested new value on click. |
 
 ### Chip
 
@@ -527,13 +526,13 @@ Content: `label`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `selected` | property | s | The selected item (controlled). |
-| `leading` | property | icon | Leading icon (assist and input chips). |
-| `filter` | property | on | Filter chip: a check mark replaces the leading icon while selected. |
-| `elevated` | property | on | Elevated chip: a tonal container with a shadow instead of an outline (where the design |
-| `disabled` | property | d | Disable the control. |
-| `remove` | event | f | Show ✕ and call `f` when it is clicked. |
-| `click` | event | v | Called when it is clicked, with the click event. |
+| `selected` | property | flag | The selected item (controlled). |
+| `leading` | property | IconName | Leading icon (assist and input chips). |
+| `filter` | property | flag | Filter chip: a check mark replaces the leading icon while selected. |
+| `elevated` | property | flag | Elevated chip: a tonal container with a shadow instead of an outline (where the design system has soft elevation). |
+| `disabled` | property | flag | Disable the control. |
+| `remove` | event | ClickEvent | Show ✕ and call `f` when it is clicked. |
+| `click` | event | ClickEvent | Called when it is clicked, with the click event. |
 
 ### CircularProgress
 
@@ -542,11 +541,11 @@ Content: `value`.
 | property | kind | value | description |
 | --- | --- | --- | --- |
 | `indeterminate` | property | flag | Show the indeterminate state. |
-| `size` | property | s | Size in px. |
-| `thickness` | property | t | Stroke thickness in px. |
-| `tone` | property | t | Semantic tone (colour). |
-| `wavy` | property | on | Material 3 Expressive wavy ring. Ignored by other design systems. |
-| `label` | property | on | Show the percentage in the middle (determinate only; default on). |
+| `size` | property | number | Size in px. |
+| `thickness` | property | number | Stroke thickness in px. |
+| `tone` | property | Tone | Semantic tone (colour). |
+| `wavy` | property | flag | Material 3 Expressive wavy ring. Ignored by other design systems. |
+| `label` | property | flag | Show the percentage in the middle (determinate only; default on). |
 
 ### Clock
 
@@ -554,11 +553,11 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `size` | property | s | Size in px. |
-| `face` | property | f | Pick the face (default ClockFace::Auto: follows the theme). |
-| `seconds` | property | on | Show the second hand (default on). |
-| `digital` | property | on | Show `HH:MM:SS` under the face (default on). |
-| `utc_offset_minutes` | property | m | Offset from UTC in minutes (default 0 = UTC). |
+| `size` | property | number | Size in px. |
+| `face` | property | ClockFace | Pick the face (default `Auto`: follows the theme). |
+| `seconds` | property | flag | Show the second hand (default on). |
+| `digital` | property | flag | Show `HH:MM:SS` under the face (default on). |
+| `utc_offset_minutes` | property | integer | Offset from UTC in minutes (default 0 = UTC). |
 | `local` | property | flag | Use this machine's time zone. |
 
 ### CodeBlock
@@ -567,11 +566,11 @@ Content: `code`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `language` | property | l | `rust`, `js`, `ts`, `python`, `bash`, `toml`, `json`, … (others stay plain). |
-| `line_numbers` | property | on | Show line numbers. |
-| `copy_button` | property | on | Show a copy button. |
-| `max_height` | property | h | Scroll vertically past `h` px instead of growing with the code. |
-| `scrollbar` | property | on | Draw scrollbars (off by default; wheel and trackpad scrolling always work). |
+| `language` | property | text | `rust`, `js`, `ts`, `python`, `bash`, `toml`, `json`, … (others stay plain). |
+| `line_numbers` | property | flag | Show line numbers. |
+| `copy_button` | property | flag | Show a copy button. |
+| `max_height` | property | number | Scroll vertically past `h` px instead of growing with the code. |
+| `scrollbar` | property | flag | Draw scrollbars (off by default; wheel and trackpad scrolling always work). |
 
 ### ColorPicker
 
@@ -579,9 +578,9 @@ Content: `colors`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `selected` | property | i | The selected item (controlled). |
-| `columns` | property | n | Number of columns. |
-| `select` | event | v | Called when an item is chosen, with the index. |
+| `selected` | property | integer | The selected item (controlled). |
+| `columns` | property | integer | Number of columns. |
+| `select` | event | integer | Called when an item is chosen, with the index. |
 
 ### Column
 
@@ -589,9 +588,9 @@ Content: `title`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `width` | property | w | Initial width in px (the last column also stretches to fill). |
-| `sortable` | property | on | Allow sorting by this column. |
-| `numeric` | property | on | Right-align (numbers). |
+| `width` | property | number | Initial width in px (the last column also stretches to fill). |
+| `sortable` | property | flag | Allow sorting by this column. |
+| `numeric` | property | flag | Right-align (numbers). |
 
 ### Combobox
 
@@ -599,9 +598,9 @@ Content: `input`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `options` | property | o | The options to offer. |
-| `open` | property | o | Whether the popup is open (controlled). |
-| `select` | event | v | Called with the index into the original `options`. |
+| `options` | property | list of text | The options to offer. |
+| `open` | property | flag | Whether the popup is open (controlled). |
+| `select` | event | integer | Called with the index into the original `options`. |
 
 ### Command
 
@@ -609,7 +608,7 @@ Content: `label`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `hint` | property | h | Secondary hint text. |
+| `hint` | property | text | Secondary hint text. |
 
 ### CommandPalette
 
@@ -617,19 +616,19 @@ Content: `input`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `commands` | property | c | The commands to offer. |
-| `max_rows` | property | n | Most rows shown before scrolling. |
-| `run` | event | v | Called when a command is run, with the index. |
-| `dismiss` | event | flag | Called when the surface is dismissed. |
+| `commands` | property | list of Command | The commands to offer. |
+| `max_rows` | property | integer | Most rows shown before scrolling. |
+| `run` | event | integer | Called when a command is run, with the index. |
+| `dismiss` | event | — | Called when the surface is dismissed. |
 
 ### ContextMenu
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `child` | property | c | The area that reacts to right-clicks. |
-| `items` | property | i | The items. |
-| `width` | property | w | Width in px. |
-| `select` | event | v | Called when an item is chosen, with the index. |
+| `child` | property | impl IntoElement | The area that reacts to right-clicks. |
+| `items` | property | list of MenuItem | The items. |
+| `width` | property | number | Width in px. |
+| `select` | event | integer | Called when an item is chosen, with the index. |
 
 ### CountUp
 
@@ -637,31 +636,31 @@ Content: `value`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `prefix` | property | p | Text before the number. |
-| `suffix` | property | s | Text after the number. |
-| `decimals` | property | d | Digits after the decimal point. |
-| `size` | property | s | Font size in px (default: the theme's large size). |
+| `prefix` | property | text | Text before the number. |
+| `suffix` | property | text | Text after the number. |
+| `decimals` | property | integer | Digits after the decimal point. |
+| `size` | property | number | Font size in px (default: the theme's large size). |
 
 ### DataTable
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `columns` | property | c | The column headers. |
-| `rows` | property | rows | The rows. |
+| `columns` | property | list of Column | The column headers. |
+| `rows` | property | list of text | The rows. |
 | `rows_shared` | property | rows | Share an existing row buffer (cheap for big tables). |
-| `filter` | property | f | Show only rows containing this text. |
-| `selectable` | property | on | Checkbox column with select-all (default on). |
-| `height` | property | h | Body viewport height in px. |
-| `corners` | property | c | Called with the selected source-row indices. |
-| `change` | event | v | Called when the value changes, with the selected indices. |
+| `filter` | property | text | Show only rows containing this text. |
+| `selectable` | property | flag | Checkbox column with select-all (default on). |
+| `height` | property | number | Body viewport height in px. |
+| `corners` | property | Corners | Called with the selected source-row indices. Cut these corners instead of the theme's. |
+| `change` | event | list of integer | Called when the value changes, with the selected indices. |
 
 ### DateInput
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `value` | property | d | The current (controlled) date; changing it rewrites the field. |
-| `disabled` | property | d | Disable the field. |
-| `change` | event | v | Called when the value changes, with the date. |
+| `value` | property | Date | The current (controlled) date; changing it rewrites the field. |
+| `disabled` | property | flag | Disable the field. |
+| `change` | event | Date | Called when the value changes, with the date. |
 
 ### DatePicker
 
@@ -669,10 +668,10 @@ Content: `year`, `month`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `selected` | property | d | The selected item (controlled). |
-| `range` | property | r | Highlight a span of days instead of one. Combine with range_pick in `on_select`. |
-| `select` | event | v | Called when an item is chosen, with the date. |
-| `month` | event | v | Called with the new visible `(year, month)` when the arrows are used. |
+| `selected` | property | Date | The selected item (controlled). |
+| `range` | property | DateRange | Highlight a span of days instead of one. Combine with range_pick in `on_select`. |
+| `select` | event | Date | Called when an item is chosen, with the date. |
+| `month` | event | i32, | Called with the new visible `(year, month)` when the arrows are used. |
 
 ### DateTimePicker
 
@@ -680,13 +679,13 @@ Content: `year`, `month`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `selected` | property | d | The selected day (controlled). |
-| `time` | property | hour, minute | The time of day (controlled). |
-| `twelve_hour` | property | on | 12-hour display with AM/PM toggle. |
-| `minute_step` | property | s | Minute step of the time stepper. |
-| `date` | event | v | Called when a day is chosen. |
-| `month` | event | v | Called with the new visible `(year, month)` when the arrows are used. |
-| `time` | event | v | Called when the time changes, with hour and minute. |
+| `selected` | property | Date | The selected day (controlled). |
+| `time` | property | integer, integer | The time of day (controlled). |
+| `twelve_hour` | property | flag | 12-hour display with AM/PM toggle. |
+| `minute_step` | property | integer | Minute step of the time stepper. |
+| `date` | event | Date | Called when a day is chosen. |
+| `month` | event | i32, | Called with the new visible `(year, month)` when the arrows are used. |
+| `time` | event | u32, | Called when the time changes, with hour and minute. |
 
 ### DateTimeRangePicker
 
@@ -694,21 +693,21 @@ Content: `year`, `month`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `range` | property | r | The picked span of days (controlled). |
-| `start_time` | property | hour, minute | Time of day on the first day (controlled). |
-| `end_time` | property | hour, minute | Time of day on the last day (controlled). |
-| `twelve_hour` | property | on | 12-hour display with AM/PM toggle. |
-| `minute_step` | property | s | Minute step of both time steppers. |
-| `select` | event | v | Called when a day is clicked; pass it to range_pick. |
-| `month` | event | v | Called with the new visible `(year, month)` when the arrows are used. |
-| `start_time` | event | v | Called when the start time changes, with hour and minute. |
-| `end_time` | event | v | Called when the end time changes, with hour and minute. |
+| `range` | property | DateRange | The picked span of days (controlled). |
+| `start_time` | property | integer, integer | Time of day on the first day (controlled). |
+| `end_time` | property | integer, integer | Time of day on the last day (controlled). |
+| `twelve_hour` | property | flag | 12-hour display with AM/PM toggle. |
+| `minute_step` | property | integer | Minute step of both time steppers. |
+| `select` | event | Date | Called when a day is clicked; pass it to range_pick. |
+| `month` | event | i32, | Called with the new visible `(year, month)` when the arrows are used. |
+| `start_time` | event | u32, | Called when the start time changes, with hour and minute. |
+| `end_time` | event | u32, | Called when the end time changes, with hour and minute. |
 
 ### DesignSystemSelector
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `popup_surface` | property | s | Frost and opacity of the open list, see Select::popup_surface. |
+| `popup_surface` | property | Surface | Frost and opacity of the open list, see `popup_surface`. |
 
 ### Dialog
 
@@ -716,8 +715,8 @@ Content: `card`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `surface` | property | s | Texture and effects for the dialog box; see DialogCard::surface. |
-| `dismiss` | event | flag | Called when the surface is dismissed. |
+| `surface` | property | Surface | Texture and effects for the dialog box; see `surface`. |
+| `dismiss` | event | — | Called when the surface is dismissed. |
 
 ### DialogCard
 
@@ -725,9 +724,9 @@ Content: `title`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `icon` | property | i | Material 3 icon header: a secondary-coloured icon above a centred title. |
-| `action` | property | a | Footer action (usually a `Button`); order is left to right. |
-| `width` | property | w | Width in px. |
+| `icon` | property | IconName | Material 3 icon header: a secondary-coloured icon above a centred title. |
+| `action` | property | impl IntoElement | Footer action (usually a `Button`); order is left to right. |
+| `width` | property | number | Width in px. |
 
 ### Divider
 
@@ -743,14 +742,13 @@ Content: ``.
 | --- | --- | --- | --- |
 | `theme` | property | flag | The active theme. |
 | `switcher` | property | flag | The theme switcher. |
-| `tone` | property | tone | Hsla for a status tone. |
+| `tone` | property | Tone | Hsla for a status tone. |
 
 ### DodaiTooltip
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
 | `text` | property | text | Builds the tooltip shown on hover. |
-| `view` | property | text, cx | The tooltip as an ordinary view (static previews, docs). |
 
 ### DropdownMenu
 
@@ -758,9 +756,9 @@ Content: `label`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `items` | property | i | The items. |
-| `width` | property | w | Width in px. |
-| `select` | event | v | Called when an item is chosen, with the index. |
+| `items` | property | list of MenuItem | The items. |
+| `width` | property | number | Width in px. |
+| `select` | event | integer | Called when an item is chosen, with the index. |
 
 ### EntryScope
 
@@ -768,8 +766,8 @@ Content: `kind`, `child`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `key` | property | id | Give the scope an element id so replaying (new id) resets the subtree. |
-| `delay` | property | d | Start the scoped components' animations after `d` (stagger). |
+| `key` | property | ElementId | Give the scope an element id so replaying (new id) resets the subtree. |
+| `delay` | property | Duration | Start the scoped components' animations after `d` (stagger). |
 
 ### Fab
 
@@ -777,11 +775,11 @@ Content: `glyph`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `icon` | property | i | Draw a vector icon instead of the text glyph. |
-| `extended` | property | label | Show a label next to the glyph (extended FAB). |
-| `size` | property | s | Size step. |
-| `variant` | property | v | Visual variant. |
-| `click` | event | f | Called when clicked. |
+| `icon` | property | IconName | Draw a vector icon instead of the text glyph. |
+| `extended` | property | text | Show a label next to the glyph (extended FAB). |
+| `size` | property | FabSize | Size step. |
+| `variant` | property | ButtonVariant | Visual variant. |
+| `click` | event | ClickEvent | Called when clicked. |
 
 ### FabMenu
 
@@ -789,8 +787,8 @@ Content: `icon`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `items` | property | items | The actions, nearest to the button last. |
-| `select` | event | v | Called when an item is chosen, with the index. |
+| `items` | property | list of item | The actions, nearest to the button last. |
+| `select` | event | integer | Called when an item is chosen, with the index. |
 
 ### Feed
 
@@ -798,34 +796,33 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `push` | property | v | Queues a sample. Cheap and callable from any thread. |
-| `push_all` | property | vs | Queues several samples, oldest first. |
+| `push` | property | number | Queues a sample. Cheap and callable from any thread. |
+| `push_all` | property | list of number | Queues several samples, oldest first. |
 
 ### FileDropZone
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `title` | property | t | Title text. |
-| `hint` | property | t | Secondary hint text. |
-| `click` | event | v | Called when it is clicked, with the click event. |
+| `title` | property | text | Title text. |
+| `hint` | property | text | Secondary hint text. |
+| `click` | event | ClickEvent | Called when it is clicked, with the click event. |
 
 ### Follow
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `here` | property | flag | An id derived from the call site of the instrument's constructor. Instruments built on |
-| `named` | property | id | An id from a name, for components that already have one. |
-| `with_animated` | property | on | Turns following on or off for this component; off, it shows its value at once. |
-| `with_interactive` | property | on | Whether the component reacts to the pointer (hover readouts, click selection, |
-| `answering_input` | property | flag | Marks this follow as the answer to input (a hover or selection easing) rather than |
-| `with_self_moving` | property | on | Marks the data as moving on its own (a feed, a simulation) rather than because of the |
+| `here` | property | flag | An id derived from the call site of the instrument's constructor. Instruments built on the same source line (in a loop) are told apart by their order within the frame; give them an explicit `.id(..)` if that order can change between frames. |
+| `named` | property | text | An id from a name, for components that already have one. |
+| `with_animated` | property | flag | Turns following on or off for this component; off, it shows its value at once. |
+| `with_interactive` | property | flag | Whether the component reacts to the pointer (hover readouts, click selection, tooltips). Off, it is a plain picture. |
+| `answering_input` | property | flag | Marks this follow as the answer to input (a hover or selection easing) rather than ambient motion: it keeps easing while the global Animate switch is off, and only "reduce motion" makes it land at once. |
+| `with_self_moving` | property | flag | Marks the data as moving on its own (a feed, a simulation) rather than because of the user: it then eases only while the Animate switch is on, even right after a click. |
 | `interactive` | property | flag | Whether the component reacts to the pointer. |
-| `with_on_focus` | property | f | Sets the callback told which item has the focus. |
-| `focus` | event | flag | The callback told which item has the focus, if one is set. |
-| `sub` | property | name | A sibling identity for a second piece of state of the same component. |
-| `element_id` | property | w, cx | The state key of this component in the current frame: its id, plus the instance number |
-| `with_id` | property | id | Replaces the id. |
-| `with_response` | property | r | Overrides the design's response. |
+| `with_on_focus` | property | FocusFn | Sets the callback told which item has the focus. |
+| `focus` | event | — | The callback told which item has the focus, if one is set. |
+| `sub` | property | text | A sibling identity for a second piece of state of the same component. |
+| `with_id` | property | ElementId | Replaces the id. |
+| `with_response` | property | NeedleResponse | Overrides the design's response. |
 
 ### FormField
 
@@ -833,22 +830,22 @@ Content: `label`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `required` | property | on | Append a red `*` to the label. |
-| `help` | property | h | Muted hint under the control (hidden while a validation message shows). |
-| `error` | property | m | Show an error message and the error state. |
-| `warning` | property | m | Show a warning message and the warning state. |
-| `success` | property | m | Show a success message and the success state. |
-| `state` | property | s | Validation state. |
-| `child` | property | c | The control(s) being labelled. |
+| `required` | property | flag | Append a red `*` to the label. |
+| `help` | property | text | Muted hint under the control (hidden while a validation message shows). |
+| `error` | property | text | Show an error message and the error state. |
+| `warning` | property | text | Show a warning message and the warning state. |
+| `success` | property | text | Show a success message and the success state. |
+| `state` | property | FieldState | Validation state. |
+| `child` | property | impl IntoElement | The control(s) being labelled. |
 
 ### FrostedScene
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `mesh` | property | id, width, height | A scene over a generated picture in the theme's colours. `id` keys the cache. |
-| `pixels` | property | id, width, height, rgba | A scene over an picture of 4-byte pixels of exactly `width`×`height` pixels. |
-| `radius` | property | r | Corner radius of the panels (default: the theme's medium spacing). |
-| `panel` | property | , , content | A glass panel at `(x, y)` of `(width, height)` px, over the picture, holding `content` |
+| `mesh` | property | text, number, number | A scene over a generated picture in the theme's colours. `id` keys the cache. |
+| `pixels` | property | text, integer, integer | A scene over an picture of 4-byte pixels of exactly `width`×`height` pixels. |
+| `radius` | property | number | Corner radius of the panels (default: the theme's medium spacing). |
+| `panel` | property | impl IntoElement | A glass panel at `(x, y)` of `(width, height)` px, over the picture, holding `content` (inset by the theme's medium spacing). |
 
 ### FullScreenDialog
 
@@ -856,8 +853,8 @@ Content: `title`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `action` | property | label, f | Label of the header action button (e.g. "Save"). |
-| `dismiss` | event | flag | Called when the surface is dismissed. |
+| `action` | property | text | Label of the header action button (e.g. "Save"). |
+| `dismiss` | event | — | Called when the surface is dismissed. |
 
 ### Heading
 
@@ -865,28 +862,28 @@ Content: `text`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `level` | property | level | Level 1 (largest) … 4 (smallest). |
+| `level` | property | integer | Level 1 (largest) … 4 (smallest). |
 
 ### HoverCard
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `trigger` | property | t | The element that opens the popup. |
-| `content` | property | c | The popup content. |
-| `placement` | property | p | Where the popup sits relative to its trigger. |
-| `width` | property | w | Width in px. |
+| `trigger` | property | impl IntoElement | The element that opens the popup. |
+| `content` | property | impl IntoElement | The popup content. |
+| `placement` | property | PopoverPlacement | Where the popup sits relative to its trigger. |
+| `width` | property | number | Width in px. |
 
 ### Icon
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `size` | property | s | Size in px. |
-| `color` | property | c | Colour (default: the theme's). |
-| `state` | property | state | What the symbol reports, as a theme colour (an explicit `.color(..)` wins). |
-| `weight` | property | w | Stroke width in px at 24 px size (scales with `size`; stroked drawings only). |
-| `pack` | property | pack | Force an icon pack instead of following the theme. |
-| `filled` | property | on | Use the filled form where the pack has one. |
-| `modifier` | property | m | A derived variant of a hand-drawn Cyberpunk icon (`Modifier::Add` on a heart is |
+| `size` | property | number | Size in px. |
+| `color` | property | colour | Colour (default: the theme's). |
+| `state` | property | SymbolState | What the symbol reports, as a theme colour (an explicit `.color(..)` wins). |
+| `weight` | property | number | Stroke width in px at 24 px size (scales with `size`; stroked drawings only). |
+| `pack` | property | IconPack | Force an icon pack instead of following the theme. |
+| `filled` | property | flag | Use the filled form where the pack has one. |
+| `modifier` | property | Modifier | A derived variant of a hand-drawn Cyberpunk icon (`Add` on a heart is "add to favourites"). Always the stroked drawing, whatever the theme. |
 
 ### IconBadge
 
@@ -894,8 +891,8 @@ Content: `child`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `count` | property | n, tone | Counter badge; shows `99+` past 99, hidden when `n == 0`. |
-| `dot` | property | tone | Status dot. |
+| `count` | property | integer, Tone | Counter badge; shows `99+` past 99, hidden when `n == 0`. |
+| `dot` | property | Tone | Status dot. |
 
 ### IconButton
 
@@ -903,35 +900,35 @@ Content: `glyph`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `icon_width` | property | w | Narrow, default or wide (0.8 / 1 / 1.3 × the height). |
-| `size` | property | s | One of the five sizes (XS 32 … XL 136 under Material). |
-| `square` | property | on | Square shape instead of the circle, on rounded designs. |
-| `icon` | property | i | Draw a vector icon instead of the text glyph (crisp at any size/theme). |
-| `variant` | property | v | Visual variant. |
-| `selected` | property | on | Make it a toggle button; `true` renders as the filled (primary) state. |
-| `disabled` | property | d | Disable the control. |
-| `click` | event | f | Called when clicked. |
+| `icon_width` | property | IconWidth | Narrow, default or wide (0.8 / 1 / 1.3 × the height). |
+| `size` | property | ControlSize | One of the five sizes (XS 32 … XL 136 under Material). |
+| `square` | property | flag | Square shape instead of the circle, on rounded designs. |
+| `icon` | property | IconName | Draw a vector icon instead of the text glyph (crisp at any size/theme). |
+| `variant` | property | ButtonVariant | Visual variant. |
+| `selected` | property | flag | Make it a toggle button; `true` renders as the filled (primary) state. |
+| `disabled` | property | flag | Disable the control. |
+| `click` | event | ClickEvent | Called when clicked. |
 
 ### Image
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `path` | property | p | Load the picture from a file path. |
-| `url` | property | u | Load the picture from a URL. |
-| `size` | property | w, h | Width and height in px. |
-| `fit` | property | f | How the picture fills its box. |
-| `caption` | property | c | Caption text. |
-| `caption_on_image` | property | on | Lay the caption over the picture on the design's dark fade instead of below it. |
-| `video` | property | on | Overlay a ▶ badge (a video poster). |
+| `path` | property | PathBuf | Load the picture from a file path. |
+| `url` | property | text | Load the picture from a URL. |
+| `size` | property | number, number | Width and height in px. |
+| `fit` | property | ImageFit | How the picture fills its box. |
+| `caption` | property | text | Caption text. |
+| `caption_on_image` | property | flag | Lay the caption over the picture on the design's dark fade instead of below it. |
+| `video` | property | flag | Overlay a ▶ badge (a video poster). |
 
 ### IndeterminateBar
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `style` | property | s | Draw the bar the way a design does (see dodai_core::ProgressStyle). |
-| `wavy` | property | on | Material 3 Expressive wavy indeterminate bar. Ignored by other design systems. |
-| `motion` | property | m | Override cycle duration and easing (default 1400 ms, linear). |
-| `playback` | property | p | Play once, loop (default) or hold still. |
+| `style` | property | ProgressStyle | Draw the bar the way a design does (see `ProgressStyle`). |
+| `wavy` | property | flag | Material 3 Expressive wavy indeterminate bar. Ignored by other design systems. |
+| `motion` | property | Motion | Override cycle duration and easing (default 1400 ms, linear). |
+| `playback` | property | Playback | Play once, loop (default) or hold still. |
 
 ### InputBox
 
@@ -939,14 +936,14 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `focused` | property | f | Focus ring: border colour change and glow. |
-| `placeholder` | property | p | Shown (dimmed) while there are no children. |
+| `focused` | property | flag | Focus ring: border colour change and glow. |
+| `placeholder` | property | text | Shown (dimmed) while there are no children. |
 
 ### Interact
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `control_state` | property | disabled | Map pointer state (and `disabled`) to a token ControlState. |
+| `control_state` | property | flag | Map pointer state (and `disabled`) to a token ControlState. |
 
 ### Kbd
 
@@ -954,7 +951,7 @@ Content: `key`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `corners` | property | c | Cut these corners instead of the theme's. |
+| `corners` | property | Corners | Cut these corners instead of the theme's. |
 
 ### Knob
 
@@ -962,11 +959,11 @@ Content: `value`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `range` | property | min, max | Value range. |
-| `step` | property | step | Snap to multiples of `step` from `min`. |
-| `size` | property | px | Diameter in px (default 72). |
-| `disabled` | property | d | Disable interaction and dim. |
-| `change` | event | v | Called with the new value while dragging or scrolling. |
+| `range` | property | number, number | Value range. |
+| `step` | property | number | Snap to multiples of `step` from `min`. |
+| `size` | property | number | Diameter in px (default 72). |
+| `disabled` | property | flag | Disable interaction and dim. |
+| `change` | event | number | Called with the new value while dragging or scrolling. |
 
 ### Label
 
@@ -976,7 +973,7 @@ Content: `text`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `margin` | property | px | Distance outside the window (px) within which the child is realised. |
+| `margin` | property | number | Distance outside the window (px) within which the child is realised. |
 
 ### List
 
@@ -984,8 +981,8 @@ Content: `items`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `selected` | property | i | The selected row (default the first). |
-| `select` | event | f | Called with the row index when the user picks one by click or key. |
+| `selected` | property | integer | The selected row (default the first). |
+| `select` | event | integer | Called with the row index when the user picks one by click or key. |
 
 ### ListItem
 
@@ -993,18 +990,18 @@ Content: `label`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `collapsed` | property | c | Rail form: only the icon, or the label's first letter when there is no icon. |
-| `depth` | property | levels | Nest the row `levels` deep: indented, smaller, muted until selected. |
-| `corners` | property | c | Cut these corners instead of the theme's. |
-| `disabled` | property | d | Disable the row: dimmed, not clickable. |
-| `overline` | property | t | Small text above the headline (a three-line item when combined with supporting text). |
-| `supporting` | property | t | Supporting text below the headline (makes a two-line item). |
-| `trailing` | property | t | Trailing supporting text (a time, a count, a shortcut). |
-| `badge` | property | e | A leading element (avatar, image, checkbox) in place of the icon. |
-| `leading` | property | e | Leading content. |
-| `selected` | property | s | The selected item (controlled). |
-| `icon` | property | g | Vector icon shown at the row start, in the row's text colour. |
-| `click` | event | f | Called when clicked. |
+| `collapsed` | property | flag | Rail form: only the icon, or the label's first letter when there is no icon. |
+| `depth` | property | integer | Nest the row `levels` deep: indented, smaller, muted until selected. Use it for the children of a menu entry (sub-groups, jump targets). |
+| `corners` | property | Corners | Cut these corners instead of the theme's. |
+| `disabled` | property | flag | Disable the row: dimmed, not clickable. |
+| `overline` | property | text | Small text above the headline (a three-line item when combined with supporting text). |
+| `supporting` | property | text | Supporting text below the headline (makes a two-line item). |
+| `trailing` | property | text | Trailing supporting text (a time, a count, a shortcut). |
+| `badge` | property | impl IntoElement | A leading element (avatar, image, checkbox) in place of the icon. Element shown at the row end (e.g. a `Badge` with a count). |
+| `leading` | property | impl IntoElement | Leading content. |
+| `selected` | property | flag | The selected item (controlled). |
+| `icon` | property | IconName | Vector icon shown at the row start, in the row's text colour. |
+| `click` | event | ClickEvent | Called when clicked. |
 
 ### Live
 
@@ -1012,19 +1009,19 @@ Content: `capacity`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `prefilled` | property | capacity, mut sample | A window already full of `sample(0..capacity)`, so a chart doesn't start flat. |
-| `attach` | property | feed | Draws samples from `feed` too: whatever other threads queue lands in the window the next |
-| `push` | property | v | Adds a sample now. |
-| `advance` | property | every, mut sample | Calls `sample(index)` and pushes the result once every `every` seconds of animation time |
+| `prefilled` | property | integer | A window already full of `sample(0..capacity)`, so a chart doesn't start flat. |
+| `attach` | property | Feed | Draws samples from `feed` too: whatever other threads queue lands in the window the next time it is read, so a chart can follow a background source with no polling code. |
+| `push` | property | number | Adds a sample now. |
+| `advance` | property | number | Calls `sample(index)` and pushes the result once every `every` seconds of animation time (up to three catch-up samples after a stall). Call it every frame. |
 | `values` | property | flag | The samples, oldest first. |
-| `scroll` | property | flag | How far through the current sample interval the window is, in 0..1: how much a chart |
+| `scroll` | property | flag | How far through the current sample interval the window is, in 0..1: how much a chart slides left. Zero when animation is off. |
 
 ### LoadingIndicator
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `contained` | property | c | Draw inside a filled container. |
-| `motion` | property | m | Override the sequence duration (default 4.2 s, linear). |
+| `contained` | property | flag | Draw inside a filled container. |
+| `motion` | property | Motion | Override the sequence duration (default 4.2 s, linear). |
 
 ### Markdown
 
@@ -1034,11 +1031,11 @@ Content: `src`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `items` | property | i | The items. |
-| `width` | property | w | Width in px. |
-| `active` | property | i | Highlight the item at `i` (index into the item list) as the current |
-| `select_sub` | event | f | Called with `(parent index, child index)` when a sub-menu item is chosen. |
-| `select` | event | v | Called when an item is chosen, with the index. |
+| `items` | property | list of MenuItem | The items. |
+| `width` | property | number | Width in px. |
+| `active` | property | integer | Highlight the item at `i` (index into the item list) as the current one, e.g. the section a `ScrollSpy` reports. |
+| `select_sub` | event | integer | Called with `(parent index, child index)` when a sub-menu item is chosen. |
+| `select` | event | integer | Called when an item is chosen, with the index. |
 
 ### MenuItem
 
@@ -1046,20 +1043,20 @@ Content: `label`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `icon` | property | i | Leading icon (replaces the check column). |
-| `submenu` | property | items | Nested items: shown in a sub-menu to the right while this row is hovered. |
+| `icon` | property | IconName | Leading icon (replaces the check column). |
+| `submenu` | property | list of MenuItem | Nested items: shown in a sub-menu to the right while this row is hovered. |
 | `separator` | property | flag | Horizontal rule between groups. |
-| `shortcut` | property | s | Right-aligned key hint, e.g. `⌘C`. |
-| `disabled` | property | d | Disable the control. |
-| `danger` | property | d | Destructive action (danger colour). |
-| `checked` | property | c | Show a ✓ before the label. |
+| `shortcut` | property | text | Right-aligned key hint, e.g. `⌘C`. |
+| `disabled` | property | flag | Disable the control. |
+| `danger` | property | flag | Destructive action (danger colour). |
+| `checked` | property | flag | Show a ✓ before the label. |
 
 ### ModalDrawer
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `items` | property | items | The items. |
-| `dismiss` | event | flag | Called when the surface is dismissed. |
+| `items` | property | list of NavigationItem | The items. |
+| `dismiss` | event | — | Called when the surface is dismissed. |
 
 ### Mono
 
@@ -1075,7 +1072,7 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `item` | property | i | Add an item. |
+| `item` | property | NavigationItem | Add an item. |
 
 ### NavigationDrawer
 
@@ -1083,11 +1080,11 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `item` | property | i | Add an item. |
-| `headline` | property | t | Section headline above the following items. |
+| `item` | property | NavigationItem | Add an item. |
+| `headline` | property | text | Section headline above the following items. |
 | `divider` | property | flag | Add a divider. |
-| `width` | property | px | Known pixel width of the drawer; long labels are cut with an ellipsis to fit. |
-| `max_width` | property | px | Width cap; defaults to the design's `drawer_max_width`. The drawer fills its parent up to it. |
+| `width` | property | number | Known pixel width of the drawer; long labels are cut with an ellipsis to fit. (gpui only truncates text whose width is definite at measure time.) |
+| `max_width` | property | number | Width cap; defaults to the design's `drawer_max_width`. The drawer fills its parent up to it. |
 
 ### NavigationItem
 
@@ -1095,12 +1092,12 @@ Content: `label`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `depth` | property | levels | Nest the row `levels` deep (drawer only): indented, shorter, no icon. |
-| `expanded` | property | open | Make the row a branch of a tree (drawer only): a chevron at the end points down while it |
-| `icon` | property | i | Leading icon. |
-| `badge` | property | b | Count or short text at the end of a drawer row / on a rail icon. |
-| `selected` | property | s | The selected item (controlled). |
-| `click` | event | f | Called when clicked. |
+| `depth` | property | integer | Nest the row `levels` deep (drawer only): indented, shorter, no icon. |
+| `expanded` | property | flag | Make the row a branch of a tree (drawer only): a chevron at the end points down while it is `open` and right while it is closed. The app owns the state and flips it in `on_click`; show or hide the child rows (which are nested with `depth`) to match. |
+| `icon` | property | IconName | Leading icon. |
+| `badge` | property | text | Count or short text at the end of a drawer row / on a rail icon. |
+| `selected` | property | flag | The selected item (controlled). |
+| `click` | event | ClickEvent | Called when clicked. |
 
 ### NavigationRail
 
@@ -1108,8 +1105,8 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `item` | property | i | Add an item. |
-| `header` | property | e | Element above the destinations (menu button, FAB). |
+| `item` | property | NavigationItem | Add an item. |
+| `header` | property | impl IntoElement | Element above the destinations (menu button, FAB). |
 
 ### NumberStepper
 
@@ -1117,9 +1114,9 @@ Content: `value`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `range` | property | min, max | Value range `min..max`. |
-| `step` | property | s | Step between values. |
-| `change` | event | v | Called when the value changes, with the new value. |
+| `range` | property | integer, integer | Value range `min..max`. |
+| `step` | property | integer | Step between values. |
+| `change` | event | integer | Called when the value changes, with the new value. |
 
 ### OtpInput
 
@@ -1127,12 +1124,12 @@ Content: `len`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `value` | property | v | Drive the cells from outside (a demo, or restoring a draft); typing still edits them. |
+| `value` | property | text | Drive the cells from outside (a demo, or restoring a draft); typing still edits them. |
 | `alphanumeric` | property | flag | Accept letters as well as digits. |
-| `disabled` | property | d | Disable interaction and dim. |
-| `masked` | property | on | Show `•` instead of the character. |
-| `change` | event | v | Called when the value changes, with the text. |
-| `complete` | event | v | Called once all cells are filled. |
+| `disabled` | property | flag | Disable interaction and dim. |
+| `masked` | property | flag | Show `•` instead of the character. |
+| `change` | event | text | Called when the value changes, with the text. |
+| `complete` | event | text | Called once all cells are filled. |
 
 ### PageGrid
 
@@ -1140,8 +1137,8 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `width` | property | w | The width the grid lays out in, instead of the window's. |
-| `cell` | property | span, el | A cell spanning `span` columns (clamped to the grid's column count). |
+| `width` | property | number | The width the grid lays out in, instead of the window's. |
+| `cell` | property | integer, impl IntoElement | A cell spanning `span` columns (clamped to the grid's column count). |
 
 ### Pagination
 
@@ -1149,7 +1146,7 @@ Content: `page`, `total`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `change` | event | v | Called with the requested 1-based page. |
+| `change` | event | integer | Called with the requested 1-based page. |
 
 ### Panel
 
@@ -1157,26 +1154,25 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `scope` | property | set | Title shown above the content (uppercased per theme). |
-| `scope_key` | property | k | Changing this restarts the inner components' entry animations (the |
-| `subheader` | property | el | Element shown directly below the title (e.g. a toolbar or chips). |
-| `title` | property | t | Title text. |
-| `corners` | property | c | Cut these corners instead of the theme's. |
-| `border` | property | b | Border thickness/strength for this panel (default: section_border). |
-| `accent` | property | on | Fills the whole panel with the accent colour (primary) instead of the grey surface; text |
-| `focused` | property | f | Highlight border (and glow when enabled). |
-| `refine` | property | f | Extra layout styling on the root div (width, margin…). |
+| `scope` | property | EntrySet | Entry effects for the components *inside* the panel (the panel itself keeps the app-wide motion). |
+| `scope_key` | property | integer | Changing this restarts the inner components' entry animations (the panel itself is untouched, so it does not flicker). |
+| `subheader` | property | impl IntoElement | Element shown directly below the title (e.g. a toolbar or chips). |
+| `title` | property | text | Title text. |
+| `corners` | property | Corners | Cut these corners instead of the theme's. |
+| `border` | property | BorderStyle | Border thickness/strength for this panel (default: section_border). |
+| `accent` | property | flag | Fills the whole panel with the accent colour (primary) instead of the grey surface; text switches to the on-accent colour. Follows the theme: yellow or cyan in Cyberpunk. |
+| `focused` | property | flag | Highlight border (and glow when enabled). |
 
 ### Popover
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `trigger` | property | t | The element that toggles the popover. |
-| `content` | property | c | What the popover shows. |
-| `placement` | property | p | Where the popup sits relative to its trigger. |
-| `width` | property | w | Width in px. |
-| `close_on_click` | property | on | Close after any click inside the content (menus). |
-| `bare` | property | on | No frame or padding: the content already is a popup (e.g. a Menu). |
+| `trigger` | property | impl IntoElement | The element that toggles the popover. |
+| `content` | property | impl IntoElement | What the popover shows. |
+| `placement` | property | PopoverPlacement | Where the popup sits relative to its trigger. |
+| `width` | property | number | Width in px. |
+| `close_on_click` | property | flag | Close after any click inside the content (menus). |
+| `bare` | property | flag | No frame or padding: the content already is a popup (e.g. a Menu). |
 
 ### ProgressBar
 
@@ -1184,9 +1180,9 @@ Content: `value`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `tone` | property | tone | Colour by status tone (default: brand colour). |
-| `style` | property | s | Draw the bar the way a design does (see dodai_core::ProgressStyle). |
-| `wavy` | property | on | Material 3 Expressive wavy indicator: the active part is a travelling sine wave. |
+| `tone` | property | Tone | Colour by status tone (default: brand colour). |
+| `style` | property | ProgressStyle | Draw the bar the way a design does (see `ProgressStyle`). |
+| `wavy` | property | flag | Material 3 Expressive wavy indicator: the active part is a travelling sine wave. Other design systems draw their usual bar. |
 
 ### Radio
 
@@ -1194,13 +1190,13 @@ Content: `on`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `disabled` | property | d | Disable interaction. |
-| `indeterminate` | property | m | Half-checked ("some children selected"): drawn as a dash; |
-| `variant` | property | v | Size / look under Material themes; see CheckboxVariant. Meaningful for |
-| `icons` | property | on | Show a check / cross in the thumb (Material switch with icons); Toggle only. |
-| `animation` | property | a | How the switch thumb travels and the tick or dot appears; `None` (the default) is the |
-| `motion` | property | m | Pace, easing and travel (eased or spring); defaults to the design's motion. |
-| `change` | event | f | Called with the requested new value on click. |
+| `disabled` | property | flag | Disable interaction. |
+| `indeterminate` | property | flag | Half-checked ("some children selected"): drawn as a dash; clicking requests `true`. Meaningful for Checkbox only. |
+| `variant` | property | CheckboxVariant | Size / look under Material themes; see CheckboxVariant. Meaningful for Checkbox and Radio (sizes only); other design systems ignore it. |
+| `icons` | property | flag | Show a check / cross in the thumb (Material switch with icons); Toggle only. |
+| `animation` | property | SelectionMotion | How the switch thumb travels and the tick or dot appears; `None` (the default) is the design's own (`selection`). |
+| `motion` | property | Motion | Pace, easing and travel (eased or spring); defaults to the design's motion. |
+| `change` | event | flag | Called with the requested new value on click. |
 
 ### RangeSlider
 
@@ -1208,13 +1204,13 @@ Content: `lo`, `hi`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `orientation` | property | d | Horizontal (default) or vertical (fixed RangeSlider::length). |
-| `length` | property | px | Height in px of a vertical slider (default 160). |
-| `range` | property | min, max | Value range `min..max`. |
-| `step` | property | s | Step between values. |
-| `ticks` | property | on | Tick mark at every `step`. |
-| `show_value` | property | on | Show `lo – hi` readout. |
-| `change` | event | v | Called when the value changes, with low and high. |
+| `orientation` | property | Orientation | Horizontal (default) or vertical (fixed `length`). |
+| `length` | property | number | Height in px of a vertical slider (default 160). |
+| `range` | property | number, number | Value range `min..max`. |
+| `step` | property | number | Step between values. |
+| `ticks` | property | flag | Tick mark at every `step`. |
+| `value_label` | property | flag | Show `lo – hi` readout. |
+| `change` | event | f32, | Called when the value changes, with low and high. |
 
 ### Rating
 
@@ -1222,30 +1218,29 @@ Content: `value`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `max` | property | m | Maximum value. |
-| `half` | property | on | Allow half stars. |
-| `change` | event | v | Called when the value changes, with the new value. |
+| `max` | property | integer | Maximum value. |
+| `half` | property | flag | Allow half stars. |
+| `change` | event | number | Called when the value changes, with the new value. |
 
 ### ResponsiveShell
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `sidebar` | property | el | The sidebar content. |
-| `content` | property | el | The popup content. |
-| `breakpoint` | property | px | Viewport width (px) below which the sidebar collapses into a drawer. |
-| `sidebar_width` | property | px | Sidebar width in px. |
-| `rail` | property | el | Icon-only sidebar shown while collapsed (wide layout only). |
-| `rail_width` | property | px | Collapsed rail width in px. |
-| `collapsed` | property | c | Controlled collapsed state; pair with Self::on_collapse. |
-| `menu_label` | property | s | Label of the menu button when collapsed. |
-| `collapse` | event | v | Enables the drag/click handle on the sidebar edge. Called with the new |
+| `sidebar` | property | impl IntoElement | The sidebar content. |
+| `content` | property | impl IntoElement | The popup content. |
+| `breakpoint` | property | number | Viewport width (px) below which the sidebar collapses into a drawer. |
+| `sidebar_width` | property | number | Sidebar width in px. |
+| `rail` | property | impl IntoElement | Icon-only sidebar shown while collapsed (wide layout only). |
+| `rail_width` | property | number | Collapsed rail width in px. |
+| `collapsed` | property | flag | Controlled collapsed state; pair with `collapse`. |
+| `menu_label` | property | text | Label of the menu button when collapsed. |
+| `collapse` | event | flag | Enables the drag/click handle on the sidebar edge. Called with the new collapsed state when the user drags past the threshold or clicks it. |
 
 ### RichTooltip
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `build` | property | title, body, action | Builds the tooltip shown on hover. |
-| `view` | property | title, body, action, cx | The tooltip as an ordinary view (static previews, docs). |
+| `build` | property | text, text, &str | Builds the tooltip shown on hover. |
 
 ### Scanlines
 
@@ -1255,11 +1250,11 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `height` | property | h | Viewport height in px. |
-| `max_height` | property | h | Grow with the content up to `h` px, then scroll. |
-| `horizontal` | property | on | Also scroll sideways when the content is wider than the viewport. |
-| `scrollbar` | property | on | Draw the scrollbars (default on). Off keeps wheel and trackpad scrolling. |
-| `child` | property | c | Add a child. |
+| `height` | property | number | Viewport height in px. |
+| `max_height` | property | number | Grow with the content up to `h` px, then scroll. |
+| `horizontal` | property | flag | Also scroll sideways when the content is wider than the viewport. |
+| `scrollbar` | property | flag | Draw the scrollbars (default on). Off keeps wheel and trackpad scrolling. |
+| `child` | property | impl IntoElement | Add a child. |
 
 ### ScrollSpy
 
@@ -1267,17 +1262,17 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `pin` | property | key | Force `key` current (call on click) until release(Self::release). |
-| `release` | property | flag | Go back to following the scroll position (call on user scroll or when |
-| `current` | property | handle, items, slack | The current key. `items` is `(key, child index)` in document order; |
+| `pin` | property | text | Force `key` current (call on click) until `release`. |
+| `release` | property | flag | Go back to following the scroll position (call on user scroll or when the page changes). |
+| `current` | property | ScrollHandle, list of item, number | The current key. `items` is `(key, child index)` in document order; positions come from the previous frame's layout of `handle`. |
 
 ### SearchBar
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `placeholder` | property | p | Placeholder text. |
-| `value` | property | v | Current value. |
-| `click` | event | f | Called when clicked. |
+| `placeholder` | property | text | Placeholder text. |
+| `value` | property | text | Current value. |
+| `click` | event | ClickEvent | Called when clicked. |
 
 ### SearchView
 
@@ -1285,13 +1280,13 @@ Content: `input`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `items` | property | i | The items. |
-| `open` | property | o | Whether the popup is open (controlled). |
-| `mode` | property | m | Docked or full-screen; Material themes only (others always drop down). |
-| `recent` | property | n | The first `n` items are recent searches and get the history icon (Material 3). |
-| `max_rows` | property | n | Most rows shown before scrolling. |
-| `select` | event | v | Called with the index into the original `items`. |
-| `clear` | event | flag | Show a ✕ button while the query is non-empty. |
+| `items` | property | list of text | The items. |
+| `open` | property | flag | Whether the popup is open (controlled). |
+| `mode` | property | SearchMode | Docked or full-screen; Material themes only (others always drop down). |
+| `recent` | property | integer | The first `n` items are recent searches and get the history icon (Material 3). |
+| `max_rows` | property | integer | Most rows shown before scrolling. |
+| `select` | event | integer | Called with the index into the original `items`. |
+| `clear` | event | — | Show a ✕ button while the query is non-empty. |
 
 ### Segmented
 
@@ -1299,23 +1294,23 @@ Content: `options`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `animation` | property | a | How the selection moves between segments. `None` (the default) is the design's own |
-| `motion` | property | m | Pace, easing and travel of the selection. Defaults to the design's motion. |
-| `selected` | property | i | The selected item (controlled). |
-| `disabled` | property | d | Disable the control. |
-| `select` | event | v | Called when an item is chosen, with the index. |
+| `animation` | property | SelectionMotion | How the selection moves between segments. `None` (the default) is the design's own (`selection`). Material segmented buttons switch in place, as their spec says. |
+| `motion` | property | Motion | Pace, easing and travel of the selection. Defaults to the design's motion. |
+| `selected` | property | integer | The selected item (controlled). |
+| `disabled` | property | flag | Disable the control. |
+| `select` | event | integer | Called when an item is chosen, with the index. |
 
 ### Select
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `popup_surface` | property | s | Frost and opacity of the open list. By default it follows the app-wide surface |
-| `list_height` | property | factor | Let the open list grow to `factor` times its usual height before it scrolls, for a |
-| `options` | property | o | The options to offer. |
-| `selected` | property | i | The selected item (controlled). |
-| `placeholder` | property | p | Placeholder text. |
-| `disabled` | property | d | Disable the control. |
-| `select` | event | v | Called with the chosen option index. |
+| `popup_surface` | property | Surface | Frost and opacity of the open list. By default it follows the app-wide surface (a frosted app frosts its popups); `new`.frost(v).opacity(v)` sets the intensity for this list alone, `NONE` keeps it solid. |
+| `list_height` | property | number | Let the open list grow to `factor` times its usual height before it scrolls, for a long list whose last entries would otherwise hide below the fold. |
+| `options` | property | list of text | The options to offer. |
+| `selected` | property | integer | The selected item (controlled). |
+| `placeholder` | property | text | Placeholder text. |
+| `disabled` | property | flag | Disable the control. |
+| `select` | event | integer | Called with the chosen option index. |
 
 ### SelectOption
 
@@ -1323,24 +1318,21 @@ Content: `label`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `swatches` | property | s | Colour swatches shown beside the label. |
+| `swatches` | property | list of colour | Colour swatches shown beside the label. |
 
 ### SelectionMarker
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `fill` | property | shape, style | A filled shape behind the chosen item (a pill, a block). |
+| `fill` | property | Shape, ShapeStyle | A filled shape behind the chosen item (a pill, a block). |
 | `underline` | property | colour | The design's underline band at the foot of the chosen item. |
 
 ### SelectionTrack
 
-Content: `window`, `cx`.
-
 | property | kind | value | description |
 | --- | --- | --- | --- |
 | `container` | property | flag | Goes in the row (it must be `relative`): records where the row sits. |
-| `item` | property | i | Goes in item `i` (it must be `relative`): records where the item sits. |
-| `indicator` | property | active, kind, motion, marker, window, cx | The marker on item `active`, travelling there the `kind` way at `motion`'s pace (eased |
+| `item` | property | integer | Goes in item `i` (it must be `relative`): records where the item sits. |
 
 ### SideSheet
 
@@ -1348,20 +1340,20 @@ Content: `title`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `edge` | property | e | Screen edge it slides in from. |
-| `width` | property | w | Width in px. |
-| `modal` | property | m | Non-modal sheets draw no scrim. |
-| `dismiss` | event | flag | Called when the surface is dismissed. |
+| `edge` | property | SheetEdge | Screen edge it slides in from. |
+| `width` | property | number | Width in px. |
+| `modal` | property | flag | Non-modal sheets draw no scrim. |
+| `dismiss` | event | — | Called when the surface is dismissed. |
 
 ### Skeleton
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `motion` | property | m | Override cycle duration and easing (default 1600 ms, linear). |
-| `playback` | property | p | Play once, loop (default) or hold still. |
-| `width` | property | w | Fixed width in px (default: fill the parent). |
-| `height` | property | h | Height in px. |
-| `circle` | property | c | Avatar-like block (round on rounded themes). |
+| `motion` | property | Motion | Override cycle duration and easing (default 1600 ms, linear). |
+| `playback` | property | Playback | Play once, loop (default) or hold still. |
+| `width` | property | number | Fixed width in px (default: fill the parent). |
+| `height` | property | number | Height in px. |
+| `circle` | property | flag | Avatar-like block (round on rounded themes). |
 
 ### Slider
 
@@ -1369,18 +1361,18 @@ Content: `value`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `disabled` | property | d | Disable the slider: dimmed, no drag and no keys. |
-| `ticks` | property | on | Draw a tick mark at every `step` (needs Slider::step). |
-| `centered` | property | on | Centred slider: the active track grows from the middle of the range towards the handle |
-| `icon` | property | i | Material 3 Expressive slider with an icon inset at the start of a tall track and a |
-| `show_value` | property | on | Show the current value next to the slider. |
-| `bubble` | property | p | Value bubble that follows the thumb, above or below it (horizontal only). |
+| `disabled` | property | flag | Disable the slider: dimmed, no drag and no keys. |
+| `ticks` | property | flag | Draw a tick mark at every `step` (needs `step`). |
+| `centered` | property | flag | Centred slider: the active track grows from the middle of the range towards the handle (horizontal only), for values that go both ways such as balance. |
+| `icon` | property | IconName | Material 3 Expressive slider with an icon inset at the start of a tall track and a slim handle (horizontal, tonal themes only). |
+| `value_label` | property | flag | Show the current value next to the slider. |
+| `bubble` | property | BubblePlacement | Value bubble that follows the thumb, above or below it (horizontal only). |
 | `format` | property | f | Custom value formatter for the readout (e.g. `/v/ format!("{v:.0} dB")`). |
-| `orientation` | property | d | Horizontal (default, full width) or vertical (fixed Slider::length). |
-| `length` | property | px | Height in px of a vertical slider (default 160). |
-| `range` | property | min, max | Value range. |
-| `step` | property | step | Snap to multiples of `step` from `min`. |
-| `change` | event | v | Called with the new value while dragging/clicking. |
+| `orientation` | property | Orientation | Horizontal (default, full width) or vertical (fixed `length`). |
+| `length` | property | number | Height in px of a vertical slider (default 160). |
+| `range` | property | number, number | Value range. |
+| `step` | property | number | Snap to multiples of `step` from `min`. |
+| `change` | event | number | Called with the new value while dragging/clicking. |
 
 ### Snackbar
 
@@ -1388,30 +1380,30 @@ Content: `message`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `action` | property | label, f | Action label and handler. |
+| `action` | property | text | Action label and handler. |
 
 ### SnapStack
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `item` | property | e | Add an item. |
-| `items` | property | es | Add items. |
-| `selected` | property | i | The page shown first, or the page shown when SnapStack::on_select keeps it. |
-| `height` | property | h | The height of one page, in px (default 200). |
-| `dots` | property | on | Show the page dots (default on). |
-| `arrows` | property | on | Show chevron buttons at the top and bottom edges that turn a page (default off). Each |
-| `autoplay` | property | secs | Turn a page by itself every `secs` seconds, back and forth through the stack, until the |
-| `motion` | property | m | Pace and easing of the snap. Defaults to the design's motion. |
-| `select` | event | v | Called when a page snaps into place, with its index. |
+| `item` | property | impl IntoElement | Add an item. |
+| `items` | property | list of impl IntoElement | Add items. |
+| `selected` | property | integer | The page shown first, or the page shown when `select` keeps it. |
+| `height` | property | number | The height of one page, in px (default 200). |
+| `dots` | property | flag | Show the page dots (default on). |
+| `arrows` | property | flag | Show chevron buttons at the top and bottom edges that turn a page (default off). Each appears only while there is a page in its direction. |
+| `autoplay` | property | number | Turn a page by itself every `secs` seconds, back and forth through the stack, until the user turns one (then it waits a full period again). |
+| `motion` | property | Motion | Pace and easing of the snap. Defaults to the design's motion. |
+| `select` | event | integer | Called when a page snaps into place, with its index. |
 
 ### Spinner
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `style` | property | s | Draw this spinner instead of the design's own (to show them side by side). |
-| `size` | property | px | Side of the spinner in px (default 24). |
-| `motion` | property | m | Override cycle duration and easing (default 900 ms, linear). |
-| `playback` | property | p | Play once, loop (default) or hold still. |
+| `style` | property | SpinnerStyle | Draw this spinner instead of the design's own (to show them side by side). |
+| `size` | property | number | Side of the spinner in px (default 24). |
+| `motion` | property | Motion | Override cycle duration and easing (default 900 ms, linear). |
+| `playback` | property | Playback | Play once, loop (default) or hold still. |
 
 ### SplitButton
 
@@ -1419,11 +1411,11 @@ Content: `label`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `variant` | property | v | Visual variant. |
-| `disabled` | property | d | Disable interaction and use disabled tokens. |
-| `open` | property | o | Draw the toggle as open (chevron up). |
-| `click` | event | f | Called when clicked. |
-| `toggle` | event | f | Called when the arrow part is clicked. |
+| `variant` | property | ButtonVariant | Visual variant. |
+| `disabled` | property | flag | Disable interaction and use disabled tokens. |
+| `open` | property | flag | Draw the toggle as open (chevron up). |
+| `click` | event | ClickEvent | Called when clicked. |
+| `toggle` | event | ClickEvent | Called when the arrow part is clicked. |
 
 ### SplitPane
 
@@ -1431,10 +1423,10 @@ Content: `ratio`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `height` | property | h | Height in px. |
-| `first` | property | e | The first pane. |
-| `second` | property | e | The second pane. |
-| `change` | event | v | Called when the value changes, with the new value. |
+| `height` | property | number | Height in px. |
+| `first` | property | impl IntoElement | The first pane. |
+| `second` | property | impl IntoElement | The second pane. |
+| `change` | event | number | Called when the value changes, with the new value. |
 
 ### Stepper
 
@@ -1444,36 +1436,36 @@ Content: `steps`, `current`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `max_laps` | property | n | How many of the newest laps to list (default 5). |
+| `max_laps` | property | integer | How many of the newest laps to list (default 5). |
 
 ### Table
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `columns` | property | c | The column headers. |
-| `weights` | property | w | Relative column widths. |
-| `rows` | property | rows | The rows. |
-| `selected` | property | i | The selected item (controlled). |
-| `sorted` | property | column, ascending | Show a sort arrow on `column` (`ascending` → ▲). |
-| `select` | event | v | Called when an item is chosen, with the index. |
-| `sort` | event | v | Make headers clickable; called with the column index. |
+| `columns` | property | list of text | The column headers. |
+| `weights` | property | list of number | Relative column widths. |
+| `rows` | property | list of text | The rows. |
+| `selected` | property | integer | The selected item (controlled). |
+| `sorted` | property | integer, flag | Show a sort arrow on `column` (`ascending` → ▲). |
+| `select` | event | integer | Called when an item is chosen, with the index. |
+| `sort` | event | integer | Make headers clickable; called with the column index. |
 
 ### Tabs
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `closable` | property | on | Give every tab a close button (a cross after the label). Controlled: the app drops the |
-| `add` | event | f | Show a "+" button after the last tab; the app adds the tab in the handler. |
-| `disabled` | property | tabs | Tabs (by index) that can't be picked: dimmed, skipped by the arrow keys. |
-| `animation` | property | a | How the selection moves between tabs. `None` (the default) is the design's own |
-| `motion` | property | m | Pace, easing and travel of the tab animations. Defaults to the design's motion. |
-| `scrollable` | property | on | Scrollable tabs: keep every tab at its natural width and scroll the strip sideways when |
-| `icons` | property | icons | One icon per tab, stacked above the label (icon-only when there are no labels). |
-| `secondary` | property | on | Secondary tabs: an on-surface label and a full-width underline, for sub-navigation. |
-| `labels` | property | labels | Tab labels in order. |
-| `selected` | property | i | Index of the active tab. |
-| `select` | event | v | Called with the clicked tab index. |
-| `close` | event | v | Called with the index of the tab whose close button was clicked. Setting it also |
+| `closable` | property | flag | Give every tab a close button (a cross after the label). Controlled: the app drops the label in `close`; the tab is not removed here. |
+| `add` | event | — | Show a "+" button after the last tab; the app adds the tab in the handler. |
+| `disabled` | property | list of integer | Tabs (by index) that can't be picked: dimmed, skipped by the arrow keys. |
+| `animation` | property | SelectionMotion | How the selection moves between tabs. `None` (the default) is the design's own (`selection`). |
+| `motion` | property | Motion | Pace, easing and travel of the tab animations. Defaults to the design's motion. |
+| `scrollable` | property | flag | Scrollable tabs: keep every tab at its natural width and scroll the strip sideways when it overflows (instead of squeezing the labels). |
+| `icons` | property | list of IconName | One icon per tab, stacked above the label (icon-only when there are no labels). |
+| `secondary` | property | flag | Secondary tabs: an on-surface label and a full-width underline, for sub-navigation. |
+| `labels` | property | list of text | Tab labels in order. |
+| `selected` | property | integer | Index of the active tab. |
+| `select` | event | integer | Called with the clicked tab index. |
+| `close` | event | integer | Called with the index of the tab whose close button was clicked. Setting it also makes every tab closable. |
 
 ### Tag
 
@@ -1481,7 +1473,7 @@ Content: `text`, `tone`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `solid` | property | solid | Solid fill (default is outlined with a tinted background). |
+| `solid` | property | flag | Solid fill (default is outlined with a tinted background). |
 
 ### TagField
 
@@ -1489,15 +1481,15 @@ Content: `tags`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `trailing` | property | e | Element after the chips (typically a `TextInput`). |
-| `remove` | event | v | Called when it is removed, with the index. |
+| `trailing` | property | impl IntoElement | Element after the chips (typically a `TextInput`). |
+| `remove` | event | integer | Called when it is removed, with the index. |
 
 ### TapTempo
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `beats` | property | n | Beats per bar in the metronome lights (default 4). |
-| `change` | event | v | Called with the new BPM after a tap or a ± adjustment. |
+| `beats` | property | integer | Beats per bar in the metronome lights (default 4). |
+| `change` | event | number | Called with the new BPM after a tap or a ± adjustment. |
 
 ### Text
 
@@ -1505,36 +1497,31 @@ Content: `role`, `text`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `muted` | property | on | Use the secondary text colour. |
+| `muted` | property | flag | Use the secondary text colour. |
 
 ### TextInput
 
-Content: `cx`.
-
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `value` | property | v | Initial text (cursor at the end). |
-| `placeholder` | property | p | Dimmed hint shown while empty. |
-| `label` | property | l | Floating label: sits in the field while it is empty and unfocused, then moves up |
-| `filled` | property | f | Material filled text field (tonal container, bottom indicator) instead of the outlined |
-| `bare` | property | b | No container: no fill, border, glow or height; for embedding the field in another |
-| `multiline` | property | rows | Textarea: Enter inserts a newline and the box is `rows` lines tall. |
-| `password` | property | on | Password field: shows `•` per character and blocks copy/cut. |
-| `corners` | property | c | Cut these corners instead of the theme's. |
-| `set_disabled` | property | d, cx | Disable or enable a field that already exists (the builder form is Self::disabled). |
-| `disabled` | property | d | Disable the control. |
-| `set_on_submit` | property | f | Replace the Enter handler on an existing input (used by composites |
+| `value` | property | text | Initial text (cursor at the end). |
+| `placeholder` | property | text | Dimmed hint shown while empty. |
+| `label` | property | text | Floating label: sits in the field while it is empty and unfocused, then moves up (onto the border, or inside the top of a filled field) and shrinks. |
+| `filled` | property | flag | Material filled text field (tonal container, bottom indicator) instead of the outlined one. Other design systems draw their normal field. |
+| `bare` | property | flag | No container: no fill, border, glow or height; for embedding the field in another surface (search bars, toolbars). |
+| `multiline` | property | integer | Textarea: Enter inserts a newline and the box is `rows` lines tall. |
+| `password` | property | flag | Password field: shows `•` per character and blocks copy/cut. |
+| `corners` | property | Corners | Cut these corners instead of the theme's. |
+| `disabled` | property | flag | Disable the control. |
 | `text` | property | flag | Current text. |
-| `set_text` | property | v, cx | Replace the text programmatically. |
-| `change` | event | v | Called with the full text after every edit. |
-| `submit` | event | v | Called on Enter (single-line only). |
+| `change` | event | text | Called with the full text after every edit. |
+| `submit` | event | text | Called on Enter (single-line only). |
 
 ### ThemeSelector
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `popup_surface` | property | s | Frost and opacity of the open list, see Select::popup_surface. |
-| `system` | property | on | Offer "System" as the first option: follow the operating system's light or dark |
+| `popup_surface` | property | Surface | Frost and opacity of the open list, see `popup_surface`. |
+| `system` | property | flag | Offer "System" as the first option: follow the operating system's light or dark (`follow_system_appearance`) instead of a fixed theme. |
 
 ### ThemeSwitcherBar
 
@@ -1543,8 +1530,8 @@ Content: `cx`.
 | property | kind | value | description |
 | --- | --- | --- | --- |
 | `value` | property | hm | Current value. |
-| `disabled` | property | d | Disable the field. |
-| `change` | event | v | Called when the value changes, with hour and minute. |
+| `disabled` | property | flag | Disable the field. |
+| `change` | event | u32, | Called when the value changes, with hour and minute. |
 
 ### TimePicker
 
@@ -1552,9 +1539,9 @@ Content: `hour`, `minute`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `twelve_hour` | property | on | 12-hour display with AM/PM toggle. |
-| `minute_step` | property | s | Minute step of the picker. |
-| `change` | event | v | Called when the value changes, with hour and minute. |
+| `twelve_hour` | property | flag | 12-hour display with AM/PM toggle. |
+| `minute_step` | property | integer | Minute step of the picker. |
+| `change` | event | u32, | Called when the value changes, with hour and minute. |
 
 ### Timeline
 
@@ -1566,18 +1553,18 @@ Content: `title`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `detail` | property | d | Detail text. |
-| `time` | property | d | Time label. |
-| `tone` | property | t | Semantic tone (colour). |
+| `detail` | property | text | Detail text. |
+| `time` | property | text | Time label. |
+| `tone` | property | Tone | Semantic tone (colour). |
 
 ### Timer
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `seconds` | property | s | Duration in seconds. |
-| `minutes` | property | m | Duration in minutes. |
-| `size` | property | s | Size in px. |
-| `finish` | event | flag | Called once when the countdown reaches zero. |
+| `seconds` | property | integer | Duration in seconds. |
+| `minutes` | property | integer | Duration in minutes. |
+| `size` | property | number | Size in px. |
+| `finish` | event | — | Called once when the countdown reaches zero. |
 
 ### Toast
 
@@ -1589,13 +1576,13 @@ Content: `on`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `disabled` | property | d | Disable interaction. |
-| `indeterminate` | property | m | Half-checked ("some children selected"): drawn as a dash; |
-| `variant` | property | v | Size / look under Material themes; see CheckboxVariant. Meaningful for |
-| `icons` | property | on | Show a check / cross in the thumb (Material switch with icons); Toggle only. |
-| `animation` | property | a | How the switch thumb travels and the tick or dot appears; `None` (the default) is the |
-| `motion` | property | m | Pace, easing and travel (eased or spring); defaults to the design's motion. |
-| `change` | event | f | Called with the requested new value on click. |
+| `disabled` | property | flag | Disable interaction. |
+| `indeterminate` | property | flag | Half-checked ("some children selected"): drawn as a dash; clicking requests `true`. Meaningful for Checkbox only. |
+| `variant` | property | CheckboxVariant | Size / look under Material themes; see CheckboxVariant. Meaningful for Checkbox and Radio (sizes only); other design systems ignore it. |
+| `icons` | property | flag | Show a check / cross in the thumb (Material switch with icons); Toggle only. |
+| `animation` | property | SelectionMotion | How the switch thumb travels and the tick or dot appears; `None` (the default) is the design's own (`selection`). |
+| `motion` | property | Motion | Pace, easing and travel (eased or spring); defaults to the design's motion. |
+| `change` | event | flag | Called with the requested new value on click. |
 
 ### Toolbar
 
@@ -1603,9 +1590,9 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `floating` | property | on | Material 3 Expressive floating toolbar: a lifted pill that hugs its content, instead of |
-| `vibrant` | property | on | Vibrant colour scheme (primary container) instead of the standard surface one. |
-| `trailing` | property | e | Element pinned to the right end (e.g. a crate::Fab). |
+| `floating` | property | flag | Material 3 Expressive floating toolbar: a lifted pill that hugs its content, instead of the docked full-width bar. |
+| `vibrant` | property | flag | Vibrant colour scheme (primary container) instead of the standard surface one. |
+| `trailing` | property | impl IntoElement | Element pinned to the right end (e.g. a `Fab`). |
 
 ### TopAppBar
 
@@ -1613,10 +1600,10 @@ Content: `title`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `leading` | property | glyph | Leading content. |
-| `size` | property | s | Size step. |
-| `scrolled` | property | scrolled | Content is scrolled beneath the bar (tonal container in Material). |
-| `collapse` | property | progress | Collapse progress of a medium / large bar, `0.0` expanded to `1.0` one row. |
+| `leading` | property | text | Leading content. |
+| `size` | property | AppBarSize | Size step. |
+| `scrolled` | property | flag | Content is scrolled beneath the bar (tonal container in Material). |
+| `collapse` | property | number | Collapse progress of a medium / large bar, `0.0` expanded to `1.0` one row. |
 
 ### TreeItem
 
@@ -1624,10 +1611,10 @@ Content: `label`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `disabled` | property | d | Make the item unchoosable. |
-| `icon` | property | icon | Show `icon` before the label. |
-| `expanded` | property | e | Whether the item starts expanded. |
-| `child` | property | c | Add a child. |
+| `disabled` | property | flag | Make the item unchoosable. |
+| `icon` | property | IconName | Show `icon` before the label. |
+| `expanded` | property | flag | Whether the item starts expanded. |
+| `child` | property | TreeItem | Add a child. |
 
 ### TreeNavigation
 
@@ -1635,8 +1622,8 @@ Content: `items`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `selected` | property | path | The leaf selected at first. |
-| `select` | event | v | Called with the path of a leaf when it is chosen. |
+| `selected` | property | list of integer | The leaf selected at first. |
+| `select` | event | list of integer | Called with the path of a leaf when it is chosen. |
 
 ### TreeView
 
@@ -1644,9 +1631,9 @@ Content: `items`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `selected` | property | path | The selected item (controlled). |
-| `toggle` | event | v | Called with the node path when the chevron is clicked. |
-| `select` | event | v | Called when an item is chosen, with the selected indices. |
+| `selected` | property | list of integer | The selected item (controlled). |
+| `toggle` | event | list of integer | Called with the node path when the chevron is clicked. |
+| `select` | event | list of integer | Called when an item is chosen, with the selected indices. |
 
 ### BarChart
 
@@ -1654,20 +1641,20 @@ Content: `series`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `annotations` | property | a | Threshold lines and highlighted bands drawn over the plot. |
-| `max` | property | m | Fix the value-axis maximum (default: fit data). |
+| `annotations` | property | list of Annotation | Threshold lines and highlighted bands drawn over the plot. |
+| `max` | property | number | Fix the value-axis maximum (default: fit data). |
 | `format` | property | f | Custom number formatter for axis labels, tooltips and value labels. |
-| `value_labels` | property | v | Print the value above each bar (vertical, grouped only). |
-| `bar_width` | property | w | Maximum bar thickness in px (default 32). |
-| `title` | property | t | Title above the chart. |
-| `x_title` | property | t | Name of the horizontal axis, centred under the plot (e.g. "Seconds"). |
-| `y_title` | property | t | Name of the vertical axis, over its value labels (e.g. a unit, "Mbps"). |
-| `labels` | property | l | Labels, one per item. |
-| `height` | property | h | Height in px. |
-| `horizontal` | property | h | Lay out horizontally. |
-| `stacked` | property | s | Stack the series instead of grouping them. |
-| `legend` | property | l | Show or hide the legend. |
-| `toggleable` | property | on | Clicking a legend entry hides or shows that series; the axis refits to what is left. |
+| `value_labels` | property | flag | Print the value above each bar (vertical, grouped only). |
+| `bar_width` | property | number | Maximum bar thickness in px (default 32). |
+| `title` | property | text | Title above the chart. |
+| `x_title` | property | text | Name of the horizontal axis, centred under the plot (e.g. "Seconds"). |
+| `y_title` | property | text | Name of the vertical axis, over its value labels (e.g. a unit, "Mbps"). |
+| `labels` | property | list of text | Labels, one per item. |
+| `height` | property | number | Height in px. |
+| `horizontal` | property | flag | Lay out horizontally. |
+| `stacked` | property | flag | Stack the series instead of grouping them. |
+| `legend` | property | flag | Show or hide the legend. |
+| `toggleable` | property | flag | Clicking a legend entry hides or shows that series; the axis refits to what is left. |
 
 ### BubbleTimeline
 
@@ -1675,14 +1662,14 @@ Content: `items`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `max_radius` | property | r | Radius in px of the biggest bubble (default 48, `6..=120`). Shrunk to fit if the pile |
-| `size_label` | property | l | What the size measures, for the details line ("records lost"). |
+| `max_radius` | property | number | Radius in px of the biggest bubble (default 48, `6..=120`). Shrunk to fit if the pile would outgrow the chart. |
+| `size_label` | property | text | What the size measures, for the details line ("records lost"). |
 | `x_format` | property | f | How times are written on the axis and in the details (default: plain numbers). |
-| `centred` | property | on | Spread the bubbles either side of the middle (a sized beeswarm) instead of piling them |
-| `filter` | property | on | Whether clicking a legend entry hides its group (default on). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `centred` | property | flag | Spread the bubbles either side of the middle (a sized beeswarm) instead of piling them up from the axis (default off). |
+| `filter` | property | flag | Whether clicking a legend entry hides its group (default on). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### SplitFlow
 
@@ -1690,10 +1677,10 @@ Content: `steps`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `max_width` | property | w | Keep the flow at most `w` px wide, centred (default: the full width). With a tall |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `max_width` | property | number | Keep the flow at most `w` px wide, centred (default: the full width). With a tall `height` this gives the long, narrow poster form, where the ribbons carry the eye down. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Legend
 
@@ -1701,7 +1688,7 @@ Content: `items`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `of_series` | property | t, series | Legend for `series` using palette colours. |
+| `of_series` | property | Theme, list of Series | Legend for `series` using palette colours. |
 
 ### Bullet
 
@@ -1709,14 +1696,14 @@ Content: `label`, `value`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `target` | property | t | Target marker position. |
-| `ranges` | property | r | Upper bounds of the qualitative bands, e.g. `[150, 225, 300]` for |
-| `max` | property | m | Scale maximum (default: the largest of value, target and ranges). |
-| `nice_scale` | property | on | Round the scale up to a clean number (420 → 500), so a live reading keeps a steady |
-| `color` | property | c | Value bar colour (default: the theme's primary). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `target` | property | number | Target marker position. |
+| `ranges` | property | list of number | Upper bounds of the qualitative bands, e.g. `[150, 225, 300]` for poor / fair / good. |
+| `max` | property | number | Scale maximum (default: the largest of value, target and ranges). |
+| `nice_scale` | property | flag | Round the scale up to a clean number (420 → 500), so a live reading keeps a steady scale and the end reads well. Pair with a `target` at the peak seen so far for a speed meter. |
+| `color` | property | colour | Value bar colour (default: the theme's primary). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### PairedBars
 
@@ -1724,11 +1711,11 @@ Content: `rows`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `names` | property | a, b | Names of the two states (legend and tooltips). |
-| `shared_scale` | property | on | Use one scale for every row instead of one per row. |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `names` | property | text, text | Names of the two states (legend and tooltips). |
+| `shared_scale` | property | flag | Use one scale for every row instead of one per row. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Lollipop
 
@@ -1736,11 +1723,11 @@ Content: `items`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `compare` | property | values | Second value per category: draws a dumbbell between the two. |
-| `names` | property | a, b | Names of the two states in dumbbell mode. |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `compare` | property | list of number | Second value per category: draws a dumbbell between the two. |
+| `names` | property | text, text | Names of the two states in dumbbell mode. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### SlopeChart
 
@@ -1748,10 +1735,10 @@ Content: `items`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `headers` | property | a, b | Column headers. |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `headers` | property | text, text | Column headers. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Histogram
 
@@ -1759,14 +1746,14 @@ Content: `values`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `annotations` | property | a | Threshold lines and highlighted bands drawn over the plot. |
-| `kde` | property | on | Overlay a kernel-density curve (scaled to the tallest bin). |
-| `stats` | property | on | Mark the mean (solid) and median (dashed) with labelled lines. |
-| `bins` | property | n | Number of bins. |
-| `color` | property | c | Colour (default: the theme's). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `annotations` | property | list of Annotation | Threshold lines and highlighted bands drawn over the plot. |
+| `kde` | property | flag | Overlay a kernel-density curve (scaled to the tallest bin). |
+| `stats` | property | flag | Mark the mean (solid) and median (dashed) with labelled lines. |
+| `bins` | property | integer | Number of bins. |
+| `color` | property | colour | Colour (default: the theme's). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### BoxPlot
 
@@ -1774,12 +1761,12 @@ Content: `groups`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `notch` | property | on | Notched boxes: the notch is the ~95% confidence interval of the median. |
-| `mean` | property | on | Mark each group's mean with a diamond. |
-| `points` | property | on | Draw every sample as a jittered dot behind the box. |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `notch` | property | flag | Notched boxes: the notch is the ~95% confidence interval of the median. |
+| `mean` | property | flag | Mark each group's mean with a diamond. |
+| `points` | property | flag | Draw every sample as a jittered dot behind the box. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Sankey
 
@@ -1787,10 +1774,10 @@ Content: `links`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `node_width` | property | w | Node bar width in px. |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `node_width` | property | number | Node bar width in px. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### CalendarHeatmap
 
@@ -1798,13 +1785,13 @@ Content: `values`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `from_date` | property | year, month, day | First day as `(year, month, day)`: sets the weekday and labels months. |
-| `start_weekday` | property | d | Weekday of the first value when no date is given (`0` Monday). |
-| `cell` | property | px | Cell size in px (default 14). |
-| `levels` | property | n | Number of intensity levels including "none" (default 5). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `from_date` | property | integer, integer, integer | First day as `(year, month, day)`: sets the weekday and labels months. |
+| `start_weekday` | property | integer | Weekday of the first value when no date is given (`0` Monday). |
+| `cell` | property | number | Cell size in px (default 14). |
+| `levels` | property | integer | Number of intensity levels including "none" (default 5). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### ViolinChart
 
@@ -1812,9 +1799,9 @@ Content: `groups`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### RoseChart
 
@@ -1822,11 +1809,11 @@ Content: `items`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `size` | property | px | Diameter in px. |
-| `hole` | property | h | Hole radius as a fraction `0..0.8` of the outer radius. |
-| `scale` | property | s | Value → radius mapping. |
-| `legend` | property | on | Show the legend (default on). |
-| `title` | property | t | Title above the chart. |
+| `size` | property | number | Diameter in px. |
+| `hole` | property | number | Hole radius as a fraction `0..0.8` of the outer radius. |
+| `scale` | property | RoseScale | Value → radius mapping. |
+| `legend` | property | flag | Show the legend (default on). |
+| `title` | property | text | Title above the chart. |
 
 ### SpanFan
 
@@ -1834,14 +1821,14 @@ Content: `items`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `sweep` | property | turns | The arc the spokes fill, in turns centred on the top (default 0.75, `0.05..=1`). |
-| `order` | property | o | The order the spokes go round in (default: as given). |
-| `hub` | property | h | The hub's radius, as a share of the fan's (default 0.16, `0..=0.6`). |
-| `filter` | property | on | Let the legend hide and show groups (default on; needs two groups or more). |
+| `sweep` | property | number | The arc the spokes fill, in turns centred on the top (default 0.75, `0.05..=1`). |
+| `order` | property | FanOrder | The order the spokes go round in (default: as given). |
+| `hub` | property | number | The hub's radius, as a share of the fan's (default 0.16, `0..=0.6`). |
+| `filter` | property | flag | Let the legend hide and show groups (default on; needs two groups or more). |
 | `magnitude_format` | property | f | Formatter for magnitudes in the readout. |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Funnel
 
@@ -1849,9 +1836,9 @@ Content: `stages`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Waterfall
 
@@ -1859,11 +1846,11 @@ Content: `steps`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `annotations` | property | a | Threshold lines and highlighted bands drawn over the plot. |
-| `total` | property | on | Append a "Total" bar (default on). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `annotations` | property | list of Annotation | Threshold lines and highlighted bands drawn over the plot. |
+| `total` | property | flag | Append a "Total" bar (default on). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### ScatterPlot
 
@@ -1871,9 +1858,9 @@ Content: `series`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `annotations` | property | a | Threshold lines and highlighted bands drawn over the plot. |
-| `height` | property | h | Height in px. |
-| `legend` | property | l | Show or hide the legend. |
+| `annotations` | property | list of Annotation | Threshold lines and highlighted bands drawn over the plot. |
+| `height` | property | number | Height in px. |
+| `legend` | property | flag | Show or hide the legend. |
 
 ### Heatmap
 
@@ -1881,11 +1868,11 @@ Content: `rows`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `row_labels` | property | l | Row labels. |
-| `col_labels` | property | l | Column labels. |
-| `stretch` | property | on | Let cells grow to fill the full width instead of capping at 4× the cell size. |
-| `cell` | property | s | Cell size in px. |
-| `gradient` | property | g | Colour scale; `Gradient::Theme` (default) mixes surface → primary. |
+| `row_labels` | property | list of text | Row labels. |
+| `col_labels` | property | list of text | Column labels. |
+| `stretch` | property | flag | Let cells grow to fill the full width instead of capping at 4× the cell size. |
+| `cell` | property | number | Cell size in px. |
+| `gradient` | property | Gradient | Colour scale; `Theme` (default) mixes surface → primary. |
 
 ### Sunburst
 
@@ -1893,10 +1880,10 @@ Content: `root`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `hole` | property | h | The empty middle, as a share of the radius (default 0.25, `0..=0.8`). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `hole` | property | number | The empty middle, as a share of the radius (default 0.25, `0..=0.8`). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Icicle
 
@@ -1904,9 +1891,9 @@ Content: `root`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Waffle
 
@@ -1914,10 +1901,10 @@ Content: `items`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `grid` | property | cols, rows | Columns and rows of the grid (each `1..=50`). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `grid` | property | integer, integer | Columns and rows of the grid (each `1..=50`). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Marimekko
 
@@ -1925,9 +1912,9 @@ Content: `segments`, `columns`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### KpiTile
 
@@ -1935,9 +1922,9 @@ Content: `label`, `value`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `previous` | property | v | The value last period; the tile shows the change from it. |
-| `trend` | property | values | Recent values, drawn as a sparkline under the number. |
-| `lower_is_better` | property | l | A fall is good news (costs, errors, latency): falls show in the rising colour. |
+| `previous` | property | number | The value last period; the tile shows the change from it. |
+| `trend` | property | list of number | Recent values, drawn as a sparkline under the number. |
+| `lower_is_better` | property | flag | A fall is good news (costs, errors, latency): falls show in the rising colour. |
 | `format` | property | f | Custom number formatter for the value. |
 
 ### BumpChart
@@ -1946,10 +1933,10 @@ Content: `series`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `labels` | property | l | Step labels under the chart, one per value. |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `labels` | property | list of text | Step labels under the chart, one per value. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### RidgelineChart
 
@@ -1957,10 +1944,10 @@ Content: `groups`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `overlap` | property | o | How tall a ridge may rise, in row heights (default 1.8; 1 = no overlap). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `overlap` | property | number | How tall a ridge may rise, in row heights (default 1.8; 1 = no overlap). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### HorizonChart
 
@@ -1968,10 +1955,10 @@ Content: `series`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `bands` | property | n | How many bands each strip folds into (default 3, 1..=5). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `bands` | property | integer | How many bands each strip folds into (default 3, 1..=5). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### LineChart
 
@@ -1979,29 +1966,29 @@ Content: `series`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `glow` | property | g | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
-| `annotations` | property | a | Threshold lines and highlighted bands drawn over the plot. |
-| `y_range` | property | lo, hi | Fix the Y axis to `lo..=hi` (default: fit data, including zero). |
+| `glow` | property | ChartGlow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
+| `annotations` | property | list of Annotation | Threshold lines and highlighted bands drawn over the plot. |
+| `y_range` | property | number, number | Fix the Y axis to `lo..=hi` (default: fit data, including zero). |
 | `format` | property | f | Custom number formatter for axis labels and tooltips. |
-| `grid` | property | g | Show horizontal gridlines (default on). |
-| `stroke_width` | property | w | Line thickness in px (default: the design's chart style). |
-| `stepped` | property | s | Step (staircase) interpolation instead of straight segments. |
-| `include_zero` | property | z | Force the Y axis to include zero (default on). |
-| `secondary` | property | s | Series drawn against a second y axis on the right; its gridlines align |
-| `title` | property | t | Title above the chart. |
-| `x_title` | property | t | Name of the horizontal axis, centred under the plot (e.g. "Seconds"). |
-| `y_title` | property | t | Name of the vertical axis, over its value labels (e.g. a unit, "Mbps"). |
-| `labels` | property | l | X-axis category labels. |
-| `height` | property | h | Height in px. |
-| `area` | property | a | Fill under each line. |
-| `smooth` | property | s | Draw smooth curves instead of straight segments. |
-| `crosshair` | property | on | Vertical hairline that snaps to the nearest sample under the pointer, |
-| `points` | property | p | Hoverable point markers (default on). |
-| `legend` | property | l | Show or hide the legend. |
-| `time_axis` | property | stamps | Place the points by timestamp (unix seconds, UTC) instead of equal slots, and label the |
-| `utc_offset` | property | secs | Fixed UTC offset in seconds for the time axis labels (default 0 = UTC). |
-| `patterns` | property | on | Draw each series with its own dash pattern (solid, dashed, dotted, dash-dot), so the |
-| `toggleable` | property | on | Clicking a legend entry hides or shows that series; the axis refits to what is left. |
+| `grid` | property | flag | Show horizontal gridlines (default on). |
+| `stroke_width` | property | number | Line thickness in px (default: the design's chart style). |
+| `stepped` | property | flag | Step (staircase) interpolation instead of straight segments. |
+| `include_zero` | property | flag | Force the Y axis to include zero (default on). |
+| `secondary` | property | list of Series | Series drawn against a second y axis on the right; its gridlines align with the primary axis. |
+| `title` | property | text | Title above the chart. |
+| `x_title` | property | text | Name of the horizontal axis, centred under the plot (e.g. "Seconds"). |
+| `y_title` | property | text | Name of the vertical axis, over its value labels (e.g. a unit, "Mbps"). |
+| `labels` | property | list of text | X-axis category labels. |
+| `height` | property | number | Height in px. |
+| `area` | property | flag | Fill under each line. |
+| `smooth` | property | flag | Draw smooth curves instead of straight segments. |
+| `crosshair` | property | flag | Vertical hairline that snaps to the nearest sample under the pointer, with a value readout for every series. |
+| `points` | property | flag | Hoverable point markers (default on). |
+| `legend` | property | flag | Show or hide the legend. |
+| `time_axis` | property | list of number | Place the points by timestamp (unix seconds, UTC) instead of equal slots, and label the x axis with calendar-aligned ticks (seconds … years, chosen from the span). Sample `i` of every series sits at `stamps[i]`. Use `utc_offset` for a local zone. |
+| `utc_offset` | property | integer | Fixed UTC offset in seconds for the time axis labels (default 0 = UTC). |
+| `patterns` | property | flag | Draw each series with its own dash pattern (solid, dashed, dotted, dash-dot), so the lines stay apart without relying on colour (colour-blind and print safe). |
+| `toggleable` | property | flag | Clicking a legend entry hides or shows that series; the axis refits to what is left. |
 
 ### RenkoChart
 
@@ -2009,9 +1996,9 @@ Content: `closes`, `brick`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### DepthChart
 
@@ -2019,10 +2006,10 @@ Content: `bids`, `asks`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `glow` | property | g | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `glow` | property | ChartGlow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Gantt
 
@@ -2031,8 +2018,8 @@ Content: `tasks`.
 | property | kind | value | description |
 | --- | --- | --- | --- |
 | `format` | property | f | Format task times in tooltips. |
-| `title` | property | t | Title text. |
-| `label_width` | property | w | Width of the task-name column. |
+| `title` | property | text | Title text. |
+| `label_width` | property | number | Width of the task-name column. |
 
 ### ChartStack
 
@@ -2040,9 +2027,9 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `pane` | property | weight, build | Add a pane of relative `weight`; `build` receives its height in px. |
-| `height` | property | h | Total height of the stack in px. |
-| `gap` | property | g | Gap in px. |
+| `pane` | property | number | Add a pane of relative `weight`; `build` receives its height in px. |
+| `height` | property | number | Total height of the stack in px. |
+| `gap` | property | number | Gap in px. |
 
 ### TimeScatter
 
@@ -2050,16 +2037,16 @@ Content: `points`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `filter` | property | on | Let the legend hide and show groups (default on; needs two groups or more). |
-| `frontier` | property | on | Draw the record frontier: the best value so far, as a staircase. |
-| `trend` | property | on | Draw the least-squares trend line through all points. |
-| `trails` | property | on | Join each group's points in time order. |
-| `reference` | property | y, label | A dashed reference line at value `y`, labelled `label` (a target, a break-even, ...). |
+| `filter` | property | flag | Let the legend hide and show groups (default on; needs two groups or more). |
+| `frontier` | property | flag | Draw the record frontier: the best value so far, as a staircase. |
+| `trend` | property | flag | Draw the least-squares trend line through all points. |
+| `trails` | property | flag | Join each group's points in time order. |
+| `reference` | property | number, text | A dashed reference line at value `y`, labelled `label` (a target, a break-even, ...). |
 | `x_format` | property | f | Formatter for times (the x axis). |
 | `size_format` | property | f | Formatter for bubble sizes in the readout. |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### ParallelCoordinates
 
@@ -2067,9 +2054,9 @@ Content: `axes`, `items`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Hexbin
 
@@ -2077,10 +2064,10 @@ Content: `points`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `radius` | property | r | Hexagon radius in px (default 10, `4..=40`). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `radius` | property | number | Hexagon radius in px (default 10, `4..=40`). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### NetworkGraph
 
@@ -2088,10 +2075,10 @@ Content: `nodes`, `links`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `groups` | property | g | A group per node (by index), coloured alike; nodes without one share the first colour. |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `groups` | property | list of integer | A group per node (by index), coloured alike; nodes without one share the first colour. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### ChordDiagram
 
@@ -2099,9 +2086,9 @@ Content: `names`, `matrix`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### ArcDiagram
 
@@ -2109,9 +2096,9 @@ Content: `nodes`, `links`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### ProportionalSquares
 
@@ -2119,10 +2106,10 @@ Content: `groups`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `filter` | property | on | Let the legend hide and show groups (default on; needs two groups or more). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `filter` | property | flag | Let the legend hide and show groups (default on; needs two groups or more). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### CirclePack
 
@@ -2130,9 +2117,9 @@ Content: `root`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Treemap
 
@@ -2140,9 +2127,9 @@ Content: `items`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### RadialBar
 
@@ -2150,9 +2137,9 @@ Content: `rings`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `glow` | property | g | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
-| `size` | property | s | Size in px. |
-| `legend` | property | l | Show or hide the legend. |
+| `glow` | property | ChartGlow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
+| `size` | property | number | Size in px. |
+| `legend` | property | flag | Show or hide the legend. |
 
 ### PeakRange
 
@@ -2160,12 +2147,12 @@ Content: `series`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `x_labels` | property | l | Labels spread evenly under the horizon (months, years, ...). |
-| `lanes` | property | n | Stand the series on `n` horizons (series `i` on lane `i % n`; lane 0 is lowest and |
-| `cap` | property | c | Light the top of each mountain above this share of its summit (default 1: off). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `x_labels` | property | list of text | Labels spread evenly under the horizon (months, years, ...). |
+| `lanes` | property | integer | Stand the series on `n` horizons (series `i` on lane `i % n`; lane 0 is lowest and in front). Default 1. |
+| `cap` | property | number | Light the top of each mountain above this share of its summit (default 1: off). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### PieChart
 
@@ -2173,18 +2160,18 @@ Content: `slices`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `style` | property | s | Look of the slices (default PieStyle::Solid). `Segmented` and `Hud` |
-| `gap` | property | g | Straight gap between slices in px (default 2, `0` = flush). |
-| `explode` | property | px | Push every slice outward by `px` (an exploded pie), up to 10. |
-| `colors` | property | c | Slice colours (cycled) instead of the theme's series colours, e.g. a |
-| `arc` | property | start, sweep | Draw only `sweep` of a full turn (`0.5` = half donut), beginning at |
-| `selected` | property | i | Controlled selection (`None` = nothing selected). Without this the |
-| `selected_color` | property | c | Outline colour of the selected slice (default: the theme accent). |
-| `size` | property | s | Size in px. |
-| `donut` | property | hole | Donut hole as a fraction of the radius (`0` = pie). |
-| `center` | property | c | Text shown in the centre: the first line as the headline (sized to the hole), any |
-| `legend` | property | l | Show or hide the legend. |
-| `select` | event | v | Called with the new selection (`None` when deselected) on click. |
+| `style` | property | PieStyle | Look of the slices (default `Solid`). `Segmented` and `Hud` are rings: they use at least a 0.55 / 0.76 hole. |
+| `gap` | property | number | Straight gap between slices in px (default 2, `0` = flush). |
+| `explode` | property | number | Push every slice outward by `px` (an exploded pie), up to 10. |
+| `colors` | property | list of colour | Slice colours (cycled) instead of the theme's series colours, e.g. a monochrome ramp. |
+| `arc` | property | number, number | Draw only `sweep` of a full turn (`0.5` = half donut), beginning at `start` turns clockwise from the top (`0.75` = from the left). |
+| `selected` | property | integer | Controlled selection (`None` = nothing selected). Without this the chart keeps its own selection, toggled by clicking a slice. |
+| `selected_color` | property | colour | Outline colour of the selected slice (default: the theme accent). |
+| `size` | property | number | Size in px. |
+| `donut` | property | number | Donut hole as a fraction of the radius (`0` = pie). |
+| `center` | property | text | Text shown in the centre: the first line as the headline (sized to the hole), any further lines (after `\n`) as a caption ("76 GB\nTotal traffic"). |
+| `legend` | property | flag | Show or hide the legend. |
+| `select` | event | integer | Called with the new selection (`None` when deselected) on click. |
 
 ### ControlChart
 
@@ -2192,12 +2179,12 @@ Content: `values`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `labels` | property | l | Sample labels under the chart (shown when there is one per value). |
-| `baseline` | property | n | Set the centre and limits from the first `n` samples only (a known stable period), |
-| `sigma` | property | k | How many σ the limits sit from the centre (default 3, `1..=6`). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `labels` | property | list of text | Sample labels under the chart (shown when there is one per value). |
+| `baseline` | property | integer | Set the centre and limits from the first `n` samples only (a known stable period), then judge every sample against them. Default: all samples. |
+| `sigma` | property | number | How many σ the limits sit from the centre (default 3, `1..=6`). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### EventTimeline
 
@@ -2205,49 +2192,49 @@ Content: `lanes`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Pulse
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `ecg` | property | bpm | Electrocardiogram at `bpm`. |
-| `pleth` | property | bpm | SpO₂ plethysmograph at `bpm`. |
-| `art` | property | bpm | Arterial pressure wave at `bpm`. |
-| `resp` | property | rpm | Respiration at `rpm` breaths per minute. |
+| `ecg` | property | number | Electrocardiogram at `bpm`. |
+| `pleth` | property | number | SpO₂ plethysmograph at `bpm`. |
+| `art` | property | number | Arterial pressure wave at `bpm`. |
+| `resp` | property | number | Respiration at `rpm` breaths per minute. |
 | `eeg` | property | flag | EEG-like activity. |
-| `kind` | property | kind, rate | Any other generated kind (sine, square, triangle) at `rate` cycles/min. |
-| `data` | property | samples, rate | Play back recorded `samples` (nominally `-1..=1`) at `rate` Hz, looping. |
-| `rhythm` | property | r | ECG rhythm (normal, atrial fibrillation, ST elevation, ...). |
-| `variability` | property | v | Beat-to-beat timing variation `0..=1` (heart-rate variability). |
-| `noise` | property | n | Random noise amplitude `0..=0.5` (electrode / motion artefact). |
-| `wander` | property | n | Baseline wander amplitude `0..=0.5`. |
-| `seed` | property | s | Distinguish two otherwise identical traces. |
-| `mode` | property | m | Sweep, scroll or static. |
-| `live` | property | on | Animate (default on). Off draws one still frame. |
-| `seconds` | property | s | Seconds of signal across the screen (default 6). |
-| `speed` | property | s | Playback speed (`1` real time). |
-| `gain` | property | g | Amplitude gain (default 1). |
-| `grid` | property | g | Background grid. |
-| `cells` | property | n | Large grid cells across the width (default 12). |
-| `color` | property | c | Trace colour (default by signal kind). |
-| `line_width` | property | w | Line width in px. |
-| `glow` | property | g | Glow under the trace. |
-| `trail` | property | t | How strongly older parts of the trace fade: `0` none, `1` strong. |
-| `gap` | property | g | Width of the erased gap ahead of the sweep head, as a fraction of the |
-| `fill` | property | on | Shade the area between the trace and its baseline. |
-| `head` | property | on | A bright dot at the write head (default on). |
-| `markers` | property | on | Mark detected peaks (R waves) with small ticks. |
-| `calibration` | property | on | Draw a 1 mV calibration pulse at the left edge. |
-| `beat_led` | property | on | A LED beside the readout that flashes with each beat. |
-| `label` | property | l | Lead / channel label, e.g. `"II"`. |
-| `readout` | property | value, unit | A fixed readout: value and unit, e.g. `("98", "%")`. |
-| `show_rate` | property | on | Show the signal's rate as the readout (bpm for ECG, rpm for resp). |
-| `alarm` | property | lo, hi | Alarm limits for the rate readout: outside `lo..=hi` it turns red and |
-| `footer` | property | f | Footer text, e.g. `"25 mm/s · 10 mm/mV"`. |
-| `size` | property | w, h | Screen size in px. |
+| `kind` | property | PulseKind, number | Any other generated kind (sine, square, triangle) at `rate` cycles/min. |
+| `data` | property | list of number, number | Play back recorded `samples` (nominally `-1..=1`) at `rate` Hz, looping. |
+| `rhythm` | property | PulseRhythm | ECG rhythm (normal, atrial fibrillation, ST elevation, ...). |
+| `variability` | property | number | Beat-to-beat timing variation `0..=1` (heart-rate variability). |
+| `noise` | property | number | Random noise amplitude `0..=0.5` (electrode / motion artefact). |
+| `wander` | property | number | Baseline wander amplitude `0..=0.5`. |
+| `seed` | property | number | Distinguish two otherwise identical traces. |
+| `mode` | property | PulseMode | Sweep, scroll or static. |
+| `live` | property | flag | Animate (default on). Off draws one still frame. |
+| `seconds` | property | number | Seconds of signal across the screen (default 6). |
+| `speed` | property | number | Playback speed (`1` real time). |
+| `gain` | property | number | Amplitude gain (default 1). |
+| `grid` | property | PulseGrid | Background grid. |
+| `cells` | property | integer | Large grid cells across the width (default 12). |
+| `color` | property | colour | Trace colour (default by signal kind). |
+| `line_width` | property | number | Line width in px. |
+| `glow` | property | ChartGlow | Glow under the trace. |
+| `trail` | property | number | How strongly older parts of the trace fade: `0` none, `1` strong. |
+| `gap` | property | number | Width of the erased gap ahead of the sweep head, as a fraction of the screen (default 0.06). |
+| `fill` | property | flag | Shade the area between the trace and its baseline. |
+| `head` | property | flag | A bright dot at the write head (default on). |
+| `markers` | property | flag | Mark detected peaks (R waves) with small ticks. |
+| `calibration` | property | flag | Draw a 1 mV calibration pulse at the left edge. |
+| `beat_led` | property | flag | A LED beside the readout that flashes with each beat. |
+| `label` | property | text | Lead / channel label, e.g. `"II"`. |
+| `readout` | property | text, text | A fixed readout: value and unit, e.g. `("98", "%")`. |
+| `rate_label` | property | flag | Show the signal's rate as the readout (bpm for ECG, rpm for resp). |
+| `alarm` | property | number, number | Alarm limits for the rate readout: outside `lo..=hi` it turns red and blinks. |
+| `footer` | property | text | Footer text, e.g. `"25 mm/s · 10 mm/mV"`. |
+| `size` | property | number, number | Screen size in px. |
 
 ### RadarChart
 
@@ -2255,10 +2242,10 @@ Content: `axes`, `series`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `glow` | property | g | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
-| `size` | property | s | Size in px. |
-| `max` | property | m | Maximum value. |
-| `legend` | property | l | Show or hide the legend. |
+| `glow` | property | ChartGlow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
+| `size` | property | number | Size in px. |
+| `max` | property | number | Maximum value. |
+| `legend` | property | flag | Show or hide the legend. |
 
 ### ShardMap
 
@@ -2266,10 +2253,10 @@ Content: `groups`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `outline` | property | o | The outline to fill (default: a circle). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `outline` | property | Outline | The outline to fill (default: a circle). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Sparkline
 
@@ -2277,17 +2264,16 @@ Content: `values`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `glow` | property | g | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
-| `style` | property | s | Drawing style (default SparkStyle::Line). |
-| `guide` | property | g | Faint dashed reference line at the mean, the peak or a fixed value. |
-| `fluid` | property | f | Stretch to the available width instead of the fixed `w`. |
-| `live` | property | window | Draws a live window of samples instead of fixed values, sliding left between samples. |
-| `marker` | property | m | Shape at the line's tip (default `Dot`; `Marker::None` to hide). |
-| `all_points` | property | a | Draw the marker on every point instead of only the last. |
-| `size` | property | w, h | Width and height in px. |
-| `color` | property | c | Colour (default: the theme's). |
-| `smooth` | property | n | Round the line with `n` interpolated points per segment (0 = straight). |
-| `area` | property | a | Fill the area under the line. |
+| `glow` | property | ChartGlow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
+| `style` | property | SparkStyle | Drawing style (default `Line`). |
+| `guide` | property | SparkGuide | Faint dashed reference line at the mean, the peak or a fixed value. |
+| `fluid` | property | flag | Stretch to the available width instead of the fixed `w`. |
+| `marker` | property | Marker | Shape at the line's tip (default `Dot`; `None` to hide). |
+| `all_points` | property | flag | Draw the marker on every point instead of only the last. |
+| `size` | property | number, number | Width and height in px. |
+| `color` | property | colour | Colour (default: the theme's). |
+| `smooth` | property | integer | Round the line with `n` interpolated points per segment (0 = straight). |
+| `area` | property | flag | Fill the area under the line. |
 
 ### Beeswarm
 
@@ -2295,10 +2281,10 @@ Content: `groups`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `radius` | property | r | Dot radius in px (default 3.5, `1..=10`). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `radius` | property | number | Dot radius in px (default 3.5, `1..=10`). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Ecdf
 
@@ -2306,9 +2292,9 @@ Content: `series`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### ErrorBars
 
@@ -2316,10 +2302,10 @@ Content: `rows`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `reference` | property | v | A vertical reference line at `v`. |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `reference` | property | number | A vertical reference line at `v`. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### SlotGrid
 
@@ -2327,12 +2313,12 @@ Content: `slots`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `row` | property | label, blocks | A row of blocks. |
-| `caption` | property | title, note | A title and a quieter note above the grid ("2.4 GHz", "2412–2484 MHz"). |
-| `corner` | property | name | Name of the slot header row, shown in the row-label column ("Channels"). |
-| `compact` | property | on | Thin rails with the slot names underneath, for an overview. |
-| `legend` | property | names | A legend underneath naming the states in SlotState::ALL order (the domain's own |
-| `pick` | event | v | Called with `(row, block)` when a block is clicked. |
+| `row` | property | text, list of Slot | A row of blocks. |
+| `caption` | property | text, text | A title and a quieter note above the grid ("2.4 GHz", "2412–2484 MHz"). |
+| `corner` | property | text | Name of the slot header row, shown in the row-label column ("Channels"). |
+| `compact` | property | flag | Thin rails with the slot names underneath, for an overview. |
+| `legend` | property | list of text | A legend underneath naming the states in `ALL` order (the domain's own words; `ALL`.map (`label`)` for generic ones). |
+| `pick` | event | usize, | Called with `(row, block)` when a block is clicked. |
 
 ### StatusStrip
 
@@ -2360,7 +2346,7 @@ Content: `lo`, `hi`, `value`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `low_is_good` | property | on | Low values are the good ones (latency, error rate). |
+| `low_is_good` | property | flag | Low values are the good ones (latency, error rate). |
 | `format` | property | f | Custom formatter for the tick labels. |
 
 ### ParetoChart
@@ -2369,10 +2355,10 @@ Content: `items`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `cutoff` | property | c | The cumulative share that ends the vital few (default 0.8, `0..=1`). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `cutoff` | property | number | The cumulative share that ends the vital few (default 0.8, `0..=1`). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### DivergingBars
 
@@ -2380,11 +2366,11 @@ Content: `parts`, `rows`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `split` | property | s | How many parts sit left of the centre; a fraction puts that part across it. |
-| `percent` | property | p | Scale every row to 100 % (default on; off keeps the raw values, as for a pyramid). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `split` | property | number | How many parts sit left of the centre; a fraction puts that part across it. |
+| `percent` | property | flag | Scale every row to 100 % (default on; off keeps the raw values, as for a pyramid). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### StackedAreaChart
 
@@ -2392,14 +2378,14 @@ Content: `series`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `glow` | property | g | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
-| `annotations` | property | a | Threshold lines and highlighted bands drawn over the plot. |
-| `offset` | property | o | Where the stack sits: on zero (default), stretched to 100%, or floating as a stream |
-| `labels` | property | l | Labels, one per item. |
-| `legend` | property | l | Show or hide the legend. |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `glow` | property | ChartGlow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
+| `annotations` | property | list of Annotation | Threshold lines and highlighted bands drawn over the plot. |
+| `offset` | property | StackOffset | Where the stack sits: on zero (default), stretched to 100%, or floating as a stream graph (`Silhouette`, `Wiggle`; no value axis then). |
+| `labels` | property | list of text | Labels, one per item. |
+| `legend` | property | flag | Show or hide the legend. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### Candlestick
 
@@ -2407,15 +2393,15 @@ Content: `candles`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `labels` | property | l | Labels, one per item. |
-| `style` | property | s | Candles (default), Heikin-Ashi or OHLC bars. |
-| `volume` | property | on | Volume bars along the bottom of the price pane. |
-| `overlay` | property | o | Add a price overlay (call repeatedly). |
-| `pane` | property | p | Add an indicator pane under the chart (call repeatedly). |
-| `markers` | property | m | Buy/sell markers. |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `labels` | property | list of text | Labels, one per item. |
+| `style` | property | CandleStyle | Candles (default), Heikin-Ashi or OHLC bars. |
+| `volume` | property | flag | Volume bars along the bottom of the price pane. |
+| `overlay` | property | CandleOverlay | Add a price overlay (call repeatedly). |
+| `pane` | property | CandlePane | Add an indicator pane under the chart (call repeatedly). |
+| `markers` | property | list of TradeMarker | Buy/sell markers. |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ### VoronoiChart
 
@@ -2423,30 +2409,30 @@ Content: `points`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `ring` | property | items | A pie drawn as a Voronoi diagram: one weighted site per `(label, value)` on a ring, |
-| `stipple` | property | density, n, relax, seed | A mosaic: `n` points sampled from `density[row][col]` (row 0 on top), relaxed `relax` |
-| `bounds` | property | x0, x1, y0, y1 | Fix the visible data window `x0..x1`, `y0..y1` instead of fitting it to the points. |
-| `gradient` | property | g | Colour each cell by its point's value along `g`. |
-| `probe` | property | x, y | A temporary extra site at the data position `(x, y)`, like a cursor. |
-| `axes` | property | v | Tick labels along the bottom and left edges, in data units (default: off). |
-| `neighbours` | property | v | Hovering a point links it to the points whose cells touch its own (default: on). |
-| `links` | property | v | Draw the Delaunay links between neighbouring points (default: off). |
-| `labels` | property | v | Name each point on the plot (default: on). |
-| `borders` | property | v | Draw the borders between cells and territories (default: on). |
-| `show_sites` | property | v | Draw a dot on each point (default: on). |
-| `shade_by_distance` | property | v | Fade each pixel with its distance from its point (default: off). |
-| `metric` | property | v | The distance that decides the nearest point (default: Euclidean). |
-| `weighted` | property | v | Heavier points own larger cells: a power diagram (default: off). |
-| `farthest` | property | v | Each spot takes its farthest point instead of its nearest (default: off). |
-| `knn` | property | v | Colour each spot by the majority category among its `k` nearest points. |
-| `relax` | property | v | Lloyd steps: points move to their cells' centres (up to 30), evening the cells out. |
-| `merge` | property | v | Same-category cells share one region with no border between them (default: on). |
-| `clip_circle` | property | v | Fill only the inscribed disc (default: off). |
-| `phase` | property | v | Drift the points around their places; 0 leaves them (default: 0). |
-| `square` | property | v | Equal x and y scale, so distances are true (for maps; default: off). |
-| `height` | property | h | Chart height in px. |
-| `title` | property | t | Title above the chart. |
-| `format` | property | f | Custom number formatter for labels and tooltips. |
+| `ring` | property | list of item | A pie drawn as a Voronoi diagram: one weighted site per `(label, value)` on a ring, inside a disc, so the wedges follow the values. |
+| `stipple` | property | list of list of number, integer, integer, integer | A mosaic: `n` points sampled from `density[row][col]` (row 0 on top), relaxed `relax` times so they crowd where the density is high, each coloured by the density there. |
+| `bounds` | property | number, number, number, number | Fix the visible data window `x0..x1`, `y0..y1` instead of fitting it to the points. Invalid bounds (not finite, or empty) fall back to fitting. |
+| `gradient` | property | Gradient | Colour each cell by its point's value along `g`. |
+| `probe` | property | number, number | A temporary extra site at the data position `(x, y)`, like a cursor. |
+| `axes` | property | flag | Tick labels along the bottom and left edges, in data units (default: off). |
+| `neighbours` | property | flag | Hovering a point links it to the points whose cells touch its own (default: on). |
+| `links` | property | flag | Draw the Delaunay links between neighbouring points (default: off). |
+| `labels` | property | flag | Name each point on the plot (default: on). |
+| `borders` | property | flag | Draw the borders between cells and territories (default: on). |
+| `site_dots` | property | flag | Draw a dot on each point (default: on). |
+| `shade_by_distance` | property | flag | Fade each pixel with its distance from its point (default: off). |
+| `metric` | property | Metric | The distance that decides the nearest point (default: Euclidean). |
+| `weighted` | property | flag | Heavier points own larger cells: a power diagram (default: off). |
+| `farthest` | property | flag | Each spot takes its farthest point instead of its nearest (default: off). |
+| `knn` | property | integer | Colour each spot by the majority category among its `k` nearest points. |
+| `relax` | property | integer | Lloyd steps: points move to their cells' centres (up to 30), evening the cells out. |
+| `merge` | property | flag | Same-category cells share one region with no border between them (default: on). |
+| `clip_circle` | property | flag | Fill only the inscribed disc (default: off). |
+| `phase` | property | number | Drift the points around their places; 0 leaves them (default: 0). |
+| `square` | property | flag | Equal x and y scale, so distances are true (for maps; default: off). |
+| `height` | property | number | Chart height in px. |
+| `title` | property | text | Title above the chart. |
+| `format` | property | text | Custom number formatter for labels and tooltips. |
 
 ## Components (129)
 
@@ -2466,29 +2452,29 @@ Content: `points`.
 | Carousel | Controlled carousel; each item gets a fixed `item_width`. | gpui, dioxus, bevy, leptos, yew |
 | Checkbox | Checkbox with a ✓ mark. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui |
 | Chip | Selectable filter chip with optional ✕ remove affordance. | gpui, iced, dioxus, bevy, leptos, yew |
-| CircularProgress | Ring progress. `new(0.0..=1.0)` is determinate; [`CircularProgress::indeterminate`] spins. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
-| Clock | Live clock: analog dial, or a futuristic seven-segment face (see [`ClockFace`]). | gpui, dioxus, bevy, leptos, yew |
+| CircularProgress | Ring progress. `new(0.0..=1.0)` is determinate; `indeterminate` spins. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
+| Clock | Live clock: analog dial, or a futuristic seven-segment face (see ClockFace). | gpui, dioxus, bevy, leptos, yew |
 | CodeBlock | Monospace code with line numbers, highlighting, a copy button, scrolling in both directions (optionally with scrollbars) and selectable text (drag, then Cmd/Ctrl-C). | gpui, iced, dioxus, bevy, leptos, yew |
 | ColorPicker | Swatch grid; shows the selected colour's hex code. | gpui, dioxus, bevy, leptos, yew |
-| Column | One column of a [`DataTable`]. | gpui, dioxus, bevy, leptos, yew |
+| Column | One column of a DataTable. | gpui, dioxus, bevy, leptos, yew |
 | Combobox | Text input with a filtered option list shown while `open`. | gpui, dioxus, bevy, leptos, yew |
-| Command | One command in a [`CommandPalette`]. | gpui, dioxus, bevy, leptos, yew |
+| Command | One command in a CommandPalette. | gpui, dioxus, bevy, leptos, yew |
 | CommandPalette | Modal launcher: query input on top, filtered commands below. `on_run` receives the index into the original `commands`. | gpui, dioxus, bevy, leptos, yew |
-| ContextMenu | Right-click anywhere on the wrapped area to open a [`Menu`] at the pointer. | gpui, dioxus, bevy, leptos, yew |
+| ContextMenu | Right-click anywhere on the wrapped area to open a Menu at the pointer. | gpui, dioxus, bevy, leptos, yew |
 | CountUp | Animated numeric readout (`0 -> value`). | gpui, dioxus, bevy, leptos, yew |
 | DataTable | Table with sorting (click a header), filtering, row selection, draggable column edges and windowed rendering for long lists. | gpui, dioxus, bevy, leptos, yew |
 | DateInput | Typed date entry (the picker's text-input mode): a labelled field that reports each valid date and shows an error line for text that is not one. | gpui, dioxus, bevy, leptos, yew |
 | DatePicker | Controlled month calendar. | gpui, dioxus, bevy, leptos, yew |
 | DateTimePicker | Controlled calendar and time of day in one panel, with the chosen moment read out below. | gpui, dioxus, bevy, leptos, yew |
-| DateTimeRangePicker | Controlled range calendar with a start and an end time of day in one panel, the chosen span read out below. Feed day clicks through [`range_pick`] in `on_select`. | gpui, dioxus, bevy, leptos, yew |
+| DateTimeRangePicker | Controlled range calendar with a start and an end time of day in one panel, the chosen span read out below. Feed day clicks through range_pick in `on_select`. | gpui, dioxus, bevy, leptos, yew |
 | DesignSystemSelector | Dropdown of registered design systems (families). Choosing one switches to its first variant. | gpui, dioxus, bevy, leptos, yew |
-| Dialog | Modal: scrim over the whole (relatively positioned) parent with a centred [`DialogCard`]. Clicking the scrim calls `on_dismiss`. Render it last in the root element; it sits above siblings via `deferred`. | gpui, iced, dioxus, bevy, leptos, yew, tui |
+| Dialog | Modal: scrim over the whole (relatively positioned) parent with a centred DialogCard. Clicking the scrim calls `on_dismiss`. Render it last in the root element; it sits above siblings via `deferred`. | gpui, iced, dioxus, bevy, leptos, yew, tui |
 | DialogCard | Dialog box: title, body children, action row (right aligned). | gpui, dioxus, bevy, leptos, yew |
 | Divider | Thin separator line in the `divider` colour. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui |
-| DodaiTheme | Global theme state: the [`ThemeSwitcher`] plus the active theme. | gpui, dioxus, bevy, leptos, yew |
-| DodaiTooltip | Tooltip view: `.tooltip(DodaiTooltip::text("Hint"))` on an id'd element. | gpui, dioxus, bevy, freya, leptos, yew |
-| DropdownMenu | A button that opens a [`Menu`] below it; closes after a choice or an outside click. | gpui, dioxus, bevy, leptos, yew |
-| EntryScope | Wraps a subtree so every component inside uses `kind` for its entry and value-in animation instead of the default [`Motion::entry`]. Components render while their parent lays out, so the override is installed around the child's `request_layout` and restored afterwards. | gpui, dioxus, bevy, leptos, yew |
+| DodaiTheme | Global theme state: the ThemeSwitcher plus the active theme. | gpui, dioxus, bevy, leptos, yew |
+| DodaiTooltip | Tooltip view: `.tooltip (`text`)` on an id'd element. | gpui, dioxus, bevy, freya, leptos, yew |
+| DropdownMenu | A button that opens a Menu below it; closes after a choice or an outside click. | gpui, dioxus, bevy, leptos, yew |
+| EntryScope | Wraps a subtree so every component inside uses `kind` for its entry and value-in animation instead of the default `entry`. Components render while their parent lays out, so the override is installed around the child's `request_layout` and restored afterwards. | gpui, dioxus, bevy, leptos, yew |
 | Fab | Floating action button; `extended` adds a text label. | gpui, iced, dioxus, bevy, leptos, yew |
 | FabMenu | A FAB that opens a stack of labelled actions above it (Material 3 FAB menu). The main button turns into a close button while open. | gpui, dioxus, bevy, leptos, yew |
 | Feed |  | gpui, dioxus, bevy, leptos, yew |
@@ -2502,7 +2488,7 @@ Content: `points`.
 | Heading | Display-font heading in the primary text colour. | gpui, iced, dioxus, bevy, topcoat, freya, leptos, yew |
 | HoverCard | Card shown while the pointer is over the trigger or the card itself. | gpui, dioxus, bevy, leptos, yew |
 | Icon | Vector icon. Defaults: 16 px, the theme text colour; set `.color(..)` to override. | gpui, iced, dioxus, bevy, topcoat, egui, leptos, yew |
-| IconBadge | Pins a [`Badge`] to the top-right corner of `child` (icon, avatar, …). | gpui, dioxus, bevy, leptos, yew |
+| IconBadge | Pins a Badge to the top-right corner of `child` (icon, avatar, …). | gpui, dioxus, bevy, leptos, yew |
 | IconButton | Square icon button. Pass any glyph string (emoji, symbol, icon-font char). | gpui, iced, dioxus, bevy, leptos, yew |
 | Image | Image in a themed frame, with an optional caption and a play badge for video posters. | gpui, dioxus, bevy, leptos, yew |
 | IndeterminateBar | Indeterminate progress bar: a segment sliding across the track. | gpui, dioxus, bevy, leptos, yew |
@@ -2511,15 +2497,15 @@ Content: `points`.
 | Kbd |  | gpui, iced, dioxus, bevy, leptos, yew |
 | Knob | Rotary knob over `min..=max` (default `0..=1`). Controlled. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Label |  | gpui, iced, dioxus, bevy, topcoat, freya, leptos, yew, tui |
-| Lazy | See [`lazy`]. | gpui, dioxus, bevy, leptos, yew |
-| List | A column of [`ListItem`]s with one selected row and the keyboard: once the list has focus (a click inside it, or Tab), Up and Down move the selection, Home and End jump to the ends, and disabled rows are skipped. The selection works without state in the parent (`.selected(i)` only sets the start, and a changed value wins again). | gpui, dioxus, bevy, topcoat, freya, leptos, yew |
+| Lazy | See lazy. | gpui, dioxus, bevy, leptos, yew |
+| List | A column of ListItems with one selected row and the keyboard: once the list has focus (a click inside it, or Tab), Up and Down move the selection, Home and End jump to the ends, and disabled rows are skipped. The selection works without state in the parent (`.selected(i)` only sets the start, and a changed value wins again). | gpui, dioxus, bevy, topcoat, freya, leptos, yew |
 | ListItem | Selectable list/menu row with a left accent marker when selected. | gpui, iced, dioxus, bevy, egui, slint, leptos, yew |
 | Live |  | gpui, dioxus, bevy, leptos, yew |
 | LoadingIndicator | Material 3 expressive loading indicator: a 48 px container with a 38 px shape that morphs and turns. `contained` draws it on a filled pill/circle. | gpui, dioxus, bevy, leptos, yew |
 | Markdown | Rich text from Markdown source. | gpui, dioxus, bevy, leptos, yew |
 | Menu | Floating action list. `on_select` receives the index into the item list. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
-| MenuItem | One row of a [`Menu`]. | gpui, dioxus, bevy, leptos, yew |
-| ModalDrawer | Modal navigation drawer: a [`crate::NavigationDrawer`] sliding over the page from the left edge with a scrim; picking an item or clicking the scrim dismisses it. | gpui, dioxus, bevy, leptos, yew |
+| MenuItem | One row of a Menu. | gpui, dioxus, bevy, leptos, yew |
+| ModalDrawer | Modal navigation drawer: a `NavigationDrawer` sliding over the page from the left edge with a scrim; picking an item or clicking the scrim dismisses it. | gpui, dioxus, bevy, leptos, yew |
 | Mono |  | gpui, iced, dioxus, bevy, topcoat, freya, leptos, yew |
 | Muted |  | gpui, iced, dioxus, bevy, topcoat, freya, leptos, yew, tui |
 | NavigationBar | Navigation bar: the destinations side by side along the bottom of a compact screen. | gpui, iced, dioxus, bevy, leptos, yew |
@@ -2535,20 +2521,20 @@ Content: `points`.
 | ProgressBar | Horizontal progress bar (`0.0..=1.0`). | gpui, iced, dioxus, bevy, egui, leptos, yew |
 | Radio | Radio button; `on_change` is called with `true` when selected. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew |
 | RangeSlider | Two-thumb slider (controlled), horizontal or vertical. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
-| Rating | Star rating (`value` of `max`). With [`Rating::half`] it also takes half stars: the left half of a star is `n - 0.5`, the right half is `n`. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
+| Rating | Star rating (`value` of `max`). With `half` it also takes half stars: the left half of a star is `n - 0.5`, the right half is `n`. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | ResponsiveShell | Responsive app frame. Wide: `[sidebar / content]`. Narrow: content only, with a menu button that opens the sidebar as an overlay drawer. | gpui, dioxus, bevy, leptos, yew |
-| RichTooltip | Tooltip with a title, body text and optional action label: `.tooltip(RichTooltip::build("Title", "Body", Some("Learn more")))`. | gpui, iced, dioxus, bevy, leptos, yew |
+| RichTooltip | Tooltip with a title, body text and optional action label: `.tooltip (`build`))`. | gpui, iced, dioxus, bevy, leptos, yew |
 | Scanlines |  | gpui, iced, dioxus, bevy, slint, leptos, yew, tui |
-| ScrollArea | Scroll container with thin themed scrollbars (drag a thumb or use the wheel). Scrolls vertically; [`horizontal`](Self::horizontal) adds the other axis. | gpui, dioxus, bevy, leptos, yew |
+| ScrollArea | Scroll container with thin themed scrollbars (drag a thumb or use the wheel). Scrolls vertically; `horizontal` adds the other axis. | gpui, dioxus, bevy, leptos, yew |
 | ScrollSpy |  | gpui, dioxus, bevy, leptos, yew |
-| SearchBar | Search field shell: leading glyph + placeholder/value text; click to focus your own input. Use [`crate::TextInput`] inside for real editing. | gpui, iced, dioxus, bevy, leptos, yew |
-| SearchView | Full-text search: input, clear button and a fuzzy-filtered result list with matched characters highlighted. Owns no state: pass the [`TextInput`] entity and an `open` flag. | gpui, dioxus, bevy, leptos, yew |
+| SearchBar | Search field shell: leading glyph + placeholder/value text; click to focus your own input. Use `TextInput` inside for real editing. | gpui, iced, dioxus, bevy, leptos, yew |
+| SearchView | Full-text search: input, clear button and a fuzzy-filtered result list with matched characters highlighted. Owns no state: pass the TextInput entity and an `open` flag. | gpui, dioxus, bevy, leptos, yew |
 | Segmented | Exclusive option group in one bordered strip. Controlled. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Select | Dropdown list. Controlled: pass `selected` and update it in `on_select`. Keyboard (trigger focused): ↑/↓ move, Enter/Space open or choose, Esc close. | gpui, dioxus, bevy, topcoat, freya, leptos, yew |
-| SelectOption | One entry of a [`Select`]. | gpui, dioxus, bevy, leptos, yew |
+| SelectOption | One entry of a Select. | gpui, dioxus, bevy, leptos, yew |
 | SelectionMarker |  | gpui, dioxus, bevy, leptos, yew |
 | SelectionTrack | The travelling indicator of one row of choices. Cheap to clone; keyed by its id. | gpui, dioxus, bevy, leptos, yew |
-| Shimmer | Shimmer sweep painted by [`shaped`] over any shape. | gpui, dioxus, bevy, leptos, yew |
+| Shimmer | Shimmer sweep painted by shaped over any shape. | gpui, dioxus, bevy, leptos, yew |
 | SideSheet | Sheet attached to the left or right edge with a header and close button. | gpui, dioxus, bevy, leptos, yew |
 | Skeleton | Pulsing placeholder block for loading content. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Slider | Draggable slider over `min..=max` (default `0..=1`). Controlled. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew |
@@ -2565,7 +2551,7 @@ Content: `points`.
 | TagField | Removable chips inside an input-style box (pair with a text input to add). | gpui, dioxus, bevy, leptos, yew |
 | TapTempo | Measure the tempo of music: tap along and read the BPM, then press Play to hear/see it back as a visual metronome (a bar of beat lights, beat 1 accented). | gpui, dioxus, bevy, leptos, yew |
 | Text | Text in a type-scale role (Material 3: 15 roles; other designs derive them from their sizes). | gpui, iced, dioxus, bevy, freya, slint, leptos, yew, xilem |
-| TextInput | Editable text entity. Create with `cx.new(/cx/ TextInput::new(cx))`. | gpui, iced, dioxus, bevy, topcoat, egui, leptos, yew |
+| TextInput | Editable text entity. Create with ``new`)`. | gpui, iced, dioxus, bevy, topcoat, egui, leptos, yew |
 | ThemeSelector | Dropdown of the variants (sub-themes) of the active design system; choosing one applies it live. New variants appear automatically. | gpui, dioxus, bevy, leptos, yew |
 | ThemeSwitcherBar | Row of buttons, one per theme in the global switcher; the active one is filled. | gpui, dioxus, bevy, egui, leptos, yew |
 | TimeInput | Typed time entry: `HH:MM` or `H:MM AM/PM`. | gpui, dioxus, bevy, leptos, yew |
@@ -2577,8 +2563,8 @@ Content: `points`.
 | Toggle | On/off switch. | gpui, dioxus, egui, slint, leptos, yew, tui |
 | Toolbar | Compact bar of actions (children), optionally with a trailing floating action. | gpui, iced, dioxus, bevy, leptos, yew |
 | TopAppBar | Top app bar: leading glyph, title, trailing actions (children). | gpui, iced, dioxus, bevy, leptos, yew |
-| TreeItem | Node of a [`TreeView`]. `expanded` is owned by the caller (controlled). | gpui, dioxus, bevy, topcoat, leptos, yew |
-| TreeNavigation | Navigation tree that keeps its own expansion and selection: a click on a branch folds or unfolds it, a click on a leaf selects it and calls `on_select`. Built on [`TreeView`]. It never touches global state, so it can show any hierarchy (design systems and their themes, files, settings) without side effects. | gpui, dioxus, bevy, leptos, yew |
+| TreeItem | Node of a TreeView. `expanded` is owned by the caller (controlled). | gpui, dioxus, bevy, topcoat, leptos, yew |
+| TreeNavigation | Navigation tree that keeps its own expansion and selection: a click on a branch folds or unfolds it, a click on a leaf selects it and calls `on_select`. Built on TreeView. It never touches global state, so it can show any hierarchy (design systems and their themes, files, settings) without side effects. | gpui, dioxus, bevy, leptos, yew |
 | TreeRow | One visible row of a flattened tree. | gpui, iced, dioxus, bevy, leptos, yew |
 | TreeView | Hierarchical list with expand/collapse. | gpui, dioxus, bevy, leptos, yew |
 

@@ -119,29 +119,37 @@ def gpui-charts []: nothing -> list<record> {
 
 # The public options of every type in a source text: `pub fn` of each inherent `impl`, with its
 # first doc line and its parameters (`self` dropped). Record name -> list of { name, args, doc }.
+# The first paragraph of a `///` block as one line.
+def doc-text [block: string]: nothing -> string {
+    if ($block | is-empty) { return "" }
+    $block | lines | each { |l| $l | str replace --regex '^\s*/// ?' '' } | take while { |l| $l | is-not-empty } | str join " " | str trim
+}
+
 def api-of [text: string]: nothing -> record {
     $text | parse --regex '(?s)\nimpl(?:<[^>]*>)? (?<name>\$?\w+)(?:<[^>]*>)? \{\n(?<body>.*?)\n\}\n'
     | each { |blk|
         let real = ($blk.body | parse --regex '(?ms)^((?:    ///[^\n]*\n)*)(?:    #\[[^\n]*\n)*    pub fn (?<fname>[a-z]\w*)[^(]*\((?<args>.*?)\)\s*(?:->[^{;]*)?\s*(?:where[^{]*)?\{' | each { |m|
-            let doc = if ($m.capture0 | is-empty) { "" } else { $m.capture0 | lines | first | str replace --regex '^\s*/// ?' '' }
+            let doc = (doc-text $m.capture0)
             let args = ($m.args | str replace --all --regex '\([^)]*\)' '' | split row ',' | each { |a| $a | str trim } | where { |a| ($a | is-not-empty) and ($a !~ '^&?(mut )?self') } | each { |a| $a | split row ':' | first | str trim } | str join ', ')
-            { name: $m.fname, args: $args, doc: $doc, at: ($blk.body | str index-of $m.fname) }
+            let types = ($m.args | str replace --all --regex '\([^)]*\)' '' | split row ',' | each { |a| $a | str trim } | where { |a| ($a | is-not-empty) and ($a !~ '^&?(mut )?self') } | each { |a| $a | split row ':' | skip 1 | str join ':' | str trim } | str join ', ')
+            let evt = ($m.args | parse --regex 'Fn(?:Mut)?\(&?(?:mut )?(?<t>[^,)]+)' | get -o 0.t | default '' | str trim)
+            { name: $m.fname, args: $args, types: $types, evt: $evt, doc: $doc, at: ($blk.body | str index-of $m.fname) }
         })
         let macros = ($blk.body | parse --regex '(?m)^\s*(?:\w+::)*(?:setter|callback)!\(\n((?:\s*///[^\n]*\n)+)\s*(?<fname>[a-z]\w*)(?:,\s*(?:\w+:\s*)?(?<ty>[^\n)]*))?' | each { |m|
-            { name: $m.fname, args: (if ($m.ty | is-empty) { "" } else { "v" }), doc: ($m.capture0 | lines | first | str replace --regex '^\s*/// ?' ''), at: 0 }
+            { name: $m.fname, args: (if ($m.ty | is-empty) { "" } else { "v" }), types: ($m.ty | default '' | str trim), evt: ($m.ty | default '' | str trim), doc: (doc-text $m.capture0), at: 0 }
         })
-        let fns = ($real | append $macros | select name args doc)
+        let fns = ($real | append $macros | select name args types evt doc)
         { name: $blk.name, fns: $fns }
     }
     | where { $in.fns | is-not-empty }
     | append ($text | parse --regex '(?s)\n        impl \$name \{\n(?<body>.*?)\n        \}\n' | each { |blk| { name: '$name', fns: (
         $blk.body | parse --regex '(?ms)^((?:            ///[^\n]*\n)*)            pub fn (?<fname>[a-z]\w*)[^(]*\((?<args>.*?)\)\s*(?:->[^{;]*)?\{' | each { |m|
-            { name: $m.fname, args: ($m.args | split row ',' | each { |a| $a | str trim } | where { |a| ($a | is-not-empty) and ($a !~ '^&?(mut )?self') } | each { |a| $a | split row ':' | first | str trim } | str join ', '), doc: (if ($m.capture0 | is-empty) { "" } else { $m.capture0 | lines | first | str replace --regex '^\s*/// ?' '' }) }
+            { name: $m.fname, types: ($m.args | str replace --all --regex '\([^)]*\)' '' | split row ',' | each { |a| $a | str trim } | where { |a| ($a | is-not-empty) and ($a !~ '^&?(mut )?self') } | each { |a| $a | split row ':' | skip 1 | str join ':' | str trim } | str join ', '), evt: ($m.args | parse --regex 'Fn(?:Mut)?\(&?(?:mut )?(?<t>[^,)]+)' | get -o 0.t | default '' | str trim), args: ($m.args | split row ',' | each { |a| $a | str trim } | where { |a| ($a | is-not-empty) and ($a !~ '^&?(mut )?self') } | each { |a| $a | split row ':' | first | str trim } | str join ', '), doc: (doc-text $m.capture0) }
         }) } })
     | append ($text | parse --regex 'chart_cfg!\((?<name>[A-Z]\w*)\)' | each { |m| { name: $m.name, fns: [
-        { name: "height", args: "h", doc: "Chart height in px." }
-        { name: "title", args: "t", doc: "Title above the chart." }
-        { name: "format", args: "f", doc: "Custom number formatter for labels and tooltips." }
+        { name: "height", args: "h", types: "f32", evt: "", doc: "Chart height in px." }
+        { name: "title", args: "t", types: "text", evt: "", doc: "Title above the chart." }
+        { name: "format", args: "f", types: "text", evt: "", doc: "Custom number formatter for labels and tooltips." }
     ] } })
     | reduce --fold {} { |r, acc| $acc | upsert $r.name (($acc | get -o $r.name | default []) | append $r.fns) }
 }
@@ -153,22 +161,51 @@ def gpui-api []: nothing -> record {
     | do { |a| let m = ($a | get -o '$name' | default []); $a | upsert Toggle $m | upsert Checkbox $m | upsert Radio $m | reject -o '$name' } $in
 }
 
+# A doc line in the spec's words: no intra-doc links, paths, or `cx` plumbing.
+def clean-doc [d: string]: nothing -> string {
+    $d | str replace --all --regex '\[`([^`\]]*)`\]\([^)]*\)' '`$1`'
+    | str replace --all --regex '\[`([^`\]]*)`\]' '$1'
+    | str replace --all '|' '/'
+    | str replace --all --regex '`?\b[A-Z]\w*::on_(\w+)`?' '`$1`'
+    | str replace --all --regex '`?\b(?:[A-Za-z_]\w*::)+(\w+)(?:\([^)]*\))?`?' '`$1`'
+    | str replace --all --regex '`?cx\.new\(/cx/ ([^`]*)`?' '`$1`'
+    | str replace --all '(`' ' (`'
+    | str replace --all --regex ' +' ' '
+}
+
+# A Rust parameter type in the spec's own words.
+def ty-word [t: string]: nothing -> string {
+    let t = ($t | str trim | str replace --all --regex '\b[a-z_]+::' '' | str replace --regex '^&(mut )?' '' | str replace --regex '^impl Into<(.*)>$' '$1' | str replace --regex '^Option<(.*)>$' '$1' | str replace --regex "^'static " '')
+    if ($t | is-empty) { return "" }
+    if ($t =~ '^impl Fn|^Box<dyn|^Rc<|^Arc<') { return "" }
+    if ($t =~ '^(Vec|impl IntoIterator|\[)') {
+        let inner = ($t | parse --regex '(?:Vec<|Item = |\[)(?<i>[^>\];]+)' | get -o 0.i | default 'item')
+        return $"list of (ty-word $inner)"
+    }
+    if ($t =~ '^[A-Z]$') { "text" } else if ($t in ["bool"]) { "flag" } else if ($t =~ '^(SharedString|String|str|char)$') { "text" } else if ($t =~ '^(usize|isize|u8|u16|u32|u64|i8|i16|i32|i64)$') { "integer" } else if ($t =~ '^(f32|f64|Pixels|Px|px|Rems)$') { "number" } else if ($t =~ '^(Hsla|Rgba|Rgb|Color)$') { "colour" } else if ($t =~ '^(Window|App|Context<.*>|Self)$') { "" } else { $t | str replace --regex '<.*$' '' }
+}
+
+# gpui plumbing that is no part of the public, toolkit-agnostic surface.
+def internal-fn [f: record]: nothing -> bool {
+    ($f.name in ["view" "element_id" "id" "refine"]) or ($f.name | str starts-with "set_") or ($f.args | split row ', ' | any { |a| $a in ["cx" "window"] })
+}
+
 # "### Name" blocks listing the options of the given names.
 def api-md [names: list<string>, api: record]: nothing -> list<string> {
     $names | each { |n|
         let fns = ($api | get -o $n | default [])
         if ($fns | is-empty) { [] } else {
             let ctor = ($fns | where name == "new" | get -o 0)
-            let props = ($fns | where name != "new")
-            let clean = { |d| $d | str replace --all --regex '\[`([^`]*)`\]' '$1' | str replace --all '|' '/' }
+            let props = ($fns | where name != "new" | where { |f| not (internal-fn $f) })
+            let clean = { |d| clean-doc $d }
             [$"### ($n)" ""]
-            | append (if ($ctor == null or ($ctor.args | split row ', ' | where { $in != 'id' } | is-empty)) { [] } else { [$"Content: ($ctor.args | split row ', ' | where { $in != 'id' } | each { |a| $'`($a)`' } | str join ', ')." ""] })
+            | append (if ($ctor == null or ($ctor.args | split row ', ' | where { $in not-in ['id' 'cx' 'window'] } | is-empty)) { [] } else { [$"Content: ($ctor.args | split row ', ' | where { $in not-in ['id' 'cx' 'window'] } | each { |a| $'`($a)`' } | str join ', ')." ""] })
             | append (if ($props | is-empty) { [] } else {
                 ["| property | kind | value | description |" "| --- | --- | --- | --- |"]
                 | append ($props | each { |f|
                     let ev = ($f.name | str starts-with "on_")
                     let name = if $ev { $f.name | str replace "on_" "" } else { $f.name }
-                    let val = if ($f.args | is-empty) { "flag" } else if $ev { $f.args | split row ', ' | first } else { $f.args }
+                    let val = if $ev { let w = (ty-word ($f.evt | default '')); if ($w | is-empty) { "—" } else { $w } } else if ($f.args | is-empty) { "flag" } else { let w = ($f.types | default '' | split row ', ' | each { |t| ty-word $t } | where { $in | is-not-empty } | str join ', '); if ($w | is-empty) { $f.args } else { $w } }
                     $"| `($name)` | (if $ev { 'event' } else { 'property' }) | ($val) | (do $clean $f.doc) |"
                 })
                 | append ""
@@ -216,7 +253,7 @@ def spec-md [system: string, base: record, themes: list<string>]: nothing -> str
         ""
         "| chart | summary |"
         "| --- | --- |"
-        ...($charts | each { |c| $"| ($c.name) | ($c.doc) |" })
+        ...($charts | each { |c| $"| ($c.name) | (clean-doc $c.doc) |" })
         ""
         "## Design file pages\n"
         $"The `dist/design/dodai.fig` collection `($system)` has one mode per theme. Pages are named `<System> / <Page>`:\n"
@@ -246,7 +283,7 @@ def spec-md [system: string, base: record, themes: list<string>]: nothing -> str
         $"## Behaviour \(($behaviour | length) components with no visual\)\n"
         "| component | what it does | toolkits |"
         "| --- | --- | --- |"
-        ...($behaviour | each { |c| $"| ($c.name) | ($c.doc) | ($c.toolkits | str join ', ') |" })
+        ...($behaviour | each { |c| $"| ($c.name) | (clean-doc $c.doc) | ($c.toolkits | str join ', ') |" })
         ""
         $"## Properties \(what each component and chart accepts\)\n"
         "Content is what a component is built from; a property sets how it looks or behaves; an event reports a user action. A toolkit conforms when it accepts the same properties and fires the same events."
@@ -255,7 +292,7 @@ def spec-md [system: string, base: record, themes: list<string>]: nothing -> str
         $"## Components \(($comps.components | length)\)\n"
         "| component | summary | toolkits |"
         "| --- | --- | --- |"
-        ...($comps.components | each { |c| $"| ($c.name) | ($c.doc | str replace --all '|' '/') | ($c.toolkits | str join ', ') |" })
+        ...($comps.components | each { |c| $"| ($c.name) | (clean-doc $c.doc) | ($c.toolkits | str join ', ') |" })
         ""
         "## Appendix: reference implementation (gpui)\n"
         "| component | source |"

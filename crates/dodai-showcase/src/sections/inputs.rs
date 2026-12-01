@@ -239,7 +239,7 @@ impl Showcase {
                     .range(0.0, 10.0)
                     .step(1.0)
                     .ticks(true)
-                    .show_value(true)
+                    .value_label(true)
                     .on_change(move |v, _, cx| {
                         ms1.update(cx, |s, cx| {
                             s.stepped = v;
@@ -252,7 +252,7 @@ impl Showcase {
                     .range(-24.0, 6.0)
                     .step(3.0)
                     .ticks(true)
-                    .show_value(true)
+                    .value_label(true)
                     .format(|v| format!("{v:+.0} dB"))
                     .on_change(move |v, _, cx| {
                         ms2.update(cx, |s, cx| {
@@ -264,7 +264,7 @@ impl Showcase {
             .child(
                 Slider::new("centered", self.slider)
                     .centered(true)
-                    .show_value(true)
+                    .value_label(true)
                     .format(|v| format!("balance {:+.0}", (v - 0.5) * 200.0))
                     .on_change({
                         let m = me.clone();
