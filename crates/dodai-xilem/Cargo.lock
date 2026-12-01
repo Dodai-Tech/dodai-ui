@@ -778,18 +778,18 @@ dependencies = [
 
 [[package]]
 name = "dodai-core"
-version = "0.1.6"
+version = "0.2.0"
 dependencies = [
  "dodai-fx",
 ]
 
 [[package]]
 name = "dodai-fx"
-version = "0.1.6"
+version = "0.2.0"
 
 [[package]]
 name = "dodai-xilem"
-version = "0.1.6"
+version = "0.2.0"
 dependencies = [
  "dodai-core",
  "xilem",

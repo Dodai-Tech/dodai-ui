@@ -2,6 +2,142 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0] - 2026-12-01
+### ♻️  Refactor
+- move dodai-instruments to its own private repository
+- rename dodai-ratatui to dodai-tui (facade feature and module tui)
+- dodai-tui crate name, facade feature and module tui, CI and docs
+- component glyphs (tab close/add, breadcrumb, checks, sort arrows, rating, glow buttons) use dodai-icons instead of text characters
+- name ControlKind after the spec events (Click, Toggle, Select, Close, Add, Change) **[BREAKING]**
+- Follow setters use spec names (animate, interactive, self_moving, focus, id, response); getters are is_interactive and focus_fn **[BREAKING]**
+### ✨ Features
+- dodai-showcase-web, the topcoat showcase as a WebAssembly module
+- Charts category from plain shapes (filled polygons in Plot), shown live in the web showcase
+- every chart of the gpui showcase in the web Charts category (73 charts in 11 sections, from dodai-charts layouts)
+- status, KPI and dashboard charts; stepped horizon strips; heavy sections redraw slower
+- badge, alert, chip, card, snackbar and dialog from the shared component recipes (iced 22 -> 28 of 128)
+- banner, toast, popover, rich tooltip, kbd and breadcrumb (iced 28 -> 34 of 128)
+- radiance cascades solver for 2D light with shadows
+- dodai-ui facade crate, designs, building blocks and toolkits behind features
+- themes example, feature-gated toolkit adapters
+- radiance cascades demo in the showcase (Light group, movable lamp)
+- named boxes - card, alert, banner, snackbar, toast, chip, badge, avatar, code block, tooltips, popover, dialog, kbd, skeleton, fab, toolbar, segmented, breadcrumb, pagination, stepper
+- gizmo plus/minus zoom buttons, whole-gizmo and backdrop opacity, tests
+- gizmo home, plus and minus are dodai-icons (drawn bars only without the icons feature)
+- every gpui component (126/126): nav, data, form, overlay, time, theme pickers, effects; overscroll physics moves to dodai-core
+- Motion and Behaviour pages, a frame for every catalog component (axis gizmo, dialogs, trees...), icons from the dodai-icons pack, coverage enforced by the build, catalog summaries
+- shaders in each design's own palette, glass baked so it shows in every export; document the format limits
+- toggles, slider ticks, icons and navigation read the design's Sizes and navigation tokens (tree indent was overridden by the kit style)
+- arrow, Home and End keys rove choice groups, ratings and steppers by the shared dodai-core rule
+- surfaces glide to new colours over the theme's motion (hover, press, theme change) instead of snapping
+- menu dropdown keys (shared dodai-core rule), slider and carousel keys
+- dodai-diff compares two renderings by pixels and by layout cells, per file or per directory
+- scripts/compare.nu and the way to use it
+- capture-gpui.nu screenshots each gpui showcase section for the comparison
+- frame grid example and compare-frames.nu compare gpui components with the design frames by numbers
+- 16 more components in the frame grid; names with a slash compare
+- frame grid gains Switch, Checkbox, Stepper, Skeleton, IndeterminateBar, CircularProgress, NumberStepper, CodeBlock
+- frame grid gains Segmented, Accordion, Menu, ListItem, SearchBar
+- Voronoi diagram - pure cells, nearest site and Delaunay links; gpui VoronoiChart; showcase and model plot (bevy, design spec); capture-gpui by window id
+- Voronoi variants - heatmap, territories, metrics, power diagram, relax, k-NN, probe, pie and mosaic; pure raster layer; showcase demos
+- Voronoi axes and hover neighbour links
+- Voronoi bounds and square
+- Voronoi model plot merges same-region cells into territories
+- model plots for Voronoi heatmap, territories, power diagram, pie and mosaic
+- combobox arrows and Enter, tree Left/Right, switch and slider thumb and sheet handle from the design tokens
+- glow intensity 0.15 (was 1.0 / 0.4 on light) in the theme, tokens, spec, design file and showcase
+- code block, fab, progress bar, pagination, rating, stepper, search bar, accordion, toolbar, app bar, navigation bar, tree row
+- spec options include chart height/title/format and attributed fns
+- spec is toolkit-agnostic - properties, events and content per component; gpui sources move to an appendix
+- conform report - canonical spec names vs each toolkit; spec text free of gpui wording
+- spec-named builders (Badge, Avatar, Breadcrumb, Accordion, Alert)
+- spec-named Button, Divider, Heading, Text, Tag, Spinner, Chip builders
+- Toggle, Checkbox, Radio, Slider, ProgressBar builders; spec and catalog include macro-made gpui components
+- spec-named Card, Banner, Snackbar, Dialog, Segmented, Pagination, Stepper, Rating, ListItem, Tabs, TextInput builders
+- spec-named builders for the remaining components (overlays, menus, nav, pickers, data, forms, time)
+- builders with real properties: orientation, length, style, wavy, dot, banner, level, size, width, headline
+- builders take content in the constructor and the rest as properties, as the spec lists them
+- Tabs closable and add; conform counts bevy ControlKind variants as the spec events
+- UiDisabled state; disabled on Chip, IconButton, Segmented, Tabs, Slider, RangeSlider, Knob; conform expands bevy choice macro
+- Avatar tone and solid via UiTint
+- ControlKind::Remove (tag chips) and Dismiss (Escape on sheets, dialogs, palette, drawer)
+- Banner dismissible with a close button that sends Dismiss
+- ControlKind::Sort sent when a data table header sorts
+- DataTable filter and height
+- DataTable selectable checkbox column with select-all and Change
+- playback and motion, toggle variant/icons/animation/indeterminate, loading container, circular progress tone/thickness/label, skeleton circle/sweep; Playback and CheckboxVariant move to core
+- tabs extras, clock face/seconds/digital/offset, stopwatch laps, timer finish, tap tempo beats, count up affixes; ClockFace moves to core
+- Button elevated/corners/radii/cut_gap/shimmer, Card and Panel accent/corners/border/scope, Kbd corners, deferred builder changes
+- carousel layout/select, snap stack pages/dots/arrows/autoplay, accordion and segmented motion
+- navigation, sheets, bars, banner/snackbar actions, dialog card; placement enums move to core
+- slider step/ticks/centered/icon/label/bubble/format, avatar status, chip leading/filter/elevated/remove, list item, fab/icon button, command palette run, combobox options
+- Select, menu items, popover placement/width/bare/close_on_click, hover card, split button
+- text input value/label/filled/bare/corners/disabled/submit, form field states, OTP rules and complete, date/time/search/tag/colour/drop/input box properties
+- pickers (selected, range, month, time, twelve hour, minute step), table weights/selected/sorted, column width/numeric, tree item disabled/icon/expanded and selected path
+- split pane, page grid, image, select option swatches, code block, search view, dialog surface, fab variant, icon badge count, timeline time, feed push_all, live push; ImageFit to core
+- icon, entry scope key/delay, scroll area horizontal, responsive shell rail, theme selector popup surface; docs: names bevy does not carry
+- axis gizmo axes, lazy margin, code block language; fix clear_fields queue conflict; guard test for double message-queue parameters
+- half-star Rating (f32 value), ThemeSelector system entry following the OS mode; banner close button no longer stretches the banner
+- responsive shell menu button, drawer and collapse handle; cascading menus (MenuItem::submenu, ControlKind::SelectSub)
+### 🐛 Bug Fixes
+- the nightly holds libc, mio and xattr back (libc 0.2.190+ drops ENOATTR)
+- cargo-deny chrono advisory (jiff for the UTC offset, slint's chrono ignored)
+- pin slint 1.18.1 (1.19 pulls fontique 0.12, which fails on linux-gnu)
+- cargo-deny chrono advisory (jiff for the UTC offset, slint's chrono ignored), clippy + fmt on the web showcase
+- escape | inside the wire table's code spans
+- refresh the dodai-freya lockfile (stale after the 0.1.6 bump; bump_version now does it)
+- themes example uses TuiTheme
+- tab style test no longer assumes every design underlines the active tab
+- rustdoc links in dodai-bevy and dodai-ui, sorted source scan so the catalog is the same on every OS
+- design.nu scans gpui sources in nu, no rg needed on the runner
+- progress bar thickness from the bar-thickness token; Tag frame from tokens; frame diff captures the window by id and reports content boxes
+- frame grid packs cells at the design frame sizes, no overlap; opens on the biggest display; scale from the screenshot
+- content box tolerance 6, a faint track was missed
+- frame grid builds Banner, IconButton, text frames the way the design frame does
+- grid cells have room so nothing is cut; Banner and Toast frames follow the gpui tonal banner and toast
+- Breadcrumb frame from gap, size and colour tokens
+- Banner and Fab frames use the design's kit tokens; diff prints middle colours and bg
+- Fab frame radius from the shape token
+- sample the flatten colour in each cell's own free corner
+- spec chart summary takes the first doc line; VoronoiChart summary
+- Voronoi axis labels legible and inside the plot; feat(design): spec lists every component and chart option; refresh catalog for iced
+- checkbox box and mark use the Checkbox shape role, not the card radius; builders demo example
+- rustdoc links in core and bevy; parity doc scan accepts unit structs
+- checkbox draws a tick (or dash when mixed) instead of a filled square; demo shows code block and select
+- dismissible banner uses a small close button
+- dismissible banner no longer doubles in height
+- dropdown chevron points down/up; theme selector lists only the active design's variants (as gpui)
+- copy confirmation and shell menu use drawn icons, not text glyphs
+- follow_system_appearance observes every window, not only the first
+- copy confirmation gap from theme spacing
+- Toggle, Checkbox and Radio list only the properties they use; parity counts macro-made components
+- property values use spec words (motion, selection animation, icon), not Rust type names
+### 💄 Style
+- cargo fmt
+- cargo fmt (egui glow buttons)
+### 📚 Documentation
+- mention xilem (masonry, vello) as a planned toolkit
+- generated toolkit glue (TokenSpec + dodai-gen)
+- DESIGN.md for the OpenPencil spec, linked from the README
+- regenerate PARITY.md (gpui sizes/look counts)
+- naming conventions shared by the spec and every toolkit
+- value types instead of parameter names, full descriptions, no Rust paths or gpui plumbing; rename show_value/show_rate/show_sites to value_label/rate_label/site_dots
+- regenerate PARITY.md
+- drop a redundant intra-doc link target
+### 🔄 CI
+- bump softprops/action-gh-release from 2 to 3 (#4)
+- bump actions/upload-artifact from 4 to 7 (#3)
+- bump actions/checkout from 4 to 7 (#1)
+- machete ignores deps used via #[path] in dodai-showcase-web
+### 🔧 Chores
+- Gitea repo lives in the Dodai-Tech org
+- regenerate spec and parity
+### 🧪 Testing
+- smoke-render every fourth theme in CI (DODAI_ALL_THEMES=1 for all)
+- otp and form field
+- tab extras and dropdown chevron; fix a stray doc line on DataTable::corners
+- carousel, clock, shell and motion behaviour; test app runs deferred builders and settings
+**Full Changelog**: https://github.com/Dodai-Tech/dodai-ui/compare/v0.1.6...v0.2.0
 ## [0.1.6] - 2026-11-16
 ### 🐛 Bug Fixes
 - pin xattr 1.6.1 (1.7.0 fails on linux-gnu), regenerate dist
