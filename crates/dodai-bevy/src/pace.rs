@@ -11,7 +11,7 @@ pub struct UiPace {
     pub playback: Playback,
     /// Seconds per cycle; the design's own when `None`.
     pub cycle: Option<f32>,
-    /// Elapsed seconds when it was spawned (set by [`stamp_pace`]).
+    /// Elapsed seconds when it was spawned (set when the animation starts).
     pub born: Option<f32>,
 }
 
@@ -123,7 +123,7 @@ pub(crate) fn toggle_marks(
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct SweepBar;
 
-/// A sweep band: a translucent column that [`animate_sweeps`] slides over its parent.
+/// A sweep band: a translucent column that the plugin slides over its parent.
 pub fn sweep_bar() -> impl Bundle {
     (
         SweepBar,

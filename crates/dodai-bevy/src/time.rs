@@ -1462,7 +1462,7 @@ mod tests {
     }
 }
 
-/// Clock options a builder carries to [`apply_settings`].
+/// Clock options a builder carries to its widget.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct ClockSettings {
     pub(crate) face: clock_math::ClockFace,
@@ -1471,15 +1471,15 @@ pub struct ClockSettings {
     pub(crate) offset: i32,
 }
 
-/// The lap count a [`crate::builders::Stopwatch`] asked for.
+/// The lap count a `Stopwatch` asked for.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct StopwatchSettings(pub usize);
 
-/// The width a [`crate::builders::Timer`] asked for.
+/// The width a `Timer` asked for.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct TimerWidth(pub Option<f32>);
 
-/// The font size a [`crate::builders::CountUp`] asked for.
+/// The font size a `CountUp` asked for.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct CountSize(pub Option<f32>);
 

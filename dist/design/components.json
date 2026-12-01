@@ -1132,7 +1132,7 @@
     },
     {
       "name": "Scanlines",
-      "doc": "",
+      "doc": "Absolutely-positioned overlay filling its (relative) parent. Place it as the last child of the root. It adds no hitbox, so it never blocks input.",
       "behaviour": false,
       "toolkits": [
         "gpui",

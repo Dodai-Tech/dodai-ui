@@ -1,5 +1,5 @@
 //! A shared disabled state: a control carrying `UiDisabled(true)` ignores the pointer, itself
-//! and everything under it, so it neither highlights nor sends a [`crate::ControlEvent`].
+//! and everything under it, so it neither highlights nor sends a [`crate::widgets::ControlEvent`].
 
 use bevy::prelude::*;
 

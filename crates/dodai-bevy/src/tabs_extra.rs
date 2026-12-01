@@ -5,7 +5,7 @@ use bevy::prelude::*;
 
 use crate::widgets::{TabDisabled, TabSecondary, UiTab};
 
-/// The extras asked of a tab strip; [`apply_tab_extras`] applies them once its tabs exist.
+/// The extras asked of a tab strip; the plugin applies them once its tabs exist.
 #[derive(Component, Debug, Clone, Default)]
 pub struct UiTabsExtra {
     /// Indices of the tabs that cannot be picked.

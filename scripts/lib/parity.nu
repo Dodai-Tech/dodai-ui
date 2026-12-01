@@ -143,7 +143,7 @@ export def behaviour-names []: nothing -> list<string> {
 # First doc-comment paragraph of every `pub struct` in a source text: { name: text }.
 export def component-docs [src: string]: nothing -> record {
     $src
-    | parse --regex '(?m)(?<doc>(?:^[ \t]*///[^\n]*\n)+)(?:[ \t]*#\[[^\n]*\n)*(?:pub struct |\s*)(?<name>[A-Z][A-Za-z0-9]*)[ ,]*(?:\{|\n)'
+    | parse --regex '(?m)(?<doc>(?:^[ \t]*///[^\n]*\n)+)(?:[ \t]*#\[[^\n]*\n)*(?:pub struct |\s*)(?<name>[A-Z][A-Za-z0-9]*)[ ,;]*(?:\{|\n)'
     | reduce --fold {} { |r, acc|
         let line = ($r.doc | lines | each { |l| $l | str trim | str replace --regex '^///\s?' '' | str trim } | take while { |l| $l != "" } | str join ' ')
         if ($acc | get -o $r.name | is-empty) and ($line != "") { $acc | insert $r.name $line } else { $acc }

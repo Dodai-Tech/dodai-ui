@@ -101,7 +101,7 @@ mod tests {
 /// How items share the row (Material 3 carousel layouts).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum CarouselLayout {
-    /// Equal fixed-width items ([`Carousel::item_width`]).
+    /// Equal fixed-width items (the carousel's `item_width`).
     #[default]
     Uncontained,
     /// One large, one medium and one small item.

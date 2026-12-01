@@ -37,7 +37,7 @@ pub enum SearchMode {
 /// Top app bar size (M3: centre-aligned, small, medium, large).
 pub type AppBarSize = crate::AppBarKind;
 
-/// Width of an [`IconButton`] relative to its height (Material 3: narrow, default, wide).
+/// Width of an icon button relative to its height (Material 3: narrow, default, wide).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum IconWidth {
     /// Narrow icon button.

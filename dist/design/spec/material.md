@@ -2502,7 +2502,7 @@ Content: `points`.
 | Rating | Star rating (`value` of `max`). With `half` it also takes half stars: the left half of a star is `n - 0.5`, the right half is `n`. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | ResponsiveShell | Responsive app frame. Wide: `[sidebar / content]`. Narrow: content only, with a menu button that opens the sidebar as an overlay drawer. | gpui, dioxus, bevy, leptos, yew |
 | RichTooltip | Tooltip with a title, body text and optional action label: `.tooltip (`build`))`. | gpui, iced, dioxus, bevy, leptos, yew |
-| Scanlines |  | gpui, iced, dioxus, bevy, slint, leptos, yew, tui |
+| Scanlines | Absolutely-positioned overlay filling its (relative) parent. Place it as the last child of the root. It adds no hitbox, so it never blocks input. | gpui, iced, dioxus, bevy, slint, leptos, yew, tui |
 | ScrollArea | Scroll container with thin themed scrollbars (drag a thumb or use the wheel). Scrolls vertically; `horizontal` adds the other axis. | gpui, dioxus, bevy, leptos, yew |
 | ScrollSpy |  | gpui, dioxus, bevy, leptos, yew |
 | SearchBar | Search field shell: leading glyph + placeholder/value text; click to focus your own input. Use `TextInput` inside for real editing. | gpui, iced, dioxus, bevy, leptos, yew |

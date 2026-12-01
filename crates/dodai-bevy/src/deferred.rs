@@ -52,7 +52,7 @@ impl Later {
     }
 }
 
-/// A one-shot change to the entity it sits on: [`run_deferred`] runs it, then removes this.
+/// A one-shot change to the entity it sits on: the plugin runs it, then removes this.
 #[derive(Component)]
 pub struct Deferred(Mutex<Option<Change>>);
 
