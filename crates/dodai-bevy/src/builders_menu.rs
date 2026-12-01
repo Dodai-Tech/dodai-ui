@@ -23,6 +23,7 @@ pub struct MenuItem {
     disabled: bool,
     danger: bool,
     checked: bool,
+    sub: Vec<MenuItem>,
 }
 
 impl MenuItem {
@@ -34,6 +35,7 @@ impl MenuItem {
             disabled: false,
             danger: false,
             checked: false,
+            sub: Vec::new(),
         }
     }
     /// A leading icon (replaces the check column).
@@ -60,6 +62,13 @@ impl MenuItem {
         self.checked = on;
         self
     }
+    /// Nested items, shown in a sub-menu to the right while the row is hovered. Choosing one
+    /// sends `ControlKind::SelectSub(row, item)`.
+    #[must_use]
+    pub fn submenu<I: Into<MenuItem>>(mut self, items: impl IntoIterator<Item = I>) -> Self {
+        self.sub = items.into_iter().map(Into::into).collect();
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         let mut later = Later::default();
@@ -67,6 +76,29 @@ impl MenuItem {
             later.child_at(0, widgets::icon_sm(icon));
         } else if self.checked {
             later.child_at(0, widgets::icon_sm(IconId::Check));
+        }
+        if !self.sub.is_empty() {
+            later.child(widgets::icon_sm(IconId::ChevronRight));
+            let items = self.sub;
+            later.child((
+                UiSubmenu,
+                kit(Kit::Popup),
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::Percent(100.0),
+                    top: Val::Px(0.0),
+                    min_width: Val::Px(160.0),
+                    flex_direction: FlexDirection::Column,
+                    align_items: AlignItems::Stretch,
+                    display: Display::None,
+                    ..default()
+                },
+                Children::spawn(SpawnWith(move |c: &mut Spawner| {
+                    for (i, item) in items.into_iter().enumerate() {
+                        c.spawn((item.bundle(), UiSubItem(i)));
+                    }
+                })),
+            ));
         }
         (
             crate::nav::navigation_item(self.label, false),
@@ -86,6 +118,65 @@ impl From<&str> for MenuItem {
 impl From<String> for MenuItem {
     fn from(label: String) -> Self {
         Self::new(label)
+    }
+}
+
+/// The sub-menu panel of a row that has nested items.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct UiSubmenu;
+
+/// One item of a row's sub-menu, by its position.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UiSubItem(pub usize);
+
+/// Opens a row's sub-menu while the row or the sub-menu is hovered.
+pub(crate) fn submenu_visibility(
+    mut panels: Query<(&mut Node, &ChildOf, &Children), With<UiSubmenu>>,
+    pointers: Query<&widgets::ControlPointer>,
+) {
+    for (mut n, row, items) in &mut panels {
+        let over = |e: Entity| {
+            pointers
+                .get(e)
+                .is_ok_and(|p| *p != widgets::ControlPointer::None)
+        };
+        let open = over(row.parent()) || items.iter().any(over);
+        let d = if open { Display::Flex } else { Display::None };
+        if n.display != d {
+            n.display = d;
+        }
+    }
+}
+
+/// A press on a sub-menu item: `SelectSub(row, item)` from the menu.
+pub(crate) fn submenu_select(
+    items: Query<
+        (
+            &UiSubItem,
+            &widgets::ControlPointer,
+            &ChildOf,
+            Option<&crate::disabled::UiDisabled>,
+        ),
+        Changed<widgets::ControlPointer>,
+    >,
+    panels: Query<&ChildOf, With<UiSubmenu>>,
+    rows: Query<(&UiSelectable, &ChildOf)>,
+    mut out: MessageWriter<widgets::ControlEvent>,
+) {
+    for (item, p, panel, disabled) in &items {
+        if *p != widgets::ControlPointer::Pressed || disabled.is_some_and(|d| d.0) {
+            continue;
+        }
+        let Ok(row) = panels.get(panel.parent()) else {
+            continue;
+        };
+        let Ok((sel, menu)) = rows.get(row.parent()) else {
+            continue;
+        };
+        out.write(widgets::ControlEvent {
+            entity: menu.parent(),
+            kind: widgets::ControlKind::SelectSub(sel.0, item.0),
+        });
     }
 }
 
@@ -894,5 +985,77 @@ mod tests {
             app.world().get::<Node>(body).unwrap().display,
             Display::None
         );
+    }
+}
+
+#[cfg(test)]
+mod submenu_tests {
+    use super::*;
+    use crate::testing::component_app;
+    use crate::widgets::{ControlEvent, ControlKind, ControlPointer};
+
+    fn menu_app() -> (App, Entity, Entity, Vec<Entity>) {
+        let mut app = component_app();
+        app.add_systems(Update, (submenu_visibility, submenu_select));
+        let menu = app
+            .world_mut()
+            .spawn(
+                Menu::new()
+                    .items([
+                        MenuItem::new("Plain"),
+                        MenuItem::new("More").submenu(["One", "Two"]),
+                    ])
+                    .bundle(),
+            )
+            .id();
+        for _ in 0..3 {
+            app.update();
+        }
+        let rows: Vec<Entity> = app.world().get::<Children>(menu).unwrap().iter().collect();
+        let row = rows[1];
+        let panel = app
+            .world()
+            .get::<Children>(row)
+            .unwrap()
+            .iter()
+            .find(|k| app.world().get::<UiSubmenu>(*k).is_some())
+            .unwrap();
+        let subs: Vec<Entity> = app.world().get::<Children>(panel).unwrap().iter().collect();
+        (app, menu, panel, subs)
+    }
+
+    #[test]
+    fn a_plain_row_has_no_submenu_and_a_nested_one_opens_on_hover() {
+        let (mut app, menu, panel, _) = menu_app();
+        let rows: Vec<Entity> = app.world().get::<Children>(menu).unwrap().iter().collect();
+        assert!(app
+            .world()
+            .get::<Children>(rows[0])
+            .is_none_or(|k| k.iter().all(|e| app.world().get::<UiSubmenu>(e).is_none())));
+        let shown = |app: &App| app.world().get::<Node>(panel).unwrap().display;
+        assert_eq!(shown(&app), Display::None);
+        app.world_mut()
+            .entity_mut(rows[1])
+            .insert(ControlPointer::Hovered);
+        app.update();
+        assert_eq!(shown(&app), Display::Flex);
+        app.world_mut()
+            .entity_mut(rows[1])
+            .insert(ControlPointer::None);
+        app.update();
+        assert_eq!(shown(&app), Display::None);
+    }
+
+    #[test]
+    fn choosing_a_nested_item_sends_the_row_and_the_item() {
+        let (mut app, menu, _, subs) = menu_app();
+        app.world_mut()
+            .entity_mut(subs[1])
+            .insert(ControlPointer::Pressed);
+        app.update();
+        let sent = app.world().resource::<Messages<ControlEvent>>();
+        assert!(sent
+            .iter_current_update_messages()
+            .any(|m| m.entity == menu && m.kind == ControlKind::SelectSub(1, 1)));
     }
 }

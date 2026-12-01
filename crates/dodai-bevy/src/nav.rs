@@ -12,7 +12,7 @@ use dodai_core::CardVariant;
 use crate::interact::{UiSelectGroup, UiSelectable};
 use crate::kit::{kit, kit_pressable, Kit};
 use crate::parts::{column, glyph, row, wide, Glyph};
-use crate::widgets::{heading, text, TextRole};
+use crate::widgets::{heading, text, ControlEvent, ControlKind, ControlPointer, TextRole};
 
 type Spawner<'a> = ChildSpawner<'a>;
 
@@ -362,29 +362,134 @@ pub struct ShellRail;
 #[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct UiShellCollapsed(pub bool);
 
+/// The slide-over state of a [`UiResponsive`] shell on a narrow window: the sidebar shows over
+/// the content while open.
+#[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct UiShellDrawer(pub bool);
+
+/// The button of a narrow shell that opens and closes its sidebar drawer.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct ShellMenuButton;
+
+/// The handle of a wide shell that collapses its sidebar to the rail and back.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct ShellCollapseHandle;
+
 pub(crate) fn responsive_shells(
     windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
-    shells: Query<(&UiResponsive, &Children, Option<&UiShellCollapsed>)>,
-    mut panes: Query<(&mut Node, Has<ShellRail>)>,
+    shells: Query<(
+        &UiResponsive,
+        &Children,
+        Option<&UiShellCollapsed>,
+        Option<&UiShellDrawer>,
+    )>,
+    mut panes: Query<(
+        &mut Node,
+        Has<ShellRail>,
+        Has<ShellMenuButton>,
+        Has<ShellCollapseHandle>,
+    )>,
 ) {
     let Ok(w) = windows.single() else { return };
-    for (r, kids, collapsed) in &shells {
+    for (r, kids, collapsed, drawer) in &shells {
         let wide = w.width() >= r.breakpoint;
         let collapsed = collapsed.is_some_and(|c| c.0);
+        let open = drawer.is_some_and(|d| d.0);
         for (i, k) in kids.iter().enumerate() {
-            let Ok((mut n, is_rail)) = panes.get_mut(k) else {
+            let Ok((mut n, is_rail, is_menu, is_handle)) = panes.get_mut(k) else {
                 continue;
             };
-            let show = if is_rail {
+            let show = if is_menu {
+                !wide
+            } else if is_handle {
+                wide
+            } else if is_rail {
                 wide && collapsed
             } else if i == 0 {
-                wide && !collapsed
+                (wide && !collapsed) || (!wide && open)
             } else {
                 true
             };
             let d = if show { Display::Flex } else { Display::None };
             if n.display != d {
                 n.display = d;
+            }
+            if i == 0 && !is_menu && !is_handle && !is_rail {
+                // Narrow and open: the sidebar floats over the content.
+                let pos = if wide {
+                    PositionType::Relative
+                } else {
+                    PositionType::Absolute
+                };
+                if n.position_type != pos {
+                    n.position_type = pos;
+                    n.left = Val::Px(0.0);
+                    n.top = Val::Px(0.0);
+                    n.bottom = Val::Px(0.0);
+                }
+            }
+        }
+    }
+}
+
+/// Pins a shell's menu button to the top-left and its collapse handle to the bottom-left of
+/// the shell, over the panes.
+pub(crate) fn place_shell_buttons(
+    mut menus: Query<&mut Node, (With<ShellMenuButton>, Added<ShellMenuButton>)>,
+    mut handles: Query<
+        &mut Node,
+        (
+            With<ShellCollapseHandle>,
+            Without<ShellMenuButton>,
+            Added<ShellCollapseHandle>,
+        ),
+    >,
+) {
+    for mut n in &mut menus {
+        n.position_type = PositionType::Absolute;
+        n.top = Val::Px(8.0);
+        n.left = Val::Px(8.0);
+    }
+    for mut n in &mut handles {
+        n.position_type = PositionType::Absolute;
+        n.bottom = Val::Px(8.0);
+        n.left = Val::Px(8.0);
+    }
+}
+
+/// Presses on a shell's menu button and collapse handle. A press counts once, however many
+/// frames the button stays held.
+pub(crate) fn shell_buttons(
+    menus: Query<(Entity, &ControlPointer, &ChildOf), With<ShellMenuButton>>,
+    handles: Query<(Entity, &ControlPointer, &ChildOf), With<ShellCollapseHandle>>,
+    mut drawers: Query<&mut UiShellDrawer>,
+    mut collapsed: Query<&mut UiShellCollapsed>,
+    mut out: MessageWriter<ControlEvent>,
+    mut held: Local<std::collections::HashSet<Entity>>,
+) {
+    let mut fresh = |e: Entity, p: &ControlPointer| -> bool {
+        if *p == ControlPointer::Pressed {
+            held.insert(e)
+        } else {
+            held.remove(&e);
+            false
+        }
+    };
+    for (e, p, parent) in &menus {
+        if fresh(e, p) {
+            if let Ok(mut d) = drawers.get_mut(parent.parent()) {
+                d.0 = !d.0;
+            }
+        }
+    }
+    for (e, p, parent) in &handles {
+        if fresh(e, p) {
+            if let Ok(mut c) = collapsed.get_mut(parent.parent()) {
+                c.0 = !c.0;
+                out.write(ControlEvent {
+                    entity: parent.parent(),
+                    kind: ControlKind::Toggle(c.0),
+                });
             }
         }
     }
@@ -680,7 +785,14 @@ pub(crate) fn tree_keys(
 pub(crate) fn add(app: &mut App) {
     app.add_systems(
         Update,
-        (responsive_shells, tree_selection, tree_keys).after(crate::kit::press_input),
+        (
+            place_shell_buttons,
+            responsive_shells,
+            shell_buttons,
+            tree_selection,
+            tree_keys,
+        )
+            .after(crate::kit::press_input),
     )
     .add_systems(Update, (style_navigation, style_sheet_handle));
 }

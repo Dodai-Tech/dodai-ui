@@ -441,6 +441,9 @@ pub enum ControlKind {
     Toggle(bool),
     /// A tab, row, option or segment became the chosen one (spec event `select`).
     Select,
+    /// An item of a sub-menu was chosen: the row it hangs from, then the item (spec event
+    /// `select_sub`).
+    SelectSub(usize, usize),
     /// The close cross of a tab was pressed; the app despawns it (spec event `close`).
     Close,
     /// A data table was sorted (spec event `sort`); read the table's `UiDataTable::sort`.

@@ -58,8 +58,6 @@ These are shaped by gpui's retained element tree or by a platform service bevy d
 | `ScrollArea` | `scrollbar` | bevy_ui draws no scrollbars |
 | `Live` | `advance`, `scroll` | gpui animation-clock hooks |
 | `FrostedScene` | `mesh`, `pixels`, `panel` | gpui image generation and absolute panels |
-| `Icon` | `weight`, `pack` | bevy rasterises from the theme's pack |
-| `Menu`/`MenuItem` | `select_sub`, `submenu` | cascading menus are not built yet |
-| `CodeBlock` | `copy_button`, `scrollbar` | no clipboard in bevy; bevy_ui draws no scrollbars |
-| `ResponsiveShell` | `menu_label`, `collapse` | the collapse handle and drawer are not built yet |
 | `DesignSystemSelector` | `popup_surface` | bevy's is a row of chips, not a dropdown, so there is no popup |
+| `Icon` | `weight`, `pack` | bevy rasterises from the theme's pack |
+| `CodeBlock` | `copy_button`, `scrollbar` | no clipboard in bevy; bevy_ui draws no scrollbars |

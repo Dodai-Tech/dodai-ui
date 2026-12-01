@@ -119,6 +119,8 @@ impl Plugin for DodaiUiPlugin {
                 crate::builders_form::float_labels,
                 crate::builders_form::otp_rules,
                 crate::builders_menu::style_danger,
+                crate::builders_menu::submenu_visibility,
+                crate::builders_menu::submenu_select,
                 crate::builders_menu::select_labels,
                 crate::builders_menu::close_on_click,
                 crate::systems::style_fab_sizes,

@@ -941,6 +941,8 @@ pub struct ResponsiveShell {
     sidebar_width: Option<f32>,
     rail_width: f32,
     collapsed: bool,
+    menu_label: String,
+    collapse: bool,
 }
 
 impl ResponsiveShell {
@@ -954,6 +956,8 @@ impl ResponsiveShell {
             sidebar_width: None,
             rail_width: 64.0,
             collapsed: false,
+            menu_label: "Menu".into(),
+            collapse: false,
         }
     }
     /// Width in px at which it switches.
@@ -1000,7 +1004,21 @@ impl ResponsiveShell {
         self.collapsed = on;
         self
     }
-    /// The bundle to spawn: sidebar, rail, content.
+    /// Label of the menu button shown while the window is narrow; it opens the sidebar over
+    /// the content.
+    #[must_use]
+    pub fn menu_label(mut self, label: impl Into<String>) -> Self {
+        self.menu_label = label.into();
+        self
+    }
+    /// Add a handle that collapses the sidebar to the rail and back (wide layout). Sends
+    /// `ControlKind::Toggle(collapsed)`.
+    #[must_use]
+    pub fn collapse(mut self, on: bool) -> Self {
+        self.collapse = on;
+        self
+    }
+    /// The bundle to spawn: sidebar, rail, content, menu button, collapse handle.
     pub fn bundle(self) -> impl Bundle {
         let mut later = Later::default();
         let (sw, rw) = (self.sidebar_width, self.rail_width);
@@ -1016,6 +1034,21 @@ impl ResponsiveShell {
         }
         if let Some(c) = self.content {
             c(&mut later);
+        }
+        let label = self.menu_label;
+        later.child((
+            crate::nav::ShellMenuButton,
+            crate::widgets::ButtonSpec::new(label, dodai_core::ButtonVariant::Ghost)
+                .icon(dodai_icons::IconId::Menu)
+                .bundle(),
+        ));
+        if self.collapse {
+            later.child((
+                crate::nav::ShellCollapseHandle,
+                crate::widgets::ButtonSpec::new("", dodai_core::ButtonVariant::Ghost)
+                    .icon(dodai_icons::IconId::ChevronLeft)
+                    .bundle(),
+            ));
         }
         later.then(move |e| {
             let kids: Vec<Entity> = e
@@ -1038,6 +1071,7 @@ impl ResponsiveShell {
         (
             crate::nav::responsive_shell(self.breakpoint),
             crate::nav::UiShellCollapsed(self.collapsed),
+            crate::nav::UiShellDrawer::default(),
             later.into_deferred(),
         )
     }
@@ -1150,9 +1184,10 @@ mod tests {
 mod shell_tests {
     use super::*;
     use crate::testing::component_app;
+    use crate::widgets::{ControlEvent, ControlKind, ControlPointer};
 
     #[test]
-    fn the_shell_sizes_its_sidebar_and_rail_and_keeps_the_content_last() {
+    fn the_shell_sizes_its_sidebar_and_rail_and_keeps_the_content_third() {
         let mut app = component_app();
         let id = app
             .world_mut()
@@ -1170,7 +1205,7 @@ mod shell_tests {
             app.update();
         }
         let kids: Vec<Entity> = app.world().get::<Children>(id).unwrap().iter().collect();
-        assert_eq!(kids.len(), 3);
+        assert_eq!(kids.len(), 4);
         let w = |i: usize| app.world().get::<Node>(kids[i]).unwrap().width;
         assert_eq!(w(0), Val::Px(200.0));
         assert_eq!(w(1), Val::Px(48.0));
@@ -1191,5 +1226,131 @@ mod shell_tests {
                 .unwrap()
                 .0
         );
+    }
+
+    fn narrow_app(width: f32) -> App {
+        let mut app = component_app();
+        let mut w = bevy::window::Window::default();
+        w.resolution.set(width, 400.0);
+        app.world_mut().spawn((w, bevy::window::PrimaryWindow));
+        app
+    }
+
+    fn display(app: &App, e: Entity) -> Display {
+        app.world().get::<Node>(e).unwrap().display
+    }
+
+    fn kids(app: &App, id: Entity) -> Vec<Entity> {
+        app.world().get::<Children>(id).unwrap().iter().collect()
+    }
+
+    #[test]
+    fn a_narrow_shell_hides_the_sidebar_until_the_menu_button_opens_it() {
+        let mut app = narrow_app(400.0);
+        let id = app
+            .world_mut()
+            .spawn(
+                ResponsiveShell::new()
+                    .sidebar(Node::default())
+                    .content(Node::default())
+                    .bundle(),
+            )
+            .id();
+        for _ in 0..3 {
+            app.update();
+        }
+        let k = kids(&app, id);
+        let menu = *k
+            .iter()
+            .find(|e| {
+                app.world()
+                    .get::<crate::nav::ShellMenuButton>(**e)
+                    .is_some()
+            })
+            .unwrap();
+        assert_eq!(display(&app, k[0]), Display::None);
+        assert_eq!(display(&app, menu), Display::Flex);
+        app.world_mut()
+            .entity_mut(menu)
+            .insert(ControlPointer::Pressed);
+        app.update();
+        app.update();
+        assert!(app.world().get::<crate::nav::UiShellDrawer>(id).unwrap().0);
+        assert_eq!(display(&app, k[0]), Display::Flex);
+        assert_eq!(
+            app.world().get::<Node>(k[0]).unwrap().position_type,
+            PositionType::Absolute
+        );
+    }
+
+    #[test]
+    fn a_wide_shell_hides_the_menu_button_and_shows_the_sidebar_in_flow() {
+        let mut app = narrow_app(1200.0);
+        let id = app
+            .world_mut()
+            .spawn(ResponsiveShell::new().sidebar(Node::default()).bundle())
+            .id();
+        for _ in 0..3 {
+            app.update();
+        }
+        let k = kids(&app, id);
+        let menu = *k
+            .iter()
+            .find(|e| {
+                app.world()
+                    .get::<crate::nav::ShellMenuButton>(**e)
+                    .is_some()
+            })
+            .unwrap();
+        assert_eq!(display(&app, menu), Display::None);
+        assert_eq!(display(&app, k[0]), Display::Flex);
+        assert_eq!(
+            app.world().get::<Node>(k[0]).unwrap().position_type,
+            PositionType::Relative
+        );
+    }
+
+    #[test]
+    fn the_collapse_handle_swaps_the_sidebar_for_the_rail_and_reports_it() {
+        let mut app = narrow_app(1200.0);
+        let id = app
+            .world_mut()
+            .spawn(
+                ResponsiveShell::new()
+                    .sidebar(Node::default())
+                    .collapse(true)
+                    .bundle(),
+            )
+            .id();
+        for _ in 0..3 {
+            app.update();
+        }
+        let k = kids(&app, id);
+        let handle = *k
+            .iter()
+            .find(|e| {
+                app.world()
+                    .get::<crate::nav::ShellCollapseHandle>(**e)
+                    .is_some()
+            })
+            .unwrap();
+        app.world_mut()
+            .entity_mut(handle)
+            .insert(ControlPointer::Pressed);
+        app.update();
+        app.update();
+        assert!(
+            app.world()
+                .get::<crate::nav::UiShellCollapsed>(id)
+                .unwrap()
+                .0
+        );
+        assert_eq!(display(&app, k[0]), Display::None);
+        assert_eq!(display(&app, k[1]), Display::Flex);
+        let sent = app.world().resource::<Messages<ControlEvent>>();
+        let got: Vec<_> = sent.iter_current_update_messages().collect();
+        assert!(got
+            .iter()
+            .any(|m| m.entity == id && m.kind == ControlKind::Toggle(true)));
     }
 }
