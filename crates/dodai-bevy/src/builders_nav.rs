@@ -739,6 +739,12 @@ impl Banner {
                         .size(dodai_core::ControlSize::Small)
                         .bundle(),
                     crate::disabled::UiDismissButton(id),
+                    // The button is taller than the banner's text; let it overhang the padding.
+                    {
+                        let mut l = Later::default();
+                        l.node(|n| n.margin = UiRect::vertical(Val::Px(-8.0)));
+                        l.into_deferred()
+                    },
                 ));
             }
         });
