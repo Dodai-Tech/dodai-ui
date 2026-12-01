@@ -625,7 +625,6 @@ Content: `input`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `child` | property | impl IntoElement | The area that reacts to right-clicks. |
 | `items` | property | list of MenuItem | The items. |
 | `width` | property | number | Width in px. |
 | `select` | event | integer | Called when an item is chosen, with the index. |
@@ -811,18 +810,8 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `here` | property | flag | An id derived from the call site of the instrument's constructor. Instruments built on the same source line (in a loop) are told apart by their order within the frame; give them an explicit `.id(..)` if that order can change between frames. |
-| `named` | property | text | An id from a name, for components that already have one. |
-| `with_animated` | property | flag | Turns following on or off for this component; off, it shows its value at once. |
-| `with_interactive` | property | flag | Whether the component reacts to the pointer (hover readouts, click selection, tooltips). Off, it is a plain picture. |
-| `answering_input` | property | flag | Marks this follow as the answer to input (a hover or selection easing) rather than ambient motion: it keeps easing while the global Animate switch is off, and only "reduce motion" makes it land at once. |
-| `with_self_moving` | property | flag | Marks the data as moving on its own (a feed, a simulation) rather than because of the user: it then eases only while the Animate switch is on, even right after a click. |
 | `interactive` | property | flag | Whether the component reacts to the pointer. |
-| `with_on_focus` | property | FocusFn | Sets the callback told which item has the focus. |
 | `focus` | event | — | The callback told which item has the focus, if one is set. |
-| `sub` | property | text | A sibling identity for a second piece of state of the same component. |
-| `with_id` | property | ElementId | Replaces the id. |
-| `with_response` | property | NeedleResponse | Overrides the design's response. |
 
 ### FormField
 
@@ -836,7 +825,6 @@ Content: `label`.
 | `warning` | property | text | Show a warning message and the warning state. |
 | `success` | property | text | Show a success message and the success state. |
 | `state` | property | FieldState | Validation state. |
-| `child` | property | impl IntoElement | The control(s) being labelled. |
 
 ### FrostedScene
 
@@ -940,10 +928,6 @@ Content: ``.
 | `placeholder` | property | text | Shown (dimmed) while there are no children. |
 
 ### Interact
-
-| property | kind | value | description |
-| --- | --- | --- | --- |
-| `control_state` | property | flag | Map pointer state (and `disabled`) to a token ControlState. |
 
 ### Kbd
 
@@ -1238,10 +1222,6 @@ Content: `value`.
 
 ### RichTooltip
 
-| property | kind | value | description |
-| --- | --- | --- | --- |
-| `build` | property | text, text, &str | Builds the tooltip shown on hover. |
-
 ### Scanlines
 
 Content: ``.
@@ -1254,7 +1234,6 @@ Content: ``.
 | `max_height` | property | number | Grow with the content up to `h` px, then scroll. |
 | `horizontal` | property | flag | Also scroll sideways when the content is wider than the viewport. |
 | `scrollbar` | property | flag | Draw the scrollbars (default on). Off keeps wheel and trackpad scrolling. |
-| `child` | property | impl IntoElement | Add a child. |
 
 ### ScrollSpy
 
@@ -1614,7 +1593,6 @@ Content: `label`.
 | `disabled` | property | flag | Make the item unchoosable. |
 | `icon` | property | IconName | Show `icon` before the label. |
 | `expanded` | property | flag | Whether the item starts expanded. |
-| `child` | property | TreeItem | Add a child. |
 
 ### TreeNavigation
 

@@ -104,11 +104,16 @@ impl SurfaceShown {
 pub(crate) fn smooth_surfaces(
     theme: Res<DodaiTheme>,
     time: Res<Time>,
-    mut q: Query<(Ref<Surface>, &mut SurfaceShown)>,
+    mut q: Query<(
+        Ref<Surface>,
+        &mut SurfaceShown,
+        Option<&crate::pace::UiMotion>,
+    )>,
 ) {
-    let m = theme.motion;
-    let (dur, dt) = (m.duration.as_secs_f32(), time.delta_secs());
-    for (s, mut shown) in &mut q {
+    let dt = time.delta_secs();
+    for (s, mut shown, own) in &mut q {
+        let m = own.and_then(|o| o.0).unwrap_or(theme.motion);
+        let dur = m.duration.as_secs_f32();
         if s.is_changed() || !shown.started {
             shown.retarget(s.fill, s.border);
         }

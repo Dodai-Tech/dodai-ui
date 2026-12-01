@@ -126,8 +126,23 @@ pub fn display_text(raw: &str, style: &TextStyle) -> String {
 
 /// Outer size `(w, h)` of a toggle control, from shape tokens.
 pub fn toggle_size(theme: &Theme, kind: ToggleKind) -> (f32, f32) {
+    toggle_size_for(theme, kind, dodai_core::CheckboxVariant::Standard)
+}
+
+/// [`toggle_size`] for a checkbox or radio `variant` (only a rounded design honours it, as in gpui).
+pub fn toggle_size_for(
+    theme: &Theme,
+    kind: ToggleKind,
+    variant: dodai_core::CheckboxVariant,
+) -> (f32, f32) {
     // The design's own box edge (the same `Sizes` gpui reads), so every toolkit draws the same control.
-    let edge = theme.sizes().selection_box;
+    let mut edge = theme.sizes().selection_box;
+    if kind != ToggleKind::Switch
+        && theme.shape.kind() == dodai_core::ShapeKind::Rounded
+        && variant == dodai_core::CheckboxVariant::Large
+    {
+        edge *= variant.dims().1 / dodai_core::CheckboxVariant::Standard.dims().1;
+    }
     match kind {
         ToggleKind::Switch => ((edge + 2.0) * 1.9, edge + 2.0),
         _ => (edge, edge),

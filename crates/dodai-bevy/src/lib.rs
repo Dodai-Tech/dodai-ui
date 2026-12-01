@@ -39,6 +39,7 @@ pub mod material;
 pub mod menu;
 pub mod nav;
 pub mod overlay;
+pub mod pace;
 mod parts;
 pub mod plot;
 pub mod plugin;
@@ -57,6 +58,7 @@ pub mod widgets;
 mod testing;
 
 pub use disabled::{UiDisabled, UiDismiss};
+pub use pace::{UiMotion, UiPace};
 pub use plugin::{theme_hotkeys, DodaiSet, DodaiUiPlugin, ScanlineOverlay};
 pub use systems::FocusedInput;
 pub use theme::{color, DodaiTheme};

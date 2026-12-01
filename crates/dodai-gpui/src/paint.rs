@@ -1113,17 +1113,7 @@ pub fn stroke_batch(
     }
 }
 
-/// How a loading indicator plays.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Playback {
-    /// Repeat forever (default).
-    #[default]
-    Loop,
-    /// Run one cycle, then rest at its end.
-    Once,
-    /// Static, mid-cycle frame; no animation.
-    Stopped,
-}
+pub use dodai_core::motion::Playback;
 
 /// The design's dark fade for text laid over media: `height` px tall, strongest at the bottom
 /// edge. Built from [`Theme::fade_stops`] as stacked two-stop gradients.

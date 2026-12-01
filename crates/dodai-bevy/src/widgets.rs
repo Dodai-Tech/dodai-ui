@@ -302,6 +302,31 @@ pub struct TabSecondary;
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct TabDisabled;
 
+/// The look options of a switch, checkbox or radio (the builders' `variant`, `icons`, `animation`).
+#[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
+pub struct UiToggleLook {
+    /// Size and shape of a checkbox or radio under a rounded design.
+    pub variant: dodai_core::CheckboxVariant,
+    /// A tick or cross inside the switch thumb.
+    pub icons: bool,
+    /// How the switch thumb travels; the design's own when `None`.
+    pub animation: Option<dodai_core::motion::SelectionMotion>,
+    /// Half-checked: drawn as a dash.
+    pub mixed: bool,
+}
+
+/// The tick or cross inside a switch thumb.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct ToggleMark;
+
+/// Where a switch thumb is on its way to and where it is now, as px from the track's left edge.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
+pub struct ThumbGlide {
+    pub(crate) to: f32,
+    pub(crate) at: f32,
+    pub(crate) started: bool,
+}
+
 /// Draws an unchecked checkbox half-way: on, with a dash instead of the mark (a group with
 /// some members picked).
 #[derive(Component, Debug, Clone, Copy, Default)]
@@ -888,7 +913,12 @@ pub(crate) fn toggle(kind: ToggleKind, on: bool, disabled: bool) -> impl Bundle 
             flex_shrink: 0.0,
             ..default()
         },
-        children![(TogglePart, abs_fill(), Surface::default())],
+        children![(
+            TogglePart,
+            abs_fill(),
+            Surface::default(),
+            ThumbGlide::default()
+        )],
     )
 }
 

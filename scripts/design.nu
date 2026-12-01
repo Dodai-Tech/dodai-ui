@@ -187,7 +187,7 @@ def ty-word [t: string]: nothing -> string {
 
 # gpui plumbing that is no part of the public, toolkit-agnostic surface.
 def internal-fn [f: record]: nothing -> bool {
-    ($f.name in ["view" "element_id" "id" "refine"]) or ($f.name | str starts-with "set_") or ($f.args | split row ', ' | any { |a| $a in ["cx" "window"] })
+    ($f.name in ["view" "element_id" "id" "refine" "child" "build" "control_state" "answering_input" "here" "named" "sub"]) or ($f.name | str starts-with "set_") or ($f.name | str starts-with "with_") or ($f.args | split row ', ' | any { |a| $a in ["cx" "window"] })
 }
 
 # "### Name" blocks listing the options of the given names.
@@ -318,7 +318,7 @@ def "main conform" [toolkit: string, --list] {
     let have = (api-of $src | do { |a| let m = ($a | get -o '$name' | default []); $a | upsert Toggle (($a | get -o Toggle | default []) | append $m) | upsert Checkbox (($a | get -o Checkbox | default []) | append $m) | upsert Radio (($a | get -o Radio | default []) | append $m) | reject -o '$name' } $in)
     let comps = (open dist/design/components.json | get components | where { |c| $toolkit in $c.toolkits })
     let rows = ($comps | each { |c|
-        let want = (canon-names ($ref | get -o $c.name | default []))
+        let want = (canon-names ($ref | get -o $c.name | default [] | where { |f| not (internal-fn $f) }))
         let got = (canon-names ($have | get -o $c.name | default []))
         let events = ($ref | get -o $c.name | default [] | get name | where { $in | str starts-with "on_" } | each { str replace "on_" "" })
         let missing = ($want | where { |w| ($w not-in $got) and (not ($w in $events and $w in $messages)) })

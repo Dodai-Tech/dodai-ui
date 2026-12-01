@@ -296,6 +296,8 @@ impl ProgressBar {
 pub struct IndeterminateBar {
     style: Option<ProgressStyle>,
     wavy: bool,
+    playback: dodai_core::motion::Playback,
+    cycle: Option<f32>,
 }
 
 impl IndeterminateBar {
@@ -304,7 +306,21 @@ impl IndeterminateBar {
         Self {
             style: None,
             wavy: false,
+            playback: dodai_core::motion::Playback::Loop,
+            cycle: None,
         }
+    }
+    /// Loop (default), run one cycle, or hold still.
+    #[must_use]
+    pub fn playback(mut self, p: dodai_core::motion::Playback) -> Self {
+        self.playback = p;
+        self
+    }
+    /// Override the cycle duration.
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.cycle = Some(m.duration.as_secs_f32());
+        self
     }
     /// Draw this style instead of the plain bar.
     #[must_use]
@@ -320,11 +336,14 @@ impl IndeterminateBar {
     }
     /// Spawn it.
     pub fn spawn<'a>(self, commands: &'a mut Commands) -> EntityCommands<'a> {
-        match (self.style, self.wavy) {
+        let pace = crate::pace::UiPace::new(self.playback, self.cycle);
+        let mut e = match (self.style, self.wavy) {
             (Some(s), _) => commands.spawn(styled_progress(s, None)),
             (None, true) => commands.spawn(wavy_progress(None)),
             (None, false) => commands.spawn(crate::form::indeterminate_bar()),
-        }
+        };
+        e.insert(pace);
+        e
     }
 }
 
@@ -340,6 +359,9 @@ pub struct CircularProgress {
     indeterminate: bool,
     size: f32,
     wavy: bool,
+    tone: Option<Tone>,
+    thickness: Option<f32>,
+    label: bool,
 }
 
 impl CircularProgress {
@@ -350,7 +372,28 @@ impl CircularProgress {
             indeterminate: false,
             size: 48.0,
             wavy: false,
+            tone: None,
+            thickness: None,
+            label: true,
         }
+    }
+    /// Colour the fill by a status tone.
+    #[must_use]
+    pub fn tone(mut self, tone: Tone) -> Self {
+        self.tone = Some(tone);
+        self
+    }
+    /// Stroke thickness in px.
+    #[must_use]
+    pub fn thickness(mut self, px: f32) -> Self {
+        self.thickness = Some(px);
+        self
+    }
+    /// Show the percentage in the middle (on by default for a determinate ring).
+    #[must_use]
+    pub fn label(mut self, on: bool) -> Self {
+        self.label = on;
+        self
     }
     /// Show the indeterminate state.
     #[must_use]
@@ -370,15 +413,48 @@ impl CircularProgress {
         self.wavy = on;
         self
     }
-    /// Spawn it.
+    /// Spawn it. The returned entity is the ring, or the box around it and its percentage.
     pub fn spawn<'a>(self, commands: &'a mut Commands) -> EntityCommands<'a> {
         let value = (!self.indeterminate).then_some(self.value);
-        let mut e = commands.spawn(circular_progress(value, self.wavy));
-        e.insert(Node {
+        let ring = (
+            circular_progress(value, self.wavy),
+            crate::pace::UiPace::new(dodai_core::motion::Playback::Loop, None),
+        );
+        let (tone, dot) = (self.tone, self.thickness.unwrap_or(4.0));
+        let size = Node {
             width: Val::Px(self.size),
             height: Val::Px(self.size),
             ..default()
+        };
+        let mut ring = commands.spawn(ring);
+        ring.insert(size.clone());
+        ring.queue(move |mut w: EntityWorldMut| {
+            if let Some(mut u) = w.get_mut::<crate::spinner::UiWavy>() {
+                u.tone = tone;
+                u.dot = dot;
+            }
         });
+        let ring_id = ring.id();
+        let Some(v) = value.filter(|_| self.label) else {
+            return commands.entity(ring_id);
+        };
+        commands.entity(ring_id).insert(Node {
+            position_type: PositionType::Absolute,
+            ..size.clone()
+        });
+        let label = commands
+            .spawn(widgets::text(
+                format!("{}%", (v.clamp(0.0, 1.0) * 100.0).round()),
+                widgets::TextRole::ControlSmall,
+            ))
+            .id();
+        let mut e = commands.spawn(Node {
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            flex_shrink: 0.0,
+            ..size
+        });
+        e.add_children(&[ring_id, label]);
         e
     }
 }
@@ -387,6 +463,9 @@ impl CircularProgress {
 pub struct Skeleton {
     width: Option<f32>,
     height: f32,
+    circle: bool,
+    playback: dodai_core::motion::Playback,
+    cycle: Option<f32>,
 }
 
 impl Skeleton {
@@ -395,7 +474,28 @@ impl Skeleton {
         Self {
             width: None,
             height: 16.0,
+            circle: false,
+            playback: dodai_core::motion::Playback::Loop,
+            cycle: None,
         }
+    }
+    /// A circle (an avatar placeholder) of `height` px.
+    #[must_use]
+    pub fn circle(mut self, on: bool) -> Self {
+        self.circle = on;
+        self
+    }
+    /// Loop (default), run one sweep, or hold still.
+    #[must_use]
+    pub fn playback(mut self, p: dodai_core::motion::Playback) -> Self {
+        self.playback = p;
+        self
+    }
+    /// Override the sweep duration.
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.cycle = Some(m.duration.as_secs_f32());
+        self
     }
     /// Fixed width in px (default: fill the parent).
     #[must_use]
@@ -411,13 +511,22 @@ impl Skeleton {
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
+        let width = if self.circle {
+            Val::Px(self.height)
+        } else {
+            self.width.map_or(Val::Percent(100.0), Val::Px)
+        };
         (
             crate::kit::kit(crate::kit::Kit::Skeleton),
+            crate::pace::UiPace::new(self.playback, self.cycle),
             Node {
-                width: self.width.map_or(Val::Percent(100.0), Val::Px),
+                width,
                 height: Val::Px(self.height),
+                overflow: Overflow::clip(),
                 ..default()
             },
+            crate::kit::UiRound(self.circle),
+            children![crate::pace::sweep_bar()],
         )
     }
 }

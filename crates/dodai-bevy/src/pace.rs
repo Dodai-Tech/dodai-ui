@@ -1,0 +1,156 @@
+//! How long an animation runs and whether it plays: the `playback` and `motion` properties of
+//! the spinners and bars, and the pace of a control's state changes.
+
+use bevy::prelude::*;
+use dodai_core::motion::{Motion, Playback};
+
+/// Playback and cycle length of a looping animation (spinner, indeterminate bar).
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct UiPace {
+    /// Loop, run once, or hold still.
+    pub playback: Playback,
+    /// Seconds per cycle; the design's own when `None`.
+    pub cycle: Option<f32>,
+    /// Elapsed seconds when it was spawned (set by [`stamp_pace`]).
+    pub born: Option<f32>,
+}
+
+impl UiPace {
+    /// A pace with this playback and cycle.
+    pub fn new(playback: Playback, cycle: Option<f32>) -> Self {
+        Self {
+            playback,
+            cycle,
+            born: None,
+        }
+    }
+
+    /// The clock the animation reads at `now` seconds, for a cycle written as `base` seconds.
+    pub fn clock(pace: Option<&UiPace>, now: f32, base: f32) -> f32 {
+        let Some(p) = pace else { return now };
+        let since = now - p.born.unwrap_or(0.0);
+        p.playback.clock(since, p.cycle.unwrap_or(base), base)
+    }
+}
+
+/// Overrides the design's motion (pace, easing, travel) for this control's own transitions.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct UiMotion(pub Option<Motion>);
+
+/// Records when each [`UiPace`] started.
+pub(crate) fn stamp_pace(time: Res<Time>, mut q: Query<&mut UiPace, Added<UiPace>>) {
+    for mut p in &mut q {
+        if p.born.is_none() {
+            p.born = Some(time.elapsed_secs());
+        }
+    }
+}
+
+/// Puts the tick or cross into a switch thumb that asked for `icons`, and keeps it in step with
+/// the switch: a tick while on, a cross while off.
+pub(crate) fn toggle_marks(
+    mut commands: Commands,
+    toggles: Query<(
+        Entity,
+        &crate::widgets::UiToggle,
+        &crate::widgets::UiToggleLook,
+        &Children,
+    )>,
+    thumbs: Query<Option<&Children>, With<crate::widgets::TogglePart>>,
+    mut marks: Query<&mut crate::widgets::UiIcon, With<crate::widgets::ToggleMark>>,
+) {
+    use dodai_icons::IconId;
+    for (_, t, look, kids) in &toggles {
+        if !look.icons || t.kind != crate::widgets::ToggleKind::Switch {
+            continue;
+        }
+        let want = if t.on { IconId::Check } else { IconId::Close };
+        for kid in kids.iter() {
+            let Ok(inside) = thumbs.get(kid) else {
+                continue;
+            };
+            match inside.and_then(|c| c.iter().next()) {
+                Some(mark) => {
+                    if let Ok(mut icon) = marks.get_mut(mark) {
+                        if icon.icon != want {
+                            icon.icon = want;
+                        }
+                    }
+                }
+                None => {
+                    commands.entity(kid).with_children(|c| {
+                        c.spawn((crate::widgets::ToggleMark, crate::widgets::icon(want, 12)));
+                    });
+                }
+            }
+        }
+    }
+}
+
+/// The light band that sweeps across a skeleton.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct SweepBar;
+
+/// A sweep band: a translucent column that [`animate_sweeps`] slides over its parent.
+pub fn sweep_bar() -> impl Bundle {
+    (
+        SweepBar,
+        Node {
+            position_type: PositionType::Absolute,
+            width: Val::Percent(40.0),
+            height: Val::Percent(100.0),
+            left: Val::Percent(-40.0),
+            ..default()
+        },
+        BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.28)),
+    )
+}
+
+/// Slides each [`SweepBar`] across its parent, on the parent's [`UiPace`].
+pub(crate) fn animate_sweeps(
+    time: Res<Time>,
+    paces: Query<&UiPace>,
+    mut bars: Query<(&ChildOf, &mut Node), With<SweepBar>>,
+) {
+    let now = time.elapsed_secs();
+    for (owner, mut n) in &mut bars {
+        let t = UiPace::clock(paces.get(owner.parent()).ok(), now, 1.6);
+        let left = Val::Percent(-40.0 + (t / 1.6).fract() * 140.0);
+        if n.left != left {
+            n.left = left;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn once_stops_after_one_cycle_and_stopped_holds_still() {
+        let once = UiPace {
+            playback: Playback::Once,
+            cycle: Some(2.0),
+            born: Some(1.0),
+        };
+        let a = UiPace::clock(Some(&once), 3.0, 1.0);
+        let b = UiPace::clock(Some(&once), 30.0, 1.0);
+        assert_eq!(a, b);
+        let held = UiPace::new(Playback::Stopped, None);
+        assert_eq!(
+            UiPace::clock(Some(&held), 1.0, 1.0),
+            UiPace::clock(Some(&held), 9.0, 1.0)
+        );
+        assert_eq!(UiPace::clock(None, 4.0, 1.0), 4.0);
+    }
+
+    #[test]
+    fn a_longer_cycle_runs_slower() {
+        let slow = UiPace {
+            playback: Playback::Loop,
+            cycle: Some(2.0),
+            born: Some(0.0),
+        };
+        assert_eq!(UiPace::clock(Some(&slow), 1.0, 1.0), 0.5);
+    }
+}

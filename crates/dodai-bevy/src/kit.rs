@@ -97,6 +97,32 @@ pub(crate) fn style_tints(
     }
 }
 
+/// Rounds a kit box fully (a circle on a square box), whatever the design's radius.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct UiRound(pub bool);
+
+/// A filled primary-container disc behind a loading indicator.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct UiContainerFill;
+
+pub(crate) fn style_round(
+    theme: Res<DodaiTheme>,
+    mut q: Query<(&mut Surface, Option<&UiRound>, Has<UiContainerFill>)>,
+) {
+    for (mut s, round, container) in &mut q {
+        if round.is_some_and(|r| r.0) && !s.pill {
+            s.pill = true;
+        }
+        if container {
+            let want = Some(theme.palette.roles.primary_container);
+            if s.fill != want {
+                s.fill = want;
+            }
+            s.pill = true;
+        }
+    }
+}
+
 type PointerChanged = (Changed<ControlPointer>, With<UiPress>);
 
 pub(crate) fn press_input(

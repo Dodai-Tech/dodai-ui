@@ -8,7 +8,7 @@ use bevy::ui::RelativeCursorPosition;
 use bevy::window::PrimaryWindow;
 use dodai_core::{ButtonVariant, ControlState, ShapeKind};
 
-use crate::style::{display_text, text_style, toggle_size};
+use crate::style::{display_text, text_style, toggle_size_for};
 use crate::surface::{Surface, SurfaceCrop};
 use crate::theme::{color, DodaiTheme};
 use crate::widgets::*;
@@ -589,42 +589,66 @@ pub(crate) fn style_toggles(
             &UiToggle,
             &ControlPointer,
             Has<ToggleMixed>,
+            Option<&UiToggleLook>,
             &mut Surface,
             &mut Node,
         ),
         Without<TogglePart>,
     >,
-    mut parts: Query<(&ChildOf, &mut Node, &mut Surface), With<TogglePart>>,
-    owners: Query<(&UiToggle, &ControlPointer, Has<ToggleMixed>), Without<TogglePart>>,
+    mut parts: Query<
+        (&ChildOf, &mut Node, &mut Surface, Option<&mut ThumbGlide>),
+        With<TogglePart>,
+    >,
+    owners: Query<
+        (
+            &UiToggle,
+            &ControlPointer,
+            Has<ToggleMixed>,
+            Option<&UiToggleLook>,
+        ),
+        Without<TogglePart>,
+    >,
 ) {
+    use dodai_core::CheckboxVariant as V;
     let round = theme.shape.kind() == ShapeKind::Rounded;
     let bw = theme.shape.border_width;
-    for (t, i, mixed, mut s, mut n) in &mut q {
+    for (t, i, mixed, look, mut s, mut n) in &mut q {
+        let mixed = mixed || look.is_some_and(|l| l.mixed);
         let on = t.on || mixed;
         let k = theme.toggle(on, cs(i, t.disabled, false));
-        let (w, h) = toggle_size(&theme, t.kind);
+        let variant = look.map_or(V::Standard, |l| l.variant);
+        let (w, h) = toggle_size_for(&theme, t.kind, variant);
+        let tonal = round && on && variant == V::Tonal && t.kind != ToggleKind::Switch;
+        let round_box = round && variant == V::Round;
         upd(
             &mut *s,
             Surface {
-                fill: Some(k.track),
+                fill: Some(if tonal {
+                    theme.palette.roles.secondary_container
+                } else {
+                    k.track
+                }),
                 border: Some(k.border),
                 glow: on && !t.disabled && t.kind != ToggleKind::Switch,
-                pill: t.kind != ToggleKind::Checkbox,
-                role: (t.kind == ToggleKind::Checkbox).then_some(dodai_core::ShapeRole::Checkbox),
+                pill: t.kind != ToggleKind::Checkbox || round_box,
+                role: (t.kind == ToggleKind::Checkbox && !round_box)
+                    .then_some(dodai_core::ShapeRole::Checkbox),
             },
         );
         upd(&mut n.width, Val::Px(w));
         upd(&mut n.height, Val::Px(h));
     }
     let _ = round;
-    for (p, mut n, mut s) in &mut parts {
-        let Ok((t, i, mixed)) = owners.get(p.parent()) else {
+    for (p, mut n, mut s, glide) in &mut parts {
+        let Ok((t, i, mixed, look)) = owners.get(p.parent()) else {
             continue;
         };
+        let variant = look.map_or(V::Standard, |l| l.variant);
+        let mixed = mixed || look.is_some_and(|l| l.mixed);
         // Half-way: a dash instead of the mark.
         let dash = mixed && !t.on;
         let k = theme.toggle(t.on || mixed, cs(i, t.disabled, false));
-        let (w, h) = toggle_size(&theme, t.kind);
+        let (w, h) = toggle_size_for(&theme, t.kind, variant);
         // The same handle as gpui: 64 % of the track, centred, inside the border.
         let d = (h * 0.64).round();
         let inset = (h - d) / 2.0 - 1.0;
@@ -637,7 +661,17 @@ pub(crate) fn style_toggles(
                 } else {
                     inset
                 };
-                upd(&mut n.left, Val::Px(left));
+                match glide {
+                    Some(mut g) => {
+                        g.to = left;
+                        if !g.started {
+                            g.started = true;
+                            g.at = left;
+                            upd(&mut n.left, Val::Px(left));
+                        }
+                    }
+                    None => upd(&mut n.left, Val::Px(left)),
+                }
                 upd(&mut n.display, Display::Flex);
                 upd(
                     &mut *s,
@@ -668,13 +702,42 @@ pub(crate) fn style_toggles(
                         fill: Some(k.thumb),
                         border: None,
                         glow: false,
-                        pill: t.kind == ToggleKind::Radio,
-                        role: (t.kind == ToggleKind::Checkbox)
+                        pill: t.kind == ToggleKind::Radio || variant == V::Round,
+                        role: (t.kind == ToggleKind::Checkbox && variant != V::Round)
                             .then_some(dodai_core::ShapeRole::Checkbox),
                     },
                 );
             }
         }
+    }
+}
+
+/// Moves each switch thumb towards its end of the track the way the toggle's `animation` says.
+pub(crate) fn glide_thumbs(
+    theme: Res<DodaiTheme>,
+    time: Res<Time>,
+    mut thumbs: Query<(&ChildOf, &mut ThumbGlide, &mut Node)>,
+    owners: Query<(Option<&UiToggleLook>, Option<&crate::pace::UiMotion>)>,
+) {
+    use dodai_core::motion::SelectionMotion as M;
+    for (owner, mut g, mut n) in &mut thumbs {
+        if !g.started || g.at == g.to {
+            continue;
+        }
+        let (look, own) = owners.get(owner.parent()).unwrap_or((None, None));
+        let motion = own.and_then(|m| m.0).unwrap_or(theme.motion);
+        let snap = matches!(look.and_then(|l| l.animation), Some(M::Glitch | M::Lift));
+        let dur = motion.duration.as_secs_f32().max(0.001);
+        let step = (time.delta_secs() / dur) * (g.to - g.at).abs().max(8.0);
+        let next = if snap || (g.to - g.at).abs() <= step {
+            g.to
+        } else if g.to > g.at {
+            g.at + step
+        } else {
+            g.at - step
+        };
+        g.at = next;
+        n.left = Val::Px(next);
     }
 }
 

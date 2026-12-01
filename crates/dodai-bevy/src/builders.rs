@@ -267,6 +267,8 @@ impl Tag {
 pub struct Spinner {
     size: f32,
     style: Option<dodai_core::SpinnerStyle>,
+    playback: dodai_core::motion::Playback,
+    cycle: Option<f32>,
 }
 
 impl Default for Spinner {
@@ -274,6 +276,8 @@ impl Default for Spinner {
         Self {
             size: 24.0,
             style: None,
+            playback: dodai_core::motion::Playback::Loop,
+            cycle: None,
         }
     }
 }
@@ -295,9 +299,24 @@ impl Spinner {
         self.style = Some(s);
         self
     }
+    /// Loop (default), run one cycle, or hold still.
+    #[must_use]
+    pub fn playback(mut self, p: dodai_core::motion::Playback) -> Self {
+        self.playback = p;
+        self
+    }
+    /// Override the cycle duration (its length sets how fast it turns).
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.cycle = Some(m.duration.as_secs_f32());
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::spinner::spinner_with(self.size, self.style)
+        (
+            crate::spinner::spinner_with(self.size, self.style),
+            crate::pace::UiPace::new(self.playback, self.cycle),
+        )
     }
 }
 
@@ -344,11 +363,18 @@ macro_rules! choice {
         pub struct $name {
             on: bool,
             disabled: bool,
+            look: widgets::UiToggleLook,
+            motion: Option<dodai_core::motion::Motion>,
         }
         impl $name {
             /// `on` is the current value.
             pub fn new(on: bool) -> Self {
-                Self { on, disabled: false }
+                Self {
+                    on,
+                    disabled: false,
+                    look: widgets::UiToggleLook::default(),
+                    motion: None,
+                }
             }
             /// Disable interaction.
             #[must_use]
@@ -356,9 +382,45 @@ macro_rules! choice {
                 self.disabled = d;
                 self
             }
+            /// Half-checked ("some children selected"), drawn as a dash.
+            #[must_use]
+            pub fn indeterminate(mut self, on: bool) -> Self {
+                self.look.mixed = on;
+                self
+            }
+            /// Size and look under a rounded design (`Large` is bigger, `Round` a circle,
+            /// `Tonal` fills with the secondary container).
+            #[must_use]
+            pub fn variant(mut self, v: dodai_core::CheckboxVariant) -> Self {
+                self.look.variant = v;
+                self
+            }
+            /// Show a tick or cross in the thumb (a switch only).
+            #[must_use]
+            pub fn icons(mut self, on: bool) -> Self {
+                self.look.icons = on;
+                self
+            }
+            /// How a switch thumb travels: `Slide` and `Stretch` glide, `Glitch` and `Lift` jump.
+            #[must_use]
+            pub fn animation(mut self, a: dodai_core::motion::SelectionMotion) -> Self {
+                self.look.animation = Some(a);
+                self
+            }
+            /// Pace of the colour and thumb transitions; the design's own by default.
+            #[must_use]
+            pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+                self.motion = Some(m);
+                self
+            }
             /// The bundle to spawn.
             pub fn bundle(self) -> impl Bundle {
-                widgets::toggle($kind, self.on, self.disabled)
+                (
+                    widgets::toggle($kind, self.on, self.disabled),
+                    self.look,
+                    crate::disabled::UiDisabled(self.disabled),
+                    crate::pace::UiMotion(self.motion),
+                )
             }
         }
     };

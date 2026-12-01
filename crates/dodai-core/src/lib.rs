@@ -20,6 +20,7 @@ extern crate self as dodai_core;
 
 pub mod calendar;
 pub mod chart_style;
+mod checkbox;
 pub mod clock_math;
 mod color;
 mod component;
@@ -92,6 +93,7 @@ pub use knob::{
     KNOB_SWEEP_DEG,
 };
 pub mod motion;
+pub use checkbox::CheckboxVariant;
 pub use crop::{ButtonCrop, Crop, CropEdge};
 pub use motion::{Easing, EntryKind, EntrySet, Motion};
 pub use palette::{Mode, Palette, Roles, SymbolState, Tone};

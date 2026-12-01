@@ -777,12 +777,30 @@ impl IconButton {
 /// A pulsing indicator.
 pub struct LoadingIndicator {
     size: f32,
+    contained: bool,
+    cycle: Option<f32>,
 }
 
 impl LoadingIndicator {
     /// A new one. Content: none.
     pub fn new() -> Self {
-        Self { size: 32.0 }
+        Self {
+            size: 32.0,
+            contained: false,
+            cycle: None,
+        }
+    }
+    /// Draw inside a filled container.
+    #[must_use]
+    pub fn contained(mut self, on: bool) -> Self {
+        self.contained = on;
+        self
+    }
+    /// Override the cycle duration.
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.cycle = Some(m.duration.as_secs_f32());
+        self
     }
     /// Side in px.
     #[must_use]
@@ -790,9 +808,35 @@ impl LoadingIndicator {
         self.size = size;
         self
     }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::form::loading_indicator(self.size)
+    /// Spawn it (a container disc with the spinner inside when `contained`).
+    pub fn spawn<'a>(
+        self,
+        commands: &'a mut bevy::prelude::Commands,
+    ) -> bevy::ecs::system::EntityCommands<'a> {
+        use bevy::prelude::*;
+        let pace = crate::pace::UiPace::new(dodai_core::motion::Playback::Loop, self.cycle);
+        if !self.contained {
+            let mut e = commands.spawn(crate::form::loading_indicator(self.size));
+            e.insert(pace);
+            return e;
+        }
+        let spinner = commands
+            .spawn((crate::form::loading_indicator(self.size), pace))
+            .id();
+        let mut e = commands.spawn((
+            crate::surface::Surface::default(),
+            crate::kit::UiContainerFill,
+            Node {
+                width: Val::Px(self.size * 1.5),
+                height: Val::Px(self.size * 1.5),
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                flex_shrink: 0.0,
+                ..default()
+            },
+        ));
+        e.add_child(spinner);
+        e
     }
 }
 
@@ -1809,7 +1853,7 @@ mod tests {
         is_bundle(HoverCard::new().bundle());
         is_bundle(IconBadge::new(dodai_icons::IconId::Check, "x").bundle());
         is_bundle(IconButton::new(dodai_icons::IconId::Check).bundle());
-        is_bundle(LoadingIndicator::new().bundle());
+        let _ = LoadingIndicator::new().contained(true);
         is_bundle(InputBox::new().bundle());
         is_bundle(Kbd::new("x").bundle());
         is_bundle(Knob::new(1.0).bundle());

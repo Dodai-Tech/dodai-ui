@@ -154,13 +154,22 @@ pub(crate) fn build_spinners(
 pub(crate) fn animate_spinners(
     theme: Res<DodaiTheme>,
     time: Res<Time>,
-    mut rings: Query<(&UiSpinner, &mut UiTransform, &mut BorderColor)>,
-    mut parts: Query<(&SpinnerCell, &mut Node, &mut BackgroundColor)>,
+    mut rings: Query<(
+        &UiSpinner,
+        Option<&crate::pace::UiPace>,
+        &mut UiTransform,
+        &mut BorderColor,
+    )>,
+    mut parts: Query<(&ChildOf, &SpinnerCell, &mut Node, &mut BackgroundColor)>,
+    paces: Query<&crate::pace::UiPace, With<UiSpinner>>,
 ) {
-    let t = time.elapsed_secs();
+    use crate::pace::UiPace;
+    let now = time.elapsed_secs();
+    let base = 1.0 / SPIN_RATE;
     let lit = color(theme.palette.primary);
     let dim = color(theme.palette.border);
-    for (sp, mut tf, mut bc) in &mut rings {
+    for (sp, pace, mut tf, mut bc) in &mut rings {
+        let t = UiPace::clock(pace, now, base);
         let ring = sp.style.unwrap_or(theme.look().spinner) == SpinnerStyle::Ring;
         let (rot, want) = if ring {
             (
@@ -182,7 +191,8 @@ pub(crate) fn animate_spinners(
             *bc = want;
         }
     }
-    for (p, mut n, mut bg) in &mut parts {
+    for (owner, p, mut n, mut bg) in &mut parts {
+        let t = UiPace::clock(paces.get(owner.parent()).ok(), now, base);
         let (x, y, w, h, a) = pose(p.style, &p.cell, p.size, t);
         let want = lit.with_alpha(lit.alpha() * a);
         if bg.0 != want {
@@ -312,6 +322,10 @@ pub struct UiWavy {
     pub ring: bool,
     /// Wavy rather than straight.
     pub wavy: bool,
+    /// The tone of the fill; the primary colour when `None`.
+    pub tone: Option<dodai_core::Tone>,
+    /// Diameter of the trail's dots, px (its thickness).
+    pub dot: f32,
 }
 
 /// A wavy linear progress bar.
@@ -321,6 +335,8 @@ pub fn wavy_progress(value: Option<f32>) -> impl Bundle {
             value,
             ring: false,
             wavy: true,
+            tone: None,
+            dot: 4.0,
         },
         Node {
             width: Val::Percent(100.0),
@@ -338,6 +354,8 @@ pub fn circular_progress(value: Option<f32>, wavy: bool) -> impl Bundle {
             value,
             ring: true,
             wavy,
+            tone: None,
+            dot: 4.0,
         },
         Node {
             width: Val::Px(48.0),
@@ -347,18 +365,27 @@ pub fn circular_progress(value: Option<f32>, wavy: bool) -> impl Bundle {
     )
 }
 
+type WavyRow = (
+    Entity,
+    &'static UiWavy,
+    &'static ComputedNode,
+    Option<&'static Children>,
+    Option<&'static crate::pace::UiPace>,
+);
+
 pub(crate) fn animate_wavy(
     theme: Res<DodaiTheme>,
     time: Res<Time>,
     mut commands: Commands,
-    bars: Query<(Entity, &UiWavy, &ComputedNode, Option<&Children>)>,
+    bars: Query<WavyRow>,
     mut kids: Query<(&mut Node, &mut BackgroundColor), Without<UiWavy>>,
 ) {
     use dodai_core::busy::{progress_window, wave_line, wave_ring};
-    let t = time.elapsed_secs();
-    let k = theme.progress(None);
-    let (track, fill) = (color(k.track), color(k.fill));
-    for (e, w, node, children) in &bars {
+    let now = time.elapsed_secs();
+    for (e, w, node, children, pace) in &bars {
+        let t = crate::pace::UiPace::clock(pace, now, 1.0 / 0.7);
+        let k = theme.progress(w.tone);
+        let (track, fill) = (color(k.track), color(k.fill));
         let size = node.size() * node.inverse_scale_factor();
         if size.x <= 0.0 {
             continue;
@@ -385,9 +412,11 @@ pub(crate) fn animate_wavy(
             };
             let f = i as f32 / (n - 1) as f32;
             let lit = win.iter().any(|&(a, b)| b > a && f >= a && f <= b);
-            let d = 4.0;
+            let d = w.dot;
             nd.left = Val::Px(x - d / 2.0);
             nd.top = Val::Px(y - d / 2.0);
+            nd.width = Val::Px(d);
+            nd.height = Val::Px(d);
             bg.0 = if lit {
                 fill
             } else {
@@ -418,13 +447,21 @@ type SegmentFilter = (With<IndeterminateFill>, Without<UiIndeterminate>);
 pub(crate) fn animate_bars(
     theme: Res<DodaiTheme>,
     time: Res<Time>,
-    mut tracks: Query<(&mut BackgroundColor, &Children), With<UiIndeterminate>>,
+    mut tracks: Query<
+        (
+            &mut BackgroundColor,
+            &Children,
+            Option<&crate::pace::UiPace>,
+        ),
+        With<UiIndeterminate>,
+    >,
     mut fills: Query<(&mut Node, &mut BackgroundColor), SegmentFilter>,
 ) {
-    let t = time.elapsed_secs();
+    let now = time.elapsed_secs();
     let track = color(theme.progress(None).track);
     let fill = color(theme.progress(None).fill);
-    for (mut bg, kids) in &mut tracks {
+    for (mut bg, kids, pace) in &mut tracks {
+        let t = crate::pace::UiPace::clock(pace, now, 1.0 / 0.7);
         if bg.0 != track {
             bg.0 = track;
         }

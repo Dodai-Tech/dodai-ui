@@ -35,7 +35,7 @@ pub use mixins::{
 pub use physics::{damp, nearest, rubber_band, Bounce, Decay, Shake, Spring, SpringState};
 pub use player::{Animator, Player};
 pub use pose::Pose;
-pub use timing::{EntryKind, EntrySet, Motion};
+pub use timing::{EntryKind, EntrySet, Motion, Playback};
 pub use tokens::{material_easing, token_motion, DurationToken};
 pub use tween::Tween;
 pub use wander::{drift, wander, wander_between};

@@ -278,3 +278,29 @@ impl Motion {
         self.easing.apply(t)
     }
 }
+
+/// How a loading indicator plays.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Playback {
+    /// Repeat forever (default).
+    #[default]
+    Loop,
+    /// Run one cycle, then rest at its end.
+    Once,
+    /// Static, mid-cycle frame; no animation.
+    Stopped,
+}
+
+impl Playback {
+    /// The clock an animation reads: `since` seconds after it started, for a cycle of `cycle`
+    /// seconds that the animation was written for at `base` seconds. Looping runs on; `Once`
+    /// stops at the end of the first cycle; `Stopped` holds the middle of the cycle.
+    pub fn clock(self, since: f32, cycle: f32, base: f32) -> f32 {
+        let scale = if cycle > 0.0 { base / cycle } else { 1.0 };
+        match self {
+            Playback::Loop => since * scale,
+            Playback::Once => since.min(cycle.max(0.0)) * scale,
+            Playback::Stopped => 0.5 * base,
+        }
+    }
+}

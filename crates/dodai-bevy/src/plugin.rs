@@ -107,7 +107,17 @@ impl Plugin for DodaiUiPlugin {
         )
         .add_systems(
             Update,
-            crate::kit::style_tints
+            (
+                crate::pace::stamp_pace.before(crate::spinner::animate_spinners),
+                crate::pace::animate_sweeps.after(crate::pace::stamp_pace),
+                crate::pace::toggle_marks,
+                crate::systems::glide_thumbs,
+            )
+                .in_set(DodaiSet),
+        )
+        .add_systems(
+            Update,
+            (crate::kit::style_tints, crate::kit::style_round)
                 .after(crate::kit::style_kits)
                 .in_set(DodaiSet),
         )
