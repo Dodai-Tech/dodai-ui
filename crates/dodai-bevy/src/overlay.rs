@@ -123,6 +123,7 @@ pub(crate) fn dropdown_with(label: String, items: Vec<String>, extra: impl Bundl
             c.spawn((
                 kit_pressable(Kit::Select),
                 UiDisclosure { open: false },
+                crate::interact::UiDropdownHeader,
                 row(8.0),
                 Children::spawn(SpawnWith(move |h: &mut Spawner| {
                     h.spawn((
@@ -132,7 +133,7 @@ pub(crate) fn dropdown_with(label: String, items: Vec<String>, extra: impl Bundl
                             ..default()
                         },
                     ));
-                    h.spawn(glyph_slot(Glyph::ChevronRight, 16));
+                    h.spawn(glyph_slot(Glyph::ChevronDown, 16));
                 })),
             ));
             c.spawn((popup_list(items, |n| n.top = Val::Percent(100.0)), extra));

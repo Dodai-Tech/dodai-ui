@@ -331,17 +331,24 @@ pub(crate) fn disclosures(
 }
 
 /// Chevrons follow the open state of the section they sit in.
+/// Marks the header of a dropdown (select, theme list): its chevron points down or up, not
+/// right or down like a section's.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct UiDropdownHeader;
+
 pub(crate) fn disclosure_chevrons(
-    headers: Query<(&UiDisclosure, &Children), Changed<UiDisclosure>>,
+    headers: Query<(&UiDisclosure, &Children, Has<UiDropdownHeader>), Changed<UiDisclosure>>,
     mut slots: Query<&mut GlyphSlot>,
 ) {
-    for (d, kids) in &headers {
+    for (d, kids, dropdown) in &headers {
         for k in kids.iter() {
             if let Ok(mut s) = slots.get_mut(k) {
-                let want = if d.open {
-                    Glyph::ChevronDown
-                } else {
-                    Glyph::ChevronRight
+                let want = match (dropdown, d.open) {
+                    // A dropdown points down to open and up to close; a section turns from
+                    // right to down.
+                    (true, true) => Glyph::ChevronUp,
+                    (true, false) | (false, true) => Glyph::ChevronDown,
+                    (false, false) => Glyph::ChevronRight,
                 };
                 if s.0 != want {
                     s.0 = want;

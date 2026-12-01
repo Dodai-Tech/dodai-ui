@@ -34,11 +34,12 @@ pub fn theme_selector(theme: &DodaiTheme) -> impl Bundle {
 
 /// [`theme_selector`] that, with `system`, also offers "System" first.
 pub fn theme_selector_with(theme: &DodaiTheme, system: bool) -> impl Bundle {
-    let mut names: Vec<String> = theme
-        .switcher()
-        .themes()
-        .iter()
-        .map(|t| t.meta.name.to_string())
+    // Only the active design's variants; the design selector switches the design.
+    let sw = theme.switcher();
+    let mut names: Vec<String> = sw
+        .family_indices(sw.current_family())
+        .into_iter()
+        .map(|i| sw.themes()[i].meta.name.to_string())
         .collect();
     if system {
         names.insert(0, "System".to_string());
@@ -148,7 +149,11 @@ pub(crate) fn pick_theme(
             follow.set_if_neq(FollowSystemMode(true));
         } else {
             follow.set_if_neq(FollowSystemMode(false));
-            theme.select_index(i - usize::from(system));
+            let sw = theme.switcher();
+            let family = sw.family_indices(sw.current_family());
+            if let Some(&at) = family.get(i - usize::from(system)) {
+                theme.select_index(at);
+            }
         }
     }
 }
@@ -299,26 +304,32 @@ mod tests {
     }
 
     #[test]
-    fn the_selector_lists_every_theme_and_picks_one() {
+    fn the_selector_lists_the_active_designs_variants_and_picks_one() {
         let mut app = app();
         let t = app.world().resource::<DodaiTheme>().clone();
-        let n = t.switcher().themes().len();
+        let family = t.switcher().family_indices(t.switcher().current_family());
+        let n = family.len();
+        assert!(n > 1 && n < t.switcher().themes().len());
         let sel = app.world_mut().spawn(theme_selector(&t)).id();
         app.update();
         let parts: Vec<Entity> = app.world().get::<Children>(sel).unwrap().iter().collect();
         assert_eq!(app.world().get::<Children>(parts[1]).unwrap().len(), n);
-        let item = app.world().get::<Children>(parts[1]).unwrap()[3];
+        let item = app.world().get::<Children>(parts[1]).unwrap()[1];
         press(&mut app, item);
         app.update();
         app.update();
-        assert_eq!(app.world().resource::<DodaiTheme>().switcher().index(), 3);
+        assert_eq!(
+            app.world().resource::<DodaiTheme>().switcher().index(),
+            family[1]
+        );
     }
 
     #[test]
     fn the_system_entry_follows_the_os_mode_and_a_theme_ends_it() {
         let mut app = app();
         let t = app.world().resource::<DodaiTheme>().clone();
-        let n = t.switcher().themes().len();
+        let family = t.switcher().family_indices(t.switcher().current_family());
+        let n = family.len();
         let start = t.theme().meta.mode;
         let other = if start == dodai_core::Mode::Dark {
             dodai_core::Mode::Light
@@ -340,12 +351,15 @@ mod tests {
             other
         );
         // Picking a real theme stops following.
-        let item = app.world().get::<Children>(parts[1]).unwrap()[3];
+        let item = app.world().get::<Children>(parts[1]).unwrap()[2];
         press(&mut app, item);
         app.update();
         app.update();
         assert!(!app.world().resource::<FollowSystemMode>().0);
-        assert_eq!(app.world().resource::<DodaiTheme>().switcher().index(), 2);
+        assert_eq!(
+            app.world().resource::<DodaiTheme>().switcher().index(),
+            family[1]
+        );
     }
 
     #[test]
