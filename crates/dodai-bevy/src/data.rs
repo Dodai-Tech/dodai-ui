@@ -690,15 +690,112 @@ pub fn snap_stack(len: usize) -> impl Bundle {
     )
 }
 
+/// A part of a snap stack that is not a page: the dots or an arrow.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct SnapChrome;
+
+/// A page indicator of a snap stack.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct SnapDot(pub usize);
+
+/// An arrow of a snap stack that turns the page by `-1` or `1`.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct SnapArrow(pub i32);
+
+/// A snap stack that turns a page by itself every `secs`, back and forth, until the user turns one.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct UiSnapAuto {
+    /// Seconds between turns.
+    pub secs: f32,
+    pub(crate) waited: f32,
+    pub(crate) dir: i32,
+    pub(crate) seen: usize,
+}
+
+impl UiSnapAuto {
+    /// Turn a page every `secs` seconds.
+    pub fn every(secs: f32) -> Self {
+        Self {
+            secs,
+            waited: 0.0,
+            dir: 1,
+            seen: 0,
+        }
+    }
+}
+
+/// A page easing into place after a turn, from `from` px below (or above) its rest.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub(crate) struct PageIn {
+    from: f32,
+    t: f32,
+}
+
+pub(crate) fn snap_auto(
+    time: Res<Time>,
+    mut stacks: Query<(Entity, &mut UiSnapStack, &mut UiSnapAuto)>,
+    mut out: MessageWriter<ControlEvent>,
+) {
+    for (e, mut s, mut a) in &mut stacks {
+        if s.len < 2 {
+            continue;
+        }
+        if a.seen != s.page {
+            // Someone turned it: wait a full period again.
+            a.seen = s.page;
+            a.waited = 0.0;
+        }
+        a.waited += time.delta_secs();
+        if a.waited < a.secs {
+            continue;
+        }
+        a.waited = 0.0;
+        if s.page + 1 >= s.len {
+            a.dir = -1;
+        } else if s.page == 0 {
+            a.dir = 1;
+        }
+        s.page = (s.page as i32 + a.dir).clamp(0, s.len as i32 - 1) as usize;
+        a.seen = s.page;
+        out.write(ControlEvent {
+            entity: e,
+            kind: ControlKind::Select,
+        });
+    }
+}
+
+pub(crate) fn snap_arrows(
+    pressed: Query<(&SnapArrow, &ControlPointer, &ChildOf), Changed<ControlPointer>>,
+    mut stacks: Query<&mut UiSnapStack>,
+    mut out: MessageWriter<ControlEvent>,
+) {
+    for (a, p, parent) in &pressed {
+        if *p != ControlPointer::Pressed {
+            continue;
+        }
+        if let Ok(mut s) = stacks.get_mut(parent.parent()) {
+            let next = (s.page as i32 + a.0).clamp(0, s.len as i32 - 1) as usize;
+            if next != s.page {
+                s.page = next;
+                out.write(ControlEvent {
+                    entity: parent.parent(),
+                    kind: ControlKind::Select,
+                });
+            }
+        }
+    }
+}
+
 pub(crate) fn snap_stacks(
     mut wheel: MessageReader<bevy::input::mouse::MouseWheel>,
-    mut stacks: Query<(&mut UiSnapStack, &bevy::ui::RelativeCursorPosition)>,
+    mut stacks: Query<(Entity, &mut UiSnapStack, &bevy::ui::RelativeCursorPosition)>,
+    mut out: MessageWriter<ControlEvent>,
 ) {
     let dy: f32 = wheel.read().map(|w| w.y).sum();
     if dy == 0.0 {
         return;
     }
-    for (mut s, rel) in &mut stacks {
+    for (e, mut s, rel) in &mut stacks {
         if !rel.cursor_over() || s.len == 0 {
             continue;
         }
@@ -711,18 +808,44 @@ pub(crate) fn snap_stacks(
         .unwrap_or(s.page);
         if next != s.page {
             s.page = next;
+            out.write(ControlEvent {
+                entity: e,
+                kind: ControlKind::Select,
+            });
         }
     }
 }
 
 pub(crate) fn snap_stack_pages(
-    stacks: Query<(&UiSnapStack, &Children), Changed<UiSnapStack>>,
+    mut commands: Commands,
+    stacks: Query<(Entity, &UiSnapStack, &Children, Option<&UiSnapHeight>), Changed<UiSnapStack>>,
     mut nodes: Query<&mut Node>,
+    chrome: Query<(), With<SnapChrome>>,
+    mut dots: Query<(&SnapDot, &mut crate::kit::UiKit)>,
+    mut seen: Local<std::collections::HashMap<Entity, usize>>,
 ) {
-    for (s, kids) in &stacks {
-        for (i, k) in kids.iter().enumerate() {
+    for (e, s, kids, height) in &stacks {
+        let moved = match seen.insert(e, s.page) {
+            Some(prev) if prev != s.page => s.page as i32 - prev as i32,
+            _ => 0,
+        };
+        let mut index = 0;
+        for k in kids.iter() {
+            if chrome.contains(k) {
+                if let Ok((d, mut ui)) = dots.get_mut(k) {
+                    let want = Kit::Dot(if d.0 == s.page {
+                        Some(Tone::Info)
+                    } else {
+                        None
+                    });
+                    if ui.0 != want {
+                        ui.0 = want;
+                    }
+                }
+                continue;
+            }
             if let Ok(mut n) = nodes.get_mut(k) {
-                let d = if i == s.page {
+                let d = if index == s.page {
                     Display::Flex
                 } else {
                     Display::None
@@ -730,10 +853,52 @@ pub(crate) fn snap_stack_pages(
                 if n.display != d {
                     n.display = d;
                 }
+                if let Some(h) = height {
+                    n.height = Val::Px(h.0);
+                }
             }
+            if index == s.page && moved != 0 {
+                let from =
+                    if moved > 0 { 1.0 } else { -1.0 } * height.map_or(48.0, |h| h.0.min(96.0));
+                commands.entity(k).insert(PageIn { from, t: 0.0 });
+            }
+            index += 1;
         }
     }
 }
+
+/// Eases a page that was just turned to into place.
+pub(crate) fn page_in(
+    time: Res<Time>,
+    theme: Res<crate::theme::DodaiTheme>,
+    chain: Query<(
+        Option<&crate::pace::UiMotion>,
+        Option<&crate::pace::UiAnimation>,
+        Option<&ChildOf>,
+    )>,
+    mut pages: Query<(Entity, &mut PageIn, &mut UiTransform)>,
+    mut commands: Commands,
+) {
+    for (e, mut p, mut tf) in &mut pages {
+        let m = crate::pace::motion_of(e, &chain, theme.motion);
+        let dur = m.duration.as_secs_f32();
+        p.t = if dur <= 0.0 {
+            1.0
+        } else {
+            (p.t + time.delta_secs() / dur).min(1.0)
+        };
+        let y = p.from * (1.0 - m.eased(p.t));
+        tf.translation = Val2::px(0.0, y);
+        if p.t >= 1.0 {
+            tf.translation = Val2::ZERO;
+            commands.entity(e).remove::<PageIn>();
+        }
+    }
+}
+
+/// The height of one page of a snap stack, px.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct UiSnapHeight(pub f32);
 
 /// A row of items with arrows to move through them: `visible` items show at a time.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -744,6 +909,21 @@ pub struct UiCarousel {
     pub visible: usize,
     /// Number of items.
     pub len: usize,
+}
+
+/// How a carousel lays its items out; set by the builder.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct UiCarouselLayout {
+    /// Item arrangement.
+    pub layout: dodai_core::paging::CarouselLayout,
+    /// Width of each item for the uncontained layout, px.
+    pub item_width: Option<f32>,
+    /// Total width of the row, px.
+    pub width: Option<f32>,
+    /// Items stretch to fill the row.
+    pub fill: bool,
+    /// Item height, px.
+    pub item_height: Option<f32>,
 }
 
 /// The arrow of a [`UiCarousel`]: `-1` previous, `1` next.
@@ -805,6 +985,7 @@ pub fn carousel(labels: &[&str], visible: usize) -> impl Bundle {
 pub(crate) fn carousel_arrows(
     pressed: Query<(&CarouselArrow, &ControlPointer, &ChildOf), Changed<ControlPointer>>,
     mut carousels: Query<&mut UiCarousel>,
+    mut out: MessageWriter<ControlEvent>,
 ) {
     for (a, p, parent) in &pressed {
         if *p != ControlPointer::Pressed {
@@ -815,6 +996,57 @@ pub(crate) fn carousel_arrows(
             let next = (c.start as i32 + a.0).clamp(0, max as i32) as usize;
             if next != c.start {
                 c.start = next;
+                out.write(ControlEvent {
+                    entity: parent.parent(),
+                    kind: ControlKind::Select,
+                });
+            }
+        }
+    }
+}
+
+/// Sizes the items of a carousel by its [`UiCarouselLayout`].
+pub(crate) fn carousel_layout(
+    mut carousels: Query<
+        (&mut UiCarousel, &UiCarouselLayout, &Children),
+        Or<(Changed<UiCarouselLayout>, Changed<UiCarousel>)>,
+    >,
+    strips: Query<&Children, With<CarouselStrip>>,
+    mut nodes: Query<&mut Node>,
+) {
+    use dodai_core::paging::{layout_widths, CarouselLayout};
+    for (mut c, l, kids) in &mut carousels {
+        let widths = layout_widths(l.layout, l.width.unwrap_or(480.0), 8.0);
+        if l.layout != CarouselLayout::Uncontained && c.visible != widths.len() {
+            c.visible = widths.len();
+        }
+        for k in kids.iter() {
+            let Ok(items) = strips.get(k) else { continue };
+            for (i, item) in items.iter().enumerate() {
+                let Ok(mut n) = nodes.get_mut(item) else {
+                    continue;
+                };
+                if l.layout == CarouselLayout::Uncontained {
+                    if let Some(w) = l.item_width.filter(|_| !l.fill) {
+                        n.flex_basis = Val::Px(w);
+                        n.flex_grow = 0.0;
+                    } else {
+                        n.flex_basis = Val::Px(0.0);
+                        n.flex_grow = 1.0;
+                    }
+                } else {
+                    // The contained layouts: each visible slot takes its share of the row.
+                    let slot = i.saturating_sub(c.start);
+                    n.flex_basis = Val::Px(widths.get(slot).copied().unwrap_or(0.0));
+                    n.flex_grow = if l.fill {
+                        widths.get(slot).copied().unwrap_or(0.0)
+                    } else {
+                        0.0
+                    };
+                }
+                if let Some(h) = l.item_height {
+                    n.min_height = Val::Px(h);
+                }
             }
         }
     }
@@ -1130,7 +1362,11 @@ pub(crate) fn add(app: &mut App) {
                 data_table_cells,
                 scroll_wheel,
                 snap_stacks,
+                snap_arrows,
+                snap_auto,
                 snap_stack_pages,
+                page_in,
+                carousel_layout,
                 carousel_arrows,
                 carousel_items,
                 split_panes,

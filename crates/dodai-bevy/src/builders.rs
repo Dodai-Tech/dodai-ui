@@ -85,6 +85,7 @@ impl Breadcrumb {
 pub struct Accordion {
     items: Vec<(String, String)>,
     expanded: Option<usize>,
+    motion: Option<dodai_core::motion::Motion>,
 }
 
 impl Accordion {
@@ -104,9 +105,18 @@ impl Accordion {
         self.expanded = Some(open);
         self
     }
+    /// Pace and easing of the sections' colour changes.
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.motion = Some(m);
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        accordion(self.items, self.expanded)
+        (
+            accordion(self.items, self.expanded),
+            crate::pace::UiMotion(self.motion),
+        )
     }
 }
 
@@ -596,6 +606,8 @@ pub struct Segmented {
     disabled: bool,
     labels: Vec<String>,
     selected: usize,
+    animation: Option<dodai_core::motion::SelectionMotion>,
+    motion: Option<dodai_core::motion::Motion>,
 }
 
 impl Segmented {
@@ -605,7 +617,21 @@ impl Segmented {
             disabled: false,
             labels: labels.into_iter().map(Into::into).collect(),
             selected: 0,
+            animation: None,
+            motion: None,
         }
+    }
+    /// How the selection changes: `Glitch` and `Lift` jump, the others fade.
+    #[must_use]
+    pub fn animation(mut self, a: dodai_core::motion::SelectionMotion) -> Self {
+        self.animation = Some(a);
+        self
+    }
+    /// Pace and easing of the selection change.
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.motion = Some(m);
+        self
     }
     /// Index of the chosen segment.
     #[must_use]
@@ -625,6 +651,8 @@ impl Segmented {
         (
             crate::components::segmented(&l, self.selected),
             crate::disabled::UiDisabled(self.disabled),
+            crate::pace::UiMotion(self.motion),
+            crate::pace::UiAnimation(self.animation),
         )
     }
 }

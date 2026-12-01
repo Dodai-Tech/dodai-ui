@@ -97,3 +97,39 @@ mod tests {
         assert!(page_window(1, 0, 7).is_empty());
     }
 }
+
+/// How items share the row (Material 3 carousel layouts).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CarouselLayout {
+    /// Equal fixed-width items ([`Carousel::item_width`]).
+    #[default]
+    Uncontained,
+    /// One large, one medium and one small item.
+    MultiBrowse,
+    /// One large item and a small peek of the next.
+    Hero,
+    /// A large item centred between two small ones.
+    CenterHero,
+}
+
+/// Smallest item width of the contained layouts (the "peek" items).
+pub const SMALL_ITEM: f32 = 56.0;
+
+/// Item widths for `layout` filling exactly `total` px with `gap` between items. Pure.
+/// [`CarouselLayout::Uncontained`] returns an empty list (it uses a fixed width instead).
+pub fn layout_widths(layout: CarouselLayout, total: f32, gap: f32) -> Vec<f32> {
+    let small = SMALL_ITEM;
+    match layout {
+        CarouselLayout::Uncontained => Vec::new(),
+        CarouselLayout::Hero => vec![(total - gap - small).max(small), small],
+        CarouselLayout::CenterHero => {
+            let large = (total - 2.0 * gap - 2.0 * small).max(small);
+            vec![small, large, small]
+        }
+        CarouselLayout::MultiBrowse => {
+            let rest = (total - 2.0 * gap - small).max(2.0 * small);
+            let large = rest * 0.62;
+            vec![large, rest - large, small]
+        }
+    }
+}

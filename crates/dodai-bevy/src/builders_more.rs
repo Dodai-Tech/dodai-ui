@@ -74,6 +74,14 @@ impl SideSheet {
 pub struct Carousel {
     items: Vec<String>,
     visible: usize,
+    disabled: bool,
+    selected: usize,
+    layout: dodai_core::paging::CarouselLayout,
+    item_width: Option<f32>,
+    item_height: Option<f32>,
+    width: Option<f32>,
+    fill: bool,
+    motion: Option<dodai_core::motion::Motion>,
 }
 
 impl Carousel {
@@ -82,6 +90,14 @@ impl Carousel {
         Self {
             items: Vec::new(),
             visible: 3,
+            disabled: false,
+            selected: 0,
+            layout: dodai_core::paging::CarouselLayout::Uncontained,
+            item_width: None,
+            item_height: None,
+            width: None,
+            fill: false,
+            motion: None,
         }
     }
     /// One item of the carousel.
@@ -96,12 +112,79 @@ impl Carousel {
         self.visible = visible;
         self
     }
-    /// The bundle to spawn.
+    /// Disable paging.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
+    /// The first item shown.
+    #[must_use]
+    pub fn selected(mut self, i: usize) -> Self {
+        self.selected = i;
+        self
+    }
+    /// Item arrangement; the contained layouts ignore `visible` and `item_width`.
+    #[must_use]
+    pub fn layout(mut self, l: dodai_core::paging::CarouselLayout) -> Self {
+        self.layout = l;
+        self
+    }
+    /// Width of each item in px.
+    #[must_use]
+    pub fn item_width(mut self, px: f32) -> Self {
+        self.item_width = Some(px);
+        self
+    }
+    /// Item height in px.
+    #[must_use]
+    pub fn item_height(mut self, px: f32) -> Self {
+        self.item_height = Some(px);
+        self
+    }
+    /// Total width of the row in px.
+    #[must_use]
+    pub fn width(mut self, px: f32) -> Self {
+        self.width = Some(px);
+        self
+    }
+    /// Items share the width of the row, ignoring `item_width`.
+    #[must_use]
+    pub fn fill(mut self, on: bool) -> Self {
+        self.fill = on;
+        self
+    }
+    /// Pace and easing of paging.
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.motion = Some(m);
+        self
+    }
+    /// The bundle to spawn. Listen for `ControlKind::Select` when the arrows page it.
     pub fn bundle(self) -> impl Bundle {
-        {
-            let l = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
-            crate::data::carousel(&l, self.visible)
-        }
+        let labels = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
+        let carousel = crate::data::carousel(&labels, self.visible);
+        let (selected, width) = (self.selected, self.width);
+        (
+            carousel,
+            crate::data::UiCarouselLayout {
+                layout: self.layout,
+                item_width: self.item_width,
+                width: self.width,
+                fill: self.fill,
+                item_height: self.item_height,
+            },
+            crate::disabled::UiDisabled(self.disabled),
+            crate::pace::UiMotion(self.motion),
+            crate::deferred::Deferred::new(move |e| {
+                if let Some(mut c) = e.get_mut::<crate::data::UiCarousel>() {
+                    c.start = selected.min(c.len.saturating_sub(c.visible));
+                }
+                if let (Some(w), Some(mut n)) = (width, e.get_mut::<bevy::prelude::Node>()) {
+                    n.width = bevy::prelude::Val::Px(w);
+                }
+            }),
+        )
     }
 }
 
@@ -1605,17 +1688,147 @@ impl ScrollSpy {
 
 /// Items that snap into place.
 pub struct SnapStack {
-    len: usize,
+    items: Vec<String>,
+    selected: usize,
+    height: f32,
+    dots: bool,
+    arrows: bool,
+    autoplay: Option<f32>,
+    motion: Option<dodai_core::motion::Motion>,
 }
 
 impl SnapStack {
-    /// A new one. Content: len.
-    pub fn new(len: usize) -> Self {
-        Self { len }
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {
+            items: Vec::new(),
+            selected: 0,
+            height: 200.0,
+            dots: true,
+            arrows: false,
+            autoplay: None,
+            motion: None,
+        }
     }
-    /// The bundle to spawn.
+    /// Add a page.
+    #[must_use]
+    pub fn item(mut self, item: impl Into<String>) -> Self {
+        self.items.push(item.into());
+        self
+    }
+    /// Add pages.
+    #[must_use]
+    pub fn items<S: Into<String>>(mut self, items: impl IntoIterator<Item = S>) -> Self {
+        self.items.extend(items.into_iter().map(Into::into));
+        self
+    }
+    /// The page shown first.
+    #[must_use]
+    pub fn selected(mut self, i: usize) -> Self {
+        self.selected = i;
+        self
+    }
+    /// Height of one page in px (default 200).
+    #[must_use]
+    pub fn height(mut self, px: f32) -> Self {
+        self.height = px;
+        self
+    }
+    /// Show the page dots (default on).
+    #[must_use]
+    pub fn dots(mut self, on: bool) -> Self {
+        self.dots = on;
+        self
+    }
+    /// Show chevron buttons that turn a page (default off).
+    #[must_use]
+    pub fn arrows(mut self, on: bool) -> Self {
+        self.arrows = on;
+        self
+    }
+    /// Turn a page by itself every `secs` seconds, back and forth, until the user turns one.
+    #[must_use]
+    pub fn autoplay(mut self, secs: f32) -> Self {
+        self.autoplay = Some(secs);
+        self
+    }
+    /// Pace and easing of the page change.
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.motion = Some(m);
+        self
+    }
+    /// The bundle to spawn. Listen for `ControlKind::Select` when a page turns.
     pub fn bundle(self) -> impl Bundle {
-        crate::data::snap_stack(self.len)
+        use crate::data::{SnapArrow, SnapChrome, SnapDot};
+        use crate::kit::{kit, kit_pressable, Kit};
+        use bevy::ecs::spawn::{SpawnRelated, SpawnWith};
+        use bevy::prelude::{children, default, ChildOf, Children, JustifyContent, Node, Val};
+        let len = self.items.len();
+        let (items, dots, arrows, selected) = (self.items, self.dots, self.arrows, self.selected);
+        let auto = self.autoplay;
+        (
+            crate::data::snap_stack(len),
+            crate::data::UiSnapHeight(self.height),
+            crate::pace::UiMotion(self.motion),
+            crate::deferred::Deferred::new(move |e| {
+                if let Some(mut s) = e.get_mut::<crate::data::UiSnapStack>() {
+                    s.page = selected.min(len.saturating_sub(1));
+                }
+                if let Some(secs) = auto {
+                    e.insert(crate::data::UiSnapAuto::every(secs));
+                }
+            }),
+            Children::spawn(SpawnWith(
+                move |c: &mut bevy::ecs::relationship::RelatedSpawner<ChildOf>| {
+                    for label in items {
+                        c.spawn((
+                            kit(Kit::Card(dodai_core::CardVariant::Outlined)),
+                            Node {
+                                width: Val::Percent(100.0),
+                                justify_content: JustifyContent::Center,
+                                ..default()
+                            },
+                            children![crate::widgets::text(
+                                label,
+                                crate::widgets::TextRole::Content
+                            )],
+                        ));
+                    }
+                    if arrows {
+                        for d in [-1, 1] {
+                            c.spawn((
+                                SnapChrome,
+                                SnapArrow(d),
+                                kit_pressable(Kit::Chip { selected: false }),
+                                children![crate::parts::glyph(
+                                    if d < 0 {
+                                        crate::parts::Glyph::ChevronUp
+                                    } else {
+                                        crate::parts::Glyph::ChevronDown
+                                    },
+                                    18
+                                )],
+                            ));
+                        }
+                    }
+                    if dots {
+                        for i in 0..len {
+                            c.spawn((
+                                SnapChrome,
+                                SnapDot(i),
+                                kit(Kit::Dot(None)),
+                                Node {
+                                    width: Val::Px(8.0),
+                                    height: Val::Px(8.0),
+                                    ..default()
+                                },
+                            ));
+                        }
+                    }
+                },
+            )),
+        )
     }
 }
 
@@ -2024,7 +2237,7 @@ mod tests {
         is_bundle(DodaiTooltip::new("x").bundle());
         is_bundle(Toolbar::new().bundle());
         is_bundle(ScrollSpy::new(["a", "b"]).bundle());
-        is_bundle(SnapStack::new(3).bundle());
+        is_bundle(SnapStack::new().items(["a", "b"]).bundle());
         is_bundle(SplitPane::new().bundle());
         is_bundle(PageGrid::new().bundle());
         is_bundle(DataTable::new().bundle());
