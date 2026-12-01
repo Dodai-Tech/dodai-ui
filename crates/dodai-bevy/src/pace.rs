@@ -82,6 +82,7 @@ pub(crate) fn stamp_pace(time: Res<Time>, mut q: Query<&mut UiPace, Added<UiPace
 /// the switch: a tick while on, a cross while off.
 pub(crate) fn toggle_marks(
     mut commands: Commands,
+    theme: Res<crate::theme::DodaiTheme>,
     toggles: Query<(
         Entity,
         &crate::widgets::UiToggle,
@@ -93,10 +94,18 @@ pub(crate) fn toggle_marks(
 ) {
     use dodai_icons::IconId;
     for (_, t, look, kids) in &toggles {
-        if !look.icons || t.kind != crate::widgets::ToggleKind::Switch {
+        let is_box = t.kind == crate::widgets::ToggleKind::Checkbox;
+        if !(look.icons && t.kind == crate::widgets::ToggleKind::Switch || is_box) {
             continue;
         }
-        let want = if t.on { IconId::Check } else { IconId::Close };
+        let want = match (is_box, t.on, look.mixed) {
+            (true, _, true) => IconId::Minus,
+            (true, _, false) => IconId::Check,
+            (false, true, _) => IconId::Check,
+            _ => IconId::Close,
+        };
+        let ink =
+            crate::widgets::Foreground(theme.toggle(true, dodai_core::ControlState::Idle).thumb);
         for kid in kids.iter() {
             let Ok(inside) = thumbs.get(kid) else {
                 continue;
@@ -111,7 +120,11 @@ pub(crate) fn toggle_marks(
                 }
                 None => {
                     commands.entity(kid).with_children(|c| {
-                        c.spawn((crate::widgets::ToggleMark, crate::widgets::icon(want, 12)));
+                        c.spawn((
+                            crate::widgets::ToggleMark,
+                            ink,
+                            crate::widgets::icon(want, if is_box { 14 } else { 12 }),
+                        ));
                     });
                 }
             }

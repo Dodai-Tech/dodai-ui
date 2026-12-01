@@ -712,7 +712,14 @@ pub(crate) fn style_toggles(
             _ => {
                 let d = h - 2.0 * bw - 2.0 * (inset + 3.0);
                 upd(&mut n.width, Val::Px(d.max(2.0)));
-                upd(&mut n.height, Val::Px(if dash { 2.0 } else { d.max(2.0) }));
+                upd(
+                    &mut n.height,
+                    Val::Px(if dash && t.kind != ToggleKind::Checkbox {
+                        2.0
+                    } else {
+                        d.max(2.0)
+                    }),
+                );
                 upd(
                     &mut n.display,
                     if t.on || dash {
@@ -724,7 +731,7 @@ pub(crate) fn style_toggles(
                 upd(
                     &mut *s,
                     Surface {
-                        fill: Some(k.thumb),
+                        fill: (t.kind != ToggleKind::Checkbox).then_some(k.thumb),
                         border: None,
                         glow: false,
                         pill: t.kind == ToggleKind::Radio || variant == V::Round,
