@@ -16,22 +16,17 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window,
 };
 
-/// Side of the anchor an overlay opens on.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum PopoverPlacement {
-    /// Below the trigger.
-    #[default]
-    Below,
-    /// Above the trigger.
-    Above,
-    /// To the right of the trigger.
-    Right,
-    /// To the left of the trigger.
-    Left,
+pub use dodai_core::PopoverPlacement;
+
+/// Placement helpers on gpui elements.
+trait PlaceExt {
+    /// Position `d` (already `absolute`) against its relative anchor, `gap` px away.
+    fn place(self, d: gpui::Div, gap: f32) -> gpui::Div;
+    /// Transparent padding that bridges the anchor and the card (hover cards).
+    fn bridge(self, d: gpui::Div, gap: f32) -> gpui::Div;
 }
 
-impl PopoverPlacement {
-    /// Position `d` (already `absolute`) against its relative anchor, `gap` px away.
+impl PlaceExt for PopoverPlacement {
     fn place(self, d: gpui::Div, gap: f32) -> gpui::Div {
         match self {
             PopoverPlacement::Below => d.top_full().left_0().mt(px(gap)),
@@ -40,7 +35,6 @@ impl PopoverPlacement {
             PopoverPlacement::Left => d.right_full().top_0().mr(px(gap)),
         }
     }
-    /// Transparent padding that bridges the anchor and the card (hover cards).
     fn bridge(self, d: gpui::Div, gap: f32) -> gpui::Div {
         match self {
             PopoverPlacement::Below => d.top_full().left_0().pt(px(gap)),

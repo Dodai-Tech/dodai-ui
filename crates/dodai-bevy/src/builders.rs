@@ -6,6 +6,7 @@ use bevy::prelude::*;
 use dodai_core::Tone;
 
 pub use crate::builders_more::*;
+pub use crate::builders_nav::*;
 pub use crate::builders_props::*;
 
 use crate::components::{avatar, breadcrumb, chip};
@@ -519,70 +520,6 @@ choice!(
     Radio,
     widgets::ToggleKind::Radio
 );
-
-/// A full-width message in a tone.
-pub struct Banner {
-    tone: Tone,
-    message: String,
-    dismissible: bool,
-}
-
-impl Banner {
-    /// A banner of `tone`.
-    pub fn new(tone: Tone) -> Self {
-        Self {
-            tone,
-            message: String::new(),
-            dismissible: false,
-        }
-    }
-    /// Message text.
-    #[must_use]
-    pub fn message(mut self, m: impl Into<String>) -> Self {
-        self.message = m.into();
-        self
-    }
-    /// Show a close button; pressing it sends `Dismiss` and despawns the banner.
-    #[must_use]
-    pub fn dismissible(mut self, on: bool) -> Self {
-        self.dismissible = on;
-        self
-    }
-    /// Spawn it.
-    pub fn spawn<'a>(self, commands: &'a mut Commands) -> bevy::ecs::system::EntityCommands<'a> {
-        let mut e = commands.spawn(crate::components::banner(self.tone, self.message));
-        if self.dismissible {
-            let id = e.id();
-            e.queue(|mut w: EntityWorldMut| {
-                if let Some(mut n) = w.get_mut::<Node>() {
-                    n.justify_content = JustifyContent::SpaceBetween;
-                    n.align_items = AlignItems::Center;
-                }
-            });
-            e.with_children(|c| {
-                c.spawn((
-                    crate::form::icon_button(dodai_icons::IconId::Close, ButtonVariant::Ghost),
-                    crate::disabled::UiDismissButton(id),
-                ));
-            });
-        }
-        e
-    }
-}
-
-/// A brief message at the screen edge.
-pub struct Snackbar(String);
-
-impl Snackbar {
-    /// A snackbar reading `message`.
-    pub fn new(message: impl Into<String>) -> Self {
-        Self(message.into())
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::components::snackbar(self.0)
-    }
-}
 
 /// A modal dialog.
 pub struct Dialog(String);

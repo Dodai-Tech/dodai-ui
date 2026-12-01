@@ -40,6 +40,7 @@ pub mod overscroll;
 pub mod paging;
 mod palette;
 mod panel_border;
+mod placement;
 pub mod roving;
 mod shape_system;
 pub mod slider_math;
@@ -98,6 +99,7 @@ pub use crop::{ButtonCrop, Crop, CropEdge};
 pub use motion::{Easing, EntryKind, EntrySet, Motion};
 pub use palette::{Mode, Palette, Roles, SymbolState, Tone};
 pub use panel_border::{AccentCorner, BorderStyle, HardShadow, Outline, PanelFrame};
+pub use placement::{AppBarSize, PopoverPlacement, SearchMode, SheetEdge};
 pub use shape_system::{
     Corner, CornerSpec, CornerStyle, DefaultShape, RoleShape, ShapePreset, ShapeRole, ShapeScale,
     ShapeSize, ShapeSystem, FULL,

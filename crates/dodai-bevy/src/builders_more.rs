@@ -21,55 +21,6 @@ impl AxisGizmo {
     }
 }
 
-/// A bar of actions at the bottom edge.
-pub struct BottomAppBar {}
-
-impl BottomAppBar {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {}
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::nav::bottom_app_bar()
-    }
-}
-
-/// A sheet rising from the bottom edge.
-pub struct BottomSheet {}
-
-impl BottomSheet {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {}
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        (crate::nav::bottom_sheet(), crate::disabled::UiDismiss)
-    }
-}
-
-/// A sheet at the side.
-pub struct SideSheet {
-    title: String,
-}
-
-impl SideSheet {
-    /// A new one. Content: title.
-    pub fn new(title: impl Into<String>) -> Self {
-        Self {
-            title: title.into(),
-        }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        (
-            crate::nav::side_sheet(self.title),
-            crate::disabled::UiDismiss,
-        )
-    }
-}
-
 /// Items scrolled horizontally.
 pub struct Carousel {
     items: Vec<String>,
@@ -858,27 +809,6 @@ impl FrostedScene {
     }
 }
 
-/// A dialog filling the screen.
-pub struct FullScreenDialog {
-    title: String,
-}
-
-impl FullScreenDialog {
-    /// A new one. Content: title.
-    pub fn new(title: impl Into<String>) -> Self {
-        Self {
-            title: title.into(),
-        }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        (
-            crate::overlay::full_screen_dialog(self.title),
-            crate::disabled::UiDismiss,
-        )
-    }
-}
-
 /// A card shown while hovering a trigger.
 pub struct HoverCard {
     trigger: String,
@@ -1298,174 +1228,6 @@ impl NavigationBar {
     }
 }
 
-/// Destinations along the side.
-pub struct NavigationRail {
-    items: Vec<String>,
-    selected: usize,
-}
-
-impl NavigationRail {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {
-            items: Vec::new(),
-            selected: 0,
-        }
-    }
-    /// One destination.
-    #[must_use]
-    pub fn item(mut self, item: impl Into<String>) -> Self {
-        self.items.push(item.into());
-        self
-    }
-    /// Index of the active destination.
-    #[must_use]
-    pub fn selected(mut self, selected: usize) -> Self {
-        self.selected = selected;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        {
-            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
-            crate::nav::navigation_rail(&o, self.selected)
-        }
-    }
-}
-
-/// A list of destinations with a title.
-pub struct NavigationDrawer {
-    headline: String,
-    items: Vec<String>,
-    selected: usize,
-}
-
-impl NavigationDrawer {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {
-            headline: String::new(),
-            items: Vec::new(),
-            selected: 0,
-        }
-    }
-    /// Title above the destinations.
-    #[must_use]
-    pub fn headline(mut self, headline: impl Into<String>) -> Self {
-        self.headline = headline.into();
-        self
-    }
-    /// One destination.
-    #[must_use]
-    pub fn item(mut self, item: impl Into<String>) -> Self {
-        self.items.push(item.into());
-        self
-    }
-    /// Index of the active destination.
-    #[must_use]
-    pub fn selected(mut self, selected: usize) -> Self {
-        self.selected = selected;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        {
-            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
-            crate::nav::navigation_drawer(&self.headline, &o, self.selected)
-        }
-    }
-}
-
-/// A navigation drawer over a scrim.
-pub struct ModalDrawer {
-    headline: String,
-    items: Vec<String>,
-    selected: usize,
-}
-
-impl ModalDrawer {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {
-            headline: String::new(),
-            items: Vec::new(),
-            selected: 0,
-        }
-    }
-    /// Title above the destinations.
-    #[must_use]
-    pub fn headline(mut self, headline: impl Into<String>) -> Self {
-        self.headline = headline.into();
-        self
-    }
-    /// One destination.
-    #[must_use]
-    pub fn item(mut self, item: impl Into<String>) -> Self {
-        self.items.push(item.into());
-        self
-    }
-    /// Index of the active destination.
-    #[must_use]
-    pub fn selected(mut self, selected: usize) -> Self {
-        self.selected = selected;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        {
-            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
-            (
-                crate::nav::modal_drawer(&self.headline, &o, self.selected),
-                crate::disabled::UiDismiss,
-            )
-        }
-    }
-}
-
-/// One destination.
-pub struct NavigationItem {
-    label: String,
-    selected: bool,
-}
-
-impl NavigationItem {
-    /// A new one. Content: label.
-    pub fn new(label: impl Into<String>) -> Self {
-        Self {
-            label: label.into(),
-            selected: false,
-        }
-    }
-    /// The active destination.
-    #[must_use]
-    pub fn selected(mut self, selected: bool) -> Self {
-        self.selected = selected;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::nav::navigation_item(self.label, self.selected)
-    }
-}
-
-/// A title bar.
-pub struct TopAppBar {
-    title: String,
-}
-
-impl TopAppBar {
-    /// A new one. Content: title.
-    pub fn new(title: impl Into<String>) -> Self {
-        Self {
-            title: title.into(),
-        }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::nav::top_app_bar(self.title)
-    }
-}
-
 /// A search field.
 pub struct SearchBar {
     placeholder: String,
@@ -1626,38 +1388,6 @@ impl DodaiTooltip {
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         crate::overlay::dodai_tooltip(self.text)
-    }
-}
-
-/// A row of actions.
-pub struct Toolbar {
-    floating: bool,
-    vibrant: bool,
-}
-
-impl Toolbar {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {
-            floating: false,
-            vibrant: false,
-        }
-    }
-    /// Float above the content.
-    #[must_use]
-    pub fn floating(mut self, floating: bool) -> Self {
-        self.floating = floating;
-        self
-    }
-    /// Use the vibrant colours.
-    #[must_use]
-    pub fn vibrant(mut self, vibrant: bool) -> Self {
-        self.vibrant = vibrant;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::components::toolbar(self.floating, self.vibrant)
     }
 }
 
@@ -2091,47 +1821,6 @@ impl Image {
     }
 }
 
-/// A dialog with a message and actions.
-pub struct DialogCard {
-    title: String,
-    message: String,
-    actions: Vec<String>,
-}
-
-impl DialogCard {
-    /// A new one. Content: title.
-    pub fn new(title: impl Into<String>) -> Self {
-        Self {
-            title: title.into(),
-            message: String::new(),
-            actions: Vec::new(),
-        }
-    }
-    /// Body text.
-    #[must_use]
-    pub fn message(mut self, message: impl Into<String>) -> Self {
-        self.message = message.into();
-        self
-    }
-    /// Button labels, the last is the primary.
-    #[must_use]
-    pub fn actions(mut self, actions: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        self.actions = actions.into_iter().map(Into::into).collect();
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        {
-            let o = self
-                .actions
-                .iter()
-                .map(String::as_str)
-                .collect::<Vec<&str>>();
-            crate::overlay::dialog_card(self.title, self.message, &o)
-        }
-    }
-}
-
 /// A track with a marker over the chosen label.
 pub struct SelectionTrack {
     labels: Vec<String>,
@@ -2176,6 +1865,7 @@ impl SelectionTrack {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::builders_nav::*;
 
     #[test]
     fn every_builder_makes_a_bundle() {

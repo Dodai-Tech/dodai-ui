@@ -45,15 +45,7 @@ pub fn highlight_runs(text: &str, query: &str) -> Vec<(String, bool)> {
     runs
 }
 
-/// Where a [`SearchView`] opens (Material 3 search view modes).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SearchMode {
-    /// Results drop down from the search bar in one rounded container.
-    #[default]
-    Docked,
-    /// The view fills its (relatively positioned) parent: back arrow, input, results.
-    FullScreen,
-}
+pub use dodai_core::SearchMode;
 
 /// Full-text search: input, clear button and a fuzzy-filtered result list
 /// with matched characters highlighted. Owns no state: pass the

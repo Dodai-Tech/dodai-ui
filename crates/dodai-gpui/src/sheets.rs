@@ -17,15 +17,7 @@ use std::rc::Rc;
 
 type DismissFn = Rc<dyn Fn(&mut Window, &mut App)>;
 
-/// Edge a sheet is attached to.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub enum SheetEdge {
-    /// Slides in from the left.
-    Left,
-    /// Slides in from the right.
-    #[default]
-    Right,
-}
+pub use dodai_core::SheetEdge;
 
 /// Paint style of a sheet surface (pure).
 pub fn sheet_style(theme: &Theme) -> ShapeStyle {

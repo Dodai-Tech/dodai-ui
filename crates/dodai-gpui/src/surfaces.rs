@@ -678,28 +678,16 @@ impl RenderOnce for FabMenu {
 
 // ──────────────────────────── TopAppBar ────────────────────────────
 
-/// Top app bar kind (M3: centre-aligned, small, medium, large).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub enum AppBarSize {
-    /// Title centred between the icons.
-    CenterAligned,
-    /// Small.
-    #[default]
-    Small,
-    /// Icons on top, title below (headline-small).
-    Medium,
-    /// Icons on top, a large title below (headline-medium).
-    Large,
+pub use dodai_core::AppBarSize;
+
+/// The core kind of an [`AppBarSize`] (they are one type).
+trait AppBarSizeExt {
+    fn kind(self) -> dodai_core::AppBarKind;
 }
 
-impl AppBarSize {
+impl AppBarSizeExt for AppBarSize {
     fn kind(self) -> dodai_core::AppBarKind {
-        match self {
-            Self::CenterAligned => dodai_core::AppBarKind::CenterAligned,
-            Self::Small => dodai_core::AppBarKind::Small,
-            Self::Medium => dodai_core::AppBarKind::Medium,
-            Self::Large => dodai_core::AppBarKind::Large,
-        }
+        self
     }
 }
 

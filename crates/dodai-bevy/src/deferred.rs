@@ -6,6 +6,52 @@ use std::sync::Mutex;
 
 type Change = Box<dyn FnOnce(&mut EntityWorldMut) + Send + Sync>;
 
+/// Changes collected by a builder, applied together by one [`Deferred`].
+#[derive(Default)]
+pub struct Later(Vec<Change>);
+
+impl Later {
+    /// Run `f` on the entity.
+    pub fn then(&mut self, f: impl FnOnce(&mut EntityWorldMut) + Send + Sync + 'static) {
+        self.0.push(Box::new(f));
+    }
+
+    /// Add `bundle` as the last child.
+    pub fn child(&mut self, bundle: impl Bundle) {
+        self.then(move |e| {
+            e.with_children(|c| {
+                c.spawn(bundle);
+            });
+        });
+    }
+
+    /// Add `bundle` as the child at `index`.
+    pub fn child_at(&mut self, index: usize, bundle: impl Bundle) {
+        self.then(move |e| {
+            let kid = e.world_scope(|w| w.spawn(bundle).id());
+            e.insert_children(index, &[kid]);
+        });
+    }
+
+    /// Set a field of the entity's [`Node`].
+    pub fn node(&mut self, f: impl FnOnce(&mut Node) + Send + Sync + 'static) {
+        self.then(move |e| {
+            if let Some(mut n) = e.get_mut::<Node>() {
+                f(&mut n);
+            }
+        });
+    }
+
+    /// All of it as one component.
+    pub fn into_deferred(self) -> Deferred {
+        Deferred::new(move |e| {
+            for f in self.0 {
+                f(e);
+            }
+        })
+    }
+}
+
 /// A one-shot change to the entity it sits on: [`run_deferred`] runs it, then removes this.
 #[derive(Component)]
 pub struct Deferred(Mutex<Option<Change>>);
