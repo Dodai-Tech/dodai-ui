@@ -382,7 +382,7 @@ Content is what a component is built from; a property sets how it looks or behav
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `motion` | property | Motion | Pace, easing and travel of opening and closing (a spring overshoots a little). Defaults to the design's motion. |
+| `motion` | property | motion | Pace, easing and travel of opening and closing (a spring overshoots a little). Defaults to the design's motion. |
 | `item` | property | text, text | Add an item. |
 | `expanded` | property | list of integer | Indices expanded initially. |
 
@@ -466,9 +466,9 @@ Content: `label`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `variant` | property | ButtonVariant | Choose the emphasis variant (default `Primary`). |
+| `variant` | property | button variant | Choose the emphasis variant (default `Primary`). |
 | `disabled` | property | flag | Disable interaction and use disabled tokens. |
-| `click` | event | ClickEvent | Click callback (not called when disabled). |
+| `click` | event | — | Click callback (not called when disabled). |
 | `corners` | property | Corners | Cut these corners instead of the theme's (e.g. `TOP_LEFT`, `DIAGONAL`, or any combination). Has an effect on themes with a chamfer size. |
 | `radii` | property | list of number | Per-corner radii `[top-left, top-right, bottom-right, bottom-left]` in px on rounded themes (connected button groups, split buttons). Ignored by other shapes. |
 | `elevated` | property | flag | Material elevated button: tonal surface lifted by a shadow (1 dp, 2 dp on hover). Other design systems draw the `Secondary` variant. |
@@ -502,7 +502,7 @@ Content: `variant`.
 | `layout` | property | CarouselLayout | Item arrangement; the contained layouts ignore `visible` / `item_width`. |
 | `width` | property | number | Total width of the item row for the contained layouts. |
 | `fill` | property | flag | Fill the parent's width: items (uncontained) or the item row (contained layouts) are sized from the measured space between the arrows, ignoring `item_width` and `width`. |
-| `motion` | property | Motion | Pace, easing and travel of paging and of a throw landing (a spring keeps the throw's momentum). Defaults to the design's motion. |
+| `motion` | property | motion | Pace, easing and travel of paging and of a throw landing (a spring keeps the throw's momentum). Defaults to the design's motion. |
 | `item_height` | property | number | Item height for the contained layouts. |
 | `select` | event | integer | Called when an item is chosen, with the index. |
 
@@ -513,8 +513,8 @@ Content: `on`.
 | property | kind | value | description |
 | --- | --- | --- | --- |
 | `disabled` | property | flag | Disable interaction. |
-| `animation` | property | SelectionMotion | How the thumb travels and the tick or dot appears; `None` (the default) is the design's own (`selection`). |
-| `motion` | property | Motion | Pace, easing and travel (eased or spring); defaults to the design's motion. |
+| `animation` | property | selection animation | How the thumb travels and the tick or dot appears; `None` (the default) is the design's own (`selection`). |
+| `motion` | property | motion | Pace, easing and travel (eased or spring); defaults to the design's motion. |
 | `change` | event | flag | Called with the requested new value on click. |
 | `indeterminate` | property | flag | Half-checked ("some children selected"): drawn as a dash; clicking requests `true`. |
 | `variant` | property | CheckboxVariant | Size / look under Material themes; see CheckboxVariant. Other design systems ignore it. |
@@ -526,12 +526,12 @@ Content: `label`.
 | property | kind | value | description |
 | --- | --- | --- | --- |
 | `selected` | property | flag | The selected item (controlled). |
-| `leading` | property | IconName | Leading icon (assist and input chips). |
+| `leading` | property | icon | Leading icon (assist and input chips). |
 | `filter` | property | flag | Filter chip: a check mark replaces the leading icon while selected. |
 | `elevated` | property | flag | Elevated chip: a tonal container with a shadow instead of an outline (where the design system has soft elevation). |
 | `disabled` | property | flag | Disable the control. |
-| `remove` | event | ClickEvent | Show ✕ and call `f` when it is clicked. |
-| `click` | event | ClickEvent | Called when it is clicked, with the click event. |
+| `remove` | event | — | Show ✕ and call `f` when it is clicked. |
+| `click` | event | — | Called when it is clicked, with the click event. |
 
 ### CircularProgress
 
@@ -722,7 +722,7 @@ Content: `title`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `icon` | property | IconName | Material 3 icon header: a secondary-coloured icon above a centred title. |
+| `icon` | property | icon | Material 3 icon header: a secondary-coloured icon above a centred title. |
 | `action` | property | impl IntoElement | Footer action (usually a `Button`); order is left to right. |
 | `width` | property | number | Width in px. |
 
@@ -773,11 +773,11 @@ Content: `glyph`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `icon` | property | IconName | Draw a vector icon instead of the text glyph. |
+| `icon` | property | icon | Draw a vector icon instead of the text glyph. |
 | `extended` | property | text | Show a label next to the glyph (extended FAB). |
 | `size` | property | FabSize | Size step. |
-| `variant` | property | ButtonVariant | Visual variant. |
-| `click` | event | ClickEvent | Called when clicked. |
+| `variant` | property | button variant | Visual variant. |
+| `click` | event | — | Called when clicked. |
 
 ### FabMenu
 
@@ -803,7 +803,7 @@ Content: ``.
 | --- | --- | --- | --- |
 | `title` | property | text | Title text. |
 | `hint` | property | text | Secondary hint text. |
-| `click` | event | ClickEvent | Called when it is clicked, with the click event. |
+| `click` | event | — | Called when it is clicked, with the click event. |
 
 ### Follow
 
@@ -890,11 +890,11 @@ Content: `glyph`.
 | `icon_width` | property | IconWidth | Narrow, default or wide (0.8 / 1 / 1.3 × the height). |
 | `size` | property | ControlSize | One of the five sizes (XS 32 … XL 136 under Material). |
 | `square` | property | flag | Square shape instead of the circle, on rounded designs. |
-| `icon` | property | IconName | Draw a vector icon instead of the text glyph (crisp at any size/theme). |
-| `variant` | property | ButtonVariant | Visual variant. |
+| `icon` | property | icon | Draw a vector icon instead of the text glyph (crisp at any size/theme). |
+| `variant` | property | button variant | Visual variant. |
 | `selected` | property | flag | Make it a toggle button; `true` renders as the filled (primary) state. |
 | `disabled` | property | flag | Disable the control. |
-| `click` | event | ClickEvent | Called when clicked. |
+| `click` | event | — | Called when clicked. |
 
 ### Image
 
@@ -914,7 +914,7 @@ Content: `glyph`.
 | --- | --- | --- | --- |
 | `style` | property | ProgressStyle | Draw the bar the way a design does (see `ProgressStyle`). |
 | `wavy` | property | flag | Material 3 Expressive wavy indeterminate bar. Ignored by other design systems. |
-| `motion` | property | Motion | Override cycle duration and easing (default 1400 ms, linear). |
+| `motion` | property | motion | Override cycle duration and easing (default 1400 ms, linear). |
 | `playback` | property | Playback | Play once, loop (default) or hold still. |
 
 ### InputBox
@@ -983,8 +983,8 @@ Content: `label`.
 | `badge` | property | impl IntoElement | A leading element (avatar, image, checkbox) in place of the icon. Element shown at the row end (e.g. a `Badge` with a count). |
 | `leading` | property | impl IntoElement | Leading content. |
 | `selected` | property | flag | The selected item (controlled). |
-| `icon` | property | IconName | Vector icon shown at the row start, in the row's text colour. |
-| `click` | event | ClickEvent | Called when clicked. |
+| `icon` | property | icon | Vector icon shown at the row start, in the row's text colour. |
+| `click` | event | — | Called when clicked. |
 
 ### Live
 
@@ -1004,7 +1004,7 @@ Content: `capacity`.
 | property | kind | value | description |
 | --- | --- | --- | --- |
 | `contained` | property | flag | Draw inside a filled container. |
-| `motion` | property | Motion | Override the sequence duration (default 4.2 s, linear). |
+| `motion` | property | motion | Override the sequence duration (default 4.2 s, linear). |
 
 ### Markdown
 
@@ -1026,7 +1026,7 @@ Content: `label`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `icon` | property | IconName | Leading icon (replaces the check column). |
+| `icon` | property | icon | Leading icon (replaces the check column). |
 | `submenu` | property | list of MenuItem | Nested items: shown in a sub-menu to the right while this row is hovered. |
 | `separator` | property | flag | Horizontal rule between groups. |
 | `shortcut` | property | text | Right-aligned key hint, e.g. `⌘C`. |
@@ -1038,7 +1038,7 @@ Content: `label`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `items` | property | list of NavigationItem | The items. |
+| `items` | property | list of item | The items. |
 | `dismiss` | event | — | Called when the surface is dismissed. |
 
 ### Mono
@@ -1055,7 +1055,7 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `item` | property | NavigationItem | Add an item. |
+| `item` | property | item | Add an item. |
 
 ### NavigationDrawer
 
@@ -1063,7 +1063,7 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `item` | property | NavigationItem | Add an item. |
+| `item` | property | item | Add an item. |
 | `headline` | property | text | Section headline above the following items. |
 | `divider` | property | flag | Add a divider. |
 | `width` | property | number | Known pixel width of the drawer; long labels are cut with an ellipsis to fit. (gpui only truncates text whose width is definite at measure time.) |
@@ -1077,10 +1077,10 @@ Content: `label`.
 | --- | --- | --- | --- |
 | `depth` | property | integer | Nest the row `levels` deep (drawer only): indented, shorter, no icon. |
 | `expanded` | property | flag | Make the row a branch of a tree (drawer only): a chevron at the end points down while it is `open` and right while it is closed. The app owns the state and flips it in `on_click`; show or hide the child rows (which are nested with `depth`) to match. |
-| `icon` | property | IconName | Leading icon. |
+| `icon` | property | icon | Leading icon. |
 | `badge` | property | text | Count or short text at the end of a drawer row / on a rail icon. |
 | `selected` | property | flag | The selected item (controlled). |
-| `click` | event | ClickEvent | Called when clicked. |
+| `click` | event | — | Called when clicked. |
 
 ### NavigationRail
 
@@ -1088,7 +1088,7 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `item` | property | NavigationItem | Add an item. |
+| `item` | property | item | Add an item. |
 | `header` | property | impl IntoElement | Element above the destinations (menu button, FAB). |
 
 ### NumberStepper
@@ -1174,8 +1174,8 @@ Content: `on`.
 | property | kind | value | description |
 | --- | --- | --- | --- |
 | `disabled` | property | flag | Disable interaction. |
-| `animation` | property | SelectionMotion | How the thumb travels and the tick or dot appears; `None` (the default) is the design's own (`selection`). |
-| `motion` | property | Motion | Pace, easing and travel (eased or spring); defaults to the design's motion. |
+| `animation` | property | selection animation | How the thumb travels and the tick or dot appears; `None` (the default) is the design's own (`selection`). |
+| `motion` | property | motion | Pace, easing and travel (eased or spring); defaults to the design's motion. |
 | `change` | event | flag | Called with the requested new value on click. |
 | `variant` | property | CheckboxVariant | Size under Material themes; see CheckboxVariant. Other design systems ignore it. |
 
@@ -1248,7 +1248,7 @@ Content: ``.
 | --- | --- | --- | --- |
 | `placeholder` | property | text | Placeholder text. |
 | `value` | property | text | Current value. |
-| `click` | event | ClickEvent | Called when clicked. |
+| `click` | event | — | Called when clicked. |
 
 ### SearchView
 
@@ -1270,8 +1270,8 @@ Content: `options`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `animation` | property | SelectionMotion | How the selection moves between segments. `None` (the default) is the design's own (`selection`). Material segmented buttons switch in place, as their spec says. |
-| `motion` | property | Motion | Pace, easing and travel of the selection. Defaults to the design's motion. |
+| `animation` | property | selection animation | How the selection moves between segments. `None` (the default) is the design's own (`selection`). Material segmented buttons switch in place, as their spec says. |
+| `motion` | property | motion | Pace, easing and travel of the selection. Defaults to the design's motion. |
 | `selected` | property | integer | The selected item (controlled). |
 | `disabled` | property | flag | Disable the control. |
 | `select` | event | integer | Called when an item is chosen, with the index. |
@@ -1325,7 +1325,7 @@ Content: `title`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `motion` | property | Motion | Override cycle duration and easing (default 1600 ms, linear). |
+| `motion` | property | motion | Override cycle duration and easing (default 1600 ms, linear). |
 | `playback` | property | Playback | Play once, loop (default) or hold still. |
 | `width` | property | number | Fixed width in px (default: fill the parent). |
 | `height` | property | number | Height in px. |
@@ -1340,7 +1340,7 @@ Content: `value`.
 | `disabled` | property | flag | Disable the slider: dimmed, no drag and no keys. |
 | `ticks` | property | flag | Draw a tick mark at every `step` (needs `step`). |
 | `centered` | property | flag | Centred slider: the active track grows from the middle of the range towards the handle (horizontal only), for values that go both ways such as balance. |
-| `icon` | property | IconName | Material 3 Expressive slider with an icon inset at the start of a tall track and a slim handle (horizontal, tonal themes only). |
+| `icon` | property | icon | Material 3 Expressive slider with an icon inset at the start of a tall track and a slim handle (horizontal, tonal themes only). |
 | `value_label` | property | flag | Show the current value next to the slider. |
 | `bubble` | property | BubblePlacement | Value bubble that follows the thumb, above or below it (horizontal only). |
 | `format` | property | f | Custom value formatter for the readout (e.g. `/v/ format!("{v:.0} dB")`). |
@@ -1369,7 +1369,7 @@ Content: `message`.
 | `dots` | property | flag | Show the page dots (default on). |
 | `arrows` | property | flag | Show chevron buttons at the top and bottom edges that turn a page (default off). Each appears only while there is a page in its direction. |
 | `autoplay` | property | number | Turn a page by itself every `secs` seconds, back and forth through the stack, until the user turns one (then it waits a full period again). |
-| `motion` | property | Motion | Pace and easing of the snap. Defaults to the design's motion. |
+| `motion` | property | motion | Pace and easing of the snap. Defaults to the design's motion. |
 | `select` | event | integer | Called when a page snaps into place, with its index. |
 
 ### Spinner
@@ -1378,7 +1378,7 @@ Content: `message`.
 | --- | --- | --- | --- |
 | `style` | property | SpinnerStyle | Draw this spinner instead of the design's own (to show them side by side). |
 | `size` | property | number | Side of the spinner in px (default 24). |
-| `motion` | property | Motion | Override cycle duration and easing (default 900 ms, linear). |
+| `motion` | property | motion | Override cycle duration and easing (default 900 ms, linear). |
 | `playback` | property | Playback | Play once, loop (default) or hold still. |
 
 ### SplitButton
@@ -1387,11 +1387,11 @@ Content: `label`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `variant` | property | ButtonVariant | Visual variant. |
+| `variant` | property | button variant | Visual variant. |
 | `disabled` | property | flag | Disable interaction and use disabled tokens. |
 | `open` | property | flag | Draw the toggle as open (chevron up). |
-| `click` | event | ClickEvent | Called when clicked. |
-| `toggle` | event | ClickEvent | Called when the arrow part is clicked. |
+| `click` | event | — | Called when clicked. |
+| `toggle` | event | — | Called when the arrow part is clicked. |
 
 ### SplitPane
 
@@ -1433,10 +1433,10 @@ Content: `steps`, `current`.
 | `closable` | property | flag | Give every tab a close button (a cross after the label). Controlled: the app drops the label in `close`; the tab is not removed here. |
 | `add` | event | — | Show a "+" button after the last tab; the app adds the tab in the handler. |
 | `disabled` | property | list of integer | Tabs (by index) that can't be picked: dimmed, skipped by the arrow keys. |
-| `animation` | property | SelectionMotion | How the selection moves between tabs. `None` (the default) is the design's own (`selection`). |
-| `motion` | property | Motion | Pace, easing and travel of the tab animations. Defaults to the design's motion. |
+| `animation` | property | selection animation | How the selection moves between tabs. `None` (the default) is the design's own (`selection`). |
+| `motion` | property | motion | Pace, easing and travel of the tab animations. Defaults to the design's motion. |
 | `scrollable` | property | flag | Scrollable tabs: keep every tab at its natural width and scroll the strip sideways when it overflows (instead of squeezing the labels). |
-| `icons` | property | list of IconName | One icon per tab, stacked above the label (icon-only when there are no labels). |
+| `icons` | property | list of icon | One icon per tab, stacked above the label (icon-only when there are no labels). |
 | `secondary` | property | flag | Secondary tabs: an on-surface label and a full-width underline, for sub-navigation. |
 | `labels` | property | list of text | Tab labels in order. |
 | `selected` | property | integer | Index of the active tab. |
@@ -1553,8 +1553,8 @@ Content: `on`.
 | property | kind | value | description |
 | --- | --- | --- | --- |
 | `disabled` | property | flag | Disable interaction. |
-| `animation` | property | SelectionMotion | How the thumb travels and the tick or dot appears; `None` (the default) is the design's own (`selection`). |
-| `motion` | property | Motion | Pace, easing and travel (eased or spring); defaults to the design's motion. |
+| `animation` | property | selection animation | How the thumb travels and the tick or dot appears; `None` (the default) is the design's own (`selection`). |
+| `motion` | property | motion | Pace, easing and travel (eased or spring); defaults to the design's motion. |
 | `change` | event | flag | Called with the requested new value on click. |
 | `icons` | property | flag | Show a check / cross in the thumb (Material switch with icons). |
 
@@ -1586,7 +1586,7 @@ Content: `label`.
 | property | kind | value | description |
 | --- | --- | --- | --- |
 | `disabled` | property | flag | Make the item unchoosable. |
-| `icon` | property | IconName | Show `icon` before the label. |
+| `icon` | property | icon | Show `icon` before the label. |
 | `expanded` | property | flag | Whether the item starts expanded. |
 
 ### TreeNavigation
@@ -1939,7 +1939,7 @@ Content: `series`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `glow` | property | ChartGlow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
+| `glow` | property | glow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
 | `annotations` | property | list of Annotation | Threshold lines and highlighted bands drawn over the plot. |
 | `y_range` | property | number, number | Fix the Y axis to `lo..=hi` (default: fit data, including zero). |
 | `format` | property | f | Custom number formatter for axis labels and tooltips. |
@@ -1979,7 +1979,7 @@ Content: `bids`, `asks`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `glow` | property | ChartGlow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
+| `glow` | property | glow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
 | `height` | property | number | Chart height in px. |
 | `title` | property | text | Title above the chart. |
 | `format` | property | text | Custom number formatter for labels and tooltips. |
@@ -2110,7 +2110,7 @@ Content: `rings`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `glow` | property | ChartGlow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
+| `glow` | property | glow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
 | `size` | property | number | Size in px. |
 | `legend` | property | flag | Show or hide the legend. |
 
@@ -2194,7 +2194,7 @@ Content: `lanes`.
 | `cells` | property | integer | Large grid cells across the width (default 12). |
 | `color` | property | colour | Trace colour (default by signal kind). |
 | `line_width` | property | number | Line width in px. |
-| `glow` | property | ChartGlow | Glow under the trace. |
+| `glow` | property | glow | Glow under the trace. |
 | `trail` | property | number | How strongly older parts of the trace fade: `0` none, `1` strong. |
 | `gap` | property | number | Width of the erased gap ahead of the sweep head, as a fraction of the screen (default 0.06). |
 | `fill` | property | flag | Shade the area between the trace and its baseline. |
@@ -2215,7 +2215,7 @@ Content: `axes`, `series`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `glow` | property | ChartGlow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
+| `glow` | property | glow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
 | `size` | property | number | Size in px. |
 | `max` | property | number | Maximum value. |
 | `legend` | property | flag | Show or hide the legend. |
@@ -2237,7 +2237,7 @@ Content: `values`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `glow` | property | ChartGlow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
+| `glow` | property | glow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
 | `style` | property | SparkStyle | Drawing style (default `Line`). |
 | `guide` | property | SparkGuide | Faint dashed reference line at the mean, the peak or a fixed value. |
 | `fluid` | property | flag | Stretch to the available width instead of the fixed `w`. |
@@ -2351,7 +2351,7 @@ Content: `series`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
-| `glow` | property | ChartGlow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
+| `glow` | property | glow | The glow ("shadow") under the lines: the theme's own, none, or a radius. |
 | `annotations` | property | list of Annotation | Threshold lines and highlighted bands drawn over the plot. |
 | `offset` | property | StackOffset | Where the stack sits: on zero (default), stretched to 100%, or floating as a stream graph (`Silhouette`, `Wiggle`; no value axis then). |
 | `labels` | property | list of text | Labels, one per item. |

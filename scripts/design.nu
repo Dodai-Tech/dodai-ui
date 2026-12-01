@@ -182,7 +182,9 @@ def ty-word [t: string]: nothing -> string {
         let inner = ($t | parse --regex '(?:Vec<|Item = |\[)(?<i>[^>\];]+)' | get -o 0.i | default 'item')
         return $"list of (ty-word $inner)"
     }
-    if ($t =~ '^[A-Z]$') { "text" } else if ($t in ["bool"]) { "flag" } else if ($t =~ '^(SharedString|String|str|char)$') { "text" } else if ($t =~ '^(usize|isize|u8|u16|u32|u64|i8|i16|i32|i64)$') { "integer" } else if ($t =~ '^(f32|f64|Pixels|Px|px|Rems)$') { "number" } else if ($t =~ '^(Hsla|Rgba|Rgb|Color)$') { "colour" } else if ($t =~ '^(Window|App|Context<.*>|Self)$') { "" } else { $t | str replace --regex '<.*$' '' }
+    let words = {Motion: "motion", SelectionMotion: "selection animation", IconName: "icon", ButtonVariant: "button variant", ChartGlow: "glow", NavigationItem: "item", DodaiTheme: "theme"}
+    if ($t in ($words | columns)) { return ($words | get $t) }
+    if ($t =~ '^[A-Z]$') { "text" } else if ($t in ["bool"]) { "flag" } else if ($t =~ '^(SharedString|String|str|char)$') { "text" } else if ($t =~ '^(usize|isize|u8|u16|u32|u64|i8|i16|i32|i64)$') { "integer" } else if ($t =~ '^(f32|f64|Pixels|Px|px|Rems)$') { "number" } else if ($t =~ '^(Hsla|Rgba|Rgb|Color)$') { "colour" } else if ($t =~ '^(Window|App|Context<.*>|Self|ClickEvent)$') { "" } else { $t | str replace --regex '<.*$' '' }
 }
 
 # gpui plumbing that is no part of the public, toolkit-agnostic surface.
