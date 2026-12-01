@@ -196,14 +196,25 @@ impl Chip {
 
 /// A row of stars.
 pub struct Rating {
-    value: u8,
+    value: f32,
     max: u8,
+    half: bool,
 }
 
 impl Rating {
     /// `value` stars of five.
-    pub fn new(value: u8) -> Self {
-        Self { value, max: 5 }
+    pub fn new(value: f32) -> Self {
+        Self {
+            value,
+            max: 5,
+            half: false,
+        }
+    }
+    /// Allow half stars: the left half of a star is `n - 0.5`, the right half `n`.
+    #[must_use]
+    pub fn half(mut self, on: bool) -> Self {
+        self.half = on;
+        self
     }
     /// Number of stars.
     #[must_use]
@@ -213,7 +224,7 @@ impl Rating {
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::form::rating(self.value, self.max)
+        crate::form::rating_with(self.value, self.max, self.half)
     }
 }
 

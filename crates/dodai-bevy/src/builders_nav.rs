@@ -742,7 +742,7 @@ impl Banner {
                     // The button is taller than the banner's text; let it overhang the padding.
                     {
                         let mut l = Later::default();
-                        l.node(|n| n.margin = UiRect::vertical(Val::Px(-8.0)));
+                        l.node(|n| n.margin = UiRect::vertical(Val::Px(-17.0)));
                         l.into_deferred()
                     },
                 ));

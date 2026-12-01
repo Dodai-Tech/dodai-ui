@@ -674,7 +674,7 @@ mod tests {
         is_bundle(Segmented::new(["a", "b"]).selected(1).bundle());
         is_bundle(Pagination::new(3, 5).bundle());
         is_bundle(Stepper::new(["a", "b"]).current(1).bundle());
-        is_bundle(Rating::new(3).max(5).bundle());
+        is_bundle(Rating::new(3.0).max(5).bundle());
         is_bundle(ListItem::new("x").selected(true).bundle());
         is_bundle(
             Tabs::new(["a", "b"])

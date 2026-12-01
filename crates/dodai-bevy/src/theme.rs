@@ -84,6 +84,18 @@ impl DodaiTheme {
     }
 
     /// Select by index (clamped).
+    /// Switch to the active theme's `mode` counterpart (same design, same accent); `false` when
+    /// it has none.
+    pub fn select_mode(&mut self, mode: dodai_core::Mode) -> bool {
+        let before = self.switcher.index();
+        let ok = self.switcher.select_mode(mode);
+        if self.switcher.index() != before {
+            self.rebuild();
+        }
+        ok
+    }
+
+    /// Select by index (clamped).
     pub fn select_index(&mut self, i: usize) {
         self.switcher.select_index(i);
         self.rebuild();

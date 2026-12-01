@@ -66,10 +66,30 @@ pub(crate) struct StepperReadout;
 /// Row of stars; pressing one sets the value.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct UiRating {
-    /// Current value, `0..=max`.
-    pub value: u8,
+    /// Current value, `0..=max` (a multiple of 0.5 with `half`, else whole).
+    pub value: f32,
     /// Number of stars.
     pub max: u8,
+    /// Whether the left half of a star sets a half value.
+    pub half: bool,
+}
+
+impl UiRating {
+    /// `value` snapped to what this rating can show, clamped to `0..=max`.
+    pub fn snapped(&self, value: f32) -> f32 {
+        let v = value.clamp(0.0, f32::from(self.max));
+        if self.half {
+            (v * 2.0).round() / 2.0
+        } else {
+            v.round()
+        }
+    }
+
+    /// Half stars lit for star `n` (1-based): 0, 1 or 2.
+    pub(crate) fn fill_of(&self, n: u8) -> u8 {
+        let lit = (self.value - f32::from(n - 1)).clamp(0.0, 1.0);
+        (lit * 2.0).round() as u8
+    }
 }
 
 /// Star `n` (1-based) of a [`UiRating`].
@@ -170,18 +190,19 @@ pub(crate) fn roving_keys(
             if !over(kids) {
                 continue;
             }
+            let step = if r.half { 0.5 } else { 1.0 };
             let next = match name {
-                "left" | "down" => r.value.saturating_sub(1),
-                "right" | "up" => (r.value + 1).min(r.max),
-                "home" => 0,
-                "end" => r.max,
+                "left" | "down" => r.snapped(r.value - step),
+                "right" | "up" => r.snapped(r.value + step),
+                "home" => 0.0,
+                "end" => f32::from(r.max),
                 _ => continue,
             };
             if next != r.value {
                 r.value = next;
                 out.write(ControlEvent {
                     entity,
-                    kind: ControlKind::Change(f32::from(next)),
+                    kind: ControlKind::Change(next),
                 });
             }
         }
@@ -371,27 +392,40 @@ pub fn format_value(v: f32, step: f32) -> String {
 }
 
 pub(crate) fn ratings(
-    pressed: Query<(&RatingStar, &ControlPointer, &ChildOf), Changed<ControlPointer>>,
+    pressed: Query<
+        (
+            &RatingStar,
+            &ControlPointer,
+            &ChildOf,
+            Option<&bevy::ui::RelativeCursorPosition>,
+        ),
+        Changed<ControlPointer>,
+    >,
     mut ratings: Query<(Entity, &mut UiRating)>,
     mut out: MessageWriter<ControlEvent>,
 ) {
-    for (star, pointer, parent) in &pressed {
+    for (star, pointer, parent, rel) in &pressed {
         if *pointer != ControlPointer::Pressed {
             continue;
         }
         let Ok((entity, mut r)) = ratings.get_mut(parent.parent()) else {
             continue;
         };
+        let whole = f32::from(star.0);
+        // With half stars the left half of a star is `n - 0.5`.
+        let left = rel.and_then(|c| c.normalized).is_some_and(|p| p.x < 0.0);
+        let to = if r.half && left { whole - 0.5 } else { whole };
         // Pressing the current value clears one step, like the other toolkits.
-        let next = if r.value == star.0 {
-            star.0 - 1
+        let step = if r.half { 0.5 } else { 1.0 };
+        let next = r.snapped(if (r.value - to).abs() < 0.01 {
+            to - step
         } else {
-            star.0
-        };
+            to
+        });
         r.value = next;
         out.write(ControlEvent {
             entity,
-            kind: ControlKind::Change(f32::from(next)),
+            kind: ControlKind::Change(next),
         });
     }
 }
@@ -403,7 +437,7 @@ pub(crate) fn sync_stars(
     for (r, kids) in &ratings {
         for k in kids.iter() {
             if let Ok((s, mut f)) = stars.get_mut(k) {
-                let on = s.0 <= r.value;
+                let on = r.fill_of(s.0);
                 if f.0 != on {
                     f.0 = on;
                 }
@@ -420,8 +454,14 @@ pub(crate) fn draw_stars(
     >,
 ) {
     for (f, mut i) in &mut q {
-        if i.filled != f.0 {
-            i.filled = f.0;
+        let (icon, filled) = match f.0 {
+            0 => (dodai_icons::IconId::Star, false),
+            1 => (dodai_icons::IconId::StarHalf, true),
+            _ => (dodai_icons::IconId::Star, true),
+        };
+        if i.filled != filled || i.icon != icon {
+            i.filled = filled;
+            i.icon = icon;
         }
     }
 }
@@ -431,7 +471,11 @@ pub(crate) fn draw_stars(
     mut q: Query<(&crate::parts::StarFill, &mut UiText), Changed<crate::parts::StarFill>>,
 ) {
     for (f, mut t) in &mut q {
-        let want = if f.0 { "*" } else { "-" };
+        let want = match f.0 {
+            0 => "-",
+            1 => "+",
+            _ => "*",
+        };
         if t.raw != want {
             t.raw = want.to_string();
         }

@@ -190,10 +190,21 @@ pub fn number_stepper(value: f32, min: f32, max: f32, step: f32) -> impl Bundle 
 
 /// A row of `max` stars with `value` lit; pressing a star sets the value (pressing the current
 /// one clears a step).
-pub fn rating(value: u8, max: u8) -> impl Bundle {
-    let value = value.min(max);
+pub fn rating(value: f32, max: u8) -> impl Bundle {
+    rating_with(value, max, false)
+}
+
+/// [`rating`] that also takes half stars when `half` (the left half of a star is `n - 0.5`).
+pub fn rating_with(value: f32, max: u8, half: bool) -> impl Bundle {
+    let state = UiRating {
+        value: 0.0,
+        max,
+        half,
+    };
+    let value = state.snapped(value);
+    let state = UiRating { value, ..state };
     (
-        UiRating { value, max },
+        state,
         Node {
             column_gap: Val::Px(2.0),
             ..default()
@@ -203,12 +214,17 @@ pub fn rating(value: u8, max: u8) -> impl Bundle {
                 let mut e = c.spawn((
                     glyph(Glyph::Star, 20),
                     RatingStar(i),
-                    StarFill(i <= value),
+                    StarFill(state.fill_of(i)),
                     ControlPointer::default(),
+                    bevy::ui::RelativeCursorPosition::default(),
                 ));
                 #[cfg(feature = "icons")]
                 if let Some(mut u) = e.get_mut::<crate::widgets::UiIcon>() {
-                    u.filled = i <= value;
+                    let fill = state.fill_of(i);
+                    u.filled = fill > 0;
+                    if fill == 1 {
+                        u.icon = dodai_icons::IconId::StarHalf;
+                    }
                 }
                 let _ = &mut e;
             }
@@ -548,22 +564,55 @@ mod tests {
     #[test]
     fn rating_sets_and_clears_a_step() {
         let mut app = app();
-        let r = app.world_mut().spawn(rating(2, 5)).id();
+        let r = app.world_mut().spawn(rating(2.0, 5)).id();
         app.update();
         let stars: Vec<Entity> = app.world().get::<Children>(r).unwrap().iter().collect();
         assert_eq!(stars.len(), 5);
         *app.world_mut().get_mut::<ControlPointer>(stars[3]).unwrap() = ControlPointer::Pressed;
         app.update();
-        assert_eq!(app.world().get::<UiRating>(r).unwrap().value, 4);
-        let lit: Vec<bool> = stars
+        assert_eq!(app.world().get::<UiRating>(r).unwrap().value, 4.0);
+        let lit: Vec<u8> = stars
             .iter()
             .map(|s| app.world().get::<StarFill>(*s).unwrap().0)
             .collect();
-        assert_eq!(lit, vec![true, true, true, true, false]);
+        assert_eq!(lit, vec![2, 2, 2, 2, 0]);
         *app.world_mut().get_mut::<ControlPointer>(stars[3]).unwrap() = ControlPointer::Hovered;
         *app.world_mut().get_mut::<ControlPointer>(stars[3]).unwrap() = ControlPointer::Pressed;
         app.update();
-        assert_eq!(app.world().get::<UiRating>(r).unwrap().value, 3);
+        assert_eq!(app.world().get::<UiRating>(r).unwrap().value, 3.0);
+    }
+
+    #[test]
+    fn half_stars_snap_and_the_left_half_sets_a_half() {
+        let mut app = app();
+        let r = app.world_mut().spawn(super::rating_with(2.4, 5, true)).id();
+        app.update();
+        assert_eq!(app.world().get::<UiRating>(r).unwrap().value, 2.5);
+        let stars: Vec<Entity> = app.world().get::<Children>(r).unwrap().iter().collect();
+        let fills: Vec<u8> = stars
+            .iter()
+            .map(|s| app.world().get::<StarFill>(*s).unwrap().0)
+            .collect();
+        assert_eq!(fills, vec![2, 2, 1, 0, 0]);
+        // Press the left half of star 4.
+        app.world_mut()
+            .get_mut::<bevy::ui::RelativeCursorPosition>(stars[3])
+            .unwrap()
+            .normalized = Some(Vec2::new(-0.3, 0.0));
+        *app.world_mut().get_mut::<ControlPointer>(stars[3]).unwrap() = ControlPointer::Pressed;
+        app.update();
+        assert_eq!(app.world().get::<UiRating>(r).unwrap().value, 3.5);
+        // A whole rating ignores the side.
+        let w = app.world_mut().spawn(rating(1.0, 5)).id();
+        app.update();
+        let s2: Vec<Entity> = app.world().get::<Children>(w).unwrap().iter().collect();
+        app.world_mut()
+            .get_mut::<bevy::ui::RelativeCursorPosition>(s2[2])
+            .unwrap()
+            .normalized = Some(Vec2::new(-0.4, 0.0));
+        *app.world_mut().get_mut::<ControlPointer>(s2[2]).unwrap() = ControlPointer::Pressed;
+        app.update();
+        assert_eq!(app.world().get::<UiRating>(w).unwrap().value, 3.0);
     }
 
     #[test]
@@ -635,7 +684,7 @@ mod tests {
     fn arrows_change_a_hovered_rating_and_stepper() {
         use crate::interact::{UiRating, UiStepper};
         let mut app = app();
-        let r = app.world_mut().spawn(rating(2, 5)).id();
+        let r = app.world_mut().spawn(rating(2.0, 5)).id();
         let st = app
             .world_mut()
             .spawn(number_stepper(3.0, 0.0, 5.0, 1.0))
@@ -662,7 +711,7 @@ mod tests {
         key(&mut app, bevy::input::keyboard::Key::ArrowRight);
         assert_eq!(
             app.world().get::<UiRating>(r).unwrap().value,
-            5,
+            5.0,
             "stops at the last star"
         );
         assert_eq!(
@@ -671,7 +720,7 @@ mod tests {
             "stops at the maximum"
         );
         key(&mut app, bevy::input::keyboard::Key::Home);
-        assert_eq!(app.world().get::<UiRating>(r).unwrap().value, 0);
+        assert_eq!(app.world().get::<UiRating>(r).unwrap().value, 0.0);
         assert_eq!(app.world().get::<UiStepper>(st).unwrap().value, 0.0);
     }
 

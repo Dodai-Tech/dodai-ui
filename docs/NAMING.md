@@ -60,7 +60,6 @@ These are shaped by gpui's retained element tree or by a platform service bevy d
 | `FrostedScene` | `mesh`, `pixels`, `panel` | gpui image generation and absolute panels |
 | `Icon` | `weight`, `pack` | bevy rasterises from the theme's pack |
 | `Menu`/`MenuItem` | `select_sub`, `submenu` | cascading menus are not built yet |
-| `Rating` | `half` | `UiRating` counts whole stars |
 | `CodeBlock` | `copy_button`, `scrollbar` | no clipboard in bevy; bevy_ui draws no scrollbars |
 | `ResponsiveShell` | `menu_label`, `collapse` | the collapse handle and drawer are not built yet |
-| `ThemeSelector` / `DesignSystemSelector` | `system`, `popup_surface` (design selector) | no OS-appearance follow; the design selector has no popup |
+| `DesignSystemSelector` | `popup_surface` | bevy's is a row of chips, not a dropdown, so there is no popup |

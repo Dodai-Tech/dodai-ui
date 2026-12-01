@@ -1055,6 +1055,7 @@ impl Default for ResponsiveShell {
 pub struct ThemeSelector {
     theme: crate::DodaiTheme,
     popup_surface: Option<dodai_core::Surface>,
+    system: bool,
 }
 
 impl ThemeSelector {
@@ -1063,7 +1064,14 @@ impl ThemeSelector {
         Self {
             theme,
             popup_surface: None,
+            system: false,
         }
+    }
+    /// Offer "System" first: follow the OS light or dark mode instead of a fixed theme.
+    #[must_use]
+    pub fn system(mut self, on: bool) -> Self {
+        self.system = on;
+        self
     }
     /// Frost and opacity of the open list.
     #[must_use]
@@ -1075,7 +1083,7 @@ impl ThemeSelector {
     pub fn bundle(self) -> impl Bundle {
         let surface = self.popup_surface;
         (
-            crate::themes::theme_selector(&self.theme),
+            crate::themes::theme_selector_with(&self.theme, self.system),
             crate::deferred::Deferred::new(move |e| {
                 let Some(over) = surface else { return };
                 let kids: Vec<Entity> = e

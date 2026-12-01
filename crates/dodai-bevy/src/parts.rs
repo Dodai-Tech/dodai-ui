@@ -107,6 +107,6 @@ pub(crate) fn caption(s: impl Into<String>) -> impl Bundle {
     text(s, TextRole::Caption)
 }
 
-/// Whether a star of a rating is lit.
+/// How much of a rating star is lit, in half stars: 0 empty, 1 half, 2 full.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct StarFill(pub bool);
+pub(crate) struct StarFill(pub u8);

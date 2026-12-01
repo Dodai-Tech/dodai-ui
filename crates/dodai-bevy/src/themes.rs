@@ -17,17 +17,37 @@ type Spawner<'a> = ChildSpawner<'a>;
 
 /// A list that switches the theme to the entry picked (the index into the switcher).
 #[derive(Component, Debug, Clone, Copy, Default)]
-pub struct UiThemePick;
+pub struct UiThemePick {
+    /// The first entry is "System": it follows the OS light or dark mode instead of picking a
+    /// theme.
+    pub system: bool,
+}
+
+/// Whether the theme follows the OS light/dark mode (see [`UiThemePick::system`]); picking a theme ends it.
+#[derive(Resource, Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FollowSystemMode(pub bool);
 
 /// A dropdown of every theme by name; picking one switches to it.
 pub fn theme_selector(theme: &DodaiTheme) -> impl Bundle {
-    let names: Vec<String> = theme
+    theme_selector_with(theme, false)
+}
+
+/// [`theme_selector`] that, with `system`, also offers "System" first.
+pub fn theme_selector_with(theme: &DodaiTheme, system: bool) -> impl Bundle {
+    let mut names: Vec<String> = theme
         .switcher()
         .themes()
         .iter()
         .map(|t| t.meta.name.to_string())
         .collect();
-    dropdown_with(theme.theme().meta.name.to_string(), names, UiThemePick)
+    if system {
+        names.insert(0, "System".to_string());
+    }
+    dropdown_with(
+        theme.theme().meta.name.to_string(),
+        names,
+        UiThemePick { system },
+    )
 }
 
 /// The name of the current theme between previous and next buttons.
@@ -116,12 +136,52 @@ pub fn design_system_selector(theme: &DodaiTheme) -> impl Bundle {
 }
 
 pub(crate) fn pick_theme(
-    groups: Query<&UiSelectGroup, (With<UiThemePick>, Changed<UiSelectGroup>)>,
+    groups: Query<(&UiSelectGroup, &UiThemePick), Changed<UiSelectGroup>>,
+    mut theme: ResMut<DodaiTheme>,
+    mut follow: ResMut<FollowSystemMode>,
+) {
+    for (g, pick) in &groups {
+        let (system, Some(i)) = (pick.system, g.selected) else {
+            continue;
+        };
+        if system && i == 0 {
+            follow.set_if_neq(FollowSystemMode(true));
+        } else {
+            follow.set_if_neq(FollowSystemMode(false));
+            theme.select_index(i - usize::from(system));
+        }
+    }
+}
+
+/// The OS light/dark mode as last reported, `None` until the window says.
+#[derive(Resource, Debug, Clone, Copy, Default)]
+pub(crate) struct SystemMode(pub Option<dodai_core::Mode>);
+
+/// While [`FollowSystemMode`] is on, switches to the active theme's counterpart in the OS mode,
+/// now and whenever the OS changes it.
+pub(crate) fn follow_system_mode(
+    mut changed: MessageReader<bevy::window::WindowThemeChanged>,
+    windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
+    mut system: ResMut<SystemMode>,
+    follow: Res<FollowSystemMode>,
     mut theme: ResMut<DodaiTheme>,
 ) {
-    for g in &groups {
-        if let Some(i) = g.selected {
-            theme.select_index(i);
+    use bevy::window::WindowTheme;
+    let mode = |t: WindowTheme| match t {
+        WindowTheme::Light => dodai_core::Mode::Light,
+        WindowTheme::Dark => dodai_core::Mode::Dark,
+    };
+    let mut seen = false;
+    for e in changed.read() {
+        system.0 = Some(mode(e.theme));
+        seen = true;
+    }
+    if system.0.is_none() {
+        system.0 = windows.iter().find_map(|w| w.window_theme).map(mode);
+    }
+    if follow.0 && (seen || follow.is_changed()) {
+        if let Some(m) = system.0 {
+            theme.select_mode(m);
         }
     }
 }
@@ -192,12 +252,21 @@ pub(crate) fn sync_theme_widgets(
 
 /// Registers the systems above.
 pub(crate) fn add(app: &mut App) {
-    app.add_systems(
-        Update,
-        (pick_theme, step_theme, pick_family, sync_theme_widgets)
-            .chain()
-            .after(crate::kit::press_input),
-    );
+    app.add_message::<bevy::window::WindowThemeChanged>()
+        .init_resource::<FollowSystemMode>()
+        .init_resource::<SystemMode>()
+        .add_systems(
+            Update,
+            (
+                pick_theme,
+                follow_system_mode,
+                step_theme,
+                pick_family,
+                sync_theme_widgets,
+            )
+                .chain()
+                .after(crate::kit::press_input),
+        );
 }
 
 #[cfg(test)]
@@ -243,6 +312,40 @@ mod tests {
         app.update();
         app.update();
         assert_eq!(app.world().resource::<DodaiTheme>().switcher().index(), 3);
+    }
+
+    #[test]
+    fn the_system_entry_follows_the_os_mode_and_a_theme_ends_it() {
+        let mut app = app();
+        let t = app.world().resource::<DodaiTheme>().clone();
+        let n = t.switcher().themes().len();
+        let start = t.theme().meta.mode;
+        let other = if start == dodai_core::Mode::Dark {
+            dodai_core::Mode::Light
+        } else {
+            dodai_core::Mode::Dark
+        };
+        let sel = app.world_mut().spawn(theme_selector_with(&t, true)).id();
+        app.update();
+        let parts: Vec<Entity> = app.world().get::<Children>(sel).unwrap().iter().collect();
+        assert_eq!(app.world().get::<Children>(parts[1]).unwrap().len(), n + 1);
+        app.world_mut().resource_mut::<SystemMode>().0 = Some(other);
+        let system = app.world().get::<Children>(parts[1]).unwrap()[0];
+        press(&mut app, system);
+        app.update();
+        app.update();
+        assert!(app.world().resource::<FollowSystemMode>().0);
+        assert_eq!(
+            app.world().resource::<DodaiTheme>().theme().meta.mode,
+            other
+        );
+        // Picking a real theme stops following.
+        let item = app.world().get::<Children>(parts[1]).unwrap()[3];
+        press(&mut app, item);
+        app.update();
+        app.update();
+        assert!(!app.world().resource::<FollowSystemMode>().0);
+        assert_eq!(app.world().resource::<DodaiTheme>().switcher().index(), 2);
     }
 
     #[test]
