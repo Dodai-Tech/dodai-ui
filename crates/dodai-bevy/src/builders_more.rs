@@ -1255,3 +1255,156 @@ mod tests {
         is_bundle(SelectionTrack::new(["a", "b"]).bundle());
     }
 }
+
+#[cfg(test)]
+mod behaviour_tests {
+    use super::*;
+    use crate::testing::component_app;
+    use bevy::prelude::*;
+
+    fn run(app: &mut App) {
+        for _ in 0..3 {
+            app.update();
+        }
+    }
+
+    fn item_nodes(app: &mut App, root: Entity) -> Vec<Node> {
+        let mut found = Vec::new();
+        let mut q = app
+            .world_mut()
+            .query_filtered::<&Children, With<crate::data::CarouselStrip>>();
+        let strips: Vec<Vec<Entity>> = q.iter(app.world()).map(|c| c.iter().collect()).collect();
+        let _ = root;
+        for items in strips {
+            for i in items {
+                found.push(app.world().get::<Node>(i).unwrap().clone());
+            }
+        }
+        found
+    }
+
+    #[test]
+    fn a_carousel_starts_at_the_selected_item_and_shows_only_visible_ones() {
+        let mut app = component_app();
+        let id = app
+            .world_mut()
+            .spawn(
+                Carousel::new()
+                    .item("a")
+                    .item("b")
+                    .item("c")
+                    .item("d")
+                    .visible(2)
+                    .selected(1)
+                    .bundle(),
+            )
+            .id();
+        run(&mut app);
+        assert_eq!(
+            app.world()
+                .get::<crate::data::UiCarousel>(id)
+                .unwrap()
+                .start,
+            1
+        );
+        let shown: Vec<bool> = item_nodes(&mut app, id)
+            .iter()
+            .map(|n| n.display != Display::None)
+            .collect();
+        assert_eq!(shown, [false, true, true, false]);
+    }
+
+    #[test]
+    fn selected_past_the_end_is_clamped_so_the_row_stays_full() {
+        let mut app = component_app();
+        let id = app
+            .world_mut()
+            .spawn(
+                Carousel::new()
+                    .item("a")
+                    .item("b")
+                    .item("c")
+                    .visible(2)
+                    .selected(9)
+                    .bundle(),
+            )
+            .id();
+        run(&mut app);
+        assert_eq!(
+            app.world()
+                .get::<crate::data::UiCarousel>(id)
+                .unwrap()
+                .start,
+            1
+        );
+    }
+
+    #[test]
+    fn a_fixed_item_width_applies_unless_fill_is_set() {
+        let mut app = component_app();
+        let id = app
+            .world_mut()
+            .spawn(
+                Carousel::new()
+                    .item("a")
+                    .item("b")
+                    .item_width(120.0)
+                    .bundle(),
+            )
+            .id();
+        run(&mut app);
+        let n = item_nodes(&mut app, id);
+        assert_eq!(n[0].flex_basis, Val::Px(120.0));
+        assert_eq!(n[0].flex_grow, 0.0);
+        let mut app = component_app();
+        let id = app
+            .world_mut()
+            .spawn(
+                Carousel::new()
+                    .item("a")
+                    .item("b")
+                    .item_width(120.0)
+                    .fill(true)
+                    .bundle(),
+            )
+            .id();
+        run(&mut app);
+        let n = item_nodes(&mut app, id);
+        assert_eq!(n[0].flex_grow, 1.0);
+    }
+
+    #[test]
+    fn a_clock_takes_its_face_seconds_and_offset_from_the_builder() {
+        let mut app = component_app();
+        let id = app
+            .world_mut()
+            .spawn(
+                Clock::new()
+                    .face(dodai_core::clock_math::ClockFace::Digital)
+                    .seconds(false)
+                    .digital(false)
+                    .utc_offset_minutes(90)
+                    .bundle(),
+            )
+            .id();
+        run(&mut app);
+        let c = app.world().get::<crate::time::UiClock>(id).unwrap();
+        assert_eq!(c.face, dodai_core::clock_math::ClockFace::Digital);
+        assert!(!c.seconds && !c.digital);
+        assert_eq!(c.offset_min, Some(90));
+    }
+
+    #[test]
+    fn a_clock_at_utc_has_no_offset() {
+        let mut app = component_app();
+        let id = app.world_mut().spawn(Clock::new().bundle()).id();
+        run(&mut app);
+        assert_eq!(
+            app.world()
+                .get::<crate::time::UiClock>(id)
+                .unwrap()
+                .offset_min,
+            None
+        );
+    }
+}

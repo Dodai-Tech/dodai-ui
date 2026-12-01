@@ -67,5 +67,9 @@ pub fn component_app() -> bevy::prelude::App {
     crate::themes::add(&mut app);
     crate::effects::add(&mut app);
     crate::overlay::add(&mut app);
+    app.add_systems(
+        Update,
+        (crate::deferred::run_deferred, crate::time::apply_settings),
+    );
     app
 }

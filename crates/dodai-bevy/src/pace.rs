@@ -198,4 +198,50 @@ mod tests {
         };
         assert_eq!(UiPace::clock(Some(&slow), 1.0, 1.0), 0.5);
     }
+
+    fn resolve(world: &mut World, start: Entity, theme: Motion) -> Motion {
+        type Own<'a> = Query<
+            'a,
+            'a,
+            (
+                Option<&'static UiMotion>,
+                Option<&'static UiAnimation>,
+                Option<&'static ChildOf>,
+            ),
+        >;
+        let mut state: bevy::ecs::system::SystemState<Own> =
+            bevy::ecs::system::SystemState::new(world);
+        let q = state.get(world).unwrap();
+        motion_of(start, &q, theme)
+    }
+
+    fn slow() -> Motion {
+        Motion {
+            duration: std::time::Duration::from_millis(900),
+            ..Motion::default()
+        }
+    }
+
+    #[test]
+    fn a_control_takes_the_nearest_motion_up_its_parents_else_the_design() {
+        let mut w = World::new();
+        let theme = Motion::default();
+        let leaf = w.spawn_empty().id();
+        assert_eq!(resolve(&mut w, leaf, theme), theme);
+        let parent = w.spawn(UiMotion(Some(slow()))).id();
+        let child = w.spawn(ChildOf(parent)).id();
+        assert_eq!(resolve(&mut w, child, theme), slow());
+    }
+
+    #[test]
+    fn glitch_and_lift_make_the_change_instant_and_the_others_do_not() {
+        use dodai_core::motion::SelectionMotion as S;
+        let mut w = World::new();
+        let theme = slow();
+        for (a, instant) in [(S::Glitch, true), (S::Lift, true), (S::Slide, false)] {
+            let e = w.spawn(UiAnimation(Some(a))).id();
+            let got = resolve(&mut w, e, theme).duration;
+            assert_eq!(got.is_zero(), instant, "{a:?}");
+        }
+    }
 }

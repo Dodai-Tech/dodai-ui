@@ -1145,3 +1145,51 @@ mod tests {
         assert_eq!(count_text(100), "99+");
     }
 }
+
+#[cfg(test)]
+mod shell_tests {
+    use super::*;
+    use crate::testing::component_app;
+
+    #[test]
+    fn the_shell_sizes_its_sidebar_and_rail_and_keeps_the_content_last() {
+        let mut app = component_app();
+        let id = app
+            .world_mut()
+            .spawn(
+                ResponsiveShell::new()
+                    .sidebar(Node::default())
+                    .rail(Node::default())
+                    .content(Node::default())
+                    .sidebar_width(200.0)
+                    .rail_width(48.0)
+                    .bundle(),
+            )
+            .id();
+        for _ in 0..3 {
+            app.update();
+        }
+        let kids: Vec<Entity> = app.world().get::<Children>(id).unwrap().iter().collect();
+        assert_eq!(kids.len(), 3);
+        let w = |i: usize| app.world().get::<Node>(kids[i]).unwrap().width;
+        assert_eq!(w(0), Val::Px(200.0));
+        assert_eq!(w(1), Val::Px(48.0));
+        assert!(app.world().get::<crate::nav::ShellRail>(kids[1]).is_some());
+    }
+
+    #[test]
+    fn collapsed_is_carried_to_the_shell() {
+        let mut app = component_app();
+        let id = app
+            .world_mut()
+            .spawn(ResponsiveShell::new().collapsed(true).bundle())
+            .id();
+        app.update();
+        assert!(
+            app.world()
+                .get::<crate::nav::UiShellCollapsed>(id)
+                .unwrap()
+                .0
+        );
+    }
+}
