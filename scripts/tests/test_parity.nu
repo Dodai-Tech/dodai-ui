@@ -37,6 +37,8 @@ def "test parity: snake case" [] {
 
 def "test parity: exposes by kind" [] {
     assert equal (exposes "pub struct DataTable {" "DataTable" rust) true
+    assert equal (exposes "choice!(\n    /// On/off.\n    Toggle,\n    x\n);" "Toggle" rust) true
+    assert equal (exposes "choice!(\n    /// On/off.\n    ToggleGroup,\n    x\n);" "Toggle" rust) false
     assert equal (exposes "pub fn data_table(" "DataTable" rust) true
     assert equal (exposes "pub struct Other {" "DataTable" rust) false
     assert equal (exposes "export component LButton inherits Rectangle" "Button" slint) true

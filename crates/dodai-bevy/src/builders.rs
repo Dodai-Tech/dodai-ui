@@ -380,25 +380,6 @@ macro_rules! choice {
                 self.disabled = d;
                 self
             }
-            /// Half-checked ("some children selected"), drawn as a dash.
-            #[must_use]
-            pub fn indeterminate(mut self, on: bool) -> Self {
-                self.look.mixed = on;
-                self
-            }
-            /// Size and look under a rounded design (`Large` is bigger, `Round` a circle,
-            /// `Tonal` fills with the secondary container).
-            #[must_use]
-            pub fn variant(mut self, v: dodai_core::CheckboxVariant) -> Self {
-                self.look.variant = v;
-                self
-            }
-            /// Show a tick or cross in the thumb (a switch only).
-            #[must_use]
-            pub fn icons(mut self, on: bool) -> Self {
-                self.look.icons = on;
-                self
-            }
             /// How a switch thumb travels: `Slide` and `Stretch` glide, `Glitch` and `Lift` jump.
             #[must_use]
             pub fn animation(mut self, a: dodai_core::motion::SelectionMotion) -> Self {
@@ -439,6 +420,40 @@ choice!(
     Radio,
     widgets::ToggleKind::Radio
 );
+
+impl Toggle {
+    /// Show a tick or cross in the thumb.
+    #[must_use]
+    pub fn icons(mut self, on: bool) -> Self {
+        self.look.icons = on;
+        self
+    }
+}
+
+impl Checkbox {
+    /// Half-checked ("some children selected"), drawn as a dash.
+    #[must_use]
+    pub fn indeterminate(mut self, on: bool) -> Self {
+        self.look.mixed = on;
+        self
+    }
+    /// Size and look under a rounded design (`Large` is bigger, `Round` a circle, `Tonal` fills
+    /// with the secondary container).
+    #[must_use]
+    pub fn variant(mut self, v: dodai_core::CheckboxVariant) -> Self {
+        self.look.variant = v;
+        self
+    }
+}
+
+impl Radio {
+    /// Size under a rounded design (`Large` is bigger).
+    #[must_use]
+    pub fn variant(mut self, v: dodai_core::CheckboxVariant) -> Self {
+        self.look.variant = v;
+        self
+    }
+}
 
 /// A row of exclusive choices.
 pub struct Segmented {

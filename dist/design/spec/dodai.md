@@ -513,12 +513,11 @@ Content: `on`.
 | property | kind | value | description |
 | --- | --- | --- | --- |
 | `disabled` | property | flag | Disable interaction. |
-| `indeterminate` | property | flag | Half-checked ("some children selected"): drawn as a dash; clicking requests `true`. Meaningful for Checkbox only. |
-| `variant` | property | CheckboxVariant | Size / look under Material themes; see CheckboxVariant. Meaningful for Checkbox and Radio (sizes only); other design systems ignore it. |
-| `icons` | property | flag | Show a check / cross in the thumb (Material switch with icons); Toggle only. |
-| `animation` | property | SelectionMotion | How the switch thumb travels and the tick or dot appears; `None` (the default) is the design's own (`selection`). |
+| `animation` | property | SelectionMotion | How the thumb travels and the tick or dot appears; `None` (the default) is the design's own (`selection`). |
 | `motion` | property | Motion | Pace, easing and travel (eased or spring); defaults to the design's motion. |
 | `change` | event | flag | Called with the requested new value on click. |
+| `indeterminate` | property | flag | Half-checked ("some children selected"): drawn as a dash; clicking requests `true`. |
+| `variant` | property | CheckboxVariant | Size / look under Material themes; see CheckboxVariant. Other design systems ignore it. |
 
 ### Chip
 
@@ -1175,12 +1174,10 @@ Content: `on`.
 | property | kind | value | description |
 | --- | --- | --- | --- |
 | `disabled` | property | flag | Disable interaction. |
-| `indeterminate` | property | flag | Half-checked ("some children selected"): drawn as a dash; clicking requests `true`. Meaningful for Checkbox only. |
-| `variant` | property | CheckboxVariant | Size / look under Material themes; see CheckboxVariant. Meaningful for Checkbox and Radio (sizes only); other design systems ignore it. |
-| `icons` | property | flag | Show a check / cross in the thumb (Material switch with icons); Toggle only. |
-| `animation` | property | SelectionMotion | How the switch thumb travels and the tick or dot appears; `None` (the default) is the design's own (`selection`). |
+| `animation` | property | SelectionMotion | How the thumb travels and the tick or dot appears; `None` (the default) is the design's own (`selection`). |
 | `motion` | property | Motion | Pace, easing and travel (eased or spring); defaults to the design's motion. |
 | `change` | event | flag | Called with the requested new value on click. |
+| `variant` | property | CheckboxVariant | Size under Material themes; see CheckboxVariant. Other design systems ignore it. |
 
 ### RangeSlider
 
@@ -1556,12 +1553,10 @@ Content: `on`.
 | property | kind | value | description |
 | --- | --- | --- | --- |
 | `disabled` | property | flag | Disable interaction. |
-| `indeterminate` | property | flag | Half-checked ("some children selected"): drawn as a dash; clicking requests `true`. Meaningful for Checkbox only. |
-| `variant` | property | CheckboxVariant | Size / look under Material themes; see CheckboxVariant. Meaningful for Checkbox and Radio (sizes only); other design systems ignore it. |
-| `icons` | property | flag | Show a check / cross in the thumb (Material switch with icons); Toggle only. |
-| `animation` | property | SelectionMotion | How the switch thumb travels and the tick or dot appears; `None` (the default) is the design's own (`selection`). |
+| `animation` | property | SelectionMotion | How the thumb travels and the tick or dot appears; `None` (the default) is the design's own (`selection`). |
 | `motion` | property | Motion | Pace, easing and travel (eased or spring); defaults to the design's motion. |
 | `change` | event | flag | Called with the requested new value on click. |
+| `icons` | property | flag | Show a check / cross in the thumb (Material switch with icons). |
 
 ### Toolbar
 
@@ -2538,7 +2533,7 @@ Content: `points`.
 | TimelineEvent | One timeline entry. | gpui, dioxus, bevy, leptos, yew |
 | Timer | Countdown timer with a progress ring, start/pause/reset and ±1 min. | gpui, dioxus, bevy, leptos, yew |
 | Toast | Compact floating notification: raised surface, tone bar at the left, glow from tokens. | gpui, iced, dioxus, bevy, leptos, yew |
-| Toggle | On/off switch. | gpui, dioxus, egui, slint, leptos, yew, tui |
+| Toggle | On/off switch. | gpui, dioxus, bevy, egui, slint, leptos, yew, tui |
 | Toolbar | Compact bar of actions (children), optionally with a trailing floating action. | gpui, iced, dioxus, bevy, leptos, yew |
 | TopAppBar | Top app bar: leading glyph, title, trailing actions (children). | gpui, iced, dioxus, bevy, leptos, yew |
 | TreeItem | Node of a TreeView. `expanded` is owned by the caller (controlled). | gpui, dioxus, bevy, topcoat, leptos, yew |

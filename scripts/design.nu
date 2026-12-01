@@ -158,7 +158,7 @@ def api-of [text: string]: nothing -> record {
 def gpui-api []: nothing -> record {
     (glob crates/dodai-gpui/src/**/*.rs) | append (glob crates/dodai-charts/src/gpui/*.rs) | sort | each { |f| api-of (open --raw $f) }
     | reduce --fold {} { |r, acc| $acc | merge $r }
-    | do { |a| let m = ($a | get -o '$name' | default []); $a | upsert Toggle $m | upsert Checkbox $m | upsert Radio $m | reject -o '$name' } $in
+    | do { |a| let m = ($a | get -o '$name' | default []); $a | upsert Toggle ($m | append ($a | get -o Toggle | default [])) | upsert Checkbox ($m | append ($a | get -o Checkbox | default [])) | upsert Radio ($m | append ($a | get -o Radio | default [])) | reject -o '$name' } $in
 }
 
 # A doc line in the spec's words: no intra-doc links, paths, or `cx` plumbing.

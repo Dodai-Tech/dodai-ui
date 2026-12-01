@@ -570,24 +570,7 @@ macro_rules! choice_component {
                 self.disabled = d;
                 self
             }
-            /// Half-checked ("some children selected"): drawn as a dash;
-            /// clicking requests `true`. Meaningful for [`Checkbox`] only.
-            pub fn indeterminate(mut self, m: bool) -> Self {
-                self.mixed = m;
-                self
-            }
-            /// Size / look under Material themes; see [`CheckboxVariant`]. Meaningful for
-            /// [`Checkbox`] and [`Radio`] (sizes only); other design systems ignore it.
-            pub fn variant(mut self, v: CheckboxVariant) -> Self {
-                self.variant = v;
-                self
-            }
-            /// Show a check / cross in the thumb (Material switch with icons); [`Toggle`] only.
-            pub fn icons(mut self, on: bool) -> Self {
-                self.icons = on;
-                self
-            }
-            /// How the switch thumb travels and the tick or dot appears; `None` (the default) is the
+            /// How the thumb travels and the tick or dot appears; `None` (the default) is the
             /// design's own ([`Look::selection`](dodai_core::Look::selection)).
             pub fn animation(mut self, a: impl Into<Option<SelectionMotion>>) -> Self {
                 self.animation = a.into();
@@ -631,6 +614,36 @@ choice_component!(
     Kind::Radio,
     true
 );
+
+impl Toggle {
+    /// Show a check / cross in the thumb (Material switch with icons).
+    pub fn icons(mut self, on: bool) -> Self {
+        self.icons = on;
+        self
+    }
+}
+
+impl Checkbox {
+    /// Half-checked ("some children selected"): drawn as a dash; clicking requests `true`.
+    pub fn indeterminate(mut self, m: bool) -> Self {
+        self.mixed = m;
+        self
+    }
+    /// Size / look under Material themes; see [`CheckboxVariant`]. Other design systems ignore
+    /// it.
+    pub fn variant(mut self, v: CheckboxVariant) -> Self {
+        self.variant = v;
+        self
+    }
+}
+
+impl Radio {
+    /// Size under Material themes; see [`CheckboxVariant`]. Other design systems ignore it.
+    pub fn variant(mut self, v: CheckboxVariant) -> Self {
+        self.variant = v;
+        self
+    }
+}
 
 /// The tick (or the dash for a mixed state) inside a checkbox or switch thumb, as an icon from
 /// `dodai-icons` in the active design's pack.
