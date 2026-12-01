@@ -6,6 +6,7 @@ use bevy::prelude::*;
 use dodai_core::Tone;
 
 pub use crate::builders_items::*;
+pub use crate::builders_menu::*;
 pub use crate::builders_more::*;
 pub use crate::builders_nav::*;
 pub use crate::builders_props::*;

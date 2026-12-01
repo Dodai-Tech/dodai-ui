@@ -250,114 +250,6 @@ impl ColorPicker {
     }
 }
 
-/// A menu opened by secondary click.
-pub struct ContextMenu {
-    items: Vec<String>,
-}
-
-impl ContextMenu {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self { items: Vec::new() }
-    }
-    /// The entries.
-    #[must_use]
-    pub fn items(mut self, items: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        self.items = items.into_iter().map(Into::into).collect();
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        {
-            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
-            crate::overlay::context_menu(&o)
-        }
-    }
-}
-
-/// A list of choices.
-pub struct Menu {
-    items: Vec<String>,
-}
-
-impl Menu {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self { items: Vec::new() }
-    }
-    /// The entries.
-    #[must_use]
-    pub fn items(mut self, items: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        self.items = items.into_iter().map(Into::into).collect();
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        {
-            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
-            crate::overlay::menu(&o)
-        }
-    }
-}
-
-/// A button that opens a menu.
-pub struct DropdownMenu {
-    label: String,
-    items: Vec<String>,
-}
-
-impl DropdownMenu {
-    /// A new one. Content: label.
-    pub fn new(label: impl Into<String>) -> Self {
-        Self {
-            label: label.into(),
-            items: Vec::new(),
-        }
-    }
-    /// The entries.
-    #[must_use]
-    pub fn items(mut self, items: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        self.items = items.into_iter().map(Into::into).collect();
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        {
-            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
-            crate::overlay::dropdown_menu(self.label, &o)
-        }
-    }
-}
-
-/// A button with a menu beside it.
-pub struct SplitButton {
-    label: String,
-    items: Vec<String>,
-}
-
-impl SplitButton {
-    /// A new one. Content: label.
-    pub fn new(label: impl Into<String>) -> Self {
-        Self {
-            label: label.into(),
-            items: Vec::new(),
-        }
-    }
-    /// The entries.
-    #[must_use]
-    pub fn items(mut self, items: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        self.items = items.into_iter().map(Into::into).collect();
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        {
-            let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
-            crate::overlay::split_button(self.label, &o)
-        }
-    }
-}
-
 /// A floating button that fans out actions.
 pub struct FabMenu {
     items: Vec<String>,
@@ -705,46 +597,6 @@ impl FrostedScene {
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         crate::effects::frosted_scene(self.width, self.height)
-    }
-}
-
-/// A card shown while hovering a trigger.
-pub struct HoverCard {
-    trigger: String,
-    title: String,
-    content: String,
-}
-
-impl HoverCard {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {
-            trigger: String::new(),
-            title: String::new(),
-            content: String::new(),
-        }
-    }
-    /// Text of the trigger.
-    #[must_use]
-    pub fn trigger(mut self, trigger: impl Into<String>) -> Self {
-        self.trigger = trigger.into();
-        self
-    }
-    /// Title of the card.
-    #[must_use]
-    pub fn title(mut self, title: impl Into<String>) -> Self {
-        self.title = title.into();
-        self
-    }
-    /// Body of the card.
-    #[must_use]
-    pub fn content(mut self, content: impl Into<String>) -> Self {
-        self.content = content.into();
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::overlay::hover_card(self.trigger, self.title, self.content)
     }
 }
 
@@ -1200,20 +1052,6 @@ impl TreeNavigation {
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         crate::nav::tree_navigation(self.items)
-    }
-}
-
-/// A floating panel.
-pub struct Popover {}
-
-impl Popover {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {}
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::components::popover()
     }
 }
 
@@ -1706,6 +1544,7 @@ impl SelectionTrack {
 mod tests {
     use super::*;
     use crate::builders_items::*;
+    use crate::builders_menu::*;
     use crate::builders_nav::*;
 
     #[test]

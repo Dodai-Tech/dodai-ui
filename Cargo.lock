@@ -4234,6 +4234,7 @@ dependencies = [
  "dodai-icons",
  "dodai-shaders",
  "dodai-showcase-model",
+ "jiff",
 ]
 
 [[package]]
