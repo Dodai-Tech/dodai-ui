@@ -306,99 +306,6 @@ impl CountUp {
     }
 }
 
-/// A month calendar.
-pub struct DatePicker {
-    year: i32,
-    month: u32,
-}
-
-impl DatePicker {
-    /// A new one. Content: year, month.
-    pub fn new(year: i32, month: u32) -> Self {
-        Self { year, month }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::time::date_picker(dodai_core::calendar::Date::new(self.year, self.month, 1))
-    }
-}
-
-/// Pick a range of dates.
-pub struct DateTimeRangePicker {
-    year: i32,
-    month: u32,
-}
-
-impl DateTimeRangePicker {
-    /// A new one. Content: year, month.
-    pub fn new(year: i32, month: u32) -> Self {
-        Self { year, month }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::time::date_time_range_picker(dodai_core::calendar::Date::new(
-            self.year, self.month, 1,
-        ))
-    }
-}
-
-/// Pick a time of day.
-pub struct TimePicker {
-    hour: u32,
-    minute: u32,
-}
-
-impl TimePicker {
-    /// A new one. Content: hour, minute.
-    pub fn new(hour: u32, minute: u32) -> Self {
-        Self { hour, minute }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::time::time_picker(self.hour, self.minute)
-    }
-}
-
-/// Pick a date and a time.
-pub struct DateTimePicker {
-    year: i32,
-    month: u32,
-    hour: u32,
-    minute: u32,
-}
-
-impl DateTimePicker {
-    /// A new one. Content: year, month.
-    pub fn new(year: i32, month: u32) -> Self {
-        Self {
-            year,
-            month,
-            hour: 0,
-            minute: 0,
-        }
-    }
-    /// Initial hour (0..24).
-    #[must_use]
-    pub fn hour(mut self, hour: u32) -> Self {
-        self.hour = hour;
-        self
-    }
-    /// Initial minute.
-    #[must_use]
-    pub fn minute(mut self, minute: u32) -> Self {
-        self.minute = minute;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::time::date_time_picker(
-            dodai_core::calendar::Date::new(self.year, self.month, 1),
-            self.hour,
-            self.minute,
-        )
-    }
-}
-
 /// Counts up with laps.
 pub struct Stopwatch {
     max_laps: usize,
@@ -825,15 +732,28 @@ impl ResponsiveShell {
 /// Nested rows that open and close.
 pub struct TreeView {
     items: Vec<crate::nav::TreeItem>,
+    selected: Option<Vec<usize>>,
 }
 
 impl TreeView {
     /// A new one. Content: items.
     pub fn new(items: Vec<crate::nav::TreeItem>) -> Self {
-        Self { items }
+        Self {
+            items,
+            selected: None,
+        }
+    }
+    /// The selected item, as its path of indices from the top level down.
+    #[must_use]
+    pub fn selected(mut self, path: impl IntoIterator<Item = usize>) -> Self {
+        self.selected = Some(path.into_iter().collect());
+        self
     }
     /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
+    pub fn bundle(mut self) -> impl Bundle {
+        if let Some(p) = &self.selected {
+            crate::nav::TreeItem::select_path(&mut self.items, p);
+        }
         crate::nav::tree_view(self.items)
     }
 }
@@ -841,15 +761,28 @@ impl TreeView {
 /// A tree used as navigation.
 pub struct TreeNavigation {
     items: Vec<crate::nav::TreeItem>,
+    selected: Option<Vec<usize>>,
 }
 
 impl TreeNavigation {
     /// A new one. Content: items.
     pub fn new(items: Vec<crate::nav::TreeItem>) -> Self {
-        Self { items }
+        Self {
+            items,
+            selected: None,
+        }
+    }
+    /// The leaf selected at first, as its path of indices from the top level down.
+    #[must_use]
+    pub fn selected(mut self, path: impl IntoIterator<Item = usize>) -> Self {
+        self.selected = Some(path.into_iter().collect());
+        self
     }
     /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
+    pub fn bundle(mut self) -> impl Bundle {
+        if let Some(p) = &self.selected {
+            crate::nav::TreeItem::select_path(&mut self.items, p);
+        }
         crate::nav::tree_navigation(self.items)
     }
 }
@@ -1104,6 +1037,7 @@ pub struct DataTable {
     filter: String,
     height: Option<f32>,
     selectable: bool,
+    corners: Option<dodai_core::Corners>,
 }
 
 impl DataTable {
@@ -1115,6 +1049,7 @@ impl DataTable {
             filter: String::new(),
             height: None,
             selectable: false,
+            corners: None,
         }
     }
     /// The columns.
@@ -1127,6 +1062,18 @@ impl DataTable {
     #[must_use]
     pub fn rows(mut self, rows: Vec<Vec<String>>) -> Self {
         self.rows = rows;
+        self
+    }
+    /// Take the rows from a shared buffer (cheap to hand over for big tables).
+    #[must_use]
+    pub fn rows_shared(mut self, rows: std::sync::Arc<Vec<Vec<String>>>) -> Self {
+        self.rows = std::sync::Arc::try_unwrap(rows).unwrap_or_else(|a| (*a).clone());
+        self
+    }
+    /// Cut (or round) only these corners instead of the design's.
+    #[must_use]
+    pub fn corners(mut self, c: dodai_core::Corners) -> Self {
+        self.corners = Some(c);
         self
     }
     /// Show only rows containing this text.
@@ -1150,12 +1097,23 @@ impl DataTable {
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::data::data_table_with(
-            self.columns,
-            self.rows,
-            &self.filter,
-            self.height,
-            self.selectable,
+        let corners = self.corners;
+        (
+            crate::data::data_table_with(
+                self.columns,
+                self.rows,
+                &self.filter,
+                self.height,
+                self.selectable,
+            ),
+            crate::deferred::Deferred::new(move |e| {
+                if let Some(c) = corners {
+                    e.insert(crate::surface::SurfaceShape {
+                        corners: Some(c),
+                        radii: None,
+                    });
+                }
+            }),
         )
     }
 }
@@ -1164,6 +1122,9 @@ impl DataTable {
 pub struct Table {
     columns: Vec<crate::data::Column>,
     rows: Vec<Vec<String>>,
+    weights: Vec<f32>,
+    selected: Option<usize>,
+    sorted: Option<(usize, bool)>,
 }
 
 impl Table {
@@ -1172,6 +1133,9 @@ impl Table {
         Self {
             columns: Vec::new(),
             rows: Vec::new(),
+            weights: Vec::new(),
+            selected: None,
+            sorted: None,
         }
     }
     /// The columns.
@@ -1186,9 +1150,30 @@ impl Table {
         self.rows = rows;
         self
     }
+    /// Relative column widths.
+    #[must_use]
+    pub fn weights(mut self, weights: impl IntoIterator<Item = f32>) -> Self {
+        self.weights = weights.into_iter().collect();
+        self
+    }
+    /// Highlight this row.
+    #[must_use]
+    pub fn selected(mut self, row: usize) -> Self {
+        self.selected = Some(row);
+        self
+    }
+    /// Show a sort arrow on `column` (`ascending` points up).
+    #[must_use]
+    pub fn sorted(mut self, column: usize, ascending: bool) -> Self {
+        self.sorted = Some((column, ascending));
+        self
+    }
     /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::data::table(self.columns, self.rows)
+    pub fn bundle(mut self) -> impl Bundle {
+        for (c, w) in self.columns.iter_mut().zip(&self.weights) {
+            c.weight = w.max(0.1);
+        }
+        crate::data::table_with(self.columns, self.rows, self.selected, self.sorted)
     }
 }
 

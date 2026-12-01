@@ -523,6 +523,274 @@ impl Default for TimeInput {
     }
 }
 
+// ------------------------------------------------------------------ pickers
+
+use crate::time::{UiDatePicker, UiTimeOpts};
+use dodai_core::calendar::DateRange;
+
+/// A month calendar.
+pub struct DatePicker {
+    year: i32,
+    month: u32,
+    selected: Option<Date>,
+    range: Option<DateRange>,
+}
+
+impl DatePicker {
+    /// A new one. Content: year, month.
+    pub fn new(year: i32, month: u32) -> Self {
+        Self {
+            year,
+            month,
+            selected: None,
+            range: None,
+        }
+    }
+    /// The picked day.
+    #[must_use]
+    pub fn selected(mut self, d: Date) -> Self {
+        self.selected = Some(d);
+        self
+    }
+    /// Highlight a span of days instead of one; two clicks pick a new span.
+    #[must_use]
+    pub fn range(mut self, r: DateRange) -> Self {
+        self.range = Some(r);
+        self
+    }
+    /// The bundle to spawn. Month arrows send `ControlKind::Month(year, month)`, a day sends
+    /// `Select`.
+    pub fn bundle(self) -> impl Bundle {
+        let (selected, range) = (self.selected, self.range);
+        let first = Date::new(self.year, self.month, 1);
+        (
+            crate::time::date_picker(first),
+            crate::deferred::Deferred::new(move |e| apply_dates(e, selected, range)),
+        )
+    }
+}
+
+/// Sets what a date picker has picked.
+fn apply_dates(e: &mut EntityWorldMut, selected: Option<Date>, range: Option<DateRange>) {
+    if let Some(mut p) = e.get_mut::<UiDatePicker>() {
+        if let Some(r) = range {
+            p.range = true;
+            p.picked = r;
+            p.selected = None;
+        } else if selected.is_some() {
+            p.selected = selected;
+        }
+    }
+}
+
+/// Pick a time of day.
+pub struct TimePicker {
+    hour: u32,
+    minute: u32,
+    twelve_hour: bool,
+    minute_step: i32,
+}
+
+impl TimePicker {
+    /// A new one. Content: hour, minute.
+    pub fn new(hour: u32, minute: u32) -> Self {
+        Self {
+            hour,
+            minute,
+            twelve_hour: false,
+            minute_step: 1,
+        }
+    }
+    /// A 12-hour display with an AM/PM toggle.
+    #[must_use]
+    pub fn twelve_hour(mut self, on: bool) -> Self {
+        self.twelve_hour = on;
+        self
+    }
+    /// Minutes per step of the minute arrows.
+    #[must_use]
+    pub fn minute_step(mut self, step: u32) -> Self {
+        self.minute_step = step.max(1) as i32;
+        self
+    }
+    /// The bundle to spawn. Every change sends `ControlKind::Time(hour, minute)`.
+    pub fn bundle(self) -> impl Bundle {
+        (
+            crate::time::time_picker(self.hour, self.minute),
+            UiTimeOpts {
+                twelve_hour: self.twelve_hour,
+                minute_step: self.minute_step,
+            },
+        )
+    }
+}
+
+/// Pick a date and a time.
+pub struct DateTimePicker {
+    year: i32,
+    month: u32,
+    selected: Option<Date>,
+    time: (u32, u32),
+    opts: UiTimeOpts,
+}
+
+impl DateTimePicker {
+    /// A new one. Content: year, month.
+    pub fn new(year: i32, month: u32) -> Self {
+        Self {
+            year,
+            month,
+            selected: None,
+            time: (0, 0),
+            opts: UiTimeOpts::default(),
+        }
+    }
+    /// The picked day.
+    #[must_use]
+    pub fn selected(mut self, d: Date) -> Self {
+        self.selected = Some(d);
+        self
+    }
+    /// The time of day, as hour and minute.
+    #[must_use]
+    pub fn time(mut self, hour: u32, minute: u32) -> Self {
+        self.time = (hour, minute);
+        self
+    }
+    /// A 12-hour display with an AM/PM toggle.
+    #[must_use]
+    pub fn twelve_hour(mut self, on: bool) -> Self {
+        self.opts.twelve_hour = on;
+        self
+    }
+    /// Minutes per step of the minute arrows.
+    #[must_use]
+    pub fn minute_step(mut self, step: u32) -> Self {
+        self.opts.minute_step = step.max(1) as i32;
+        self
+    }
+    /// The bundle to spawn. A day sends `Select`; the month arrows `Month`; the time `Time`.
+    pub fn bundle(self) -> impl Bundle {
+        let (selected, opts) = (self.selected, self.opts);
+        (
+            crate::time::date_time_picker(
+                Date::new(self.year, self.month, 1),
+                self.time.0,
+                self.time.1,
+            ),
+            crate::deferred::Deferred::new(move |e| {
+                let kids: Vec<Entity> = e
+                    .get::<Children>()
+                    .map(|c| c.iter().collect())
+                    .unwrap_or_default();
+                e.world_scope(|w| {
+                    for k in kids {
+                        if w.get::<UiDatePicker>(k).is_some() {
+                            if let (Some(d), Some(mut p)) = (selected, w.get_mut::<UiDatePicker>(k))
+                            {
+                                p.selected = Some(d);
+                            }
+                        }
+                        if let Some(mut o) = w.get_mut::<UiTimeOpts>(k) {
+                            *o = opts;
+                        }
+                    }
+                });
+            }),
+        )
+    }
+}
+
+/// Pick a span of days with a time on the first and the last.
+pub struct DateTimeRangePicker {
+    year: i32,
+    month: u32,
+    range: Option<DateRange>,
+    start: (u32, u32),
+    end: (u32, u32),
+    opts: UiTimeOpts,
+}
+
+impl DateTimeRangePicker {
+    /// A new one. Content: year, month.
+    pub fn new(year: i32, month: u32) -> Self {
+        Self {
+            year,
+            month,
+            range: None,
+            start: (0, 0),
+            end: (23, 59),
+            opts: UiTimeOpts::default(),
+        }
+    }
+    /// The picked span of days.
+    #[must_use]
+    pub fn range(mut self, r: DateRange) -> Self {
+        self.range = Some(r);
+        self
+    }
+    /// The time on the first day.
+    #[must_use]
+    pub fn start_time(mut self, hour: u32, minute: u32) -> Self {
+        self.start = (hour, minute);
+        self
+    }
+    /// The time on the last day.
+    #[must_use]
+    pub fn end_time(mut self, hour: u32, minute: u32) -> Self {
+        self.end = (hour, minute);
+        self
+    }
+    /// A 12-hour display with an AM/PM toggle on both times.
+    #[must_use]
+    pub fn twelve_hour(mut self, on: bool) -> Self {
+        self.opts.twelve_hour = on;
+        self
+    }
+    /// Minutes per step of both minute arrows.
+    #[must_use]
+    pub fn minute_step(mut self, step: u32) -> Self {
+        self.opts.minute_step = step.max(1) as i32;
+        self
+    }
+    /// The bundle to spawn. Days send `Select`, the month arrows `Month`, either time `Time`.
+    pub fn bundle(self) -> impl Bundle {
+        let (range, opts, start, end) = (self.range, self.opts, self.start, self.end);
+        let first = Date::new(self.year, self.month, 1);
+        (
+            Node {
+                flex_direction: FlexDirection::Column,
+                row_gap: Val::Px(8.0),
+                align_self: AlignSelf::FlexStart,
+                ..default()
+            },
+            Children::spawn(SpawnWith(move |c: &mut Spawner| {
+                c.spawn(crate::time::date_time_range_picker(first));
+                c.spawn((
+                    Node {
+                        column_gap: Val::Px(8.0),
+                        ..default()
+                    },
+                    Children::spawn(SpawnWith(move |r: &mut Spawner| {
+                        r.spawn((crate::time::time_picker(start.0, start.1), opts));
+                        r.spawn((crate::time::time_picker(end.0, end.1), opts));
+                    })),
+                ));
+            })),
+            crate::deferred::Deferred::new(move |e| {
+                let first_kid = e.get::<Children>().and_then(|c| c.first().copied());
+                if let Some(k) = first_kid {
+                    e.world_scope(|w| {
+                        if let (Some(r), Some(mut p)) = (range, w.get_mut::<UiDatePicker>(k)) {
+                            p.picked = r;
+                        }
+                    });
+                }
+            }),
+        )
+    }
+}
+
 // ------------------------------------------------------------------ small fields
 
 /// A search field with its magnifier.

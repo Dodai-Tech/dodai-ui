@@ -383,6 +383,10 @@ pub struct TreeItem {
     pub open: bool,
     /// Starts selected.
     pub selected: bool,
+    /// Cannot be chosen.
+    pub disabled: bool,
+    /// An icon before the label.
+    pub icon: Option<dodai_icons::IconId>,
 }
 
 impl TreeItem {
@@ -410,11 +414,46 @@ impl TreeItem {
         self
     }
 
+    /// Starts expanded (the same as [`TreeItem::open`]).
+    #[must_use]
+    pub fn expanded(mut self, expanded: bool) -> Self {
+        self.open = expanded;
+        self
+    }
+
     /// Starts selected.
     #[must_use]
     pub fn selected(mut self, selected: bool) -> Self {
         self.selected = selected;
         self
+    }
+
+    /// Make the item unchoosable.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// Show `icon` before the label.
+    #[must_use]
+    pub fn icon(mut self, icon: dodai_icons::IconId) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    /// Mark the item at `path` (indices from the top level down) selected, in `items`.
+    pub fn select_path(items: &mut [TreeItem], path: &[usize]) {
+        let Some((first, rest)) = path.split_first() else {
+            return;
+        };
+        if let Some(item) = items.get_mut(*first) {
+            if rest.is_empty() {
+                item.selected = true;
+            } else {
+                Self::select_path(&mut item.children, rest);
+            }
+        }
     }
 
     /// How many items there are in this subtree, itself included.
@@ -471,9 +510,27 @@ pub fn tree_row(
     )
 }
 
+/// Applies an item's `disabled` and `icon` to its row.
+fn row_extras(disabled: bool, icon: Option<dodai_icons::IconId>) -> crate::deferred::Deferred {
+    crate::deferred::Deferred::new(move |e| {
+        if disabled {
+            e.insert(crate::disabled::UiDisabled(true));
+        }
+        if let Some(icon) = icon {
+            let kid = e.world_scope(|w| w.spawn(crate::widgets::icon_sm(icon)).id());
+            e.insert_children(1, &[kid]);
+        }
+    })
+}
+
 fn tree_branch(c: &mut Spawner, item: TreeItem, depth: usize) {
+    let extras = row_extras(item.disabled, item.icon);
     if item.children.is_empty() {
-        c.spawn((tree_row(item.label, depth, None, item.selected), UiTreeLeaf));
+        c.spawn((
+            tree_row(item.label, depth, None, item.selected),
+            UiTreeLeaf,
+            extras,
+        ));
         return;
     }
     let (label, open, kids) = (item.label, item.open, item.children);
@@ -481,6 +538,7 @@ fn tree_branch(c: &mut Spawner, item: TreeItem, depth: usize) {
         s.spawn((
             tree_row(label, depth, Some(open), false),
             crate::interact::UiDisclosure { open },
+            extras,
         ));
         s.spawn((
             crate::interact::DisclosureBody,

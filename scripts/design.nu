@@ -315,7 +315,7 @@ def "main conform" [toolkit: string, --list] {
     # Bevy is message-based: its events are the variants of `ControlKind` (docs/NAMING.md).
     let messages = if $toolkit == "bevy" { ["click", "toggle", "select", "close", "add", "change", "sort"] } else { [] }
     # Events a bevy component really sends, beyond the shared ones above.
-    let sends = if $toolkit == "bevy" { {Timer: ["finish"], Banner: ["dismiss"], BottomSheet: ["dismiss"], Dialog: ["dismiss"], FullScreenDialog: ["dismiss"], ModalDrawer: ["dismiss"], SideSheet: ["dismiss"], CommandPalette: ["dismiss"], TagField: ["remove"]} } else { {} }
+    let sends = if $toolkit == "bevy" { {Timer: ["finish"], OtpInput: ["complete"], CommandPalette: ["run" "dismiss"], TextInput: ["submit"], DatePicker: ["month"], DateTimePicker: ["month" "date" "time"], DateTimeRangePicker: ["month" "start_time" "end_time"], Carousel: ["select"], Banner: ["dismiss"], BottomSheet: ["dismiss"], Dialog: ["dismiss"], FullScreenDialog: ["dismiss"], ModalDrawer: ["dismiss"], SideSheet: ["dismiss"], TagField: ["remove"]} } else { {} }
     let src = (glob $"crates/dodai-($toolkit)/src/**/*.rs" | sort | each { |f| open --raw $f } | str join "\n")
     let have = (api-of $src | do { |a| let m = ($a | get -o '$name' | default []); $a | upsert Toggle (($a | get -o Toggle | default []) | append $m) | upsert Checkbox (($a | get -o Checkbox | default []) | append $m) | upsert Radio (($a | get -o Radio | default []) | append $m) | reject -o '$name' } $in)
     let comps = (open dist/design/components.json | get components | where { |c| $toolkit in $c.toolkits })

@@ -873,6 +873,7 @@ pub(crate) fn month_steps(
     pressed: Query<(&MonthStep, &ControlPointer, &ChildOf), Changed<ControlPointer>>,
     parents: Query<&ChildOf>,
     mut pickers: Query<&mut UiDatePicker>,
+    mut out: MessageWriter<ControlEvent>,
 ) {
     for (s, p, head) in &pressed {
         if !press_of(p) {
@@ -885,6 +886,10 @@ pub(crate) fn month_steps(
             let (y, m) = calendar::shift_month(d.year, d.month, s.0);
             d.year = y;
             d.month = m;
+            out.write(ControlEvent {
+                entity: root.parent(),
+                kind: ControlKind::Month(y, m),
+            });
         }
     }
 }
@@ -989,6 +994,38 @@ pub struct UiTimePicker {
 pub(crate) enum TimeField {
     Hour(i32),
     Minute(i32),
+    /// The AM/PM toggle: moves twelve hours.
+    Meridiem,
+}
+
+/// How a time picker shows and steps its time.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UiTimeOpts {
+    /// Show `hh:mm` with AM/PM and a toggle for it.
+    pub twelve_hour: bool,
+    /// Minutes per step of the minute arrows.
+    pub minute_step: i32,
+}
+
+impl Default for UiTimeOpts {
+    fn default() -> Self {
+        Self {
+            twelve_hour: false,
+            minute_step: 1,
+        }
+    }
+}
+
+/// The time as shown: `HH:MM`, or `hh:mm AM/PM` for a 12-hour picker.
+pub fn time_text(hour: u32, minute: u32, twelve_hour: bool) -> String {
+    if !twelve_hour {
+        return format!("{hour:02}:{minute:02}");
+    }
+    let h = match hour % 12 {
+        0 => 12,
+        h => h,
+    };
+    format!("{h:02}:{minute:02} {}", if hour < 12 { "AM" } else { "PM" })
 }
 
 #[derive(Component, Debug, Clone, Copy)]
@@ -1001,6 +1038,7 @@ pub fn time_picker(hour: u32, minute: u32) -> impl Bundle {
             hour: hour % 24,
             minute: minute % 60,
         },
+        UiTimeOpts::default(),
         kit(Kit::Card(CardVariant::Outlined)),
         Node {
             flex_direction: FlexDirection::Column,
@@ -1038,41 +1076,81 @@ pub fn time_picker(hour: u32, minute: u32) -> impl Bundle {
                     r.spawn(step(TimeField::Minute(-1), Glyph::ChevronDown));
                 })),
             ));
+            c.spawn((
+                kit_pressable(Kit::Chip { selected: false }),
+                TimeField::Meridiem,
+                Node {
+                    display: Display::None,
+                    ..default()
+                },
+                children![text("AM/PM", TextRole::ControlSmall)],
+            ));
         })),
     )
 }
 
 pub(crate) fn time_steps(
-    pressed: Query<(&TimeField, &ControlPointer, &ChildOf), Changed<ControlPointer>>,
+    pressed: Query<(Entity, &TimeField, &ControlPointer, &ChildOf), Changed<ControlPointer>>,
     parents: Query<&ChildOf>,
-    mut pickers: Query<&mut UiTimePicker>,
+    mut pickers: Query<(&mut UiTimePicker, &UiTimeOpts)>,
+    mut out: MessageWriter<ControlEvent>,
 ) {
-    for (f, p, rowp) in &pressed {
+    for (e, f, p, rowp) in &pressed {
         if !press_of(p) {
             continue;
         }
-        let Ok(root) = parents.get(rowp.parent()) else {
-            continue;
+        // The arrows sit in a row under the picker; the AM/PM toggle sits in the picker itself.
+        let root = if *f == TimeField::Meridiem {
+            rowp.parent()
+        } else {
+            match parents.get(rowp.parent()) {
+                Ok(r) => r.parent(),
+                Err(_) => continue,
+            }
         };
-        if let Ok(mut t) = pickers.get_mut(root.parent()) {
+        if let Ok((mut t, opts)) = pickers.get_mut(root) {
             match *f {
                 TimeField::Hour(d) => t.hour = calendar::step_hour(t.hour, d),
-                TimeField::Minute(d) => t.minute = calendar::step_minute(t.minute, d),
+                TimeField::Minute(d) => {
+                    t.minute = calendar::step_minute(t.minute, d * opts.minute_step.max(1));
+                }
+                TimeField::Meridiem => t.hour = (t.hour + 12) % 24,
             }
+            out.write(ControlEvent {
+                entity: root,
+                kind: ControlKind::Time(t.hour, t.minute),
+            });
+            let _ = e;
         }
     }
 }
 
 pub(crate) fn time_digits(
-    pickers: Query<(&UiTimePicker, &Children), Changed<UiTimePicker>>,
+    pickers: Query<
+        (&UiTimePicker, &UiTimeOpts, &Children),
+        Or<(Changed<UiTimePicker>, Changed<UiTimeOpts>)>,
+    >,
     mut digits: Query<&mut UiText, With<TimeDigits>>,
+    mut toggles: Query<(&TimeField, &mut Node)>,
 ) {
-    for (t, kids) in &pickers {
+    for (t, opts, kids) in &pickers {
         for k in kids.iter() {
             if let Ok(mut d) = digits.get_mut(k) {
-                let s = format!("{:02}:{:02}", t.hour, t.minute);
+                let s = time_text(t.hour, t.minute, opts.twelve_hour);
                 if d.raw != s {
                     d.raw = s;
+                }
+            }
+            if let Ok((f, mut n)) = toggles.get_mut(k) {
+                if *f == TimeField::Meridiem {
+                    let want = if opts.twelve_hour {
+                        Display::Flex
+                    } else {
+                        Display::None
+                    };
+                    if n.display != want {
+                        n.display = want;
+                    }
                 }
             }
         }

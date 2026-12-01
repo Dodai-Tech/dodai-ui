@@ -459,6 +459,11 @@ pub enum ControlKind {
     ChangeText,
     /// A countdown reached zero (spec event `finish`).
     Finish,
+    /// The visible month of a date picker changed: year and month (spec event `month`).
+    Month(i32, u32),
+    /// The time of a picker changed: hour and minute (spec events `time`, `start_time`,
+    /// `end_time`).
+    Time(u32, u32),
     /// A code was filled in completely (spec event `complete`).
     Complete,
     /// A command was run, by index into the palette's commands (spec event `run`).

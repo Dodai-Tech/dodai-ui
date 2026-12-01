@@ -141,6 +141,8 @@ pub struct Column {
     pub sortable: bool,
     /// Relative width.
     pub weight: f32,
+    /// A fixed width in px instead of a share of the row.
+    pub px: Option<f32>,
 }
 
 impl Column {
@@ -151,7 +153,22 @@ impl Column {
             right: false,
             sortable: false,
             weight: 1.0,
+            px: None,
         }
+    }
+
+    /// Right-align the cells (numbers); the same as [`Column::right`].
+    #[must_use]
+    pub fn numeric(mut self, on: bool) -> Self {
+        self.right = on;
+        self
+    }
+
+    /// Initial width in px.
+    #[must_use]
+    pub fn width(mut self, px: f32) -> Self {
+        self.px = Some(px);
+        self
     }
 
     /// Right-aligned.
@@ -179,8 +196,8 @@ impl Column {
 fn cell(s: String, col: &Column, role: TextRole) -> impl Bundle {
     (
         Node {
-            flex_basis: Val::Px(0.0),
-            flex_grow: col.weight,
+            flex_basis: Val::Px(col.px.unwrap_or(0.0)),
+            flex_grow: if col.px.is_some() { 0.0 } else { col.weight },
             min_width: Val::Px(0.0),
             justify_content: if col.right {
                 JustifyContent::FlexEnd
@@ -196,24 +213,44 @@ fn cell(s: String, col: &Column, role: TextRole) -> impl Bundle {
 
 /// A static table: a header row and banded body rows.
 pub fn table(columns: Vec<Column>, rows: Vec<Vec<String>>) -> impl Bundle {
+    table_with(columns, rows, None, None)
+}
+
+/// [`table`] with a `selected` row and the `sorted` column (`(column, ascending)`, shown as an
+/// arrow in its header).
+pub fn table_with(
+    columns: Vec<Column>,
+    rows: Vec<Vec<String>>,
+    selected: Option<usize>,
+    sorted: Option<(usize, bool)>,
+) -> impl Bundle {
     (
         wide(column()),
         Children::spawn(SpawnWith(move |c: &mut Spawner| {
             let cols = columns.clone();
             c.spawn((kit(Kit::TableHead), wide(row(8.0))))
                 .with_children(|h| {
-                    for col in &cols {
-                        h.spawn(cell(col.title.clone(), col, TextRole::Label));
+                    for (n, col) in cols.iter().enumerate() {
+                        let arrow = match sorted {
+                            Some((s, true)) if s == n => " \u{25B2}",
+                            Some((s, false)) if s == n => " \u{25BC}",
+                            _ => "",
+                        };
+                        h.spawn(cell(format!("{}{arrow}", col.title), col, TextRole::Label));
                     }
                 });
             for (i, r) in rows.into_iter().enumerate() {
                 let cols = columns.clone();
-                c.spawn((kit(Kit::TableRow(i % 2 == 1)), wide(row(8.0))))
-                    .with_children(|rw| {
-                        for (col, v) in cols.iter().zip(r) {
-                            rw.spawn(cell(v, col, TextRole::Content));
-                        }
-                    });
+                let k = if selected == Some(i) {
+                    Kit::Row { selected: true }
+                } else {
+                    Kit::TableRow(i % 2 == 1)
+                };
+                c.spawn((kit(k), wide(row(8.0)))).with_children(|rw| {
+                    for (col, v) in cols.iter().zip(r) {
+                        rw.spawn(cell(v, col, TextRole::Content));
+                    }
+                });
             }
         })),
     )
