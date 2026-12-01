@@ -1,7 +1,7 @@
 //! Navigation: items, bars, rails, drawers, sheets, app bars, the tree navigation and search.
 //!
 //! The item lists are a [`UiSelectGroup`]: pressing an item selects it, clears the others and
-//! reports [`ControlKind::Select`](crate::widgets::ControlKind::Select).
+//! reports [`ControlKind::Select`].
 
 #![allow(clippy::type_complexity)]
 
