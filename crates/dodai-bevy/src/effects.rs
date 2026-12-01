@@ -313,6 +313,18 @@ pub fn entry_scope(set: impl Into<EntrySet>) -> impl Bundle {
     )
 }
 
+/// Changing this on a node with a [`UiEntryScope`] makes its children enter again.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UiScopeKey(pub u64);
+
+pub(crate) fn scope_restart(mut commands: Commands, scopes: Query<&Children, Changed<UiScopeKey>>) {
+    for kids in &scopes {
+        for k in kids.iter() {
+            commands.entity(k).try_remove::<EntryAnim>();
+        }
+    }
+}
+
 pub(crate) fn entry_start(
     scopes: Query<(&UiEntryScope, &Children)>,
     started: Query<(), With<EntryAnim>>,
@@ -441,6 +453,7 @@ pub(crate) fn add(app: &mut App) {
             Update,
             (
                 track_follow,
+                scope_restart,
                 entry_start,
                 entry_step,
                 overscroll_wheel,

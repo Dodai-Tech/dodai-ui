@@ -27,6 +27,7 @@ pub mod builders_more;
 pub mod builders_props;
 pub mod components;
 pub mod data;
+pub mod deferred;
 pub mod disabled;
 pub mod effects;
 pub mod form;

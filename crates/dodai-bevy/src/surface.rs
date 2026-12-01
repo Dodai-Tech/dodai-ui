@@ -137,6 +137,16 @@ pub struct SurfaceFramed(pub Option<dodai_core::BorderStyle>);
 #[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
 pub struct SurfaceCrop(pub Option<dodai_core::ButtonCrop>);
 
+/// Overrides which corners of a surface are cut (on a design with cut corners) or how round each
+/// is (on a rounded one), instead of the design's own.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
+pub struct SurfaceShape {
+    /// Cut only these corners.
+    pub corners: Option<Corners>,
+    /// Radius of each corner `[top-left, top-right, bottom-right, bottom-left]`, px.
+    pub radii: Option<[f32; 4]>,
+}
+
 /// How the surface geometry is painted.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Paint {
@@ -230,6 +240,39 @@ pub fn resolve_cropped(
         Some(B::Slot { .. }) | None => base_paint(theme, s),
     };
     finish(theme, s, paint)
+}
+
+/// `paint` with the corners or radii of `o` instead of the design's.
+pub(crate) fn reshape(paint: Paint, o: &SurfaceShape) -> Paint {
+    match paint {
+        Paint::Chamfer {
+            chamfer,
+            corners,
+            scoop,
+        } => Paint::Chamfer {
+            chamfer,
+            corners: o.corners.unwrap_or(corners),
+            scoop,
+        },
+        Paint::Native { radius } => match o.radii {
+            Some(radii) => Paint::NativeRadii { radii },
+            None => match o.corners {
+                // Rounded designs round only the chosen corners.
+                Some(c) => Paint::NativeRadii {
+                    radii: [
+                        if c.top_left { radius } else { 0.0 },
+                        if c.top_right { radius } else { 0.0 },
+                        if c.bottom_right { radius } else { 0.0 },
+                        if c.bottom_left { radius } else { 0.0 },
+                    ],
+                },
+                None => Paint::Native { radius },
+            },
+        },
+        Paint::NativeRadii { radii } => Paint::NativeRadii {
+            radii: o.radii.unwrap_or(radii),
+        },
+    }
 }
 
 fn base_paint(theme: &Theme, s: &Surface) -> Paint {
@@ -344,6 +387,7 @@ pub(crate) fn apply_surfaces(
         Option<Ref<crate::glass::UiGlass>>,
         Option<&SurfaceFramed>,
         Ref<SurfaceShown>,
+        Option<Ref<SurfaceShape>>,
     )>,
     (windows, ui_scale, mut last_scale): (
         Query<&Window, With<bevy::window::PrimaryWindow>>,
@@ -355,9 +399,10 @@ pub(crate) fn apply_surfaces(
     let scale = windows.single().map_or(1.0, Window::scale_factor) * ui_scale.map_or(1.0, |s| s.0);
     let theme_changed = theme.is_changed() || glass.is_changed() || *last_scale != scale;
     *last_scale = scale;
-    for (e, s, mut node, mut bg, mut bc, mat, shadow, crop, ug, framed, shown) in &mut q {
+    for (e, s, mut node, mut bg, mut bc, mat, shadow, crop, ug, framed, shown, shape) in &mut q {
         let crop_changed = crop.as_ref().is_some_and(|c| c.is_changed());
-        let glass_changed = ug.as_ref().is_some_and(|g| g.is_changed());
+        let glass_changed = ug.as_ref().is_some_and(|g| g.is_changed())
+            || shape.as_ref().is_some_and(|g| g.is_changed());
         if !theme_changed
             && !s.is_changed()
             && !shown.is_changed()
@@ -369,6 +414,9 @@ pub(crate) fn apply_surfaces(
         let (fill, border) = shown.colours();
         let s = Surface { fill, border, ..*s };
         let mut r = resolve_cropped(&theme, &s, crop.and_then(|c| c.0));
+        if let Some(o) = shape {
+            r.paint = reshape(r.paint, &o);
+        }
         // A panel: the contour softened and resized, the hard shadow on the accent corner.
         let mut hard = None;
         if let (Some(fr), Some(b)) = (framed, s.border) {

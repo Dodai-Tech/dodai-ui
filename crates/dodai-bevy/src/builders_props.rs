@@ -591,6 +591,8 @@ pub struct Card {
     width: Option<f32>,
     headline: Option<String>,
     supporting: Option<String>,
+    accent: bool,
+    corners: Option<dodai_core::Corners>,
 }
 
 impl Card {
@@ -601,7 +603,21 @@ impl Card {
             width: None,
             headline: None,
             supporting: None,
+            accent: false,
+            corners: None,
         }
+    }
+    /// Fill the card with the accent colour and switch its text to the on-accent colour.
+    #[must_use]
+    pub fn accent(mut self, on: bool) -> Self {
+        self.accent = on;
+        self
+    }
+    /// Cut (or round) only these corners instead of the design's.
+    #[must_use]
+    pub fn corners(mut self, c: dodai_core::Corners) -> Self {
+        self.corners = Some(c);
+        self
     }
     /// Fixed width in px (default: fill the parent).
     #[must_use]
@@ -631,6 +647,15 @@ impl Card {
                 ..default()
             });
         }
+        if self.accent {
+            e.insert(widgets::UiAccent);
+        }
+        if let Some(c) = self.corners {
+            e.insert(crate::surface::SurfaceShape {
+                corners: Some(c),
+                radii: None,
+            });
+        }
         e.with_children(|c| {
             if let Some(h) = self.headline {
                 c.spawn(text(h, TextRole::Subheading));
@@ -640,6 +665,121 @@ impl Card {
             }
         });
         e
+    }
+}
+
+/// A framed region with an optional title.
+pub struct Panel {
+    title: Option<String>,
+    subheader: Option<String>,
+    scope: Option<dodai_core::motion::EntrySet>,
+    scope_key: u64,
+    corners: Option<dodai_core::Corners>,
+    border: Option<dodai_core::BorderStyle>,
+    accent: bool,
+    focused: bool,
+}
+
+impl Panel {
+    /// An untitled panel.
+    pub fn new() -> Self {
+        Self {
+            title: None,
+            subheader: None,
+            scope: None,
+            scope_key: 0,
+            corners: None,
+            border: None,
+            accent: false,
+            focused: false,
+        }
+    }
+    /// Title text.
+    #[must_use]
+    pub fn title(mut self, t: impl Into<String>) -> Self {
+        self.title = Some(t.into());
+        self
+    }
+    /// Text shown directly below the title.
+    #[must_use]
+    pub fn subheader(mut self, t: impl Into<String>) -> Self {
+        self.subheader = Some(t.into());
+        self
+    }
+    /// Entry effects for what is inside the panel.
+    #[must_use]
+    pub fn scope(mut self, set: dodai_core::motion::EntrySet) -> Self {
+        self.scope = Some(set);
+        self
+    }
+    /// Changing this restarts the inner entry animations.
+    #[must_use]
+    pub fn scope_key(mut self, key: u64) -> Self {
+        self.scope_key = key;
+        self
+    }
+    /// Cut (or round) only these corners instead of the design's.
+    #[must_use]
+    pub fn corners(mut self, c: dodai_core::Corners) -> Self {
+        self.corners = Some(c);
+        self
+    }
+    /// Border thickness and strength (default: the design's panel border).
+    #[must_use]
+    pub fn border(mut self, b: dodai_core::BorderStyle) -> Self {
+        self.border = Some(b);
+        self
+    }
+    /// Fill with the accent colour and switch the text to the on-accent colour.
+    #[must_use]
+    pub fn accent(mut self, on: bool) -> Self {
+        self.accent = on;
+        self
+    }
+    /// Highlight the border (and glow where the design has one).
+    #[must_use]
+    pub fn focused(mut self, on: bool) -> Self {
+        self.focused = on;
+        self
+    }
+    /// Spawn it; add the content as children.
+    pub fn spawn<'a>(self, commands: &'a mut Commands) -> EntityCommands<'a> {
+        let mut e = commands.spawn((
+            widgets::UiPanel {
+                focused: self.focused,
+            },
+            crate::surface::SurfaceFramed(self.border),
+            crate::glass::UiGlass::of(dodai_core::SurfaceClass::Panel),
+        ));
+        if self.accent {
+            e.insert(widgets::UiAccent);
+        }
+        if let Some(c) = self.corners {
+            e.insert(crate::surface::SurfaceShape {
+                corners: Some(c),
+                radii: None,
+            });
+        }
+        let (title, sub) = (self.title, self.subheader);
+        e.with_children(|c| {
+            if let Some(t) = title {
+                c.spawn(text(t, TextRole::Control));
+            }
+            if let Some(s) = sub {
+                c.spawn(text(s, TextRole::Muted));
+            }
+        });
+        if let Some(set) = self.scope {
+            e.insert(crate::effects::UiEntryScope(set));
+            e.insert(crate::effects::UiScopeKey(self.scope_key));
+        }
+        e
+    }
+}
+
+impl Default for Panel {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

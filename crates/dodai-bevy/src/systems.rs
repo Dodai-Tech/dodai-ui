@@ -369,15 +369,20 @@ pub(crate) fn style_buttons(
         &mut Node,
         &mut Foreground,
         &mut SurfaceCrop,
+        Has<UiElevated>,
     )>,
 ) {
-    for (b, i, mut s, mut n, mut fg, mut crop) in &mut q {
+    for (b, i, mut s, mut n, mut fg, mut crop, elevated) in &mut q {
         upd(
             &mut *crop,
             SurfaceCrop(b.crop.and_then(|e| theme.button_crop(e))),
         );
         let state = cs(i, b.disabled, false);
-        let t = theme.button(b.variant, state);
+        let t = if elevated {
+            theme.elevated_button(state)
+        } else {
+            theme.button(b.variant, state)
+        };
         let lit = matches!(
             state,
             ControlState::Hovered | ControlState::Pressed | ControlState::Focused
@@ -430,13 +435,13 @@ fn tick_edge(c: &SurfaceCrop) -> Option<dodai_core::CropEdge> {
 #[allow(clippy::type_complexity)]
 pub(crate) fn style_ticks(
     theme: Res<DodaiTheme>,
-    buttons: Query<(&SurfaceCrop, &Foreground, &Children), With<UiButton>>,
+    buttons: Query<(&SurfaceCrop, &Foreground, &Children, Option<&UiCutGap>), With<UiButton>>,
     mut ticks: Query<(&mut Node, &Children), (With<CropTick>, Without<CropBar>)>,
     mut bars: Query<(&mut Node, &mut BackgroundColor), (With<CropBar>, Without<CropTick>)>,
 ) {
     let bar = theme.shape.border_width.max(1.0);
-    let gap = theme.tick_gap();
-    for (crop, fg, kids) in &buttons {
+    for (crop, fg, kids, own_gap) in &buttons {
+        let gap = own_gap.map_or_else(|| theme.tick_gap(), |g| g.0);
         for kid in kids.iter() {
             let Ok((mut n, bar_ids)) = ticks.get_mut(kid) else {
                 continue;
@@ -496,6 +501,20 @@ pub(crate) fn style_panels(
         upd(&mut n.padding, UiRect::all(Val::Px(theme.spacing.md)));
         upd(&mut n.row_gap, Val::Px(theme.spacing.sm));
         upd(&mut n.flex_direction, FlexDirection::Column);
+    }
+}
+
+/// Paints a panel or card marked [`UiAccent`] with the accent colour.
+pub(crate) fn style_accents(
+    theme: Res<DodaiTheme>,
+    mut q: Query<(&mut Surface, &mut Foreground), With<UiAccent>>,
+) {
+    for (mut s, mut fg) in &mut q {
+        let want = Some(theme.palette.primary);
+        if s.fill != want {
+            s.fill = want;
+        }
+        upd(&mut fg.0, theme.palette.on_primary);
     }
 }
 

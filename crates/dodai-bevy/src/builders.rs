@@ -113,6 +113,12 @@ impl Accordion {
 /// A button. Not in the prelude: bevy has its own `Button`; use `builders::Button`.
 pub struct Button {
     spec: ButtonSpec,
+    variant: ButtonVariant,
+    elevated: bool,
+    corners: Option<dodai_core::Corners>,
+    radii: Option<[f32; 4]>,
+    cut_gap: Option<f32>,
+    shimmer: bool,
 }
 
 impl Button {
@@ -120,12 +126,19 @@ impl Button {
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             spec: ButtonSpec::new(label, ButtonVariant::Primary),
+            variant: ButtonVariant::Primary,
+            elevated: false,
+            corners: None,
+            radii: None,
+            cut_gap: None,
+            shimmer: false,
         }
     }
     /// The emphasis variant (default `Primary`).
     #[must_use]
     pub fn variant(mut self, v: ButtonVariant) -> Self {
         self.spec = ButtonSpec::from_parts(self.spec, v);
+        self.variant = v;
         self
     }
     /// Ignore input and use the disabled tokens.
@@ -152,9 +165,64 @@ impl Button {
         self.spec = self.spec.crop(c);
         self
     }
+    /// A raised button: tonal and lifted where the design has soft elevation, else `Secondary`.
+    #[must_use]
+    pub fn elevated(mut self, on: bool) -> Self {
+        self.elevated = on;
+        self
+    }
+    /// Cut (or round) only these corners instead of the design's.
+    #[must_use]
+    pub fn corners(mut self, c: dodai_core::Corners) -> Self {
+        self.corners = Some(c);
+        self
+    }
+    /// Radius of each corner `[top-left, top-right, bottom-right, bottom-left]` in px, on
+    /// rounded designs (connected button groups).
+    #[must_use]
+    pub fn radii(mut self, r: [f32; 4]) -> Self {
+        self.radii = Some(r);
+        self
+    }
+    /// Space in px between the two bars of a cropped button's tick (`0.0` draws one).
+    #[must_use]
+    pub fn cut_gap(mut self, px: f32) -> Self {
+        self.cut_gap = Some(px);
+        self
+    }
+    /// Sweep a shimmer over the button (while busy).
+    #[must_use]
+    pub fn shimmer(mut self, on: bool) -> Self {
+        self.shimmer = on;
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        self.spec.bundle()
+        let (elevated, corners, radii, gap, shimmer, variant) = (
+            self.elevated,
+            self.corners,
+            self.radii,
+            self.cut_gap,
+            self.shimmer,
+            self.variant,
+        );
+        (
+            self.spec.bundle(),
+            crate::deferred::Deferred::new(move |e| {
+                if elevated {
+                    e.insert(widgets::UiElevated);
+                }
+                if corners.is_some() || radii.is_some() {
+                    e.insert(crate::surface::SurfaceShape { corners, radii });
+                }
+                if let Some(g) = gap {
+                    e.insert(widgets::UiCutGap(g));
+                }
+                if shimmer {
+                    e.insert(crate::shimmer::Shimmer(variant));
+                }
+            }),
+        )
     }
 }
 

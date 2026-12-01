@@ -111,6 +111,7 @@ impl Plugin for DodaiUiPlugin {
                 crate::pace::stamp_pace.before(crate::spinner::animate_spinners),
                 crate::pace::animate_sweeps.after(crate::pace::stamp_pace),
                 crate::pace::toggle_marks,
+                crate::deferred::run_deferred,
                 crate::time::apply_settings,
                 crate::tabs_extra::apply_tab_extras,
                 crate::systems::glide_thumbs,
@@ -121,6 +122,13 @@ impl Plugin for DodaiUiPlugin {
             Update,
             (crate::kit::style_tints, crate::kit::style_round)
                 .after(crate::kit::style_kits)
+                .in_set(DodaiSet),
+        )
+        .add_systems(
+            Update,
+            crate::systems::style_accents
+                .after(crate::kit::style_kits)
+                .after(style_panels)
                 .in_set(DodaiSet),
         )
         .add_systems(Startup, spawn_tooltip)

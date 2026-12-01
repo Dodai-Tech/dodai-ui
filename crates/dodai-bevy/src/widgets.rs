@@ -327,6 +327,18 @@ pub struct ThumbGlide {
     pub(crate) started: bool,
 }
 
+/// A raised button: the design's elevated tokens (the `Secondary` look where it does not lift).
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct UiElevated;
+
+/// The gap in px between the two bars of a cropped button's tick.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct UiCutGap(pub f32);
+
+/// Fills a panel or card with the accent colour and its text with the on-accent colour.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct UiAccent;
+
 /// Draws an unchecked checkbox half-way: on, with a dash instead of the mark (a group with
 /// some members picked).
 #[derive(Component, Debug, Clone, Copy, Default)]

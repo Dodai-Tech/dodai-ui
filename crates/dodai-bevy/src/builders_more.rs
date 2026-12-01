@@ -1014,16 +1014,37 @@ impl InputBox {
 /// A keyboard key.
 pub struct Kbd {
     key: String,
+    corners: Option<dodai_core::Corners>,
 }
 
 impl Kbd {
     /// A new one. Content: key.
     pub fn new(key: impl Into<String>) -> Self {
-        Self { key: key.into() }
+        Self {
+            key: key.into(),
+            corners: None,
+        }
+    }
+    /// Cut (or round) only these corners instead of the design's.
+    #[must_use]
+    pub fn corners(mut self, c: dodai_core::Corners) -> Self {
+        self.corners = Some(c);
+        self
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::components::kbd(self.key)
+        let corners = self.corners;
+        (
+            crate::components::kbd(self.key),
+            crate::deferred::Deferred::new(move |e| {
+                if let Some(c) = corners {
+                    e.insert(crate::surface::SurfaceShape {
+                        corners: Some(c),
+                        radii: None,
+                    });
+                }
+            }),
+        )
     }
 }
 
