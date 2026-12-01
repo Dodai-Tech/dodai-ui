@@ -573,9 +573,10 @@ pub fn system_mode(cx: &App) -> dodai_core::Mode {
 
 thread_local! {
     /// Whether the theme follows the OS's light/dark mode, and whether the window observer that
-    /// does it is installed already.
+    /// does it is installed, per window.
     static FOLLOWING_SYSTEM: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    static SYSTEM_OBSERVER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static SYSTEM_OBSERVER: std::cell::RefCell<std::collections::HashSet<gpui::WindowId>> =
+        std::cell::RefCell::new(std::collections::HashSet::new());
 }
 
 /// Whether the theme follows the OS's light/dark mode ([`follow_system_appearance`]); picking a
@@ -611,7 +612,9 @@ pub fn follow_system_appearance(window: &mut gpui::Window, cx: &mut App) -> bool
         ok
     }
     FOLLOWING_SYSTEM.with(|f| f.set(true));
-    if !SYSTEM_OBSERVER.with(|o| o.replace(true)) {
+    // One observer per window: a later window must follow too, and the first may close.
+    let id = window.window_handle().window_id();
+    if SYSTEM_OBSERVER.with(|o| o.borrow_mut().insert(id)) {
         window
             .observe_window_appearance(|_, cx| {
                 if following_system_appearance() {
