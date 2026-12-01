@@ -5,6 +5,7 @@
 use bevy::prelude::*;
 use dodai_core::Tone;
 
+pub use crate::builders_form::*;
 pub use crate::builders_items::*;
 pub use crate::builders_menu::*;
 pub use crate::builders_more::*;
@@ -660,52 +661,6 @@ impl Tabs {
             crate::pace::UiMotion(self.motion),
             crate::pace::UiAnimation(self.animation),
         )
-    }
-}
-
-/// A single-line text field.
-pub struct TextInput {
-    placeholder: String,
-    lines: u8,
-    password: bool,
-}
-
-impl TextInput {
-    /// An empty single-line field.
-    pub fn new() -> Self {
-        Self {
-            placeholder: String::new(),
-            lines: 1,
-            password: false,
-        }
-    }
-    /// Dimmed hint shown while empty.
-    #[must_use]
-    pub fn placeholder(mut self, p: impl Into<String>) -> Self {
-        self.placeholder = p.into();
-        self
-    }
-    /// Show a bullet per character.
-    #[must_use]
-    pub fn password(mut self, on: bool) -> Self {
-        self.password = on;
-        self
-    }
-    /// Textarea of `rows` lines.
-    #[must_use]
-    pub fn multiline(mut self, rows: u8) -> Self {
-        self.lines = rows;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        widgets::text_field(self.placeholder, self.password, self.lines)
-    }
-}
-
-impl Default for TextInput {
-    fn default() -> Self {
-        Self::new()
     }
 }
 

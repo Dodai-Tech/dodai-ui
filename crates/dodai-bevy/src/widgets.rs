@@ -259,6 +259,18 @@ impl UiSlider {
     }
 }
 
+/// How a text field looks: the Material filled field, a bare field for embedding, a drawn focus
+/// ring.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct UiFieldLook {
+    /// A tonal container with no outline.
+    pub filled: bool,
+    /// No container at all (no fill, border, glow or height).
+    pub bare: bool,
+    /// Draw the focus ring even without focus.
+    pub focused: bool,
+}
+
 /// Single-line text input (keyboard focus via click).
 #[derive(Component, Debug, Clone, PartialEq, Default)]
 #[require(Surface, ControlPointer)]

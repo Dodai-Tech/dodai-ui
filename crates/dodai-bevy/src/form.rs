@@ -80,6 +80,12 @@ pub enum FieldState {
     Hint(String),
     /// An error message.
     Error(String),
+    /// A warning message.
+    Warning(String),
+    /// A success message.
+    Success(String),
+    /// No message.
+    Default,
 }
 
 /// A label above `control` and a hint or error line below it.
@@ -111,7 +117,13 @@ pub fn form_field(
                     ));
                     c.spawn(caption(e));
                 }
-                None => {}
+                Some(FieldState::Warning(w)) => {
+                    c.spawn(caption(w));
+                }
+                Some(FieldState::Success(m)) => {
+                    c.spawn(caption(m));
+                }
+                Some(FieldState::Default) | None => {}
             }
         })),
     )

@@ -2,7 +2,7 @@
 
 #![allow(clippy::new_without_default)]
 
-use bevy::prelude::{Bundle, Color, Handle};
+use bevy::prelude::{Bundle, Handle};
 
 /// An orientation gizmo.
 pub struct AxisGizmo {
@@ -224,32 +224,6 @@ impl CodeBlock {
     }
 }
 
-/// A palette of swatches.
-pub struct ColorPicker {
-    colors: Vec<Color>,
-    selected: usize,
-}
-
-impl ColorPicker {
-    /// A new one. Content: colors.
-    pub fn new(colors: Vec<Color>) -> Self {
-        Self {
-            colors,
-            selected: 0,
-        }
-    }
-    /// Index of the chosen swatch.
-    #[must_use]
-    pub fn selected(mut self, selected: usize) -> Self {
-        self.selected = selected;
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::form::color_picker(&self.colors, self.selected)
-    }
-}
-
 /// A floating button that fans out actions.
 pub struct FabMenu {
     items: Vec<String>,
@@ -329,34 +303,6 @@ impl CountUp {
             crate::time::count_up_with(count),
             crate::time::CountSize(self.size),
         )
-    }
-}
-
-/// Typed date entry.
-pub struct DateInput {}
-
-impl DateInput {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {}
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::time::date_input()
-    }
-}
-
-/// Typed time entry.
-pub struct TimeInput {}
-
-impl TimeInput {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {}
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::time::time_input()
     }
 }
 
@@ -541,48 +487,6 @@ impl TapTempo {
     }
 }
 
-/// A target for dropped files.
-pub struct FileDropZone {
-    title: String,
-}
-
-impl FileDropZone {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {
-            title: String::new(),
-        }
-    }
-    /// Text of the zone.
-    #[must_use]
-    pub fn title(mut self, title: impl Into<String>) -> Self {
-        self.title = title.into();
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::form::file_drop_zone(self.title)
-    }
-}
-
-/// A labelled control with a message.
-pub struct FormField {
-    label: String,
-}
-
-impl FormField {
-    /// A new one. Content: label.
-    pub fn new(label: impl Into<String>) -> Self {
-        Self {
-            label: label.into(),
-        }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::form::form_field(self.label, crate::widgets::text_input(""), None)
-    }
-}
-
 /// A scene to frost behind.
 pub struct FrostedScene {
     width: f32,
@@ -663,50 +567,6 @@ impl LoadingIndicator {
         ));
         e.add_child(spinner);
         e
-    }
-}
-
-/// A field with a prefix and suffix.
-pub struct InputBox {
-    placeholder: String,
-    prefix: Option<String>,
-    suffix: Option<String>,
-}
-
-impl InputBox {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {
-            placeholder: String::new(),
-            prefix: None,
-            suffix: None,
-        }
-    }
-    /// Dimmed hint shown while empty.
-    #[must_use]
-    pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
-        self.placeholder = placeholder.into();
-        self
-    }
-    /// Text before the input.
-    #[must_use]
-    pub fn prefix(mut self, prefix: impl Into<String>) -> Self {
-        self.prefix = Some(prefix.into());
-        self
-    }
-    /// Text after the input.
-    #[must_use]
-    pub fn suffix(mut self, suffix: impl Into<String>) -> Self {
-        self.suffix = Some(suffix.into());
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::form::input_box(
-            self.placeholder,
-            self.prefix.as_deref(),
-            self.suffix.as_deref(),
-        )
     }
 }
 
@@ -870,43 +730,6 @@ impl NumberStepper {
     }
 }
 
-/// One box per digit of a code.
-pub struct OtpInput {
-    len: usize,
-}
-
-impl OtpInput {
-    /// A new one. Content: len.
-    pub fn new(len: usize) -> Self {
-        Self { len }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::form::otp_input(self.len)
-    }
-}
-
-/// A field that turns entries into tags.
-pub struct TagField {
-    tags: Vec<String>,
-}
-
-impl TagField {
-    /// A new one. Content: tags.
-    pub fn new(tags: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        Self {
-            tags: tags.into_iter().map(Into::into).collect(),
-        }
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        {
-            let o = self.tags.iter().map(String::as_str).collect::<Vec<&str>>();
-            crate::form::tag_field(&o)
-        }
-    }
-}
-
 /// Destinations along the bottom.
 pub struct NavigationBar {
     items: Vec<String>,
@@ -939,30 +762,6 @@ impl NavigationBar {
             let o = self.items.iter().map(String::as_str).collect::<Vec<&str>>();
             crate::nav::navigation_bar(&o, self.selected)
         }
-    }
-}
-
-/// A search field.
-pub struct SearchBar {
-    placeholder: String,
-}
-
-impl SearchBar {
-    /// A new one. Content: none.
-    pub fn new() -> Self {
-        Self {
-            placeholder: String::new(),
-        }
-    }
-    /// Dimmed hint shown while empty.
-    #[must_use]
-    pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
-        self.placeholder = placeholder.into();
-        self
-    }
-    /// The bundle to spawn.
-    pub fn bundle(self) -> impl Bundle {
-        crate::nav::search_bar(self.placeholder)
     }
 }
 
@@ -1543,6 +1342,7 @@ impl SelectionTrack {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::builders_form::*;
     use crate::builders_items::*;
     use crate::builders_menu::*;
     use crate::builders_nav::*;
@@ -1557,7 +1357,7 @@ mod tests {
         is_bundle(Carousel::new().bundle());
         is_bundle(Clock::new().bundle());
         is_bundle(CodeBlock::new("x").bundle());
-        is_bundle(ColorPicker::new(vec![Color::WHITE]).bundle());
+        is_bundle(ColorPicker::new(vec![bevy::prelude::Color::WHITE]).bundle());
         is_bundle(Combobox::new().options(["a", "b"]).bundle());
         is_bundle(Command::new("a").hint("b").bundle());
         is_bundle(CommandPalette::new().commands(["a", "b"]).bundle());

@@ -1,0 +1,768 @@
+//! Form builders with their spec properties: text fields, validation, one-time codes, pickers
+//! (see `docs/NAMING.md`).
+
+use bevy::ecs::relationship::RelatedSpawner;
+use bevy::ecs::spawn::SpawnWith;
+use bevy::prelude::*;
+use dodai_core::calendar::Date;
+use dodai_core::Tone;
+
+use crate::deferred::Later;
+use crate::kit::{kit, Kit};
+use crate::systems::FocusedInput;
+use crate::widgets::{self, text, UiFieldLook, UiTextInput};
+use widgets::TextRole;
+
+type Spawner<'a> = RelatedSpawner<'a, ChildOf>;
+type ChildPart = Box<dyn FnOnce(&mut Spawner) + Send + Sync>;
+type LaterPart = Box<dyn FnOnce(&mut Later) + Send + Sync>;
+
+// ------------------------------------------------------------------ text input
+
+/// A single-line field, or a textarea.
+pub struct TextInput {
+    placeholder: String,
+    lines: u8,
+    password: bool,
+    value: String,
+    label: Option<String>,
+    look: UiFieldLook,
+    corners: Option<dodai_core::Corners>,
+    disabled: bool,
+}
+
+impl TextInput {
+    /// An empty single-line field.
+    pub fn new() -> Self {
+        Self {
+            placeholder: String::new(),
+            lines: 1,
+            password: false,
+            value: String::new(),
+            label: None,
+            look: UiFieldLook::default(),
+            corners: None,
+            disabled: false,
+        }
+    }
+    /// Dimmed hint shown while empty.
+    #[must_use]
+    pub fn placeholder(mut self, p: impl Into<String>) -> Self {
+        self.placeholder = p.into();
+        self
+    }
+    /// Show a bullet per character.
+    #[must_use]
+    pub fn password(mut self, on: bool) -> Self {
+        self.password = on;
+        self
+    }
+    /// Textarea of `rows` lines.
+    #[must_use]
+    pub fn multiline(mut self, rows: u8) -> Self {
+        self.lines = rows;
+        self
+    }
+    /// Initial text.
+    #[must_use]
+    pub fn value(mut self, v: impl Into<String>) -> Self {
+        self.value = v.into();
+        self
+    }
+    /// A floating label: it sits in the empty, unfocused field and moves up onto the border.
+    #[must_use]
+    pub fn label(mut self, l: impl Into<String>) -> Self {
+        self.label = Some(l.into());
+        self
+    }
+    /// The Material filled field (a tonal container, no outline) instead of the outlined one.
+    #[must_use]
+    pub fn filled(mut self, on: bool) -> Self {
+        self.look.filled = on;
+        self
+    }
+    /// No container (no fill, border, glow or height), for embedding in another surface.
+    #[must_use]
+    pub fn bare(mut self, on: bool) -> Self {
+        self.look.bare = on;
+        self
+    }
+    /// Cut (or round) only these corners instead of the design's.
+    #[must_use]
+    pub fn corners(mut self, c: dodai_core::Corners) -> Self {
+        self.corners = Some(c);
+        self
+    }
+    /// Ignore the pointer and keyboard.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
+    /// The bundle to spawn. Enter on a single-line field sends `ControlKind::Submit`.
+    pub fn bundle(self) -> impl Bundle {
+        let mut later = Later::default();
+        let (value, corners) = (self.value, self.corners);
+        later.then(move |e| {
+            if let Some(mut i) = e.get_mut::<UiTextInput>() {
+                if i.value.is_empty() {
+                    i.value = value;
+                }
+            }
+            if let Some(c) = corners {
+                e.insert(crate::surface::SurfaceShape {
+                    corners: Some(c),
+                    radii: None,
+                });
+            }
+        });
+        if let Some(l) = self.label {
+            later.child((
+                text(l, TextRole::Caption),
+                FloatLabel,
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::Px(12.0),
+                    ..default()
+                },
+                Pickable::IGNORE,
+            ));
+        }
+        (
+            widgets::text_field(self.placeholder, self.password, self.lines),
+            self.look,
+            crate::disabled::UiDisabled(self.disabled),
+            later.into_deferred(),
+        )
+    }
+}
+
+impl Default for TextInput {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// The label of a field that floats between the field and its border.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct FloatLabel;
+
+/// Keeps each floating label in the field while it is empty and unfocused, and on its border
+/// otherwise.
+pub(crate) fn float_labels(
+    focus: Res<FocusedInput>,
+    fields: Query<(Entity, &UiTextInput, &Children)>,
+    mut labels: Query<&mut Node, With<FloatLabel>>,
+) {
+    for (e, i, kids) in &fields {
+        let inside = i.value.is_empty() && focus.0 != Some(e);
+        let top = Val::Px(if inside { 14.0 } else { -8.0 });
+        for k in kids.iter() {
+            if let Ok(mut n) = labels.get_mut(k) {
+                if n.top != top {
+                    n.top = top;
+                }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ form field
+
+/// A label, a control, and a help or validation line.
+pub struct FormField {
+    label: String,
+    required: bool,
+    help: Option<String>,
+    state: crate::form::FieldState,
+    child: Option<ChildPart>,
+}
+
+impl FormField {
+    /// A new one. Content: label.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            required: false,
+            help: None,
+            state: crate::form::FieldState::Default,
+            child: None,
+        }
+    }
+    /// The control the label is for.
+    #[must_use]
+    pub fn child(mut self, control: impl Bundle) -> Self {
+        self.child = Some(Box::new(move |c: &mut Spawner| {
+            c.spawn(control);
+        }));
+        self
+    }
+    /// Append a red `*` to the label.
+    #[must_use]
+    pub fn required(mut self, on: bool) -> Self {
+        self.required = on;
+        self
+    }
+    /// A muted hint under the control (hidden while a validation message shows).
+    #[must_use]
+    pub fn help(mut self, t: impl Into<String>) -> Self {
+        self.help = Some(t.into());
+        self
+    }
+    /// An error message and the error state.
+    #[must_use]
+    pub fn error(mut self, t: impl Into<String>) -> Self {
+        self.state = crate::form::FieldState::Error(t.into());
+        self
+    }
+    /// A warning message and the warning state.
+    #[must_use]
+    pub fn warning(mut self, t: impl Into<String>) -> Self {
+        self.state = crate::form::FieldState::Warning(t.into());
+        self
+    }
+    /// A success message and the success state.
+    #[must_use]
+    pub fn success(mut self, t: impl Into<String>) -> Self {
+        self.state = crate::form::FieldState::Success(t.into());
+        self
+    }
+    /// The validation state with its message.
+    #[must_use]
+    pub fn state(mut self, s: crate::form::FieldState) -> Self {
+        self.state = s;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        use crate::form::FieldState as S;
+        let (label, required, help, state, child) =
+            (self.label, self.required, self.help, self.state, self.child);
+        (
+            Node {
+                flex_direction: FlexDirection::Column,
+                width: Val::Percent(100.0),
+                row_gap: Val::Px(4.0),
+                ..default()
+            },
+            Children::spawn(SpawnWith(move |c: &mut Spawner| {
+                c.spawn((
+                    Node {
+                        column_gap: Val::Px(2.0),
+                        ..default()
+                    },
+                    Children::spawn(SpawnWith(move |r: &mut Spawner| {
+                        r.spawn(text(label, TextRole::Label));
+                        if required {
+                            r.spawn((
+                                text("*", TextRole::Label),
+                                crate::builders_menu::UiDanger(true),
+                            ));
+                        }
+                    })),
+                ));
+                if let Some(child) = child {
+                    child(c);
+                }
+                let (tone, msg) = match &state {
+                    S::Error(m) => (Some(Tone::Danger), Some(m.clone())),
+                    S::Warning(m) => (Some(Tone::Warning), Some(m.clone())),
+                    S::Success(m) => (Some(Tone::Success), Some(m.clone())),
+                    S::Hint(m) => (None, Some(m.clone())),
+                    S::Default => (None, None),
+                };
+                match (tone, msg) {
+                    (Some(t), Some(m)) => {
+                        c.spawn((
+                            Node {
+                                column_gap: Val::Px(6.0),
+                                align_items: AlignItems::Center,
+                                ..default()
+                            },
+                            Children::spawn(SpawnWith(move |r: &mut Spawner| {
+                                r.spawn((
+                                    kit(Kit::Dot(Some(t))),
+                                    Node {
+                                        width: Val::Px(8.0),
+                                        height: Val::Px(8.0),
+                                        ..default()
+                                    },
+                                ));
+                                r.spawn(text(m, TextRole::Caption));
+                            })),
+                        ));
+                    }
+                    (None, Some(m)) => {
+                        c.spawn(text(m, TextRole::Muted));
+                    }
+                    _ => {
+                        if let Some(h) = help {
+                            c.spawn(text(h, TextRole::Muted));
+                        }
+                    }
+                }
+            })),
+        )
+    }
+}
+
+// ------------------------------------------------------------------ one-time code
+
+/// One box per character of a code.
+pub struct OtpInput {
+    len: usize,
+    value: String,
+    alphanumeric: bool,
+    disabled: bool,
+    masked: bool,
+}
+
+impl OtpInput {
+    /// A new one. Content: len.
+    pub fn new(len: usize) -> Self {
+        Self {
+            len,
+            value: String::new(),
+            alphanumeric: false,
+            disabled: false,
+            masked: false,
+        }
+    }
+    /// Fill the cells (a demo, or restoring a draft); typing still edits them.
+    #[must_use]
+    pub fn value(mut self, v: impl Into<String>) -> Self {
+        self.value = v.into();
+        self
+    }
+    /// Accept letters as well as digits.
+    #[must_use]
+    pub fn alphanumeric(mut self, on: bool) -> Self {
+        self.alphanumeric = on;
+        self
+    }
+    /// Ignore the pointer and keyboard.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
+    /// Show a bullet instead of the character.
+    #[must_use]
+    pub fn masked(mut self, on: bool) -> Self {
+        self.masked = on;
+        self
+    }
+    /// The bundle to spawn. Filling every cell sends `ControlKind::Complete` once.
+    pub fn bundle(self) -> impl Bundle {
+        let (value, masked, len) = (self.value, self.masked, self.len);
+        let mut later = Later::default();
+        later.then(move |e| {
+            let kids: Vec<Entity> = e
+                .get::<Children>()
+                .map(|c| c.iter().collect())
+                .unwrap_or_default();
+            let chars: Vec<char> = value.chars().collect();
+            e.world_scope(|w| {
+                for (i, k) in kids.into_iter().enumerate() {
+                    if let Some(mut input) = w.get_mut::<UiTextInput>(k) {
+                        input.masked = masked;
+                        if let Some(c) = chars.get(i) {
+                            input.value = c.to_string();
+                        }
+                    }
+                }
+            });
+        });
+        (
+            crate::form::otp_input(len),
+            UiOtp {
+                alphanumeric: self.alphanumeric,
+                done: false,
+            },
+            crate::disabled::UiDisabled(self.disabled),
+            later.into_deferred(),
+        )
+    }
+}
+
+/// The options of an OTP input.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UiOtp {
+    /// Letters are accepted too.
+    pub alphanumeric: bool,
+    done: bool,
+}
+
+/// Filters what the cells accept, and tells when the code is complete.
+pub(crate) fn otp_rules(
+    mut roots: Query<(Entity, &mut UiOtp, &Children)>,
+    mut boxes: Query<&mut UiTextInput, With<crate::form::OtpBox>>,
+    mut out: MessageWriter<widgets::ControlEvent>,
+) {
+    for (e, mut otp, kids) in &mut roots {
+        let mut filled = 0;
+        let mut total = 0;
+        for k in kids.iter() {
+            let Ok(mut b) = boxes.get_mut(k) else {
+                continue;
+            };
+            total += 1;
+            if !otp.alphanumeric && b.value.chars().any(|c| !c.is_ascii_digit()) {
+                b.value.retain(|c| c.is_ascii_digit());
+            }
+            if !b.value.is_empty() {
+                filled += 1;
+            }
+        }
+        let complete = total > 0 && filled == total;
+        if complete && !otp.done {
+            otp.done = true;
+            out.write(widgets::ControlEvent {
+                entity: e,
+                kind: widgets::ControlKind::Complete,
+            });
+        } else if !complete && otp.done {
+            otp.done = false;
+        }
+    }
+}
+
+// ------------------------------------------------------------------ dates and times
+
+/// A text field for a date typed as `YYYY-MM-DD`.
+pub struct DateInput {
+    value: Option<Date>,
+    disabled: bool,
+}
+
+impl DateInput {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {
+            value: None,
+            disabled: false,
+        }
+    }
+    /// The date the field starts with.
+    #[must_use]
+    pub fn value(mut self, d: Date) -> Self {
+        self.value = Some(d);
+        self
+    }
+    /// Ignore the pointer and keyboard.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let value = self.value;
+        (
+            crate::time::date_input(),
+            crate::disabled::UiDisabled(self.disabled),
+            crate::deferred::Deferred::new(move |e| {
+                if let (Some(d), Some(mut i)) = (value, e.get_mut::<UiTextInput>()) {
+                    i.value = crate::time::format_date(d);
+                }
+            }),
+        )
+    }
+}
+
+impl Default for DateInput {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// A text field for a time typed as `HH:MM`.
+pub struct TimeInput {
+    value: Option<(u32, u32)>,
+    disabled: bool,
+}
+
+impl TimeInput {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {
+            value: None,
+            disabled: false,
+        }
+    }
+    /// The time the field starts with, as hour and minute.
+    #[must_use]
+    pub fn value(mut self, hour: u32, minute: u32) -> Self {
+        self.value = Some((hour, minute));
+        self
+    }
+    /// Ignore the pointer and keyboard.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let value = self.value;
+        (
+            crate::time::time_input(),
+            crate::disabled::UiDisabled(self.disabled),
+            crate::deferred::Deferred::new(move |e| {
+                if let (Some((h, m)), Some(mut i)) = (value, e.get_mut::<UiTextInput>()) {
+                    i.value = format!("{h:02}:{m:02}");
+                }
+            }),
+        )
+    }
+}
+
+impl Default for TimeInput {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+// ------------------------------------------------------------------ small fields
+
+/// A search field with its magnifier.
+pub struct SearchBar {
+    placeholder: String,
+    value: String,
+}
+
+impl SearchBar {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {
+            placeholder: String::new(),
+            value: String::new(),
+        }
+    }
+    /// Dimmed hint shown while empty.
+    #[must_use]
+    pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
+        self.placeholder = placeholder.into();
+        self
+    }
+    /// The text the field starts with.
+    #[must_use]
+    pub fn value(mut self, v: impl Into<String>) -> Self {
+        self.value = v.into();
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let value = self.value;
+        (
+            crate::nav::search_bar(self.placeholder),
+            crate::deferred::Deferred::new(move |e| {
+                let kids: Vec<Entity> = e
+                    .get::<Children>()
+                    .map(|c| c.iter().collect())
+                    .unwrap_or_default();
+                e.world_scope(|w| {
+                    for k in kids {
+                        if let Some(mut i) = w.get_mut::<UiTextInput>(k) {
+                            i.value = value.clone();
+                        }
+                    }
+                });
+            }),
+        )
+    }
+}
+
+impl Default for SearchBar {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// A field that turns entries into tags.
+pub struct TagField {
+    tags: Vec<String>,
+    trailing: Option<LaterPart>,
+}
+
+impl TagField {
+    /// A new one. Content: tags.
+    pub fn new(tags: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self {
+            tags: tags.into_iter().map(Into::into).collect(),
+            trailing: None,
+        }
+    }
+    /// An element after the chips (typically a text input).
+    #[must_use]
+    pub fn trailing(mut self, element: impl Bundle) -> Self {
+        self.trailing = Some(Box::new(move |l: &mut Later| l.child(element)));
+        self
+    }
+    /// The bundle to spawn. Enter adds the typed text; pressing a tag sends `Remove`.
+    pub fn bundle(self) -> impl Bundle {
+        let o: Vec<&str> = self.tags.iter().map(String::as_str).collect();
+        let mut later = Later::default();
+        if let Some(t) = self.trailing {
+            t(&mut later);
+        }
+        (crate::form::tag_field(&o), later.into_deferred())
+    }
+}
+
+/// A grid of colour swatches.
+pub struct ColorPicker {
+    colors: Vec<Color>,
+    selected: usize,
+    columns: Option<usize>,
+}
+
+impl ColorPicker {
+    /// A new one. Content: colors.
+    pub fn new(colors: Vec<Color>) -> Self {
+        Self {
+            colors,
+            selected: 0,
+            columns: None,
+        }
+    }
+    /// Index of the chosen swatch.
+    #[must_use]
+    pub fn selected(mut self, selected: usize) -> Self {
+        self.selected = selected;
+        self
+    }
+    /// Number of columns.
+    #[must_use]
+    pub fn columns(mut self, n: usize) -> Self {
+        self.columns = Some(n);
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let cols = self.columns;
+        (
+            crate::form::color_picker(&self.colors, self.selected),
+            crate::deferred::Deferred::new(move |e| {
+                if let (Some(n), Some(mut node)) = (cols, e.get_mut::<Node>()) {
+                    // 28 px swatches and 8 px gaps.
+                    node.width = Val::Px(28.0 * n as f32 + 8.0 * n.saturating_sub(1) as f32);
+                }
+            }),
+        )
+    }
+}
+
+/// A drop target for files dragged from the desktop.
+pub struct FileDropZone {
+    title: String,
+    hint: Option<String>,
+}
+
+impl FileDropZone {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {
+            title: String::new(),
+            hint: None,
+        }
+    }
+    /// Text of the zone.
+    #[must_use]
+    pub fn title(mut self, title: impl Into<String>) -> Self {
+        self.title = title.into();
+        self
+    }
+    /// Secondary hint text.
+    #[must_use]
+    pub fn hint(mut self, hint: impl Into<String>) -> Self {
+        self.hint = Some(hint.into());
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let mut later = Later::default();
+        if let Some(h) = self.hint {
+            later.child(text(h, TextRole::Muted));
+        }
+        (
+            crate::form::file_drop_zone(self.title),
+            later.into_deferred(),
+        )
+    }
+}
+
+impl Default for FileDropZone {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// A text field with a prefix and a suffix.
+pub struct InputBox {
+    placeholder: String,
+    prefix: Option<String>,
+    suffix: Option<String>,
+    focused: bool,
+}
+
+impl InputBox {
+    /// A new one. Content: none.
+    pub fn new() -> Self {
+        Self {
+            placeholder: String::new(),
+            prefix: None,
+            suffix: None,
+            focused: false,
+        }
+    }
+    /// Dimmed hint shown while empty.
+    #[must_use]
+    pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
+        self.placeholder = placeholder.into();
+        self
+    }
+    /// Text before the input.
+    #[must_use]
+    pub fn prefix(mut self, prefix: impl Into<String>) -> Self {
+        self.prefix = Some(prefix.into());
+        self
+    }
+    /// Text after the input.
+    #[must_use]
+    pub fn suffix(mut self, suffix: impl Into<String>) -> Self {
+        self.suffix = Some(suffix.into());
+        self
+    }
+    /// Draw the focus ring: the border colour changes and glows.
+    #[must_use]
+    pub fn focused(mut self, on: bool) -> Self {
+        self.focused = on;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self) -> impl Bundle {
+        let focused = self.focused;
+        (
+            crate::form::input_box(
+                self.placeholder,
+                self.prefix.as_deref(),
+                self.suffix.as_deref(),
+            ),
+            crate::deferred::Deferred::new(move |e| {
+                if focused {
+                    e.insert(UiFieldLook {
+                        focused: true,
+                        ..default()
+                    });
+                }
+            }),
+        )
+    }
+}
+
+impl Default for InputBox {
+    fn default() -> Self {
+        Self::new()
+    }
+}

@@ -343,6 +343,12 @@ pub(crate) fn input_keys(
                 input.value.pop();
             }
             Key::Enter | Key::Escape => {
+                if matches!(&k.logical_key, Key::Enter) && input.lines <= 1 {
+                    out.write(ControlEvent {
+                        entity: e,
+                        kind: ControlKind::Submit,
+                    });
+                }
                 focus.0 = None;
                 return;
             }
@@ -962,23 +968,41 @@ pub(crate) fn style_sliders(
 pub(crate) fn style_inputs(
     theme: Res<DodaiTheme>,
     focus: Res<FocusedInput>,
-    mut q: Query<(Entity, &UiTextInput, &mut Surface, &mut Node), Without<InputText>>,
+    mut q: Query<(
+        Entity,
+        &UiTextInput,
+        &mut Surface,
+        &mut Node,
+        Option<&UiFieldLook>,
+    )>,
     mut texts: Query<(&ChildOf, &mut UiText, &mut Foreground), With<InputText>>,
     owners: Query<(Entity, &UiTextInput), Without<InputText>>,
 ) {
-    for (e, i, mut s, mut n) in &mut q {
-        let focused = focus.0 == Some(e);
+    for (e, i, mut s, mut n, look) in &mut q {
+        let focused = focus.0 == Some(e) || look.is_some_and(|l| l.focused);
         let k = theme.input(focused);
+        let (filled, bare) = look.map_or((false, false), |l| (l.filled, l.bare));
         upd(
             &mut *s,
             Surface {
-                fill: Some(k.background),
-                border: Some(k.border),
-                glow: focused,
+                fill: if bare {
+                    None
+                } else if filled {
+                    Some(theme.palette.surface_raised)
+                } else {
+                    Some(k.background)
+                },
+                border: if bare || filled { None } else { Some(k.border) },
+                glow: focused && !bare,
                 pill: false,
                 role: None,
             },
         );
+        if bare {
+            upd(&mut n.height, Val::Auto);
+            upd(&mut n.padding, UiRect::ZERO);
+            continue;
+        }
         upd(&mut n.height, Val::Px(input_height(&theme, i.lines)));
         upd(
             &mut n.padding,

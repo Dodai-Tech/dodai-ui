@@ -113,6 +113,8 @@ impl Plugin for DodaiUiPlugin {
                 crate::pace::animate_sweeps.after(crate::pace::stamp_pace),
                 crate::pace::toggle_marks,
                 crate::deferred::run_deferred,
+                crate::builders_form::float_labels,
+                crate::builders_form::otp_rules,
                 crate::builders_menu::style_danger,
                 crate::builders_menu::select_labels,
                 crate::builders_menu::close_on_click,

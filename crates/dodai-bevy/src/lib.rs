@@ -23,6 +23,7 @@
 //! [`material`] (shader materials), [`plugin`].
 
 pub mod builders;
+pub mod builders_form;
 pub mod builders_items;
 pub mod builders_menu;
 pub mod builders_more;
