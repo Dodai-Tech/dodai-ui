@@ -62,3 +62,82 @@ pub(crate) fn apply_tab_extras(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::builders::Tabs;
+    use crate::testing::component_app;
+
+    fn strip(app: &mut App, tabs: Tabs) -> (Entity, Vec<Entity>) {
+        app.add_systems(Update, apply_tab_extras);
+        let id = app.world_mut().spawn(tabs.bundle()).id();
+        app.update();
+        app.update();
+        let tabs: Vec<Entity> = app
+            .world()
+            .get::<Children>(id)
+            .unwrap()
+            .iter()
+            .filter(|k| app.world().get::<UiTab>(*k).is_some())
+            .collect();
+        (id, tabs)
+    }
+
+    #[test]
+    fn a_disabled_tab_is_marked_and_the_others_are_not() {
+        let mut app = component_app();
+        let (_, tabs) = strip(&mut app, Tabs::new(["A", "B", "C"]).disabled([1]));
+        assert_eq!(tabs.len(), 3);
+        let has = |e: Entity| app.world().get::<TabDisabled>(e).is_some();
+        assert_eq!(
+            [has(tabs[0]), has(tabs[1]), has(tabs[2])],
+            [false, true, false]
+        );
+        assert!(app
+            .world()
+            .get::<crate::disabled::UiDisabled>(tabs[1])
+            .is_some());
+    }
+
+    #[test]
+    fn the_secondary_style_marks_every_tab() {
+        let mut app = component_app();
+        let (_, tabs) = strip(&mut app, Tabs::new(["A", "B"]).secondary(true));
+        assert!(tabs
+            .iter()
+            .all(|t| app.world().get::<TabSecondary>(*t).is_some()));
+        let mut app = component_app();
+        let (_, plain) = strip(&mut app, Tabs::new(["A", "B"]));
+        assert!(plain
+            .iter()
+            .all(|t| app.world().get::<TabSecondary>(*t).is_none()));
+    }
+
+    #[test]
+    fn a_scrollable_strip_scrolls_sideways_and_a_plain_one_does_not() {
+        let mut app = component_app();
+        let (id, _) = strip(&mut app, Tabs::new(["A", "B"]).scrollable(true));
+        let n = app.world().get::<Node>(id).unwrap();
+        assert_eq!(n.overflow.x, OverflowAxis::Scroll);
+        assert!(app.world().get::<crate::data::UiScrollX>(id).is_some());
+        let mut app = component_app();
+        let (id, _) = strip(&mut app, Tabs::new(["A", "B"]));
+        assert!(app.world().get::<crate::data::UiScrollX>(id).is_none());
+    }
+
+    #[test]
+    fn icons_go_above_the_label_of_their_tab_only() {
+        let mut app = component_app();
+        let (_, tabs) = strip(
+            &mut app,
+            Tabs::new(["A", "B"]).icons([dodai_icons::IconId::Star]),
+        );
+        let kids = |e: Entity| app.world().get::<Children>(e).map_or(0, |c| c.len());
+        assert_eq!(kids(tabs[0]), kids(tabs[1]) + 1);
+        assert_eq!(
+            app.world().get::<Node>(tabs[0]).unwrap().flex_direction,
+            FlexDirection::Column
+        );
+    }
+}

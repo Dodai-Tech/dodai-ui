@@ -649,7 +649,7 @@ Content: `value`.
 | `filter` | property | text | Show only rows containing this text. |
 | `selectable` | property | flag | Checkbox column with select-all (default on). |
 | `height` | property | number | Body viewport height in px. |
-| `corners` | property | Corners | Called with the selected source-row indices. Cut these corners instead of the theme's. |
+| `corners` | property | Corners | Cut these corners instead of the theme's. |
 | `change` | event | list of integer | Called when the value changes, with the selected indices. |
 
 ### DateInput

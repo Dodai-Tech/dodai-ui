@@ -330,12 +330,12 @@ pub(crate) fn disclosures(
     }
 }
 
-/// Chevrons follow the open state of the section they sit in.
 /// Marks the header of a dropdown (select, theme list): its chevron points down or up, not
 /// right or down like a section's.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct UiDropdownHeader;
 
+/// Chevrons follow the open state of the section they sit in.
 pub(crate) fn disclosure_chevrons(
     headers: Query<(&UiDisclosure, &Children, Has<UiDropdownHeader>), Changed<UiDisclosure>>,
     mut slots: Query<&mut GlyphSlot>,
@@ -522,4 +522,34 @@ pub(crate) fn add(app: &mut App) {
             .chain()
             .after(crate::kit::press_input),
     );
+}
+
+#[cfg(test)]
+mod chevron_tests {
+    use super::*;
+
+    fn chevron_after(dropdown: bool, open: bool) -> Glyph {
+        let mut app = App::new();
+        app.add_systems(Update, disclosure_chevrons);
+        let slot = app.world_mut().spawn(GlyphSlot(Glyph::ChevronRight)).id();
+        let mut header = app.world_mut().spawn(UiDisclosure { open });
+        if dropdown {
+            header.insert(UiDropdownHeader);
+        }
+        header.add_children(&[slot]);
+        app.update();
+        app.world().get::<GlyphSlot>(slot).unwrap().0
+    }
+
+    #[test]
+    fn a_dropdown_points_down_closed_and_up_open() {
+        assert_eq!(chevron_after(true, false), Glyph::ChevronDown);
+        assert_eq!(chevron_after(true, true), Glyph::ChevronUp);
+    }
+
+    #[test]
+    fn a_section_points_right_closed_and_down_open() {
+        assert_eq!(chevron_after(false, false), Glyph::ChevronRight);
+        assert_eq!(chevron_after(false, true), Glyph::ChevronDown);
+    }
 }

@@ -203,7 +203,6 @@ impl DataTable {
         self.height = h;
         self
     }
-    /// Called with the selected source-row indices.
     /// Cut these corners instead of the theme's.
     pub fn corners(mut self, c: dodai_core::Corners) -> Self {
         self.corners = Some(c);
