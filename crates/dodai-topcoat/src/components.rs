@@ -3309,6 +3309,545 @@ impl Render for Link {
     }
 }
 
+/// A button showing only an icon.
+#[derive(Clone)]
+pub struct IconButton {
+    icon: IconId,
+    look: html::Btn,
+    selected: bool,
+    label: String,
+    click: String,
+}
+
+impl IconButton {
+    /// Showing this icon; `label` is its accessible name.
+    pub fn new(icon: IconId, label: impl Into<String>) -> Self {
+        Self {
+            icon,
+            look: html::Btn {
+                variant: Some(ButtonVariant::Ghost),
+                icon_only: true,
+                ..html::Btn::default()
+            },
+            selected: false,
+            label: label.into(),
+            click: String::new(),
+        }
+    }
+    /// Visual variant.
+    #[must_use]
+    pub fn variant(mut self, variant: ButtonVariant) -> Self {
+        self.look.variant = Some(variant);
+        self
+    }
+    /// One of the five sizes.
+    #[must_use]
+    pub fn size(mut self, size: ControlSize) -> Self {
+        self.look.size = Some(size);
+        self
+    }
+    /// Square shape instead of the circle.
+    #[must_use]
+    pub fn square(mut self) -> Self {
+        self.look.square = true;
+        self
+    }
+    /// Make it a toggle button and show it pressed.
+    #[must_use]
+    pub fn selected(mut self, on: bool) -> Self {
+        self.selected = on;
+        self
+    }
+    /// Disable the control.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.look.disabled = true;
+        self
+    }
+    /// Attributes for the page's script to handle a press.
+    #[must_use]
+    pub fn on_click(mut self, attrs: impl Into<String>) -> Self {
+        self.click = attrs.into();
+        self
+    }
+}
+
+impl Render for IconButton {
+    fn html(&self, cx: &Cx) -> String {
+        let attrs = format!(
+            "aria-label=\"{}\" aria-pressed=\"{}\" {}",
+            html::esc(&self.label),
+            self.selected,
+            self.click
+        );
+        html::button(
+            cx,
+            &self.look,
+            &Surface::default(),
+            &attrs,
+            &html::icon(cx, self.icon, 20, self.selected),
+        )
+    }
+}
+
+/// An icon with a count or dot on its corner.
+#[derive(Clone, Copy, Debug)]
+pub struct IconBadge {
+    icon: IconId,
+    count: Option<(u32, Tone)>,
+    dot: Option<Tone>,
+}
+
+impl IconBadge {
+    /// Wrapping this icon.
+    pub fn new(icon: IconId) -> Self {
+        Self {
+            icon,
+            count: None,
+            dot: None,
+        }
+    }
+    /// Counter badge.
+    #[must_use]
+    pub fn count(mut self, n: u32, tone: Tone) -> Self {
+        self.count = Some((n, tone));
+        self
+    }
+    /// Status dot.
+    #[must_use]
+    pub fn dot(mut self, tone: Tone) -> Self {
+        self.dot = Some(tone);
+        self
+    }
+}
+
+impl Render for IconBadge {
+    fn html(&self, cx: &Cx) -> String {
+        html::badged(cx, self.icon, self.count, self.dot)
+    }
+}
+
+/// A button with a second, arrow part that opens a menu.
+#[derive(Clone)]
+pub struct SplitButton {
+    label: String,
+    look: html::Btn,
+    open: bool,
+    click: String,
+    toggle: String,
+}
+
+impl SplitButton {
+    /// With this label.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            look: html::Btn::default(),
+            open: false,
+            click: String::new(),
+            toggle: String::new(),
+        }
+    }
+    /// Visual variant.
+    #[must_use]
+    pub fn variant(mut self, variant: ButtonVariant) -> Self {
+        self.look.variant = Some(variant);
+        self
+    }
+    /// Disable interaction.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.look.disabled = true;
+        self
+    }
+    /// Draw the toggle as open (chevron up).
+    #[must_use]
+    pub fn open(mut self) -> Self {
+        self.open = true;
+        self
+    }
+    /// Attributes of the main part.
+    #[must_use]
+    pub fn on_click(mut self, attrs: impl Into<String>) -> Self {
+        self.click = attrs.into();
+        self
+    }
+    /// Attributes of the arrow part.
+    #[must_use]
+    pub fn on_toggle(mut self, attrs: impl Into<String>) -> Self {
+        self.toggle = attrs.into();
+        self
+    }
+}
+
+impl Render for SplitButton {
+    fn html(&self, cx: &Cx) -> String {
+        let main = html::button(
+            cx,
+            &self.look,
+            &Surface::default(),
+            &self.click,
+            &html::esc(&self.label),
+        );
+        let arrow_look = html::Btn {
+            icon_only: true,
+            ..self.look.clone()
+        };
+        let chev = if self.open {
+            IconId::ChevronUp
+        } else {
+            IconId::ChevronDown
+        };
+        let arrow = html::button(
+            cx,
+            &arrow_look,
+            &Surface::default(),
+            &self.toggle,
+            &html::icon(cx, chev, 18, false),
+        );
+        format!("<div class=\"dodai-split\">{main}{arrow}</div>")
+    }
+}
+
+/// A control with a label, hint and validation message.
+#[derive(Clone)]
+pub struct FormField {
+    label: String,
+    required: bool,
+    help: Option<String>,
+    message: Option<(Tone, String)>,
+    control: String,
+}
+
+impl FormField {
+    /// Labelled `label`, around this control markup.
+    pub fn new(label: impl Into<String>, control: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            required: false,
+            help: None,
+            message: None,
+            control: control.into(),
+        }
+    }
+    /// Append `*` to the label.
+    #[must_use]
+    pub fn required(mut self) -> Self {
+        self.required = true;
+        self
+    }
+    /// Muted hint under the control (hidden while a message shows).
+    #[must_use]
+    pub fn help(mut self, text: impl Into<String>) -> Self {
+        self.help = Some(text.into());
+        self
+    }
+    /// Show an error message.
+    #[must_use]
+    pub fn error(mut self, text: impl Into<String>) -> Self {
+        self.message = Some((Tone::Danger, text.into()));
+        self
+    }
+    /// Show a warning message.
+    #[must_use]
+    pub fn warning(mut self, text: impl Into<String>) -> Self {
+        self.message = Some((Tone::Warning, text.into()));
+        self
+    }
+    /// Show a success message.
+    #[must_use]
+    pub fn success(mut self, text: impl Into<String>) -> Self {
+        self.message = Some((Tone::Success, text.into()));
+        self
+    }
+}
+
+impl Render for FormField {
+    fn html(&self, _: &Cx) -> String {
+        let star = if self.required {
+            " <span class=\"dodai-required\">*</span>"
+        } else {
+            ""
+        };
+        let note = match (&self.message, &self.help) {
+            (Some((tone, m)), _) => format!(
+                "<span class=\"dodai-field__msg dodai-field__msg--{}\">{}</span>",
+                html::tag_class(*tone),
+                html::esc(m)
+            ),
+            (None, Some(h)) => format!(
+                "<span class=\"dodai-muted dodai-sm\">{}</span>",
+                html::esc(h)
+            ),
+            _ => String::new(),
+        };
+        format!(
+            "<div class=\"dodai-field\"><label class=\"dodai-label\">{}{star}</label>{}{note}</div>",
+            html::esc(&self.label),
+            self.control
+        )
+    }
+}
+
+/// A menu that opens from a labelled button.
+#[derive(Clone)]
+pub struct DropdownMenu {
+    label: String,
+    menu: Menu,
+    width: Option<u32>,
+}
+
+impl DropdownMenu {
+    /// A button labelled `label` opening `menu`.
+    pub fn new(label: impl Into<String>, menu: Menu) -> Self {
+        Self {
+            label: label.into(),
+            menu,
+            width: None,
+        }
+    }
+    /// Width in px.
+    #[must_use]
+    pub fn width(mut self, px: u32) -> Self {
+        self.width = Some(px);
+        self
+    }
+}
+
+impl Render for DropdownMenu {
+    fn html(&self, cx: &Cx) -> String {
+        let trigger = html::button(
+            cx,
+            &html::Btn::default(),
+            &Surface::default(),
+            "",
+            &html::esc(&self.label),
+        );
+        let mut p = Popover::new(trigger, self.menu.html(cx)).bare();
+        if let Some(w) = self.width {
+            p = p.width(w);
+        }
+        p.html(cx)
+    }
+}
+
+/// A menu shown at a point, for a right-click.
+#[derive(Clone)]
+pub struct ContextMenu {
+    menu: Menu,
+    width: Option<u32>,
+}
+
+impl ContextMenu {
+    /// Showing `menu`.
+    pub fn new(menu: Menu) -> Self {
+        Self { menu, width: None }
+    }
+    /// Width in px.
+    #[must_use]
+    pub fn width(mut self, px: u32) -> Self {
+        self.width = Some(px);
+        self
+    }
+}
+
+impl Render for ContextMenu {
+    fn html(&self, cx: &Cx) -> String {
+        let w = self
+            .width
+            .map_or(String::new(), |w| format!("width:{w}px;"));
+        format!(
+            "<div class=\"dodai-contextmenu\" style=\"{w}\">{}</div>",
+            self.menu.html(cx)
+        )
+    }
+}
+
+/// A popup that opens while the pointer is over its trigger.
+#[derive(Clone)]
+pub struct HoverCard {
+    trigger: String,
+    content: String,
+    placement: PopoverPlacement,
+    width: Option<u32>,
+}
+
+impl HoverCard {
+    /// Opened by this trigger markup, showing this content markup.
+    pub fn new(trigger: impl Into<String>, content: impl Into<String>) -> Self {
+        Self {
+            trigger: trigger.into(),
+            content: content.into(),
+            placement: PopoverPlacement::Below,
+            width: None,
+        }
+    }
+    /// Where the popup sits relative to its trigger.
+    #[must_use]
+    pub fn placement(mut self, placement: PopoverPlacement) -> Self {
+        self.placement = placement;
+        self
+    }
+    /// Width in px.
+    #[must_use]
+    pub fn width(mut self, px: u32) -> Self {
+        self.width = Some(px);
+        self
+    }
+}
+
+impl Render for HoverCard {
+    fn html(&self, cx: &Cx) -> String {
+        let mut p = Popover::new(&self.trigger, &self.content).placement(self.placement);
+        if let Some(w) = self.width {
+            p = p.width(w);
+        }
+        p.html(cx)
+            .replacen("dodai-popover", "dodai-popover dodai-popover--hover", 1)
+    }
+}
+
+/// A bar along the bottom with actions and an optional trailing element.
+#[derive(Clone, Default)]
+pub struct BottomAppBar {
+    actions: Vec<IconId>,
+    trailing: String,
+}
+
+impl BottomAppBar {
+    /// An empty bar.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// Add an action icon.
+    #[must_use]
+    pub fn action(mut self, icon: IconId) -> Self {
+        self.actions.push(icon);
+        self
+    }
+    /// Markup pinned to the end (a Fab).
+    #[must_use]
+    pub fn trailing(mut self, markup: impl Into<String>) -> Self {
+        self.trailing = markup.into();
+        self
+    }
+}
+
+impl Render for BottomAppBar {
+    fn html(&self, cx: &Cx) -> String {
+        let acts: String = self
+            .actions
+            .iter()
+            .map(|i| IconButton::new(*i, "action").html(cx))
+            .collect();
+        format!(
+            "<div class=\"dodai-bottombar\">{acts}<span class=\"dodai-grow\"></span>{}</div>",
+            self.trailing
+        )
+    }
+}
+
+/// A bar that runs while the length of the wait is unknown.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct IndeterminateBar;
+
+impl Render for IndeterminateBar {
+    fn html(&self, _: &Cx) -> String {
+        html::indeterminate()
+    }
+}
+
+/// A spinner for loading.
+#[derive(Clone, Copy, Debug)]
+pub struct LoadingIndicator {
+    size: u32,
+}
+
+impl LoadingIndicator {
+    /// 40 px.
+    pub fn new() -> Self {
+        Self { size: 40 }
+    }
+    /// Size in px.
+    #[must_use]
+    pub fn size(mut self, px: u32) -> Self {
+        self.size = px;
+        self
+    }
+}
+
+impl Default for LoadingIndicator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Render for LoadingIndicator {
+    fn html(&self, cx: &Cx) -> String {
+        html::spinner(cx, self.size)
+    }
+}
+
+/// A scrolling viewport.
+#[derive(Clone, Default)]
+pub struct ScrollArea {
+    height: Option<u32>,
+    max_height: Option<u32>,
+    horizontal: bool,
+    children: Vec<String>,
+}
+
+impl ScrollArea {
+    /// An empty viewport.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// Viewport height in px.
+    #[must_use]
+    pub fn height(mut self, px: u32) -> Self {
+        self.height = Some(px);
+        self
+    }
+    /// Grow with the content up to this height in px.
+    #[must_use]
+    pub fn max_height(mut self, px: u32) -> Self {
+        self.max_height = Some(px);
+        self
+    }
+    /// Also scroll sideways.
+    #[must_use]
+    pub fn horizontal(mut self) -> Self {
+        self.horizontal = true;
+        self
+    }
+    /// Add content, already rendered.
+    #[must_use]
+    pub fn child(mut self, markup: impl Into<String>) -> Self {
+        self.children.push(markup.into());
+        self
+    }
+}
+
+impl Render for ScrollArea {
+    fn html(&self, _: &Cx) -> String {
+        let h = self
+            .height
+            .map_or(String::new(), |h| format!("height:{h}px;"));
+        let m = self
+            .max_height
+            .map_or(String::new(), |h| format!("max-height:{h}px;"));
+        let x = if self.horizontal {
+            "overflow-x:auto;"
+        } else {
+            "overflow-x:hidden;"
+        };
+        format!(
+            "<div class=\"dodai-scroll\" style=\"{h}{m}overflow-y:auto;{x}\">{}</div>",
+            self.children.concat()
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3842,5 +4381,100 @@ mod tests {
         assert!(!page(|c| Combobox::new("").options(["x"]).html(c)).contains("listbox"));
         assert!(page(|c| Stat::new("9", "L").html(c)).contains("<strong>9</strong>"));
         assert!(page(|c| Link::new("a", "/b?x=\"").html(c)).contains("&quot;"));
+    }
+
+    #[test]
+    fn buttons_badge_and_field_render_their_options() {
+        let b = page(|c| {
+            IconButton::new(IconId::Plus, "Add")
+                .square()
+                .selected(true)
+                .disabled()
+                .on_click("data-i=1")
+                .html(c)
+        });
+        assert!(
+            b.contains("aria-label=\"Add\"")
+                && b.contains("aria-pressed=\"true\"")
+                && b.contains("data-i=1")
+                && b.contains("disabled")
+        );
+        assert!(page(|c| IconBadge::new(IconId::Bell)
+            .count(120, Tone::Danger)
+            .html(c))
+        .contains("99+"));
+        let sp = page(|c| {
+            SplitButton::new("Save")
+                .open()
+                .on_click("data-a=1")
+                .on_toggle("data-t=1")
+                .html(c)
+        });
+        assert!(
+            sp.contains("dodai-split")
+                && sp.contains("data-a=1")
+                && sp.contains("data-t=1")
+                && sp.matches("<button").count() == 2
+        );
+        let f = page(|c| {
+            FormField::new("Name", "<input>")
+                .required()
+                .help("hint")
+                .error("bad<")
+                .html(c)
+        });
+        assert!(
+            f.contains("dodai-required")
+                && f.contains("bad&lt;")
+                && !f.contains("hint")
+                && f.contains("<input>")
+        );
+        assert!(page(|c| FormField::new("N", "").help("hint").html(c)).contains("hint"));
+    }
+
+    #[test]
+    fn menus_cards_and_bars_render() {
+        let menu = || {
+            Menu::new()
+                .items(["A", "B"])
+                .on_select(|i| format!("data-m={i}"))
+        };
+        let d = page(|c| DropdownMenu::new("Open", menu()).width(160).html(c));
+        assert!(
+            d.contains("Open")
+                && d.contains("data-m=1")
+                && d.contains("width:160px")
+                && d.contains("<details")
+        );
+        let cm = page(|c| ContextMenu::new(menu()).width(100).html(c));
+        assert!(cm.contains("dodai-contextmenu") && cm.contains("width:100px"));
+        let h = page(|c| {
+            HoverCard::new("t", "c")
+                .placement(PopoverPlacement::Right)
+                .html(c)
+        });
+        assert!(h.contains("dodai-popover--hover") && h.contains("left:100%"));
+        let bb = page(|c| {
+            BottomAppBar::new()
+                .action(IconId::Home)
+                .trailing("<i>F</i>")
+                .html(c)
+        });
+        assert!(bb.contains("dodai-bottombar") && bb.contains("<i>F</i>"));
+        assert!(page(|c| IndeterminateBar.html(c)).contains("dodai-indeterminate"));
+        assert!(page(|c| LoadingIndicator::new().size(24).html(c)).contains("24"));
+        let sa = page(|c| {
+            ScrollArea::new()
+                .height(50)
+                .max_height(80)
+                .horizontal()
+                .child("x")
+                .html(c)
+        });
+        assert!(
+            sa.contains("height:50px")
+                && sa.contains("max-height:80px")
+                && sa.contains("overflow-x:auto")
+        );
     }
 }

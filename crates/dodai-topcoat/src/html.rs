@@ -1120,7 +1120,11 @@ pub fn badged(cx: &Cx, id: IconId, count: Option<(u32, Tone)>, dot: Option<Tone>
             &Surface::default(),
             false,
             "",
-            &n.to_string(),
+            &if n > 99 {
+                "99+".to_string()
+            } else {
+                n.to_string()
+            },
         )
     } else if let Some(tone) = dot {
         kit_box(

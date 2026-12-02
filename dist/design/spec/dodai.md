@@ -2420,7 +2420,7 @@ Content: `points`.
 | AxisGizmo | Orientation gizmo for a 3D view (Z up). Controlled: pass the camera basis. | gpui, iced, dioxus, bevy, leptos, yew |
 | Badge | Count / dot indicator. Round on rounded themes, shaped otherwise. | gpui, iced, dioxus, bevy, topcoat, leptos, yew, tui |
 | Banner | Full-width message strip with an optional action and a dismiss ✕. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
-| BottomAppBar | Bottom app bar: actions (children) at the start, a floating action at the end. | gpui, dioxus, bevy, leptos, yew |
+| BottomAppBar | Bottom app bar: actions (children) at the start, a floating action at the end. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | BottomSheet | Sheet anchored to the bottom edge with a drag-handle affordance. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Breadcrumb | Path trail; the last crumb is the current page. Earlier crumbs are clickable. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Button | Themed button. Construct with an id so hover/press state can be tracked. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui, xilem |
@@ -2436,7 +2436,7 @@ Content: `points`.
 | Combobox | Text input with a filtered option list shown while `open`. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Command | One command in a CommandPalette. | gpui, dioxus, bevy, leptos, yew |
 | CommandPalette | Modal launcher: query input on top, filtered commands below. `on_run` receives the index into the original `commands`. | gpui, dioxus, bevy, leptos, yew |
-| ContextMenu | Right-click anywhere on the wrapped area to open a Menu at the pointer. | gpui, dioxus, bevy, leptos, yew |
+| ContextMenu | Right-click anywhere on the wrapped area to open a Menu at the pointer. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | CountUp | Animated numeric readout (`0 -> value`). | gpui, dioxus, bevy, leptos, yew |
 | DataTable | Table with sorting (click a header), filtering, row selection, draggable column edges and windowed rendering for long lists. | gpui, dioxus, bevy, leptos, yew |
 | DateInput | Typed date entry (the picker's text-input mode): a labelled field that reports each valid date and shows an error line for text that is not one. | gpui, dioxus, bevy, leptos, yew |
@@ -2449,25 +2449,25 @@ Content: `points`.
 | Divider | Thin separator line in the `divider` colour. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui |
 | DodaiTheme | Global theme state: the ThemeSwitcher plus the active theme. | gpui, dioxus, bevy, leptos, yew |
 | DodaiTooltip | Tooltip view: `.tooltip (`text`)` on an id'd element. | gpui, dioxus, bevy, freya, leptos, yew |
-| DropdownMenu | A button that opens a Menu below it; closes after a choice or an outside click. | gpui, dioxus, bevy, leptos, yew |
+| DropdownMenu | A button that opens a Menu below it; closes after a choice or an outside click. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | EntryScope | Wraps a subtree so every component inside uses `kind` for its entry and value-in animation instead of the default `entry`. Components render while their parent lays out, so the override is installed around the child's `request_layout` and restored afterwards. | gpui, dioxus, bevy, leptos, yew |
 | Fab | Floating action button; `extended` adds a text label. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | FabMenu | A FAB that opens a stack of labelled actions above it (Material 3 FAB menu). The main button turns into a close button while open. | gpui, dioxus, bevy, leptos, yew |
 | Feed |  | gpui, dioxus, bevy, leptos, yew |
 | FileDropZone | Drop target look (click to browse). Wire `on_click` to your file dialog. | gpui, dioxus, bevy, leptos, yew |
 | Follow | Animation identity and feel of one instrument. | gpui, dioxus, bevy, leptos, yew |
-| FormField | Label + control + help or validation message. When an error appears (or changes) the control shakes, in the design's personality; fields are told apart by their label. | gpui, dioxus, bevy, leptos, yew |
+| FormField | Label + control + help or validation message. When an error appears (or changes) the control shakes, in the design's personality; fields are told apart by their label. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | FrostLayer | Frosted glass under a fill: a blurred copy of the app's backdrop (feature `frost`; without it only the see-through fill is drawn). | gpui, dioxus, bevy, leptos, yew |
 | FrostedScene | A picture with frosted-glass panels over it. | gpui, dioxus, bevy, leptos, yew |
 | FullScreenDialog | Dialog covering the whole parent: close button, title, primary action. | gpui, dioxus, bevy, leptos, yew |
 | GlowLayer | One layer of the layered-stroke glow. | gpui, dioxus, bevy, leptos, yew |
 | Heading | Display-font heading in the primary text colour. | gpui, iced, dioxus, bevy, topcoat, freya, leptos, yew |
-| HoverCard | Card shown while the pointer is over the trigger or the card itself. | gpui, dioxus, bevy, leptos, yew |
+| HoverCard | Card shown while the pointer is over the trigger or the card itself. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Icon | Vector icon. Defaults: 16 px, the theme text colour; set `.color(..)` to override. | gpui, iced, dioxus, bevy, topcoat, egui, leptos, yew |
-| IconBadge | Pins a Badge to the top-right corner of `child` (icon, avatar, …). | gpui, dioxus, bevy, leptos, yew |
-| IconButton | Square icon button. Pass any glyph string (emoji, symbol, icon-font char). | gpui, iced, dioxus, bevy, leptos, yew |
+| IconBadge | Pins a Badge to the top-right corner of `child` (icon, avatar, …). | gpui, dioxus, bevy, topcoat, leptos, yew |
+| IconButton | Square icon button. Pass any glyph string (emoji, symbol, icon-font char). | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Image | Image in a themed frame, with an optional caption and a play badge for video posters. | gpui, dioxus, bevy, topcoat, leptos, yew |
-| IndeterminateBar | Indeterminate progress bar: a segment sliding across the track. | gpui, dioxus, bevy, leptos, yew |
+| IndeterminateBar | Indeterminate progress bar: a segment sliding across the track. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | InputBox | Styled container for a text-input entity. gpui 0.2.2 ships no text input; put your own editor view/entity inside (or use `.placeholder`). | gpui, dioxus, bevy, leptos, yew |
 | Interact | Pointer state of one control (kept in gpui keyed element state). | gpui, dioxus, bevy, leptos, yew |
 | Kbd |  | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
@@ -2477,7 +2477,7 @@ Content: `points`.
 | List | A column of ListItems with one selected row and the keyboard: once the list has focus (a click inside it, or Tab), Up and Down move the selection, Home and End jump to the ends, and disabled rows are skipped. The selection works without state in the parent (`.selected(i)` only sets the start, and a changed value wins again). | gpui, dioxus, bevy, topcoat, freya, leptos, yew |
 | ListItem | Selectable list/menu row with a left accent marker when selected. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew |
 | Live |  | gpui, dioxus, bevy, leptos, yew |
-| LoadingIndicator | Material 3 expressive loading indicator: a 48 px container with a 38 px shape that morphs and turns. `contained` draws it on a filled pill/circle. | gpui, dioxus, bevy, leptos, yew |
+| LoadingIndicator | Material 3 expressive loading indicator: a 48 px container with a 38 px shape that morphs and turns. `contained` draws it on a filled pill/circle. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Markdown | Rich text from Markdown source. | gpui, dioxus, bevy, leptos, yew |
 | Menu | Floating action list. `on_select` receives the index into the item list. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | MenuItem | One row of a Menu. | gpui, dioxus, bevy, topcoat, leptos, yew |
@@ -2501,7 +2501,7 @@ Content: `points`.
 | ResponsiveShell | Responsive app frame. Wide: `[sidebar / content]`. Narrow: content only, with a menu button that opens the sidebar as an overlay drawer. | gpui, dioxus, bevy, leptos, yew |
 | RichTooltip | Tooltip with a title, body text and optional action label: `.tooltip (`build`))`. | gpui, iced, dioxus, bevy, leptos, yew |
 | Scanlines | Absolutely-positioned overlay filling its (relative) parent. Place it as the last child of the root. It adds no hitbox, so it never blocks input. | gpui, iced, dioxus, bevy, slint, leptos, yew, tui |
-| ScrollArea | Scroll container with thin themed scrollbars (drag a thumb or use the wheel). Scrolls vertically; `horizontal` adds the other axis. | gpui, dioxus, bevy, leptos, yew |
+| ScrollArea | Scroll container with thin themed scrollbars (drag a thumb or use the wheel). Scrolls vertically; `horizontal` adds the other axis. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | ScrollSpy |  | gpui, dioxus, bevy, leptos, yew |
 | SearchBar | Search field shell: leading glyph + placeholder/value text; click to focus your own input. Use `TextInput` inside for real editing. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | SearchView | Full-text search: input, clear button and a fuzzy-filtered result list with matched characters highlighted. Owns no state: pass the TextInput entity and an `open` flag. | gpui, dioxus, bevy, leptos, yew |
@@ -2517,7 +2517,7 @@ Content: `points`.
 | Snackbar | Message bar with an optional text action. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | SnapStack | Items stacked vertically, one shown at a time. The wheel turns one page a notch; two fingers drag the stack and snap the nearest page into place when lifted. At either end the scroll passes on, so a page around the stack still scrolls. Small dots just past the trailing edge show where. | gpui, dioxus, bevy, leptos, yew |
 | Spinner | Indeterminate spinner: a row of bars with a travelling highlight. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew |
-| SplitButton | A button with a trailing menu toggle: `[ Label / ▾ ]`. `on_click` runs the main action, `on_toggle` opens or closes the menu (rendered by the caller, e.g. a `DropdownMenu`). `crop(Left)` cuts the lead's outer corner, `crop(Right)` the menu's. | gpui, dioxus, bevy, leptos, yew |
+| SplitButton | A button with a trailing menu toggle: `[ Label / ▾ ]`. `on_click` runs the main action, `on_toggle` opens or closes the menu (rendered by the caller, e.g. a `DropdownMenu`). `crop(Left)` cuts the lead's outer corner, `crop(Right)` the menu's. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | SplitPane | Two panes with a draggable divider (controlled ratio of the first pane). | gpui, dioxus, bevy, leptos, yew |
 | Stepper | Multi-step progress: numbered nodes joined by lines. Done steps show ✓. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Stopwatch | Chronometer: start/stop, lap, reset; shows the newest laps with splits. | gpui, dioxus, bevy, leptos, yew |
