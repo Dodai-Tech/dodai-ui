@@ -2430,7 +2430,7 @@ Content: `points`.
 | Chip | Selectable filter chip with optional ✕ remove affordance. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | CircularProgress | Ring progress. `new(0.0..=1.0)` is determinate; `indeterminate` spins. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Clock | Live clock: analog dial, or a futuristic seven-segment face (see ClockFace). | gpui, dioxus, bevy, leptos, yew |
-| CodeBlock | Monospace code with line numbers, highlighting, a copy button, scrolling in both directions (optionally with scrollbars) and selectable text (drag, then Cmd/Ctrl-C). | gpui, iced, dioxus, bevy, leptos, yew |
+| CodeBlock | Monospace code with line numbers, highlighting, a copy button, scrolling in both directions (optionally with scrollbars) and selectable text (drag, then Cmd/Ctrl-C). | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | ColorPicker | Swatch grid; shows the selected colour's hex code. | gpui, dioxus, bevy, leptos, yew |
 | Column | One column of a DataTable. | gpui, dioxus, bevy, leptos, yew |
 | Combobox | Text input with a filtered option list shown while `open`. | gpui, dioxus, bevy, leptos, yew |
@@ -2466,7 +2466,7 @@ Content: `points`.
 | Icon | Vector icon. Defaults: 16 px, the theme text colour; set `.color(..)` to override. | gpui, iced, dioxus, bevy, topcoat, egui, leptos, yew |
 | IconBadge | Pins a Badge to the top-right corner of `child` (icon, avatar, …). | gpui, dioxus, bevy, leptos, yew |
 | IconButton | Square icon button. Pass any glyph string (emoji, symbol, icon-font char). | gpui, iced, dioxus, bevy, leptos, yew |
-| Image | Image in a themed frame, with an optional caption and a play badge for video posters. | gpui, dioxus, bevy, leptos, yew |
+| Image | Image in a themed frame, with an optional caption and a play badge for video posters. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | IndeterminateBar | Indeterminate progress bar: a segment sliding across the track. | gpui, dioxus, bevy, leptos, yew |
 | InputBox | Styled container for a text-input entity. gpui 0.2.2 ships no text input; put your own editor view/entity inside (or use `.placeholder`). | gpui, dioxus, bevy, leptos, yew |
 | Interact | Pointer state of one control (kept in gpui keyed element state). | gpui, dioxus, bevy, leptos, yew |
@@ -2475,7 +2475,7 @@ Content: `points`.
 | Label |  | gpui, iced, dioxus, bevy, topcoat, freya, leptos, yew, tui |
 | Lazy | See lazy. | gpui, dioxus, bevy, leptos, yew |
 | List | A column of ListItems with one selected row and the keyboard: once the list has focus (a click inside it, or Tab), Up and Down move the selection, Home and End jump to the ends, and disabled rows are skipped. The selection works without state in the parent (`.selected(i)` only sets the start, and a changed value wins again). | gpui, dioxus, bevy, topcoat, freya, leptos, yew |
-| ListItem | Selectable list/menu row with a left accent marker when selected. | gpui, iced, dioxus, bevy, egui, slint, leptos, yew |
+| ListItem | Selectable list/menu row with a left accent marker when selected. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew |
 | Live |  | gpui, dioxus, bevy, leptos, yew |
 | LoadingIndicator | Material 3 expressive loading indicator: a 48 px container with a 38 px shape that morphs and turns. `contained` draws it on a filled pill/circle. | gpui, dioxus, bevy, leptos, yew |
 | Markdown | Rich text from Markdown source. | gpui, dioxus, bevy, leptos, yew |
@@ -2489,7 +2489,7 @@ Content: `points`.
 | NavigationItem | One destination of a drawer or rail. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | NavigationRail | Narrow icon rail (width from the design's tokens): label under each icon, indicator pill behind the icon. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | NumberStepper | − value + control. | gpui, dioxus, bevy, topcoat, leptos, yew |
-| OtpInput | Row of single-character cells for verification codes. Type or paste; Backspace deletes. | gpui, dioxus, bevy, leptos, yew |
+| OtpInput | Row of single-character cells for verification codes. Type or paste; Backspace deletes. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | PageGrid | The design's page grid (columns, gap and outer margins at the viewport width) laid out as wrapping rows of cells that each span a number of columns. | gpui, dioxus, bevy, leptos, yew |
 | Pagination | Page selector: `‹ 1 … 4 [5] 6 … 20 ›`. Pages are 1-based. Controlled. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Panel | Shaped card with optional title; focused border/glow; hard shadow from tokens. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, xilem |

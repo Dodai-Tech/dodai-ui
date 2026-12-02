@@ -422,3 +422,8 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .dodai-popover>summary{list-style:none;cursor:pointer}
 .dodai-popover:not([open])>.dodai-popover__pop{display:none}
 .dodai-popover__pop{position:absolute;z-index:40;width:max-content}
+
+.dodai-otp{display:flex;gap:var(--dodai-space-sm)}
+.dodai-otp__cell{width:2.5em;text-align:center;padding:var(--dodai-space-sm);border:var(--dodai-border-width) solid var(--dodai-border);border-radius:var(--dodai-radius);background:var(--dodai-surface);color:var(--dodai-text);font:inherit}
+.dodai-otp__cell:focus{outline:2px solid var(--dodai-primary)}
+.dodai-table tbody tr[aria-selected=true]{background:var(--dodai-selection)}

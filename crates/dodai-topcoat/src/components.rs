@@ -15,8 +15,8 @@
 
 use crate::html::{self, Cx};
 use dodai_core::{
-    BubblePlacement, ButtonCrop, ButtonVariant, CardVariant, ControlSize, Kit, PopoverPlacement,
-    SheetEdge, Surface, Tone,
+    BubblePlacement, ButtonCrop, ButtonVariant, CardVariant, ControlSize, ImageFit, Kit,
+    PopoverPlacement, SheetEdge, Surface, Tone,
 };
 use dodai_icons::IconId;
 use std::rc::Rc;
@@ -2557,6 +2557,475 @@ impl Render for Popover {
     }
 }
 
+/// One row of a [`List`].
+#[derive(Clone)]
+pub struct ListItem {
+    label: String,
+    overline: Option<String>,
+    supporting: Option<String>,
+    trailing: Option<String>,
+    icon: Option<IconId>,
+    selected: bool,
+    disabled: bool,
+    click: String,
+}
+
+impl ListItem {
+    /// A row with this headline.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            overline: None,
+            supporting: None,
+            trailing: None,
+            icon: None,
+            selected: false,
+            disabled: false,
+            click: String::new(),
+        }
+    }
+    /// Small text above the headline.
+    #[must_use]
+    pub fn overline(mut self, text: impl Into<String>) -> Self {
+        self.overline = Some(text.into());
+        self
+    }
+    /// Text below the headline.
+    #[must_use]
+    pub fn supporting(mut self, text: impl Into<String>) -> Self {
+        self.supporting = Some(text.into());
+        self
+    }
+    /// Text at the row end.
+    #[must_use]
+    pub fn trailing(mut self, text: impl Into<String>) -> Self {
+        self.trailing = Some(text.into());
+        self
+    }
+    /// Icon at the row start.
+    #[must_use]
+    pub fn icon(mut self, icon: IconId) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+    /// The selected row.
+    #[must_use]
+    pub fn selected(mut self, on: bool) -> Self {
+        self.selected = on;
+        self
+    }
+    /// Dimmed and not clickable.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.disabled = true;
+        self
+    }
+    /// Attributes for the page's script to handle a press.
+    #[must_use]
+    pub fn on_click(mut self, attrs: impl Into<String>) -> Self {
+        self.click = attrs.into();
+        self
+    }
+
+    fn html(&self, cx: &Cx) -> String {
+        let lead = self
+            .icon
+            .map_or(String::new(), |i| html::icon(cx, i, 20, false));
+        let mut text = String::new();
+        if let Some(o) = &self.overline {
+            text.push_str(&format!(
+                "<span class=\"dodai-caption\">{}</span>",
+                html::esc(o)
+            ));
+        }
+        text.push_str(&format!("<span>{}</span>", html::esc(&self.label)));
+        if let Some(d) = &self.supporting {
+            text.push_str(&format!(
+                "<span class=\"dodai-muted dodai-sm\">{}</span>",
+                html::esc(d)
+            ));
+        }
+        let trail = self.trailing.as_ref().map_or(String::new(), |t| {
+            format!("<span class=\"dodai-caption\">{}</span>", html::esc(t))
+        });
+        let attrs = if self.disabled {
+            format!("disabled {}", self.click)
+        } else {
+            self.click.clone()
+        };
+        html::kit_box(
+            cx,
+            Kit::Row {
+                selected: self.selected,
+            },
+            "gap:var(--dodai-space-md)",
+            &Surface::default(),
+            true,
+            &attrs,
+            &format!("{lead}<div class=\"dodai-grow dodai-col-text\">{text}</div>{trail}"),
+        )
+    }
+}
+
+/// Rows in a column.
+#[derive(Clone, Default)]
+pub struct List {
+    items: Vec<ListItem>,
+}
+
+impl List {
+    /// With these rows.
+    pub fn new(items: impl IntoIterator<Item = ListItem>) -> Self {
+        Self {
+            items: items.into_iter().collect(),
+        }
+    }
+}
+
+impl Render for List {
+    fn html(&self, cx: &Cx) -> String {
+        let mut o = String::from("<div class=\"dodai-list dodai-list--plain\">");
+        for (n, row) in self.items.iter().enumerate() {
+            if n > 0 {
+                o.push_str("<hr class=\"dodai-divider\" style=\"margin:0\">");
+            }
+            o.push_str(&row.html(cx));
+        }
+        o.push_str("</div>");
+        o
+    }
+}
+
+/// A grid of text cells under column headers.
+#[derive(Clone)]
+pub struct Table {
+    columns: Vec<String>,
+    weights: Vec<f32>,
+    rows: Vec<Vec<String>>,
+    selected: Option<usize>,
+    sorted: Option<(usize, bool)>,
+    select: ItemAttrs,
+    sort: ItemAttrs,
+}
+
+impl Table {
+    /// With these column headers.
+    pub fn new<I: Into<String>>(columns: impl IntoIterator<Item = I>) -> Self {
+        Self {
+            columns: columns.into_iter().map(Into::into).collect(),
+            weights: Vec::new(),
+            rows: Vec::new(),
+            selected: None,
+            sorted: None,
+            select: Rc::new(|_| String::new()),
+            sort: Rc::new(|_| String::new()),
+        }
+    }
+    /// Relative column widths.
+    #[must_use]
+    pub fn weights(mut self, weights: impl IntoIterator<Item = f32>) -> Self {
+        self.weights = weights.into_iter().collect();
+        self
+    }
+    /// Add a row of cells.
+    #[must_use]
+    pub fn rows<I: Into<String>>(mut self, rows: impl IntoIterator<Item = Vec<I>>) -> Self {
+        self.rows = rows
+            .into_iter()
+            .map(|r| r.into_iter().map(Into::into).collect())
+            .collect();
+        self
+    }
+    /// The selected row.
+    #[must_use]
+    pub fn selected(mut self, row: usize) -> Self {
+        self.selected = Some(row);
+        self
+    }
+    /// Show a sort arrow on `column`.
+    #[must_use]
+    pub fn sorted(mut self, column: usize, ascending: bool) -> Self {
+        self.sorted = Some((column, ascending));
+        self
+    }
+    /// Attributes of row `i`, for the page's script to handle a choice.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.select = Rc::new(attrs);
+        self
+    }
+    /// Make headers clickable; attributes of column `i`.
+    #[must_use]
+    pub fn on_sort(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.sort = Rc::new(attrs);
+        self
+    }
+}
+
+impl Render for Table {
+    fn html(&self, cx: &Cx) -> String {
+        let total: f32 = self.weights.iter().sum();
+        let mut o = String::from("<table class=\"dodai-table\">");
+        if total > 0.0 {
+            o.push_str("<colgroup>");
+            for w in &self.weights {
+                o.push_str(&format!("<col style=\"width:{:.1}%\">", w / total * 100.0));
+            }
+            o.push_str("</colgroup>");
+        }
+        o.push_str("<thead><tr>");
+        for (i, c) in self.columns.iter().enumerate() {
+            let arrow = match self.sorted {
+                Some((col, up)) if col == i => html::icon(
+                    cx,
+                    if up {
+                        IconId::ArrowUp
+                    } else {
+                        IconId::ArrowDown
+                    },
+                    14,
+                    false,
+                ),
+                _ => String::new(),
+            };
+            o.push_str(&format!(
+                "<th {}>{}{arrow}</th>",
+                (self.sort)(i),
+                html::esc(c)
+            ));
+        }
+        o.push_str("</tr></thead><tbody>");
+        for (r, row) in self.rows.iter().enumerate() {
+            let cur = if self.selected == Some(r) {
+                " aria-selected=\"true\""
+            } else {
+                ""
+            };
+            o.push_str(&format!("<tr{cur} {}>", (self.select)(r)));
+            for c in row {
+                o.push_str(&format!("<td>{}</td>", html::esc(c)));
+            }
+            o.push_str("</tr>");
+        }
+        o.push_str("</tbody></table>");
+        o
+    }
+}
+
+/// A block of code.
+#[derive(Clone, Debug)]
+pub struct CodeBlock {
+    code: String,
+    language: String,
+    line_numbers: bool,
+    max_height: Option<u32>,
+}
+
+impl CodeBlock {
+    /// Showing this code.
+    pub fn new(code: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            language: String::new(),
+            line_numbers: false,
+            max_height: None,
+        }
+    }
+    /// Language, as a caption.
+    #[must_use]
+    pub fn language(mut self, language: impl Into<String>) -> Self {
+        self.language = language.into();
+        self
+    }
+    /// Show line numbers.
+    #[must_use]
+    pub fn line_numbers(mut self) -> Self {
+        self.line_numbers = true;
+        self
+    }
+    /// Scroll vertically past this height in px.
+    #[must_use]
+    pub fn max_height(mut self, px: u32) -> Self {
+        self.max_height = Some(px);
+        self
+    }
+}
+
+impl Render for CodeBlock {
+    fn html(&self, _: &Cx) -> String {
+        let lines: String = self
+            .code
+            .split('\n')
+            .enumerate()
+            .map(|(i, l)| {
+                let n = if self.line_numbers {
+                    format!("<span class=\"dodai-muted\" style=\"display:inline-block;width:2.5em\">{}</span>", i + 1)
+                } else {
+                    String::new()
+                };
+                format!("<div style=\"min-height:1.3em\">{n}{}</div>", html::esc(l))
+            })
+            .collect();
+        let h = self.max_height.map_or(String::new(), |h| {
+            format!("max-height:{h}px;overflow-y:auto;")
+        });
+        let lang = if self.language.is_empty() {
+            String::new()
+        } else {
+            format!(" data-lang=\"{}\"", html::esc(&self.language))
+        };
+        format!("<pre class=\"dodai-code\" style=\"{h}\"{lang}><code>{lines}</code></pre>")
+    }
+}
+
+/// A small caption text.
+#[derive(Clone, Debug)]
+pub struct Label {
+    text: String,
+}
+
+impl Label {
+    /// With this text.
+    pub fn new(text: impl Into<String>) -> Self {
+        Self { text: text.into() }
+    }
+}
+
+impl Render for Label {
+    fn html(&self, _: &Cx) -> String {
+        format!(
+            "<span class=\"dodai-label\">{}</span>",
+            html::esc(&self.text)
+        )
+    }
+}
+
+/// A picture from a URL.
+#[derive(Clone, Debug)]
+pub struct Image {
+    url: String,
+    size: Option<(u32, u32)>,
+    fit: ImageFit,
+    caption: Option<String>,
+}
+
+impl Image {
+    /// Loading this URL.
+    pub fn new(url: impl Into<String>) -> Self {
+        Self {
+            url: url.into(),
+            size: None,
+            fit: ImageFit::Cover,
+            caption: None,
+        }
+    }
+    /// Width and height in px.
+    #[must_use]
+    pub fn size(mut self, w: u32, h: u32) -> Self {
+        self.size = Some((w, h));
+        self
+    }
+    /// How the picture fills its box.
+    #[must_use]
+    pub fn fit(mut self, fit: ImageFit) -> Self {
+        self.fit = fit;
+        self
+    }
+    /// Caption text below.
+    #[must_use]
+    pub fn caption(mut self, text: impl Into<String>) -> Self {
+        self.caption = Some(text.into());
+        self
+    }
+}
+
+impl Render for Image {
+    fn html(&self, _: &Cx) -> String {
+        let fit = match self.fit {
+            ImageFit::Cover => "cover",
+            ImageFit::Contain => "contain",
+            ImageFit::Fill => "fill",
+        };
+        let (w, h) = self.size.map_or((String::new(), String::new()), |(w, h)| {
+            (format!("width:{w}px;"), format!("height:{h}px;"))
+        });
+        let cap = self.caption.as_ref().map_or(String::new(), |c| {
+            format!(
+                "<figcaption class=\"dodai-muted\">{}</figcaption>",
+                html::esc(c)
+            )
+        });
+        format!(
+            "<figure style=\"margin:0\"><img src=\"{}\" alt=\"{}\" style=\"{w}{h}object-fit:{fit}\">{cap}</figure>",
+            html::esc(&self.url),
+            html::esc(self.caption.as_deref().unwrap_or(""))
+        )
+    }
+}
+
+/// A row of single-character cells for a one-time code.
+#[derive(Clone, Debug)]
+pub struct OtpInput {
+    len: usize,
+    value: String,
+    masked: bool,
+    disabled: bool,
+    alphanumeric: bool,
+}
+
+impl OtpInput {
+    /// With `len` cells.
+    pub fn new(len: usize) -> Self {
+        Self {
+            len,
+            value: String::new(),
+            masked: false,
+            disabled: false,
+            alphanumeric: false,
+        }
+    }
+    /// Fill the cells from outside.
+    #[must_use]
+    pub fn value(mut self, text: impl Into<String>) -> Self {
+        self.value = text.into();
+        self
+    }
+    /// Show `•` instead of the character.
+    #[must_use]
+    pub fn masked(mut self) -> Self {
+        self.masked = true;
+        self
+    }
+    /// Disable interaction.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.disabled = true;
+        self
+    }
+    /// Accept letters as well as digits.
+    #[must_use]
+    pub fn alphanumeric(mut self) -> Self {
+        self.alphanumeric = true;
+        self
+    }
+}
+
+impl Render for OtpInput {
+    fn html(&self, _: &Cx) -> String {
+        let chars: Vec<char> = self.value.chars().collect();
+        let kind = if self.masked { "password" } else { "text" };
+        let mode = if self.alphanumeric { "text" } else { "numeric" };
+        let dis = if self.disabled { " disabled" } else { "" };
+        let cells: String = (0..self.len)
+            .map(|i| {
+                let v = chars.get(i).map_or(String::new(), |c| html::esc(&c.to_string()));
+                format!("<input class=\"dodai-otp__cell\" type=\"{kind}\" inputmode=\"{mode}\" maxlength=\"1\" value=\"{v}\"{dis}>")
+            })
+            .collect();
+        format!("<div class=\"dodai-otp\" role=\"group\">{cells}</div>")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2953,5 +3422,91 @@ mod tests {
         let t = page(|c| Toast::new(Tone::Success, "Done").html(c));
         assert!(t.contains("Done") && t.contains("role=\"status\""));
         assert!(page(|c| Text::new("a<b").muted().html(c)).contains("dodai-muted\">a&lt;b"));
+    }
+
+    #[test]
+    fn list_table_and_code_render_their_options() {
+        let l = page(|c| {
+            List::new([
+                ListItem::new("A")
+                    .overline("o")
+                    .supporting("s")
+                    .trailing("t")
+                    .icon(IconId::Home)
+                    .selected(true),
+                ListItem::new("B").disabled().on_click("data-b=1"),
+            ])
+            .html(c)
+        });
+        assert!(
+            l.contains(">o<")
+                && l.contains(">s<")
+                && l.contains(">t<")
+                && l.matches("<hr").count() == 1
+                && l.contains("disabled data-b=1")
+        );
+        let t = page(|c| {
+            Table::new(["N", "V"])
+                .weights([1.0, 3.0])
+                .rows([vec!["a<", "1"], vec!["b", "2"]])
+                .selected(1)
+                .sorted(0, true)
+                .on_select(|i| format!("data-r={i}"))
+                .on_sort(|i| format!("data-c={i}"))
+                .html(c)
+        });
+        assert!(
+            t.contains("width:25.0%")
+                && t.contains("a&lt;")
+                && t.contains("aria-selected")
+                && t.contains("data-r=1")
+                && t.contains("data-c=1")
+                && t.contains("<svg")
+        );
+        let code = page(|c| {
+            CodeBlock::new("a\n<b>")
+                .language("rs")
+                .line_numbers()
+                .max_height(80)
+                .html(c)
+        });
+        assert!(
+            code.contains("max-height:80px")
+                && code.contains("&lt;b&gt;")
+                && code.contains(">2<")
+                && code.contains("data-lang=\"rs\"")
+        );
+    }
+
+    #[test]
+    fn label_image_and_otp_render() {
+        assert!(page(|c| Label::new("L&").html(c)).contains("L&amp;"));
+        let i = page(|c| {
+            Image::new("a.png?x=\"1")
+                .size(10, 20)
+                .fit(ImageFit::Contain)
+                .caption("cap")
+                .html(c)
+        });
+        assert!(
+            i.contains("width:10px;height:20px")
+                && i.contains("contain")
+                && i.contains("cap")
+                && i.contains("&quot;")
+        );
+        let o = page(|c| {
+            OtpInput::new(4)
+                .value("12")
+                .masked()
+                .alphanumeric()
+                .disabled()
+                .html(c)
+        });
+        assert!(
+            o.matches("<input").count() == 4
+                && o.contains("value=\"2\"")
+                && o.contains("password")
+                && o.contains("disabled")
+        );
     }
 }
