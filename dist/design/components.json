@@ -23,6 +23,7 @@
         "iced",
         "dioxus",
         "bevy",
+        "topcoat",
         "leptos",
         "yew"
       ]
@@ -934,6 +935,7 @@
         "iced",
         "dioxus",
         "bevy",
+        "topcoat",
         "leptos",
         "yew"
       ]
@@ -958,6 +960,7 @@
         "gpui",
         "dioxus",
         "bevy",
+        "topcoat",
         "leptos",
         "yew"
       ]
@@ -970,6 +973,7 @@
         "gpui",
         "dioxus",
         "bevy",
+        "topcoat",
         "leptos",
         "yew"
       ]
@@ -1187,6 +1191,7 @@
         "iced",
         "dioxus",
         "bevy",
+        "topcoat",
         "leptos",
         "yew"
       ]
@@ -1642,6 +1647,7 @@
         "iced",
         "dioxus",
         "bevy",
+        "topcoat",
         "leptos",
         "yew"
       ]
@@ -1655,6 +1661,7 @@
         "iced",
         "dioxus",
         "bevy",
+        "topcoat",
         "leptos",
         "yew"
       ]

@@ -1889,6 +1889,350 @@ impl Render for Fab {
     }
 }
 
+/// A bar of icon actions.
+#[derive(Clone, Debug, Default)]
+pub struct Toolbar {
+    floating: bool,
+    vibrant: bool,
+    icons: Vec<IconId>,
+}
+
+impl Toolbar {
+    /// An empty toolbar.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// A lifted pill that hugs its content.
+    #[must_use]
+    pub fn floating(mut self) -> Self {
+        self.floating = true;
+        self
+    }
+    /// Primary container colours.
+    #[must_use]
+    pub fn vibrant(mut self) -> Self {
+        self.vibrant = true;
+        self
+    }
+    /// Add an action.
+    #[must_use]
+    pub fn action(mut self, icon: IconId) -> Self {
+        self.icons.push(icon);
+        self
+    }
+}
+
+impl Render for Toolbar {
+    fn html(&self, cx: &Cx) -> String {
+        let btn = html::Btn {
+            variant: Some(ButtonVariant::Ghost),
+            icon_only: true,
+            ..html::Btn::default()
+        };
+        let inner: String = self
+            .icons
+            .iter()
+            .map(|i| {
+                html::button(
+                    cx,
+                    &btn,
+                    &Surface::default(),
+                    "",
+                    &html::icon(cx, *i, 18, false),
+                )
+            })
+            .collect();
+        let width = if self.floating { "fit-content" } else { "100%" };
+        html::kit_box(
+            cx,
+            Kit::Toolbar {
+                floating: self.floating,
+                vibrant: self.vibrant,
+            },
+            &format!("width:{width};gap:var(--dodai-space-xs);flex:none"),
+            &Surface::default(),
+            false,
+            "role=\"toolbar\"",
+            &inner,
+        )
+    }
+}
+
+/// One destination of a navigation bar, rail or drawer.
+#[derive(Clone)]
+pub struct NavigationItem {
+    label: String,
+    icon: Option<IconId>,
+    badge: Option<String>,
+    selected: bool,
+    click: String,
+}
+
+impl NavigationItem {
+    /// A destination with this label.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            icon: None,
+            badge: None,
+            selected: false,
+            click: String::new(),
+        }
+    }
+    /// Leading icon.
+    #[must_use]
+    pub fn icon(mut self, icon: IconId) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+    /// Count or short text.
+    #[must_use]
+    pub fn badge(mut self, text: impl Into<String>) -> Self {
+        self.badge = Some(text.into());
+        self
+    }
+    /// The selected destination.
+    #[must_use]
+    pub fn selected(mut self, on: bool) -> Self {
+        self.selected = on;
+        self
+    }
+    /// Attributes for the page's script to handle a press.
+    #[must_use]
+    pub fn on_click(mut self, attrs: impl Into<String>) -> Self {
+        self.click = attrs.into();
+        self
+    }
+
+    fn html(&self, cx: &Cx, stacked: bool) -> String {
+        let mut inner = self
+            .icon
+            .map_or(String::new(), |i| html::icon(cx, i, 22, self.selected));
+        inner.push_str(&format!("<span>{}</span>", html::esc(&self.label)));
+        if let Some(b) = &self.badge {
+            inner.push_str(&format!(
+                "<span class=\"dodai-caption\">{}</span>",
+                html::esc(b)
+            ));
+        }
+        let dir = if stacked {
+            "flex-direction:column;gap:2px;"
+        } else {
+            "gap:var(--dodai-space-md);width:100%;"
+        };
+        let attrs = if self.selected {
+            format!("aria-current=\"page\" {}", self.click)
+        } else {
+            self.click.clone()
+        };
+        html::kit_box(
+            cx,
+            Kit::Row {
+                selected: self.selected,
+            },
+            dir,
+            &Surface::default(),
+            true,
+            &attrs,
+            &inner,
+        )
+    }
+}
+
+fn nav(cx: &Cx, items: &[NavigationItem], class: &str, stacked: bool, header: &str) -> String {
+    let rows: String = items.iter().map(|i| i.html(cx, stacked)).collect();
+    format!("<nav class=\"{class}\">{header}{rows}</nav>")
+}
+
+/// A row of destinations along the bottom.
+#[derive(Clone, Default)]
+pub struct NavigationBar {
+    items: Vec<NavigationItem>,
+}
+
+impl NavigationBar {
+    /// An empty bar.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// Add a destination.
+    #[must_use]
+    pub fn item(mut self, item: NavigationItem) -> Self {
+        self.items.push(item);
+        self
+    }
+}
+
+impl Render for NavigationBar {
+    fn html(&self, cx: &Cx) -> String {
+        nav(cx, &self.items, "dodai-navbar", true, "")
+    }
+}
+
+/// A column of destinations along the side.
+#[derive(Clone, Default)]
+pub struct NavigationRail {
+    items: Vec<NavigationItem>,
+    header: String,
+}
+
+impl NavigationRail {
+    /// An empty rail.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// Add a destination.
+    #[must_use]
+    pub fn item(mut self, item: NavigationItem) -> Self {
+        self.items.push(item);
+        self
+    }
+    /// Markup above the destinations (menu button, Fab).
+    #[must_use]
+    pub fn header(mut self, markup: impl Into<String>) -> Self {
+        self.header = markup.into();
+        self
+    }
+}
+
+impl Render for NavigationRail {
+    fn html(&self, cx: &Cx) -> String {
+        nav(cx, &self.items, "dodai-rail", true, &self.header)
+    }
+}
+
+/// A bar across the top with a title.
+#[derive(Clone)]
+pub struct TopAppBar {
+    title: String,
+    leading: Option<IconId>,
+    scrolled: bool,
+}
+
+impl TopAppBar {
+    /// With this title.
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            leading: None,
+            scrolled: false,
+        }
+    }
+    /// Icon before the title.
+    #[must_use]
+    pub fn leading(mut self, icon: IconId) -> Self {
+        self.leading = Some(icon);
+        self
+    }
+    /// Content scrolls beneath the bar: raised look.
+    #[must_use]
+    pub fn scrolled(mut self) -> Self {
+        self.scrolled = true;
+        self
+    }
+}
+
+impl Render for TopAppBar {
+    fn html(&self, cx: &Cx) -> String {
+        let lead = self
+            .leading
+            .map_or(String::new(), |i| html::icon(cx, i, 24, false));
+        let class = if self.scrolled {
+            "dodai-appbar dodai-appbar--scrolled"
+        } else {
+            "dodai-appbar"
+        };
+        format!(
+            "<header class=\"{class}\">{lead}<span class=\"dodai-appbar__title\">{}</span></header>",
+            html::esc(&self.title)
+        )
+    }
+}
+
+/// A search field.
+#[derive(Clone, Debug, Default)]
+pub struct SearchBar {
+    placeholder: String,
+    value: String,
+}
+
+impl SearchBar {
+    /// An empty search field.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// Placeholder text.
+    #[must_use]
+    pub fn placeholder(mut self, text: impl Into<String>) -> Self {
+        self.placeholder = text.into();
+        self
+    }
+    /// Current value.
+    #[must_use]
+    pub fn value(mut self, text: impl Into<String>) -> Self {
+        self.value = text.into();
+        self
+    }
+}
+
+impl Render for SearchBar {
+    fn html(&self, cx: &Cx) -> String {
+        format!(
+            "<label class=\"dodai-search\">{}<input type=\"search\" value=\"{}\" placeholder=\"{}\"></label>",
+            html::icon(cx, IconId::Search, 20, false),
+            html::esc(&self.value),
+            html::esc(&self.placeholder)
+        )
+    }
+}
+
+/// Sections that open and close.
+#[derive(Clone, Debug, Default)]
+pub struct Accordion {
+    items: Vec<(String, String)>,
+    expanded: Vec<usize>,
+}
+
+impl Accordion {
+    /// An empty accordion.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// Add a section: title and body text.
+    #[must_use]
+    pub fn item(mut self, title: impl Into<String>, body: impl Into<String>) -> Self {
+        self.items.push((title.into(), body.into()));
+        self
+    }
+    /// Indices open initially.
+    #[must_use]
+    pub fn expanded(mut self, open: impl IntoIterator<Item = usize>) -> Self {
+        self.expanded = open.into_iter().collect();
+        self
+    }
+}
+
+impl Render for Accordion {
+    fn html(&self, cx: &Cx) -> String {
+        let mut o = String::from("<div class=\"dodai-accordion\">");
+        for (i, (t, b)) in self.items.iter().enumerate() {
+            let open = if self.expanded.contains(&i) {
+                " open"
+            } else {
+                ""
+            };
+            o.push_str(&format!(
+                "<details{open}><summary>{}<span>{}</span></summary><div class=\"dodai-accordion__body\">{}</div></details>",
+                html::icon(cx, IconId::ChevronRight, 18, false),
+                html::esc(t),
+                html::esc(b)
+            ));
+        }
+        o.push_str("</div>");
+        o
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2176,5 +2520,69 @@ mod tests {
                 .html(c)
         });
         assert!(f.contains("New") && f.contains("data-f=1"));
+    }
+
+    #[test]
+    fn navigation_components_render_items_and_selection() {
+        let t = page(|c| {
+            Toolbar::new()
+                .floating()
+                .vibrant()
+                .action(IconId::Plus)
+                .action(IconId::Close)
+                .html(c)
+        });
+        assert!(t.contains("fit-content") && t.matches("<button").count() == 2);
+        let items = || {
+            NavigationItem::new("Home")
+                .icon(IconId::Home)
+                .badge("3")
+                .selected(true)
+                .on_click("data-n=1")
+        };
+        let b = page(|c| {
+            NavigationBar::new()
+                .item(items())
+                .item(NavigationItem::new("Out"))
+                .html(c)
+        });
+        assert!(
+            b.contains("dodai-navbar")
+                && b.contains("aria-current")
+                && b.contains("data-n=1")
+                && b.contains(">3<")
+        );
+        let r = page(|c| {
+            NavigationRail::new()
+                .header("<i>H</i>")
+                .item(items())
+                .html(c)
+        });
+        assert!(r.contains("dodai-rail") && r.contains("<i>H</i>"));
+    }
+
+    #[test]
+    fn app_bar_search_and_accordion_render_their_options() {
+        let a = page(|c| {
+            TopAppBar::new("Inbox")
+                .leading(IconId::Menu)
+                .scrolled()
+                .html(c)
+        });
+        assert!(a.contains("Inbox") && a.contains("--scrolled") && a.contains("<svg"));
+        let s = page(|c| SearchBar::new().placeholder("Find").value("a\"b").html(c));
+        assert!(s.contains("placeholder=\"Find\"") && s.contains("a&quot;b"));
+        let acc = page(|c| {
+            Accordion::new()
+                .item("One", "1")
+                .item("Two", "<2>")
+                .expanded([1])
+                .html(c)
+        });
+        assert!(
+            acc.matches("<details").count() == 2
+                && acc.matches("<details open").count() == 1
+                && acc.contains("&lt;2&gt;")
+        );
     }
 }

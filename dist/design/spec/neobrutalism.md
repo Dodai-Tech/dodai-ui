@@ -2414,7 +2414,7 @@ Content: `points`.
 
 | component | summary | toolkits |
 | --- | --- | --- |
-| Accordion | Collapsible sections `(title, body)`. Each toggles independently; sections listed in `expanded` start expanded. | gpui, iced, dioxus, bevy, leptos, yew |
+| Accordion | Collapsible sections `(title, body)`. Each toggles independently; sections listed in `expanded` start expanded. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Alert | Inline status message with title + optional body. `banner()` = full solid strip. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Avatar | Initials in a shaped tile, optional status dot. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | AxisGizmo | Orientation gizmo for a 3D view (Z up). Controlled: pass the camera basis. | gpui, iced, dioxus, bevy, leptos, yew |
@@ -2484,10 +2484,10 @@ Content: `points`.
 | ModalDrawer | Modal navigation drawer: a `NavigationDrawer` sliding over the page from the left edge with a scrim; picking an item or clicking the scrim dismisses it. | gpui, dioxus, bevy, leptos, yew |
 | Mono |  | gpui, iced, dioxus, bevy, topcoat, freya, leptos, yew |
 | Muted |  | gpui, iced, dioxus, bevy, topcoat, freya, leptos, yew, tui |
-| NavigationBar | Navigation bar: the destinations side by side along the bottom of a compact screen. | gpui, iced, dioxus, bevy, leptos, yew |
+| NavigationBar | Navigation bar: the destinations side by side along the bottom of a compact screen. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | NavigationDrawer | Vertical drawer: items, section headlines and dividers. | gpui, dioxus, bevy, leptos, yew |
-| NavigationItem | One destination of a drawer or rail. | gpui, dioxus, bevy, leptos, yew |
-| NavigationRail | Narrow icon rail (width from the design's tokens): label under each icon, indicator pill behind the icon. | gpui, dioxus, bevy, leptos, yew |
+| NavigationItem | One destination of a drawer or rail. | gpui, dioxus, bevy, topcoat, leptos, yew |
+| NavigationRail | Narrow icon rail (width from the design's tokens): label under each icon, indicator pill behind the icon. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | NumberStepper | − value + control. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | OtpInput | Row of single-character cells for verification codes. Type or paste; Backspace deletes. | gpui, dioxus, bevy, leptos, yew |
 | PageGrid | The design's page grid (columns, gap and outer margins at the viewport width) laid out as wrapping rows of cells that each span a number of columns. | gpui, dioxus, bevy, leptos, yew |
@@ -2503,7 +2503,7 @@ Content: `points`.
 | Scanlines | Absolutely-positioned overlay filling its (relative) parent. Place it as the last child of the root. It adds no hitbox, so it never blocks input. | gpui, iced, dioxus, bevy, slint, leptos, yew, tui |
 | ScrollArea | Scroll container with thin themed scrollbars (drag a thumb or use the wheel). Scrolls vertically; `horizontal` adds the other axis. | gpui, dioxus, bevy, leptos, yew |
 | ScrollSpy |  | gpui, dioxus, bevy, leptos, yew |
-| SearchBar | Search field shell: leading glyph + placeholder/value text; click to focus your own input. Use `TextInput` inside for real editing. | gpui, iced, dioxus, bevy, leptos, yew |
+| SearchBar | Search field shell: leading glyph + placeholder/value text; click to focus your own input. Use `TextInput` inside for real editing. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | SearchView | Full-text search: input, clear button and a fuzzy-filtered result list with matched characters highlighted. Owns no state: pass the TextInput entity and an `open` flag. | gpui, dioxus, bevy, leptos, yew |
 | Segmented | Exclusive option group in one bordered strip. Controlled. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Select | Dropdown list. Controlled: pass `selected` and update it in `on_select`. Keyboard (trigger focused): ↑/↓ move, Enter/Space open or choose, Esc close. | gpui, dioxus, bevy, topcoat, freya, leptos, yew |
@@ -2537,8 +2537,8 @@ Content: `points`.
 | Timer | Countdown timer with a progress ring, start/pause/reset and ±1 min. | gpui, dioxus, bevy, leptos, yew |
 | Toast | Compact floating notification: raised surface, tone bar at the left, glow from tokens. | gpui, iced, dioxus, bevy, leptos, yew |
 | Toggle | On/off switch. | gpui, dioxus, bevy, egui, slint, leptos, yew, tui |
-| Toolbar | Compact bar of actions (children), optionally with a trailing floating action. | gpui, iced, dioxus, bevy, leptos, yew |
-| TopAppBar | Top app bar: leading glyph, title, trailing actions (children). | gpui, iced, dioxus, bevy, leptos, yew |
+| Toolbar | Compact bar of actions (children), optionally with a trailing floating action. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
+| TopAppBar | Top app bar: leading glyph, title, trailing actions (children). | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | TreeItem | Node of a TreeView. `expanded` is owned by the caller (controlled). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | TreeNavigation | Navigation tree that keeps its own expansion and selection: a click on a branch folds or unfolds it, a click on a leaf selects it and calls `on_select`. Built on TreeView. It never touches global state, so it can show any hierarchy (design systems and their themes, files, settings) without side effects. | gpui, dioxus, bevy, leptos, yew |
 | TreeRow | One visible row of a flattened tree. | gpui, iced, dioxus, bevy, leptos, yew |
