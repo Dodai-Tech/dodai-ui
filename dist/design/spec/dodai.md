@@ -2425,7 +2425,7 @@ Content: `points`.
 | Breadcrumb | Path trail; the last crumb is the current page. Earlier crumbs are clickable. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Button | Themed button. Construct with an id so hover/press state can be tracked. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui, xilem |
 | Card | Container with optional headline, supporting text and children. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
-| Carousel | Controlled carousel; each item gets a fixed `item_width`. | gpui, dioxus, bevy, leptos, yew |
+| Carousel | Controlled carousel; each item gets a fixed `item_width`. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Checkbox | Checkbox with a ✓ mark. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui |
 | Chip | Selectable filter chip with optional ✕ remove affordance. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | CircularProgress | Ring progress. `new(0.0..=1.0)` is determinate; `indeterminate` spins. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
@@ -2437,7 +2437,7 @@ Content: `points`.
 | Command | One command in a CommandPalette. | gpui, dioxus, bevy, leptos, yew |
 | CommandPalette | Modal launcher: query input on top, filtered commands below. `on_run` receives the index into the original `commands`. | gpui, dioxus, bevy, leptos, yew |
 | ContextMenu | Right-click anywhere on the wrapped area to open a Menu at the pointer. | gpui, dioxus, bevy, topcoat, leptos, yew |
-| CountUp | Animated numeric readout (`0 -> value`). | gpui, dioxus, bevy, leptos, yew |
+| CountUp | Animated numeric readout (`0 -> value`). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | DataTable | Table with sorting (click a header), filtering, row selection, draggable column edges and windowed rendering for long lists. | gpui, dioxus, bevy, leptos, yew |
 | DateInput | Typed date entry (the picker's text-input mode): a labelled field that reports each valid date and shows an error line for text that is not one. | gpui, dioxus, bevy, leptos, yew |
 | DatePicker | Controlled month calendar. | gpui, dioxus, bevy, topcoat, leptos, yew |
@@ -2485,7 +2485,7 @@ Content: `points`.
 | Mono |  | gpui, iced, dioxus, bevy, topcoat, freya, leptos, yew |
 | Muted |  | gpui, iced, dioxus, bevy, topcoat, freya, leptos, yew, tui |
 | NavigationBar | Navigation bar: the destinations side by side along the bottom of a compact screen. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
-| NavigationDrawer | Vertical drawer: items, section headlines and dividers. | gpui, dioxus, bevy, leptos, yew |
+| NavigationDrawer | Vertical drawer: items, section headlines and dividers. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | NavigationItem | One destination of a drawer or rail. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | NavigationRail | Narrow icon rail (width from the design's tokens): label under each icon, indicator pill behind the icon. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | NumberStepper | − value + control. | gpui, dioxus, bevy, topcoat, leptos, yew |
@@ -2504,7 +2504,7 @@ Content: `points`.
 | ScrollArea | Scroll container with thin themed scrollbars (drag a thumb or use the wheel). Scrolls vertically; `horizontal` adds the other axis. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | ScrollSpy |  | gpui, dioxus, bevy, leptos, yew |
 | SearchBar | Search field shell: leading glyph + placeholder/value text; click to focus your own input. Use `TextInput` inside for real editing. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
-| SearchView | Full-text search: input, clear button and a fuzzy-filtered result list with matched characters highlighted. Owns no state: pass the TextInput entity and an `open` flag. | gpui, dioxus, bevy, leptos, yew |
+| SearchView | Full-text search: input, clear button and a fuzzy-filtered result list with matched characters highlighted. Owns no state: pass the TextInput entity and an `open` flag. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Segmented | Exclusive option group in one bordered strip. Controlled. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Select | Dropdown list. Controlled: pass `selected` and update it in `on_select`. Keyboard (trigger focused): ↑/↓ move, Enter/Space open or choose, Esc close. | gpui, dioxus, bevy, topcoat, freya, leptos, yew |
 | SelectOption | One entry of a Select. | gpui, dioxus, bevy, leptos, yew |
@@ -2518,7 +2518,7 @@ Content: `points`.
 | SnapStack | Items stacked vertically, one shown at a time. The wheel turns one page a notch; two fingers drag the stack and snap the nearest page into place when lifted. At either end the scroll passes on, so a page around the stack still scrolls. Small dots just past the trailing edge show where. | gpui, dioxus, bevy, leptos, yew |
 | Spinner | Indeterminate spinner: a row of bars with a travelling highlight. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew |
 | SplitButton | A button with a trailing menu toggle: `[ Label / ▾ ]`. `on_click` runs the main action, `on_toggle` opens or closes the menu (rendered by the caller, e.g. a `DropdownMenu`). `crop(Left)` cuts the lead's outer corner, `crop(Right)` the menu's. | gpui, dioxus, bevy, topcoat, leptos, yew |
-| SplitPane | Two panes with a draggable divider (controlled ratio of the first pane). | gpui, dioxus, bevy, leptos, yew |
+| SplitPane | Two panes with a draggable divider (controlled ratio of the first pane). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Stepper | Multi-step progress: numbered nodes joined by lines. Done steps show ✓. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Stopwatch | Chronometer: start/stop, lap, reset; shows the newest laps with splits. | gpui, dioxus, bevy, leptos, yew |
 | Table | Data table: header + rows, optional selected row. Cells are text. Column `i` gets flex weight `weights[i]` (default 1). | gpui, dioxus, bevy, topcoat, leptos, yew |

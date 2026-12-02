@@ -3848,6 +3848,338 @@ impl Render for ScrollArea {
     }
 }
 
+/// A column of destinations and section headings.
+#[derive(Clone, Default)]
+pub struct NavigationDrawer {
+    parts: Vec<String>,
+    items: Vec<NavigationItem>,
+    width: Option<u32>,
+    dismiss: Option<String>,
+}
+
+impl NavigationDrawer {
+    /// An empty drawer.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// Add a destination.
+    #[must_use]
+    pub fn item(mut self, item: NavigationItem) -> Self {
+        self.parts.push(format!("\u{1}{}", self.items.len()));
+        self.items.push(item);
+        self
+    }
+    /// Section headline above the following items.
+    #[must_use]
+    pub fn headline(mut self, text: impl Into<String>) -> Self {
+        self.parts.push(format!(
+            "<span class=\"dodai-caption dodai-drawer__head\">{}</span>",
+            html::esc(&text.into())
+        ));
+        self
+    }
+    /// Add a divider.
+    #[must_use]
+    pub fn divider(mut self) -> Self {
+        self.parts.push("<hr class=\"dodai-divider\">".into());
+        self
+    }
+    /// Width in px.
+    #[must_use]
+    pub fn width(mut self, px: u32) -> Self {
+        self.width = Some(px);
+        self
+    }
+    /// Show as a modal over a scrim; attributes of the scrim close it.
+    #[must_use]
+    pub fn modal(mut self, dismiss_attrs: impl Into<String>) -> Self {
+        self.dismiss = Some(dismiss_attrs.into());
+        self
+    }
+}
+
+impl Render for NavigationDrawer {
+    fn html(&self, cx: &Cx) -> String {
+        let body: String = self
+            .parts
+            .iter()
+            .map(|p| match p.strip_prefix('\u{1}') {
+                Some(i) => self.items[i.parse::<usize>().unwrap_or(0)].html(cx, false),
+                None => p.clone(),
+            })
+            .collect();
+        let w = self.width.unwrap_or(300);
+        let drawer = format!("<nav class=\"dodai-drawer\" style=\"width:{w}px\" onclick=\"event.stopPropagation()\">{body}</nav>");
+        match &self.dismiss {
+            Some(d) => format!("<div class=\"dodai-scrim dodai-scrim--start\" {d}>{drawer}</div>"),
+            None => drawer,
+        }
+    }
+}
+
+/// Two panes with a draggable divider.
+#[derive(Clone)]
+pub struct SplitPane {
+    ratio: f32,
+    height: Option<u32>,
+    first: String,
+    second: String,
+}
+
+impl SplitPane {
+    /// Split at `ratio` (0-1) of the width.
+    pub fn new(ratio: f32) -> Self {
+        Self {
+            ratio: ratio.clamp(0.05, 0.95),
+            height: None,
+            first: String::new(),
+            second: String::new(),
+        }
+    }
+    /// Height in px.
+    #[must_use]
+    pub fn height(mut self, px: u32) -> Self {
+        self.height = Some(px);
+        self
+    }
+    /// The first pane.
+    #[must_use]
+    pub fn first(mut self, markup: impl Into<String>) -> Self {
+        self.first = markup.into();
+        self
+    }
+    /// The second pane.
+    #[must_use]
+    pub fn second(mut self, markup: impl Into<String>) -> Self {
+        self.second = markup.into();
+        self
+    }
+}
+
+impl Render for SplitPane {
+    fn html(&self, _: &Cx) -> String {
+        let h = self
+            .height
+            .map_or(String::new(), |h| format!("height:{h}px;"));
+        format!(
+            "<div class=\"dodai-split-pane\" style=\"{h}\"><div style=\"flex:{:.4}\">{}</div><div class=\"dodai-split-pane__bar\" role=\"separator\"></div><div style=\"flex:{:.4}\">{}</div></div>",
+            self.ratio,
+            self.first,
+            1.0 - self.ratio,
+            self.second
+        )
+    }
+}
+
+/// A search field with a list of matches under it.
+#[derive(Clone)]
+pub struct SearchView {
+    input: String,
+    items: Vec<String>,
+    open: bool,
+    recent: usize,
+    max_rows: Option<u32>,
+    select: ItemAttrs,
+}
+
+impl SearchView {
+    /// With this text in the input.
+    pub fn new(input: impl Into<String>) -> Self {
+        Self {
+            input: input.into(),
+            items: Vec::new(),
+            open: false,
+            recent: 0,
+            max_rows: None,
+            select: Rc::new(|_| String::new()),
+        }
+    }
+    /// The items to search.
+    #[must_use]
+    pub fn items<I: Into<String>>(mut self, items: impl IntoIterator<Item = I>) -> Self {
+        self.items = items.into_iter().map(Into::into).collect();
+        self
+    }
+    /// Show the results.
+    #[must_use]
+    pub fn open(mut self) -> Self {
+        self.open = true;
+        self
+    }
+    /// The first `n` items are recent searches (drawn with a history icon).
+    #[must_use]
+    pub fn recent(mut self, n: usize) -> Self {
+        self.recent = n;
+        self
+    }
+    /// Most rows shown before scrolling.
+    #[must_use]
+    pub fn max_rows(mut self, n: u32) -> Self {
+        self.max_rows = Some(n);
+        self
+    }
+    /// Attributes of item `i`, for the page's script to handle a choice.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.select = Rc::new(attrs);
+        self
+    }
+}
+
+impl Render for SearchView {
+    fn html(&self, cx: &Cx) -> String {
+        let bar = SearchBar::new().value(&self.input).html(cx);
+        if !self.open {
+            return bar;
+        }
+        let needle = self.input.to_lowercase();
+        let rows: String = self
+            .items
+            .iter()
+            .enumerate()
+            .filter(|(i, o)| *i < self.recent || o.to_lowercase().contains(&needle))
+            .map(|(i, o)| {
+                let lead = if i < self.recent {
+                    html::icon(cx, IconId::Clock, 18, false)
+                } else {
+                    String::new()
+                };
+                html::kit_box(
+                    cx,
+                    Kit::Row { selected: false },
+                    "gap:var(--dodai-space-md)",
+                    &Surface::default(),
+                    true,
+                    &(self.select)(i),
+                    &format!("{lead}<span>{}</span>", html::esc(o)),
+                )
+            })
+            .collect();
+        let cap = self.max_rows.map_or(String::new(), |n| {
+            format!("max-height:{}em;overflow-y:auto;", n * 3)
+        });
+        format!("<div class=\"dodai-searchview\">{bar}<div style=\"{cap}\">{rows}</div></div>")
+    }
+}
+
+/// A horizontal strip of items with arrows.
+#[derive(Clone, Default)]
+pub struct Carousel {
+    items: Vec<String>,
+    selected: usize,
+    item_width: Option<u32>,
+    disabled: bool,
+}
+
+impl Carousel {
+    /// An empty carousel.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// Add an item, already rendered.
+    #[must_use]
+    pub fn item(mut self, markup: impl Into<String>) -> Self {
+        self.items.push(markup.into());
+        self
+    }
+    /// The selected item.
+    #[must_use]
+    pub fn selected(mut self, i: usize) -> Self {
+        self.selected = i;
+        self
+    }
+    /// Width of each item in px.
+    #[must_use]
+    pub fn item_width(mut self, px: u32) -> Self {
+        self.item_width = Some(px);
+        self
+    }
+    /// Disable paging.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.disabled = true;
+        self
+    }
+}
+
+impl Render for Carousel {
+    fn html(&self, _: &Cx) -> String {
+        let w = self
+            .item_width
+            .map_or(String::new(), |w| format!("width:{w}px;"));
+        let cells: String = self
+            .items
+            .iter()
+            .enumerate()
+            .map(|(i, it)| {
+                let cur = if i == self.selected {
+                    " aria-current=\"true\""
+                } else {
+                    ""
+                };
+                format!("<div class=\"dodai-carousel__item\" style=\"{w}\"{cur}>{it}</div>")
+            })
+            .collect();
+        let dis = if self.disabled {
+            " aria-disabled=\"true\""
+        } else {
+            ""
+        };
+        format!("<div class=\"dodai-carousel\"{dis}>{cells}</div>")
+    }
+}
+
+/// A number shown with a prefix, suffix and fixed decimals.
+#[derive(Clone, Debug)]
+pub struct CountUp {
+    value: f64,
+    prefix: String,
+    suffix: String,
+    decimals: usize,
+}
+
+impl CountUp {
+    /// Showing this value.
+    pub fn new(value: f64) -> Self {
+        Self {
+            value,
+            prefix: String::new(),
+            suffix: String::new(),
+            decimals: 0,
+        }
+    }
+    /// Text before the number.
+    #[must_use]
+    pub fn prefix(mut self, text: impl Into<String>) -> Self {
+        self.prefix = text.into();
+        self
+    }
+    /// Text after the number.
+    #[must_use]
+    pub fn suffix(mut self, text: impl Into<String>) -> Self {
+        self.suffix = text.into();
+        self
+    }
+    /// Digits after the decimal point.
+    #[must_use]
+    pub fn decimals(mut self, n: usize) -> Self {
+        self.decimals = n;
+        self
+    }
+}
+
+impl Render for CountUp {
+    fn html(&self, _: &Cx) -> String {
+        format!(
+            "<span class=\"dodai-countup\">{}{:.*}{}</span>",
+            html::esc(&self.prefix),
+            self.decimals,
+            self.value,
+            html::esc(&self.suffix)
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4476,5 +4808,76 @@ mod tests {
                 && sa.contains("max-height:80px")
                 && sa.contains("overflow-x:auto")
         );
+    }
+
+    #[test]
+    fn drawer_split_search_carousel_and_countup_render() {
+        let d = page(|c| {
+            NavigationDrawer::new()
+                .headline("Mail")
+                .item(NavigationItem::new("Inbox").selected(true))
+                .divider()
+                .item(NavigationItem::new("Sent"))
+                .width(280)
+                .modal("data-x=1")
+                .html(c)
+        });
+        assert!(
+            d.contains("dodai-scrim--start")
+                && d.contains("data-x=1")
+                && d.contains("width:280px")
+                && d.contains("Mail")
+                && d.contains("<hr")
+        );
+        assert!(d.find("Inbox") < d.find("<hr") && d.find("<hr") < d.find("Sent"));
+        assert!(!page(|c| NavigationDrawer::new().html(c)).contains("scrim"));
+        let sp = page(|c| {
+            SplitPane::new(0.3)
+                .height(100)
+                .first("A")
+                .second("B")
+                .html(c)
+        });
+        assert!(
+            sp.contains("flex:0.3000") && sp.contains("flex:0.7000") && sp.contains("height:100px")
+        );
+        assert!(page(|c| SplitPane::new(5.0).html(c)).contains("flex:0.9500"));
+        let sv = page(|c| {
+            SearchView::new("ap")
+                .items(["old", "Apple", "Pear"])
+                .recent(1)
+                .open()
+                .max_rows(2)
+                .on_select(|i| format!("data-s={i}"))
+                .html(c)
+        });
+        assert!(
+            sv.contains("old")
+                && sv.contains("Apple")
+                && !sv.contains("Pear")
+                && sv.contains("data-s=1")
+                && sv.contains("max-height:6em")
+        );
+        assert!(!page(|c| SearchView::new("").items(["x"]).html(c)).contains("dodai-searchview"));
+        let ca = page(|c| {
+            Carousel::new()
+                .item("a")
+                .item("b")
+                .selected(1)
+                .item_width(90)
+                .disabled()
+                .html(c)
+        });
+        assert!(
+            ca.matches("dodai-carousel__item").count() == 2
+                && ca.contains("aria-disabled")
+                && ca.contains("width:90px")
+        );
+        assert!(page(|c| CountUp::new(3.14001)
+            .prefix("$")
+            .suffix("k")
+            .decimals(2)
+            .html(c))
+        .contains("$3.14k"));
     }
 }
