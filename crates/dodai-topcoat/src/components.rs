@@ -923,6 +923,247 @@ impl Render for CircularProgress {
     }
 }
 
+/// A rotary control over a range.
+#[derive(Clone)]
+pub struct Knob {
+    value: f32,
+    min: f32,
+    max: f32,
+    size: f32,
+    disabled: bool,
+    change: String,
+}
+
+impl Knob {
+    /// At this value, over `0..=1`.
+    pub fn new(value: f32) -> Self {
+        Self {
+            value,
+            min: 0.0,
+            max: 1.0,
+            size: 64.0,
+            disabled: false,
+            change: String::new(),
+        }
+    }
+    /// Value range.
+    #[must_use]
+    pub fn range(mut self, min: f32, max: f32) -> Self {
+        self.min = min;
+        self.max = max;
+        self
+    }
+    /// Side in px.
+    #[must_use]
+    pub fn size(mut self, size: f32) -> Self {
+        self.size = size;
+        self
+    }
+    /// Disable interaction.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.disabled = true;
+        self
+    }
+    /// Attributes of the knob, for the page's script to handle a change.
+    #[must_use]
+    pub fn on_change(mut self, attrs: impl Into<String>) -> Self {
+        self.change = attrs.into();
+        self
+    }
+}
+
+impl Render for Knob {
+    fn html(&self, cx: &Cx) -> String {
+        html::knob(
+            cx.theme,
+            self.value,
+            self.min,
+            self.max,
+            self.size,
+            self.disabled,
+            &self.change,
+        )
+    }
+}
+
+/// A slider with two thumbs.
+#[derive(Clone)]
+pub struct RangeSlider {
+    lo: f32,
+    hi: f32,
+    min: f32,
+    max: f32,
+    step: f32,
+    vertical: Option<u32>,
+    lo_attrs: String,
+    hi_attrs: String,
+}
+
+impl RangeSlider {
+    /// Selecting `lo..=hi` of `0..=1`.
+    pub fn new(lo: f32, hi: f32) -> Self {
+        Self {
+            lo,
+            hi,
+            min: 0.0,
+            max: 1.0,
+            step: 0.01,
+            vertical: None,
+            lo_attrs: String::new(),
+            hi_attrs: String::new(),
+        }
+    }
+    /// Value range.
+    #[must_use]
+    pub fn range(mut self, min: f32, max: f32) -> Self {
+        self.min = min;
+        self.max = max;
+        self
+    }
+    /// Snap to multiples of `step`.
+    #[must_use]
+    pub fn step(mut self, step: f32) -> Self {
+        self.step = step;
+        self
+    }
+    /// Stand up, `length` px high.
+    #[must_use]
+    pub fn vertical(mut self, length: u32) -> Self {
+        self.vertical = Some(length);
+        self
+    }
+    /// Attributes of the low and high inputs.
+    #[must_use]
+    pub fn on_change(mut self, lo: impl Into<String>, hi: impl Into<String>) -> Self {
+        self.lo_attrs = lo.into();
+        self.hi_attrs = hi.into();
+        self
+    }
+}
+
+impl Render for RangeSlider {
+    fn html(&self, _: &Cx) -> String {
+        html::range_slider(
+            [self.lo, self.hi, self.min, self.max, self.step],
+            self.vertical,
+            &self.lo_attrs,
+            &self.hi_attrs,
+        )
+    }
+}
+
+/// One row of a [`Menu`].
+#[derive(Clone, Debug, Default)]
+pub struct MenuItem {
+    label: String,
+    shortcut: Option<String>,
+    disabled: bool,
+    danger: bool,
+    checked: bool,
+    separator: bool,
+}
+
+impl MenuItem {
+    /// A row with this label.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            ..Self::default()
+        }
+    }
+    /// A rule between groups.
+    pub fn separator() -> Self {
+        Self {
+            separator: true,
+            ..Self::default()
+        }
+    }
+    /// Right-aligned key hint, e.g. `⌘C`.
+    #[must_use]
+    pub fn shortcut(mut self, keys: impl Into<String>) -> Self {
+        self.shortcut = Some(keys.into());
+        self
+    }
+    /// Not pickable.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.disabled = true;
+        self
+    }
+    /// Destructive action.
+    #[must_use]
+    pub fn danger(mut self) -> Self {
+        self.danger = true;
+        self
+    }
+    /// Shows a check before the label.
+    #[must_use]
+    pub fn checked(mut self) -> Self {
+        self.checked = true;
+        self
+    }
+}
+
+impl From<&str> for MenuItem {
+    fn from(label: &str) -> Self {
+        Self::new(label)
+    }
+}
+
+/// A popup list of actions.
+#[derive(Clone)]
+pub struct Menu {
+    items: Vec<MenuItem>,
+    select: ItemAttrs,
+}
+
+impl Menu {
+    /// An empty menu.
+    pub fn new() -> Self {
+        Self {
+            items: Vec::new(),
+            select: Rc::new(|_| String::new()),
+        }
+    }
+    /// The rows.
+    #[must_use]
+    pub fn items<I: Into<MenuItem>>(mut self, items: impl IntoIterator<Item = I>) -> Self {
+        self.items = items.into_iter().map(Into::into).collect();
+        self
+    }
+    /// Attributes of row `i`, for the page's script to handle a choice.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.select = Rc::new(attrs);
+        self
+    }
+}
+
+impl Default for Menu {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Render for Menu {
+    fn html(&self, cx: &Cx) -> String {
+        let rows: Vec<html::MenuRow> = self
+            .items
+            .iter()
+            .map(|r| html::MenuRow {
+                label: &r.label,
+                shortcut: r.shortcut.as_deref(),
+                disabled: r.disabled,
+                danger: r.danger,
+                checked: r.checked,
+                separator: r.separator,
+            })
+            .collect();
+        html::menu(cx, &rows, &*self.select)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1081,5 +1322,34 @@ mod tests {
         });
         assert!(p.contains("data-p=0") && p.contains("data-p=4"));
         assert!(page(|c| CircularProgress::new().value(0.5).html(c)).contains("<svg"));
+    }
+
+    #[test]
+    fn knob_range_slider_and_menu_render_their_options() {
+        assert!(page(|c| Knob::new(5.0)
+            .range(0.0, 10.0)
+            .size(40.0)
+            .disabled()
+            .on_change("data-k=1")
+            .html(c))
+        .contains("data-k=1"));
+        let r = page(|c| {
+            RangeSlider::new(0.2, 0.8)
+                .step(0.1)
+                .on_change("data-lo=1", "data-hi=1")
+                .html(c)
+        });
+        assert!(r.contains("data-lo=1") && r.contains("data-hi=1"));
+        let m = page(|c| {
+            Menu::new()
+                .items([
+                    MenuItem::new("Copy").shortcut("C"),
+                    MenuItem::separator(),
+                    MenuItem::new("Del").danger().disabled(),
+                ])
+                .on_select(|i| format!("data-m={i}"))
+                .html(c)
+        });
+        assert!(m.contains("data-m=0") && m.contains("dodai-menu__sep") && m.contains("Del"));
     }
 }
