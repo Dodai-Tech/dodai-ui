@@ -806,6 +806,7 @@ pub fn pagination(cx: &Cx, pages: usize, page: usize, attrs: &dyn Fn(usize) -> S
 }
 
 /// A node of [`tree`].
+#[derive(Clone, Debug)]
 pub struct TreeItem {
     /// Its label.
     pub label: String,

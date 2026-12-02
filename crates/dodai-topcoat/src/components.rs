@@ -1164,6 +1164,302 @@ impl Render for Menu {
     }
 }
 
+/// A drawn symbol.
+#[derive(Clone, Copy, Debug)]
+pub struct Icon {
+    id: IconId,
+    size: u32,
+    filled: bool,
+}
+
+impl Icon {
+    /// This symbol, 24 px.
+    pub fn new(id: IconId) -> Self {
+        Self {
+            id,
+            size: 24,
+            filled: false,
+        }
+    }
+    /// Size in px.
+    #[must_use]
+    pub fn size(mut self, size: u32) -> Self {
+        self.size = size;
+        self
+    }
+    /// The filled form where the pack has one.
+    #[must_use]
+    pub fn filled(mut self) -> Self {
+        self.filled = true;
+        self
+    }
+}
+
+impl Render for Icon {
+    fn html(&self, cx: &Cx) -> String {
+        html::icon(cx, self.id, self.size, self.filled)
+    }
+}
+
+/// A surface that groups content. Children are markup from other builders.
+#[derive(Clone, Default)]
+pub struct Panel {
+    title: Option<String>,
+    focused: bool,
+    children: Vec<String>,
+}
+
+impl Panel {
+    /// An empty panel.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// Title text.
+    #[must_use]
+    pub fn title(mut self, title: impl Into<String>) -> Self {
+        self.title = Some(title.into());
+        self
+    }
+    /// Highlight border.
+    #[must_use]
+    pub fn focused(mut self) -> Self {
+        self.focused = true;
+        self
+    }
+    /// Add content, already rendered.
+    #[must_use]
+    pub fn child(mut self, markup: impl Into<String>) -> Self {
+        self.children.push(markup.into());
+        self
+    }
+}
+
+impl Render for Panel {
+    fn html(&self, cx: &Cx) -> String {
+        html::panel(
+            cx,
+            self.title.as_deref(),
+            self.focused,
+            false,
+            &Surface::default(),
+            "",
+            &self.children.concat(),
+        )
+    }
+}
+
+/// Progress through named steps.
+#[derive(Clone)]
+pub struct Stepper {
+    steps: Vec<(String, Option<String>)>,
+    current: usize,
+}
+
+impl Stepper {
+    /// These step titles, the first current.
+    pub fn new<I: Into<String>>(steps: impl IntoIterator<Item = I>) -> Self {
+        Self {
+            steps: steps.into_iter().map(|t| (t.into(), None)).collect(),
+            current: 0,
+        }
+    }
+    /// The step in progress; earlier ones are done.
+    #[must_use]
+    pub fn current(mut self, i: usize) -> Self {
+        self.current = i;
+        self
+    }
+}
+
+impl Render for Stepper {
+    fn html(&self, cx: &Cx) -> String {
+        let items: Vec<html::StepItem> = self
+            .steps
+            .iter()
+            .map(|(t, d)| html::StepItem {
+                title: t,
+                detail: d.as_deref(),
+            })
+            .collect();
+        html::steps(cx, &items, self.current)
+    }
+}
+
+/// A `-` value `+` control.
+#[derive(Clone)]
+pub struct NumberStepper {
+    value: i32,
+    min: i32,
+    max: i32,
+    minus: String,
+    plus: String,
+}
+
+impl NumberStepper {
+    /// At this value, over `0..=100`.
+    pub fn new(value: i32) -> Self {
+        Self {
+            value,
+            min: 0,
+            max: 100,
+            minus: String::new(),
+            plus: String::new(),
+        }
+    }
+    /// Value range.
+    #[must_use]
+    pub fn range(mut self, min: i32, max: i32) -> Self {
+        self.min = min;
+        self.max = max;
+        self
+    }
+    /// Attributes of the minus and plus buttons.
+    #[must_use]
+    pub fn on_change(mut self, minus: impl Into<String>, plus: impl Into<String>) -> Self {
+        self.minus = minus.into();
+        self.plus = plus.into();
+        self
+    }
+}
+
+impl Render for NumberStepper {
+    fn html(&self, _: &Cx) -> String {
+        html::stepper(self.value, self.min, self.max, &self.minus, &self.plus)
+    }
+}
+
+/// One entry of a [`Timeline`].
+#[derive(Clone, Debug)]
+pub struct TimelineEvent {
+    title: String,
+    time: String,
+    detail: Option<String>,
+    tone: Option<Tone>,
+}
+
+impl TimelineEvent {
+    /// An event with this title.
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            time: String::new(),
+            detail: None,
+            tone: None,
+        }
+    }
+    /// Time label.
+    #[must_use]
+    pub fn time(mut self, time: impl Into<String>) -> Self {
+        self.time = time.into();
+        self
+    }
+    /// Detail text.
+    #[must_use]
+    pub fn detail(mut self, detail: impl Into<String>) -> Self {
+        self.detail = Some(detail.into());
+        self
+    }
+    /// Colour of its dot.
+    #[must_use]
+    pub fn tone(mut self, tone: Tone) -> Self {
+        self.tone = Some(tone);
+        self
+    }
+}
+
+/// Events in order.
+#[derive(Clone, Debug)]
+pub struct Timeline {
+    events: Vec<TimelineEvent>,
+}
+
+impl Timeline {
+    /// With these events.
+    pub fn new(events: impl IntoIterator<Item = TimelineEvent>) -> Self {
+        Self {
+            events: events.into_iter().collect(),
+        }
+    }
+}
+
+impl Render for Timeline {
+    fn html(&self, cx: &Cx) -> String {
+        let events: Vec<html::TimelineItem> = self
+            .events
+            .iter()
+            .map(|e| html::TimelineItem {
+                title: &e.title,
+                time: &e.time,
+                detail: e.detail.as_deref(),
+                tone: e.tone,
+            })
+            .collect();
+        html::timeline(cx, &events)
+    }
+}
+
+/// A node of a [`TreeView`].
+#[derive(Clone, Debug)]
+pub struct TreeItem(html::TreeItem);
+
+impl TreeItem {
+    /// A leaf with this label.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self(html::TreeItem {
+            label: label.into(),
+            icon: None,
+            children: Vec::new(),
+            open: false,
+            selected: false,
+        })
+    }
+    /// An icon before the label.
+    #[must_use]
+    pub fn icon(mut self, icon: IconId) -> Self {
+        self.0.icon = Some(icon);
+        self
+    }
+    /// Starts open.
+    #[must_use]
+    pub fn expanded(mut self) -> Self {
+        self.0.open = true;
+        self
+    }
+    /// Drawn as the picked row.
+    #[must_use]
+    pub fn selected(mut self) -> Self {
+        self.0.selected = true;
+        self
+    }
+    /// The nodes below this one.
+    #[must_use]
+    pub fn children(mut self, items: impl IntoIterator<Item = TreeItem>) -> Self {
+        self.0.children = items.into_iter().map(|i| i.0).collect();
+        self
+    }
+}
+
+/// A tree of nodes.
+#[derive(Clone, Debug)]
+pub struct TreeView {
+    items: Vec<html::TreeItem>,
+}
+
+impl TreeView {
+    /// With these top-level nodes.
+    pub fn new(items: impl IntoIterator<Item = TreeItem>) -> Self {
+        Self {
+            items: items.into_iter().map(|i| i.0).collect(),
+        }
+    }
+}
+
+impl Render for TreeView {
+    fn html(&self, cx: &Cx) -> String {
+        html::tree(cx, &self.items)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1351,5 +1647,46 @@ mod tests {
                 .html(c)
         });
         assert!(m.contains("data-m=0") && m.contains("dodai-menu__sep") && m.contains("Del"));
+    }
+
+    #[test]
+    fn icon_panel_and_stepper_render_their_options() {
+        assert!(
+            page(|c| Icon::new(IconId::Check).size(32).filled().html(c)).contains("width=\"32\"")
+        );
+        let p = page(|c| Panel::new().title("T").focused().child("<i>x</i>").html(c));
+        assert!(
+            p.contains("dodai-panel--focus")
+                && p.contains("dodai-panel__title")
+                && p.contains("<i>x</i>")
+        );
+        let st = page(|c| Stepper::new(["a", "b", "c"]).current(1).html(c));
+        assert!(st.contains("dodai-steps"));
+        let n = page(|c| {
+            NumberStepper::new(0)
+                .range(0, 5)
+                .on_change("data-m=1", "data-p=1")
+                .html(c)
+        });
+        assert!(n.contains("data-m=1") && n.contains("disabled"));
+    }
+
+    #[test]
+    fn timeline_and_tree_render_nested_content() {
+        let t = page(|c| {
+            Timeline::new([TimelineEvent::new("Built")
+                .time("now")
+                .detail("ok")
+                .tone(Tone::Success)])
+            .html(c)
+        });
+        assert!(t.contains("Built") && t.contains("now") && t.contains("ok"));
+        let tr = page(|c| {
+            TreeView::new([TreeItem::new("src")
+                .expanded()
+                .children([TreeItem::new("main.rs").selected()])])
+            .html(c)
+        });
+        assert!(tr.contains("src") && tr.contains("main.rs"));
     }
 }
