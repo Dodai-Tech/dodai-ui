@@ -14,7 +14,9 @@
 //! script decides what the raw attribute string they take means (see [`crate::html`]).
 
 use crate::html::{self, Cx};
-use dodai_core::{BubblePlacement, ButtonCrop, ButtonVariant, ControlSize, Surface, Tone};
+use dodai_core::{
+    BubblePlacement, ButtonCrop, ButtonVariant, CardVariant, ControlSize, Kit, Surface, Tone,
+};
 use dodai_icons::IconId;
 use std::rc::Rc;
 
@@ -1460,6 +1462,433 @@ impl Render for TreeView {
     }
 }
 
+fn message_bar(
+    cx: &Cx,
+    tone: Tone,
+    banner: bool,
+    title: &str,
+    message: &str,
+    action: Option<&str>,
+    dismissible: bool,
+) -> String {
+    let mut inner = html::icon(cx, html::alert_icon(tone), 20, false);
+    inner.push_str("<span class=\"dodai-col-text\">");
+    if !title.is_empty() {
+        inner.push_str(&format!("<strong>{}</strong>", html::esc(title)));
+    }
+    inner.push_str(&format!("<span>{}</span></span>", html::esc(message)));
+    if let Some(a) = action {
+        inner.push_str(&format!(
+            "<button class=\"dodai-btn dodai-btn--ghost\">{}</button>",
+            html::esc(a)
+        ));
+    }
+    if dismissible {
+        inner.push_str(&format!(
+            "<button class=\"dodai-btn dodai-btn--ghost dodai-btn--icon\" aria-label=\"Dismiss\">{}</button>",
+            html::icon(cx, IconId::Close, 18, false)
+        ));
+    }
+    html::kit_box(
+        cx,
+        Kit::Alert { tone, banner },
+        "width:100%;",
+        &Surface::default(),
+        false,
+        "role=\"alert\"",
+        &inner,
+    )
+}
+
+/// A message bar with a status tone.
+#[derive(Clone, Debug)]
+pub struct Alert {
+    tone: Tone,
+    title: String,
+    message: String,
+    banner: bool,
+}
+
+impl Alert {
+    /// An alert of this tone and title.
+    pub fn new(tone: Tone, title: impl Into<String>) -> Self {
+        Self {
+            tone,
+            title: title.into(),
+            message: String::new(),
+            banner: false,
+        }
+    }
+    /// Message text.
+    #[must_use]
+    pub fn message(mut self, message: impl Into<String>) -> Self {
+        self.message = message.into();
+        self
+    }
+    /// Solid, borderless banner style.
+    #[must_use]
+    pub fn banner(mut self) -> Self {
+        self.banner = true;
+        self
+    }
+}
+
+impl Render for Alert {
+    fn html(&self, cx: &Cx) -> String {
+        message_bar(
+            cx,
+            self.tone,
+            self.banner,
+            &self.title,
+            &self.message,
+            None,
+            false,
+        )
+    }
+}
+
+/// A full-width message with an optional action and dismiss button.
+#[derive(Clone, Debug)]
+pub struct Banner {
+    tone: Tone,
+    message: String,
+    action: Option<String>,
+    dismissible: bool,
+}
+
+impl Banner {
+    /// A banner of this tone and message.
+    pub fn new(tone: Tone, message: impl Into<String>) -> Self {
+        Self {
+            tone,
+            message: message.into(),
+            action: None,
+            dismissible: false,
+        }
+    }
+    /// Text button on the right, e.g. "Undo".
+    #[must_use]
+    pub fn action(mut self, label: impl Into<String>) -> Self {
+        self.action = Some(label.into());
+        self
+    }
+    /// Show a dismiss button.
+    #[must_use]
+    pub fn dismissible(mut self) -> Self {
+        self.dismissible = true;
+        self
+    }
+}
+
+impl Render for Banner {
+    fn html(&self, cx: &Cx) -> String {
+        message_bar(
+            cx,
+            self.tone,
+            true,
+            "",
+            &self.message,
+            self.action.as_deref(),
+            self.dismissible,
+        )
+    }
+}
+
+/// A short message at the bottom of the screen, with an optional action.
+#[derive(Clone, Debug)]
+pub struct Snackbar {
+    message: String,
+    action: Option<String>,
+}
+
+impl Snackbar {
+    /// With this message.
+    pub fn new(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            action: None,
+        }
+    }
+    /// Action label.
+    #[must_use]
+    pub fn action(mut self, label: impl Into<String>) -> Self {
+        self.action = Some(label.into());
+        self
+    }
+}
+
+impl Render for Snackbar {
+    fn html(&self, cx: &Cx) -> String {
+        let action = self.action.as_ref().map_or(String::new(), |a| {
+            format!(
+                "<button class=\"dodai-btn dodai-btn--ghost\">{}</button>",
+                html::esc(a)
+            )
+        });
+        html::kit_box(
+            cx,
+            Kit::Snackbar,
+            "gap:var(--dodai-space-lg);width:fit-content;",
+            &Surface::default(),
+            false,
+            "role=\"status\"",
+            &format!("<span>{}</span>{action}", html::esc(&self.message)),
+        )
+    }
+}
+
+/// A grouped surface. Children are markup from other builders.
+#[derive(Clone)]
+pub struct Card {
+    variant: CardVariant,
+    headline: Option<String>,
+    supporting: Option<String>,
+    width: Option<u32>,
+    children: Vec<String>,
+}
+
+impl Card {
+    /// A card of this variant.
+    pub fn new(variant: CardVariant) -> Self {
+        Self {
+            variant,
+            headline: None,
+            supporting: None,
+            width: None,
+            children: Vec::new(),
+        }
+    }
+    /// Headline text.
+    #[must_use]
+    pub fn headline(mut self, text: impl Into<String>) -> Self {
+        self.headline = Some(text.into());
+        self
+    }
+    /// Supporting text.
+    #[must_use]
+    pub fn supporting(mut self, text: impl Into<String>) -> Self {
+        self.supporting = Some(text.into());
+        self
+    }
+    /// Fixed width in px (default: fill the parent).
+    #[must_use]
+    pub fn width(mut self, px: u32) -> Self {
+        self.width = Some(px);
+        self
+    }
+    /// Add content, already rendered.
+    #[must_use]
+    pub fn child(mut self, markup: impl Into<String>) -> Self {
+        self.children.push(markup.into());
+        self
+    }
+}
+
+impl Render for Card {
+    fn html(&self, cx: &Cx) -> String {
+        let mut inner = String::new();
+        if let Some(h) = &self.headline {
+            inner.push_str(&format!("<strong>{}</strong>", html::esc(h)));
+        }
+        if let Some(t) = &self.supporting {
+            inner.push_str(&format!(
+                "<span class=\"dodai-muted\">{}</span>",
+                html::esc(t)
+            ));
+        }
+        inner.push_str(&self.children.concat());
+        let w = self
+            .width
+            .map_or("width:100%;".to_string(), |w| format!("width:{w}px;"));
+        html::kit_box(
+            cx,
+            Kit::Card(self.variant),
+            &format!("{w}flex-direction:column;align-items:flex-start;gap:var(--dodai-space-sm);"),
+            &Surface::default(),
+            false,
+            "",
+            &inner,
+        )
+    }
+}
+
+/// A key cap.
+#[derive(Clone, Debug)]
+pub struct Kbd {
+    key: String,
+}
+
+impl Kbd {
+    /// Showing this key.
+    pub fn new(key: impl Into<String>) -> Self {
+        Self { key: key.into() }
+    }
+}
+
+impl Render for Kbd {
+    fn html(&self, _: &Cx) -> String {
+        format!("<kbd class=\"dodai-kbd\">{}</kbd>", html::esc(&self.key))
+    }
+}
+
+/// A compact item: filter, assist or input.
+#[derive(Clone)]
+pub struct Chip {
+    label: String,
+    selected: bool,
+    filter: bool,
+    elevated: bool,
+    disabled: bool,
+    leading: Option<IconId>,
+    removable: bool,
+    click: String,
+}
+
+impl Chip {
+    /// With this label.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            selected: false,
+            filter: false,
+            elevated: false,
+            disabled: false,
+            leading: None,
+            removable: false,
+            click: String::new(),
+        }
+    }
+    /// The selected item.
+    #[must_use]
+    pub fn selected(mut self, on: bool) -> Self {
+        self.selected = on;
+        self
+    }
+    /// Filter chip: a check mark replaces the leading icon while selected.
+    #[must_use]
+    pub fn filter(mut self) -> Self {
+        self.filter = true;
+        self
+    }
+    /// A tonal container with a shadow instead of an outline.
+    #[must_use]
+    pub fn elevated(mut self) -> Self {
+        self.elevated = true;
+        self
+    }
+    /// Disable the control.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.disabled = true;
+        self
+    }
+    /// Leading icon.
+    #[must_use]
+    pub fn leading(mut self, icon: IconId) -> Self {
+        self.leading = Some(icon);
+        self
+    }
+    /// Show a remove mark.
+    #[must_use]
+    pub fn remove(mut self) -> Self {
+        self.removable = true;
+        self
+    }
+    /// Attributes for the page's script to handle a press.
+    #[must_use]
+    pub fn on_click(mut self, attrs: impl Into<String>) -> Self {
+        self.click = attrs.into();
+        self
+    }
+}
+
+impl Render for Chip {
+    fn html(&self, cx: &Cx) -> String {
+        let kit = if self.elevated {
+            Kit::Elevated
+        } else {
+            Kit::Chip {
+                selected: self.selected,
+            }
+        };
+        let lead = if self.filter && self.selected {
+            Some(IconId::Check)
+        } else {
+            self.leading
+        };
+        let mut inner = lead.map_or(String::new(), |i| html::icon(cx, i, 16, false));
+        inner.push_str(&format!("<span>{}</span>", html::esc(&self.label)));
+        if self.removable {
+            inner.push_str(&html::icon(cx, IconId::Close, 14, false));
+        }
+        let attrs = if self.disabled {
+            format!("disabled {}", self.click)
+        } else {
+            self.click.clone()
+        };
+        html::kit_box(
+            cx,
+            kit,
+            "flex:none;gap:6px",
+            &Surface::default(),
+            true,
+            &attrs,
+            &inner,
+        )
+    }
+}
+
+/// A floating action button.
+#[derive(Clone)]
+pub struct Fab {
+    icon: IconId,
+    extended: Option<String>,
+    click: String,
+}
+
+impl Fab {
+    /// Showing this icon.
+    pub fn new(icon: IconId) -> Self {
+        Self {
+            icon,
+            extended: None,
+            click: String::new(),
+        }
+    }
+    /// Show a label next to the icon.
+    #[must_use]
+    pub fn extended(mut self, label: impl Into<String>) -> Self {
+        self.extended = Some(label.into());
+        self
+    }
+    /// Attributes for the page's script to handle a press.
+    #[must_use]
+    pub fn on_click(mut self, attrs: impl Into<String>) -> Self {
+        self.click = attrs.into();
+        self
+    }
+}
+
+impl Render for Fab {
+    fn html(&self, cx: &Cx) -> String {
+        let label = self
+            .extended
+            .as_ref()
+            .map_or(String::new(), |l| format!("<span>{}</span>", html::esc(l)));
+        html::kit_box(
+            cx,
+            Kit::Fab {
+                extended: self.extended.is_some(),
+            },
+            "flex:none;font-size:var(--dodai-size-md)",
+            &Surface::default(),
+            true,
+            &self.click,
+            &format!("{}{label}", html::icon(cx, self.icon, 24, false)),
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1688,5 +2117,64 @@ mod tests {
             .html(c)
         });
         assert!(tr.contains("src") && tr.contains("main.rs"));
+    }
+
+    #[test]
+    fn message_components_render_their_text_and_options() {
+        let a = page(|c| {
+            Alert::new(Tone::Warning, "Heads up")
+                .message("<b>")
+                .banner()
+                .html(c)
+        });
+        assert!(a.contains("Heads up") && a.contains("&lt;b&gt;") && a.contains("role=\"alert\""));
+        let b = page(|c| {
+            Banner::new(Tone::Info, "Hi")
+                .action("Undo")
+                .dismissible()
+                .html(c)
+        });
+        assert!(b.contains("Undo") && b.contains("Dismiss"));
+        assert!(!page(|c| Banner::new(Tone::Info, "Hi").html(c)).contains("Dismiss"));
+        let s = page(|c| Snackbar::new("Saved").action("Undo").html(c));
+        assert!(s.contains("Saved") && s.contains("Undo"));
+    }
+
+    #[test]
+    fn card_kbd_chip_and_fab_render_their_options() {
+        let c = page(|c| {
+            Card::new(CardVariant::Outlined)
+                .headline("H")
+                .supporting("S")
+                .width(240)
+                .child("<p>x</p>")
+                .html(c)
+        });
+        assert!(
+            c.contains("width:240px") && c.contains("<strong>H</strong>") && c.contains("<p>x</p>")
+        );
+        assert!(page(|c| Kbd::new("<").html(c)).contains("&lt;"));
+        let ch = page(|c| {
+            Chip::new("Tag")
+                .filter()
+                .selected(true)
+                .remove()
+                .disabled()
+                .on_click("data-c=1")
+                .html(c)
+        });
+        assert!(
+            ch.contains("Tag")
+                && ch.contains("disabled")
+                && ch.contains("data-c=1")
+                && ch.matches("<svg").count() == 2
+        );
+        let f = page(|c| {
+            Fab::new(IconId::Plus)
+                .extended("New")
+                .on_click("data-f=1")
+                .html(c)
+        });
+        assert!(f.contains("New") && f.contains("data-f=1"));
     }
 }
