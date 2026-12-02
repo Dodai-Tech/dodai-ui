@@ -2433,14 +2433,14 @@ Content: `points`.
 | CodeBlock | Monospace code with line numbers, highlighting, a copy button, scrolling in both directions (optionally with scrollbars) and selectable text (drag, then Cmd/Ctrl-C). | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | ColorPicker | Swatch grid; shows the selected colour's hex code. | gpui, dioxus, bevy, leptos, yew |
 | Column | One column of a DataTable. | gpui, dioxus, bevy, leptos, yew |
-| Combobox | Text input with a filtered option list shown while `open`. | gpui, dioxus, bevy, leptos, yew |
+| Combobox | Text input with a filtered option list shown while `open`. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Command | One command in a CommandPalette. | gpui, dioxus, bevy, leptos, yew |
 | CommandPalette | Modal launcher: query input on top, filtered commands below. `on_run` receives the index into the original `commands`. | gpui, dioxus, bevy, leptos, yew |
 | ContextMenu | Right-click anywhere on the wrapped area to open a Menu at the pointer. | gpui, dioxus, bevy, leptos, yew |
 | CountUp | Animated numeric readout (`0 -> value`). | gpui, dioxus, bevy, leptos, yew |
 | DataTable | Table with sorting (click a header), filtering, row selection, draggable column edges and windowed rendering for long lists. | gpui, dioxus, bevy, leptos, yew |
 | DateInput | Typed date entry (the picker's text-input mode): a labelled field that reports each valid date and shows an error line for text that is not one. | gpui, dioxus, bevy, leptos, yew |
-| DatePicker | Controlled month calendar. | gpui, dioxus, bevy, leptos, yew |
+| DatePicker | Controlled month calendar. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | DateTimePicker | Controlled calendar and time of day in one panel, with the chosen moment read out below. | gpui, dioxus, bevy, leptos, yew |
 | DateTimeRangePicker | Controlled range calendar with a start and an end time of day in one panel, the chosen span read out below. Feed day clicks through range_pick in `on_select`. | gpui, dioxus, bevy, leptos, yew |
 | DesignSystemSelector | Dropdown of registered design systems (families). Choosing one switches to its first variant. | gpui, dioxus, bevy, leptos, yew |
@@ -2531,7 +2531,7 @@ Content: `points`.
 | ThemeSelector | Dropdown of the variants (sub-themes) of the active design system; choosing one applies it live. New variants appear automatically. | gpui, dioxus, bevy, leptos, yew |
 | ThemeSwitcherBar | Row of buttons, one per theme in the global switcher; the active one is filled. | gpui, dioxus, bevy, egui, leptos, yew |
 | TimeInput | Typed time entry: `HH:MM` or `H:MM AM/PM`. | gpui, dioxus, bevy, leptos, yew |
-| TimePicker | Controlled time picker (hour : minute with steppers, optional 12 h mode). | gpui, dioxus, bevy, leptos, yew |
+| TimePicker | Controlled time picker (hour : minute with steppers, optional 12 h mode). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Timeline | Vertical sequence of events joined by a line. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | TimelineEvent | One timeline entry. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Timer | Countdown timer with a progress ring, start/pause/reset and ±1 min. | gpui, dioxus, bevy, leptos, yew |

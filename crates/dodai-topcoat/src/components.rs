@@ -3026,6 +3026,289 @@ impl Render for OtpInput {
     }
 }
 
+/// Days in `month` (1-12) of `year`.
+fn days_in_month(year: i32, month: u32) -> u32 {
+    match month {
+        2 if (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    }
+}
+
+/// Weekday of the first of the month, Monday = 0.
+fn first_weekday(year: i32, month: u32) -> u32 {
+    let (y, m) = if month < 3 {
+        (year - 1, month + 12)
+    } else {
+        (year, month)
+    };
+    let k = y.rem_euclid(100);
+    let j = y.div_euclid(100);
+    // Zeller: 0 = Saturday.
+    let h = (1 + (13 * (m as i32 + 1)) / 5 + k + k / 4 + j / 4 + 5 * j).rem_euclid(7);
+    ((h + 5) % 7) as u32
+}
+
+/// A month grid for picking a day.
+#[derive(Clone)]
+pub struct DatePicker {
+    year: i32,
+    month: u32,
+    selected: Option<u32>,
+    day: ItemAttrs,
+}
+
+impl DatePicker {
+    /// Showing this month (1-12).
+    pub fn new(year: i32, month: u32) -> Self {
+        Self {
+            year,
+            month: month.clamp(1, 12),
+            selected: None,
+            day: Rc::new(|_| String::new()),
+        }
+    }
+    /// The selected day of the month.
+    #[must_use]
+    pub fn selected(mut self, day: u32) -> Self {
+        self.selected = Some(day);
+        self
+    }
+    /// Attributes of day `d` (1-based), for the page's script to handle a choice.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.day = Rc::new(attrs);
+        self
+    }
+}
+
+impl Render for DatePicker {
+    fn html(&self, _: &Cx) -> String {
+        const NAMES: [&str; 12] = [
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
+        ];
+        let mut o = format!(
+            "<div class=\"dodai-cal\"><strong>{} {}</strong><div class=\"dodai-cal__grid\">",
+            NAMES[self.month as usize - 1],
+            self.year
+        );
+        for d in ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] {
+            o.push_str(&format!("<span class=\"dodai-caption\">{d}</span>"));
+        }
+        for _ in 0..first_weekday(self.year, self.month) {
+            o.push_str("<span></span>");
+        }
+        for d in 1..=days_in_month(self.year, self.month) {
+            let cur = if self.selected == Some(d) {
+                " aria-current=\"date\""
+            } else {
+                ""
+            };
+            o.push_str(&format!(
+                "<button{cur} {}>{d}</button>",
+                (self.day)(d as usize)
+            ));
+        }
+        o.push_str("</div></div>");
+        o
+    }
+}
+
+/// Hour and minute fields.
+#[derive(Clone, Debug)]
+pub struct TimePicker {
+    hour: u32,
+    minute: u32,
+    twelve_hour: bool,
+    minute_step: u32,
+}
+
+impl TimePicker {
+    /// At this time (24-hour clock).
+    pub fn new(hour: u32, minute: u32) -> Self {
+        Self {
+            hour: hour.min(23),
+            minute: minute.min(59),
+            twelve_hour: false,
+            minute_step: 1,
+        }
+    }
+    /// 12-hour display with AM/PM.
+    #[must_use]
+    pub fn twelve_hour(mut self) -> Self {
+        self.twelve_hour = true;
+        self
+    }
+    /// Minute step of the picker.
+    #[must_use]
+    pub fn minute_step(mut self, step: u32) -> Self {
+        self.minute_step = step.max(1);
+        self
+    }
+}
+
+impl Render for TimePicker {
+    fn html(&self, _: &Cx) -> String {
+        let (max, min, hour, suffix) = if self.twelve_hour {
+            let h = if self.hour % 12 == 0 {
+                12
+            } else {
+                self.hour % 12
+            };
+            (12, 1, h, if self.hour < 12 { "AM" } else { "PM" })
+        } else {
+            (23, 0, self.hour, "")
+        };
+        let ampm = if suffix.is_empty() {
+            String::new()
+        } else {
+            format!("<span>{suffix}</span>")
+        };
+        format!(
+            "<div class=\"dodai-time\"><input type=\"number\" min=\"{min}\" max=\"{max}\" value=\"{hour:02}\"><span>:</span><input type=\"number\" min=\"0\" max=\"59\" step=\"{}\" value=\"{:02}\">{ampm}</div>",
+            self.minute_step, self.minute
+        )
+    }
+}
+
+/// A text field that suggests options as you type.
+#[derive(Clone)]
+pub struct Combobox {
+    input: String,
+    options: Vec<String>,
+    open: bool,
+    select: ItemAttrs,
+}
+
+impl Combobox {
+    /// With this text in the input.
+    pub fn new(input: impl Into<String>) -> Self {
+        Self {
+            input: input.into(),
+            options: Vec::new(),
+            open: false,
+            select: Rc::new(|_| String::new()),
+        }
+    }
+    /// The options to offer.
+    #[must_use]
+    pub fn options<I: Into<String>>(mut self, options: impl IntoIterator<Item = I>) -> Self {
+        self.options = options.into_iter().map(Into::into).collect();
+        self
+    }
+    /// Show the popup.
+    #[must_use]
+    pub fn open(mut self) -> Self {
+        self.open = true;
+        self
+    }
+    /// Attributes of option `i`, for the page's script to handle a choice.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.select = Rc::new(attrs);
+        self
+    }
+}
+
+impl Render for Combobox {
+    fn html(&self, cx: &Cx) -> String {
+        let needle = self.input.to_lowercase();
+        let rows: String = self
+            .options
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| o.to_lowercase().contains(&needle))
+            .map(|(i, o)| {
+                html::kit_box(
+                    cx,
+                    Kit::Row { selected: false },
+                    "",
+                    &Surface::default(),
+                    true,
+                    &(self.select)(i),
+                    &format!("<span>{}</span>", html::esc(o)),
+                )
+            })
+            .collect();
+        let pop = if self.open {
+            html::kit_box(cx, Kit::Popup, "flex-direction:column;align-items:stretch;position:absolute;top:100%;left:0;right:0;z-index:40;", &Surface::default(), false, "role=\"listbox\"", &rows)
+        } else {
+            String::new()
+        };
+        format!(
+            "<div style=\"position:relative\"><input class=\"dodai-input\" role=\"combobox\" aria-expanded=\"{}\" value=\"{}\">{pop}</div>",
+            self.open,
+            html::esc(&self.input)
+        )
+    }
+}
+
+/// A figure with a caption line.
+#[derive(Clone, Debug)]
+pub struct Stat {
+    value: String,
+    label: String,
+}
+
+impl Stat {
+    /// A value under a label.
+    pub fn new(value: impl Into<String>, label: impl Into<String>) -> Self {
+        Self {
+            value: value.into(),
+            label: label.into(),
+        }
+    }
+}
+
+impl Render for Stat {
+    fn html(&self, _: &Cx) -> String {
+        format!(
+            "<div class=\"dodai-stat\"><strong>{}</strong><span class=\"dodai-muted\">{}</span></div>",
+            html::esc(&self.value),
+            html::esc(&self.label)
+        )
+    }
+}
+
+/// A hyperlink.
+#[derive(Clone, Debug)]
+pub struct Link {
+    text: String,
+    href: String,
+}
+
+impl Link {
+    /// Showing `text`, pointing at `href`.
+    pub fn new(text: impl Into<String>, href: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            href: href.into(),
+        }
+    }
+}
+
+impl Render for Link {
+    fn html(&self, _: &Cx) -> String {
+        format!(
+            "<a class=\"dodai-link\" href=\"{}\">{}</a>",
+            html::esc(&self.href),
+            html::esc(&self.text)
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3508,5 +3791,56 @@ mod tests {
                 && o.contains("password")
                 && o.contains("disabled")
         );
+    }
+
+    #[test]
+    fn calendar_math_is_right() {
+        assert_eq!(days_in_month(2024, 2), 29);
+        assert_eq!(days_in_month(1900, 2), 28);
+        assert_eq!(days_in_month(2000, 2), 29);
+        assert_eq!(days_in_month(2025, 4), 30);
+        // 1 Jan 2025 was a Wednesday, 1 Feb 2025 a Saturday, 1 Mar 2024 a Friday.
+        assert_eq!(first_weekday(2025, 1), 2);
+        assert_eq!(first_weekday(2025, 2), 5);
+        assert_eq!(first_weekday(2024, 3), 4);
+    }
+
+    #[test]
+    fn pickers_combobox_stat_and_link_render() {
+        let d = page(|c| {
+            DatePicker::new(2025, 2)
+                .selected(14)
+                .on_select(|d| format!("data-d={d}"))
+                .html(c)
+        });
+        assert!(
+            d.contains("February 2025")
+                && d.matches("<button").count() == 28
+                && d.contains("aria-current=\"date\"")
+                && d.contains("data-d=28")
+        );
+        let t = page(|c| TimePicker::new(15, 5).twelve_hour().minute_step(5).html(c));
+        assert!(
+            t.contains("value=\"03\"")
+                && t.contains("value=\"05\"")
+                && t.contains("PM")
+                && t.contains("step=\"5\"")
+        );
+        let cb = page(|c| {
+            Combobox::new("ap")
+                .options(["Apple", "Pear", "Grape"])
+                .open()
+                .on_select(|i| format!("data-o={i}"))
+                .html(c)
+        });
+        assert!(
+            cb.contains("Apple")
+                && cb.contains("Grape")
+                && !cb.contains("Pear")
+                && cb.contains("data-o=2")
+        );
+        assert!(!page(|c| Combobox::new("").options(["x"]).html(c)).contains("listbox"));
+        assert!(page(|c| Stat::new("9", "L").html(c)).contains("<strong>9</strong>"));
+        assert!(page(|c| Link::new("a", "/b?x=\"").html(c)).contains("&quot;"));
     }
 }
