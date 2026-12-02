@@ -14,7 +14,22 @@
 //! script decides what the raw attribute string they take means (see [`crate::html`]).
 
 use crate::html::{self, Cx};
-use dodai_core::Tone;
+use dodai_core::{BubblePlacement, ButtonCrop, ButtonVariant, ControlSize, Surface, Tone};
+use dodai_icons::IconId;
+use std::rc::Rc;
+
+/// Per-item attributes: the page's script decides what they mean.
+type ItemAttrs = Rc<dyn Fn(usize) -> String>;
+
+/// Axis of a slider.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Orientation {
+    /// Left to right.
+    #[default]
+    Horizontal,
+    /// Bottom to top.
+    Vertical,
+}
 
 /// A component that draws itself as HTML.
 pub trait Render {
@@ -418,6 +433,496 @@ impl Render for Rating {
     }
 }
 
+/// A pressable button.
+#[derive(Clone)]
+pub struct Button {
+    label: String,
+    look: html::Btn,
+    click: String,
+}
+
+impl Button {
+    /// A button with this label.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            look: html::Btn::default(),
+            click: String::new(),
+        }
+    }
+    /// Fill and border.
+    #[must_use]
+    pub fn variant(mut self, v: ButtonVariant) -> Self {
+        self.look.variant = Some(v);
+        self
+    }
+    /// Height class.
+    #[must_use]
+    pub fn size(mut self, size: ControlSize) -> Self {
+        self.look.size = Some(size);
+        self
+    }
+    /// Square corners.
+    #[must_use]
+    pub fn square(mut self) -> Self {
+        self.look.square = true;
+        self
+    }
+    /// Does not react.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.look.disabled = true;
+        self
+    }
+    /// A sheen runs over it.
+    #[must_use]
+    pub fn shimmer(mut self) -> Self {
+        self.look.shimmer = true;
+        self
+    }
+    /// One end cut off, by the design's crop.
+    #[must_use]
+    pub fn crop(mut self, crop: ButtonCrop) -> Self {
+        self.look.crop = Some(crop);
+        self
+    }
+    /// Attributes for the page's script to handle a press.
+    #[must_use]
+    pub fn on_click(mut self, attrs: impl Into<String>) -> Self {
+        self.click = attrs.into();
+        self
+    }
+}
+
+impl Render for Button {
+    fn html(&self, cx: &Cx) -> String {
+        html::button(
+            cx,
+            &self.look,
+            &Surface::default(),
+            &self.click,
+            &html::esc(&self.label),
+        )
+    }
+}
+
+/// A row of tabs.
+#[derive(Clone)]
+pub struct Tabs {
+    labels: Vec<String>,
+    selected: usize,
+    secondary: bool,
+    disabled: Vec<usize>,
+    icons: Vec<IconId>,
+    select: ItemAttrs,
+}
+
+impl Tabs {
+    /// Tabs with these labels, the first selected.
+    pub fn new<I: Into<String>>(labels: impl IntoIterator<Item = I>) -> Self {
+        Self {
+            labels: labels.into_iter().map(Into::into).collect(),
+            selected: 0,
+            secondary: false,
+            disabled: Vec::new(),
+            icons: Vec::new(),
+            select: Rc::new(|_| String::new()),
+        }
+    }
+    /// The selected tab.
+    #[must_use]
+    pub fn selected(mut self, i: usize) -> Self {
+        self.selected = i;
+        self
+    }
+    /// The quieter style, a line under the selected tab.
+    #[must_use]
+    pub fn secondary(mut self) -> Self {
+        self.secondary = true;
+        self
+    }
+    /// Tabs (by index) that cannot be chosen.
+    #[must_use]
+    pub fn disabled(mut self, which: impl IntoIterator<Item = usize>) -> Self {
+        self.disabled = which.into_iter().collect();
+        self
+    }
+    /// One icon per tab.
+    #[must_use]
+    pub fn icons(mut self, icons: impl IntoIterator<Item = IconId>) -> Self {
+        self.icons = icons.into_iter().collect();
+        self
+    }
+    /// Attributes of tab `i`, for the page's script to handle a choice.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.select = Rc::new(attrs);
+        self
+    }
+}
+
+impl Render for Tabs {
+    fn html(&self, cx: &Cx) -> String {
+        html::tabs(
+            cx,
+            &self.labels,
+            self.selected,
+            self.secondary,
+            &self.disabled,
+            &self.icons,
+            &*self.select,
+        )
+    }
+}
+
+/// Exclusive choices side by side.
+#[derive(Clone)]
+pub struct Segmented {
+    labels: Vec<String>,
+    selected: usize,
+    select: ItemAttrs,
+}
+
+impl Segmented {
+    /// Segments with these labels, the first selected.
+    pub fn new<I: Into<String>>(labels: impl IntoIterator<Item = I>) -> Self {
+        Self {
+            labels: labels.into_iter().map(Into::into).collect(),
+            selected: 0,
+            select: Rc::new(|_| String::new()),
+        }
+    }
+    /// The selected segment.
+    #[must_use]
+    pub fn selected(mut self, i: usize) -> Self {
+        self.selected = i;
+        self
+    }
+    /// Attributes of segment `i`, for the page's script to handle a choice.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.select = Rc::new(attrs);
+        self
+    }
+}
+
+impl Render for Segmented {
+    fn html(&self, cx: &Cx) -> String {
+        html::segmented(cx, &self.labels, self.selected, &*self.select)
+    }
+}
+
+/// A dropdown of options.
+#[derive(Clone)]
+pub struct Select {
+    options: Vec<String>,
+    selected: Option<usize>,
+    placeholder: String,
+    disabled: bool,
+    select: String,
+}
+
+impl Select {
+    /// A dropdown with these options, none chosen.
+    pub fn new<I: Into<String>>(options: impl IntoIterator<Item = I>) -> Self {
+        Self {
+            options: options.into_iter().map(Into::into).collect(),
+            selected: None,
+            placeholder: String::new(),
+            disabled: false,
+            select: String::new(),
+        }
+    }
+    /// The chosen option.
+    #[must_use]
+    pub fn selected(mut self, i: usize) -> Self {
+        self.selected = Some(i);
+        self
+    }
+    /// Shown while nothing is chosen.
+    #[must_use]
+    pub fn placeholder(mut self, text: impl Into<String>) -> Self {
+        self.placeholder = text.into();
+        self
+    }
+    /// Disable interaction.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.disabled = true;
+        self
+    }
+    /// Attributes of the `<select>`, for the page's script to handle a choice.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Into<String>) -> Self {
+        self.select = attrs.into();
+        self
+    }
+}
+
+impl Render for Select {
+    fn html(&self, cx: &Cx) -> String {
+        let attrs = if self.disabled {
+            format!("disabled {}", self.select)
+        } else {
+            self.select.clone()
+        };
+        html::select(cx, &self.options, self.selected, &self.placeholder, &attrs)
+    }
+}
+
+/// A text field.
+#[derive(Clone, Default)]
+pub struct TextInput {
+    value: String,
+    placeholder: String,
+    password: bool,
+    multiline: bool,
+    disabled: bool,
+    change: String,
+}
+
+impl TextInput {
+    /// An empty field.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// The text in it.
+    #[must_use]
+    pub fn value(mut self, value: impl Into<String>) -> Self {
+        self.value = value.into();
+        self
+    }
+    /// Shown while empty.
+    #[must_use]
+    pub fn placeholder(mut self, text: impl Into<String>) -> Self {
+        self.placeholder = text.into();
+        self
+    }
+    /// Hide what is typed.
+    #[must_use]
+    pub fn password(mut self) -> Self {
+        self.password = true;
+        self
+    }
+    /// Several lines.
+    #[must_use]
+    pub fn multiline(mut self) -> Self {
+        self.multiline = true;
+        self
+    }
+    /// Disable interaction.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.disabled = true;
+        self
+    }
+    /// Attributes of the field, for the page's script to handle an edit.
+    #[must_use]
+    pub fn on_change(mut self, attrs: impl Into<String>) -> Self {
+        self.change = attrs.into();
+        self
+    }
+}
+
+impl Render for TextInput {
+    fn html(&self, cx: &Cx) -> String {
+        let attrs = if self.disabled {
+            format!("disabled {}", self.change)
+        } else {
+            self.change.clone()
+        };
+        html::text_input(
+            cx,
+            &self.value,
+            &self.placeholder,
+            self.password,
+            if self.multiline { 4 } else { 1 },
+            &attrs,
+        )
+    }
+}
+
+/// A draggable value over a range.
+#[derive(Clone)]
+pub struct Slider {
+    value: f32,
+    opts: html::SliderOpts,
+    change: String,
+}
+
+impl Slider {
+    /// At this value, over `0..=1`.
+    pub fn new(value: f32) -> Self {
+        Self {
+            value,
+            opts: html::SliderOpts {
+                max: 1.0,
+                step: 0.01,
+                length: 160,
+                ..html::SliderOpts::default()
+            },
+            change: String::new(),
+        }
+    }
+    /// Value range.
+    #[must_use]
+    pub fn range(mut self, min: f32, max: f32) -> Self {
+        self.opts.min = min;
+        self.opts.max = max;
+        self
+    }
+    /// Snap to multiples of `step` from the minimum.
+    #[must_use]
+    pub fn step(mut self, step: f32) -> Self {
+        self.opts.step = step;
+        self
+    }
+    /// A tick mark at every step.
+    #[must_use]
+    pub fn ticks(mut self) -> Self {
+        self.opts.ticks = true;
+        self
+    }
+    /// The active track grows from the middle.
+    #[must_use]
+    pub fn centered(mut self) -> Self {
+        self.opts.centered = true;
+        self
+    }
+    /// Disable the slider.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.opts.disabled = true;
+        self
+    }
+    /// Horizontal (default) or vertical.
+    #[must_use]
+    pub fn orientation(mut self, o: Orientation) -> Self {
+        self.opts.vertical = o == Orientation::Vertical;
+        self
+    }
+    /// Height in px of a vertical slider.
+    #[must_use]
+    pub fn length(mut self, px: u32) -> Self {
+        self.opts.length = px;
+        self
+    }
+    /// A bubble with this text that follows the thumb, above or below it.
+    #[must_use]
+    pub fn bubble(mut self, text: impl Into<String>, at: BubblePlacement) -> Self {
+        self.opts.bubble = Some(text.into());
+        self.opts.bubble_below = at == BubblePlacement::Below;
+        self
+    }
+    /// Attributes of the input, for the page's script to handle a change.
+    #[must_use]
+    pub fn on_change(mut self, attrs: impl Into<String>) -> Self {
+        self.change = attrs.into();
+        self
+    }
+}
+
+impl Render for Slider {
+    fn html(&self, _: &Cx) -> String {
+        html::slider(self.value, &self.opts, &self.change)
+    }
+}
+
+/// A progress bar over `0..=1`.
+#[derive(Clone, Debug)]
+pub struct ProgressBar {
+    value: f32,
+    tone: Option<Tone>,
+}
+
+impl ProgressBar {
+    /// At this fraction.
+    pub fn new(value: f32) -> Self {
+        Self { value, tone: None }
+    }
+    /// The tone.
+    #[must_use]
+    pub fn tone(mut self, tone: Tone) -> Self {
+        self.tone = Some(tone);
+        self
+    }
+}
+
+impl Render for ProgressBar {
+    fn html(&self, _: &Cx) -> String {
+        html::progress(self.value, self.tone)
+    }
+}
+
+/// Pages to choose from.
+#[derive(Clone)]
+pub struct Pagination {
+    pages: usize,
+    page: usize,
+    change: ItemAttrs,
+}
+
+impl Pagination {
+    /// This many pages, the first shown.
+    pub fn new(pages: usize) -> Self {
+        Self {
+            pages,
+            page: 0,
+            change: Rc::new(|_| String::new()),
+        }
+    }
+    /// The current page, 0-based.
+    #[must_use]
+    pub fn page(mut self, page: usize) -> Self {
+        self.page = page;
+        self
+    }
+    /// Attributes of the control for page `i` (0-based), for the page's script.
+    #[must_use]
+    pub fn on_change(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.change = Rc::new(attrs);
+        self
+    }
+}
+
+impl Render for Pagination {
+    fn html(&self, cx: &Cx) -> String {
+        html::pagination(cx, self.pages, self.page, &*self.change)
+    }
+}
+
+/// A round progress ring.
+#[derive(Clone, Debug, Default)]
+pub struct CircularProgress {
+    value: Option<f32>,
+    wavy: bool,
+}
+
+impl CircularProgress {
+    /// Spinning, with no known value.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// At this fraction.
+    #[must_use]
+    pub fn value(mut self, value: f32) -> Self {
+        self.value = Some(value);
+        self
+    }
+    /// A wavy ring.
+    #[must_use]
+    pub fn wavy(mut self) -> Self {
+        self.wavy = true;
+        self
+    }
+}
+
+impl Render for CircularProgress {
+    fn html(&self, _: &Cx) -> String {
+        html::circular_progress(self.value, self.wavy)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -496,5 +1001,85 @@ mod tests {
                 .count(),
             4
         );
+    }
+
+    #[test]
+    fn button_options_and_events_show_in_the_markup() {
+        let b = page(|c| {
+            Button::new("<Go>")
+                .variant(ButtonVariant::Danger)
+                .size(ControlSize::Small)
+                .shimmer()
+                .disabled()
+                .on_click("data-a=go")
+                .html(c)
+        });
+        assert!(b.contains("dodai-btn--danger") && b.contains("dodai-btn--sm"));
+        assert!(b.contains("shimmer") && b.contains("disabled") && b.contains("data-a=go"));
+        assert!(b.contains("&lt;Go&gt;"));
+    }
+
+    #[test]
+    fn tabs_and_segmented_mark_the_selection_and_ask_for_attrs_per_item() {
+        let t = page(|c| {
+            Tabs::new(["a", "b", "c"])
+                .selected(1)
+                .disabled([2])
+                .on_select(|i| format!("data-i={i}"))
+                .html(c)
+        });
+        assert!(t.contains("data-i=0") && t.contains("data-i=2"));
+        let seg = page(|c| {
+            Segmented::new(["x", "y"])
+                .selected(1)
+                .on_select(|i| format!("data-s={i}"))
+                .html(c)
+        });
+        assert!(seg.contains("data-s=1"));
+    }
+
+    #[test]
+    fn fields_carry_value_placeholder_kind_and_disabled() {
+        let i = page(|c| {
+            TextInput::new()
+                .value("v")
+                .placeholder("p")
+                .password()
+                .disabled()
+                .html(c)
+        });
+        assert!(
+            i.contains("type=\"password\"") && i.contains("value=\"v\"") && i.contains("disabled")
+        );
+        assert!(page(|c| TextInput::new().multiline().html(c)).contains("<textarea"));
+        let s = page(|c| Select::new(["a", "b"]).selected(1).disabled().html(c));
+        assert!(
+            s.contains("<select") && s.contains("disabled") && s.contains("value=\"1\" selected")
+        );
+        assert!(page(|c| Select::new(["a"]).placeholder("Pick").html(c)).contains("Pick"));
+    }
+
+    #[test]
+    fn slider_progress_pagination_and_ring_render_their_options() {
+        let s = page(|c| {
+            Slider::new(0.5)
+                .range(0.0, 10.0)
+                .step(2.0)
+                .ticks()
+                .orientation(Orientation::Vertical)
+                .length(120)
+                .on_change("data-a=v")
+                .html(c)
+        });
+        assert!(s.contains("max=\"10\"") && s.contains("step=\"2\"") && s.contains("data-a=v"));
+        assert!(page(|c| ProgressBar::new(0.4).tone(Tone::Success).html(c)).contains("--success"));
+        let p = page(|c| {
+            Pagination::new(5)
+                .page(2)
+                .on_change(|i| format!("data-p={i}"))
+                .html(c)
+        });
+        assert!(p.contains("data-p=0") && p.contains("data-p=4"));
+        assert!(page(|c| CircularProgress::new().value(0.5).html(c)).contains("<svg"));
     }
 }
