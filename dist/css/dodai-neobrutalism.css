@@ -380,3 +380,41 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .dodai-cp-run{stroke-dasharray:25 100;animation:dodai-cp-run 1.6s ease-in-out infinite}
 .dodai-cp-spin{animation:dodai-spin 1.4s linear infinite}
 @keyframes dodai-cp-run{0%{stroke-dasharray:4 100;stroke-dashoffset:0}50%{stroke-dasharray:55 100;stroke-dashoffset:-20}100%{stroke-dasharray:4 100;stroke-dashoffset:-96}}
+
+/* Spec components: avatar tone, status and solid; vertical divider; circular skeleton */
+.dodai-avatar-wrap{position:relative;display:inline-flex}
+.dodai-avatar-wrap--success>.dodai-avatar{background:var(--dodai-success-soft);color:var(--dodai-success)}
+.dodai-avatar-wrap--warning>.dodai-avatar{background:var(--dodai-warning-soft);color:var(--dodai-warning)}
+.dodai-avatar-wrap--danger>.dodai-avatar{background:var(--dodai-danger-soft);color:var(--dodai-danger)}
+.dodai-avatar-wrap--info>.dodai-avatar{background:var(--dodai-info-soft);color:var(--dodai-info)}
+.dodai-avatar-wrap--solid>.dodai-avatar{background-image:linear-gradient(var(--dodai-surface),var(--dodai-surface));background-blend-mode:normal}
+.dodai-avatar__status{position:absolute;right:0;bottom:0;width:25%;height:25%;min-width:8px;min-height:8px;border-radius:50%;background:var(--dodai-info);box-shadow:0 0 0 2px var(--dodai-surface)}
+.dodai-avatar__status--success{background:var(--dodai-success)}
+.dodai-avatar__status--warning{background:var(--dodai-warning)}
+.dodai-avatar__status--danger{background:var(--dodai-danger)}
+.dodai-badge--dot{min-width:0;width:10px;height:10px;padding:0;border-radius:50%;clip-path:none}
+.dodai-divider--vertical{border-top:0;border-left:var(--dodai-border-width) solid var(--dodai-border);margin:0 var(--dodai-space-md);width:0;height:auto;align-self:stretch}
+.dodai-skeleton--circle{border-radius:50%;clip-path:none}
+
+.dodai-kbd{display:inline-flex;align-items:center;padding:0 var(--dodai-space-sm);min-width:1.6em;justify-content:center;font:inherit;font-family:var(--dodai-font-mono,monospace);font-size:var(--dodai-size-sm);border:var(--dodai-border-width) solid var(--dodai-border);border-bottom-width:calc(var(--dodai-border-width)*2);border-radius:var(--dodai-radius);background:var(--dodai-surface-raised);color:var(--dodai-text)}
+
+.dodai-navbar,.dodai-rail{display:flex;gap:var(--dodai-space-xs);background:var(--dodai-surface-raised);padding:var(--dodai-space-sm)}
+.dodai-navbar{flex-direction:row;justify-content:space-around;width:100%}
+.dodai-rail{flex-direction:column;align-items:center;width:fit-content}
+.dodai-appbar{display:flex;align-items:center;gap:var(--dodai-space-md);padding:var(--dodai-space-md) var(--dodai-space-lg);background:var(--dodai-surface);color:var(--dodai-text);width:100%}
+.dodai-appbar--scrolled{background:var(--dodai-surface-raised)}
+.dodai-appbar__title{font-family:var(--dodai-font-display);font-size:var(--dodai-size-lg)}
+.dodai-search{display:flex;align-items:center;gap:var(--dodai-space-md);padding:var(--dodai-space-sm) var(--dodai-space-lg);background:var(--dodai-surface-raised);border-radius:var(--dodai-radius);color:var(--dodai-text)}
+.dodai-search input{flex:1;border:0;outline:0;background:transparent;color:inherit;font:inherit}
+.dodai-accordion details{border-bottom:var(--dodai-border-width) solid var(--dodai-border)}
+.dodai-accordion summary{display:flex;align-items:center;gap:var(--dodai-space-md);padding:var(--dodai-space-md);cursor:pointer;list-style:none}
+.dodai-accordion details[open]>summary svg{transform:rotate(90deg)}
+.dodai-accordion__body{padding:0 var(--dodai-space-lg) var(--dodai-space-md);color:var(--dodai-text-muted,var(--dodai-text))}
+
+.dodai-scrim{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--dodai-text) 40%,transparent)}
+.dodai-scrim--clear{background:transparent;pointer-events:none}
+.dodai-scrim--clear>*{pointer-events:auto}
+.dodai-popover{position:relative;display:inline-block}
+.dodai-popover>summary{list-style:none;cursor:pointer}
+.dodai-popover:not([open])>.dodai-popover__pop{display:none}
+.dodai-popover__pop{position:absolute;z-index:40;width:max-content}
