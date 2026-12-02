@@ -2438,8 +2438,8 @@ Content: `points`.
 | CommandPalette | Modal launcher: query input on top, filtered commands below. `on_run` receives the index into the original `commands`. | gpui, dioxus, bevy, leptos, yew |
 | ContextMenu | Right-click anywhere on the wrapped area to open a Menu at the pointer. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | CountUp | Animated numeric readout (`0 -> value`). | gpui, dioxus, bevy, topcoat, leptos, yew |
-| DataTable | Table with sorting (click a header), filtering, row selection, draggable column edges and windowed rendering for long lists. | gpui, dioxus, bevy, leptos, yew |
-| DateInput | Typed date entry (the picker's text-input mode): a labelled field that reports each valid date and shows an error line for text that is not one. | gpui, dioxus, bevy, leptos, yew |
+| DataTable | Table with sorting (click a header), filtering, row selection, draggable column edges and windowed rendering for long lists. | gpui, dioxus, bevy, topcoat, leptos, yew |
+| DateInput | Typed date entry (the picker's text-input mode): a labelled field that reports each valid date and shows an error line for text that is not one. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | DatePicker | Controlled month calendar. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | DateTimePicker | Controlled calendar and time of day in one panel, with the chosen moment read out below. | gpui, dioxus, bevy, leptos, yew |
 | DateTimeRangePicker | Controlled range calendar with a start and an end time of day in one panel, the chosen span read out below. Feed day clicks through range_pick in `on_select`. | gpui, dioxus, bevy, leptos, yew |
@@ -2454,7 +2454,7 @@ Content: `points`.
 | Fab | Floating action button; `extended` adds a text label. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | FabMenu | A FAB that opens a stack of labelled actions above it (Material 3 FAB menu). The main button turns into a close button while open. | gpui, dioxus, bevy, leptos, yew |
 | Feed |  | gpui, dioxus, bevy, leptos, yew |
-| FileDropZone | Drop target look (click to browse). Wire `on_click` to your file dialog. | gpui, dioxus, bevy, leptos, yew |
+| FileDropZone | Drop target look (click to browse). Wire `on_click` to your file dialog. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Follow | Animation identity and feel of one instrument. | gpui, dioxus, bevy, leptos, yew |
 | FormField | Label + control + help or validation message. When an error appears (or changes) the control shakes, in the design's personality; fields are told apart by their label. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | FrostLayer | Frosted glass under a fill: a blurred copy of the app's backdrop (feature `frost`; without it only the see-through fill is drawn). | gpui, dioxus, bevy, topcoat, leptos, yew |
@@ -2524,13 +2524,13 @@ Content: `points`.
 | Table | Data table: header + rows, optional selected row. Cells are text. Column `i` gets flex weight `weights[i]` (default 1). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Tabs | Tab strip. Controlled: pass `selected` and update it in `on_select`. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui, xilem |
 | Tag | Small status badge. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui, xilem |
-| TagField | Removable chips inside an input-style box (pair with a text input to add). | gpui, dioxus, bevy, leptos, yew |
+| TagField | Removable chips inside an input-style box (pair with a text input to add). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | TapTempo | Measure the tempo of music: tap along and read the BPM, then press Play to hear/see it back as a visual metronome (a bar of beat lights, beat 1 accented). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Text | Text in a type-scale role (Material 3: 15 roles; other designs derive them from their sizes). | gpui, iced, dioxus, bevy, topcoat, freya, slint, leptos, yew, xilem |
 | TextInput | Editable text entity. Create with ``new`)`. | gpui, iced, dioxus, bevy, topcoat, egui, leptos, yew |
 | ThemeSelector | Dropdown of the variants (sub-themes) of the active design system; choosing one applies it live. New variants appear automatically. | gpui, dioxus, bevy, leptos, yew |
 | ThemeSwitcherBar | Row of buttons, one per theme in the global switcher; the active one is filled. | gpui, dioxus, bevy, egui, leptos, yew |
-| TimeInput | Typed time entry: `HH:MM` or `H:MM AM/PM`. | gpui, dioxus, bevy, leptos, yew |
+| TimeInput | Typed time entry: `HH:MM` or `H:MM AM/PM`. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | TimePicker | Controlled time picker (hour : minute with steppers, optional 12 h mode). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Timeline | Vertical sequence of events joined by a line. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | TimelineEvent | One timeline entry. | gpui, dioxus, bevy, topcoat, leptos, yew |

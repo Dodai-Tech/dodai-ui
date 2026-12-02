@@ -4559,6 +4559,357 @@ impl Render for TapTempo {
     }
 }
 
+/// A field for one calendar date.
+#[derive(Clone, Debug)]
+pub struct DateInput {
+    value: Option<(i32, u32, u32)>,
+    disabled: bool,
+    change: String,
+}
+
+impl DateInput {
+    /// An empty field.
+    pub fn new() -> Self {
+        Self {
+            value: None,
+            disabled: false,
+            change: String::new(),
+        }
+    }
+    /// The date as `(year, month, day)`.
+    #[must_use]
+    pub fn value(mut self, year: i32, month: u32, day: u32) -> Self {
+        self.value = Some((year, month, day));
+        self
+    }
+    /// Disable the field.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.disabled = true;
+        self
+    }
+    /// Attributes for the page's script to handle a change.
+    #[must_use]
+    pub fn on_change(mut self, attrs: impl Into<String>) -> Self {
+        self.change = attrs.into();
+        self
+    }
+}
+
+impl Default for DateInput {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Render for DateInput {
+    fn html(&self, _: &Cx) -> String {
+        let v = self.value.map_or(String::new(), |(y, m, d)| {
+            format!(" value=\"{y:04}-{m:02}-{d:02}\"")
+        });
+        let dis = if self.disabled { " disabled" } else { "" };
+        format!(
+            "<input class=\"dodai-input\" type=\"date\"{v}{dis} {}>",
+            self.change
+        )
+    }
+}
+
+/// A field for a time of day.
+#[derive(Clone, Debug)]
+pub struct TimeInput {
+    value: Option<(u32, u32)>,
+    disabled: bool,
+    change: String,
+}
+
+impl TimeInput {
+    /// An empty field.
+    pub fn new() -> Self {
+        Self {
+            value: None,
+            disabled: false,
+            change: String::new(),
+        }
+    }
+    /// The time as `(hour, minute)`.
+    #[must_use]
+    pub fn value(mut self, hour: u32, minute: u32) -> Self {
+        self.value = Some((hour.min(23), minute.min(59)));
+        self
+    }
+    /// Disable the field.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.disabled = true;
+        self
+    }
+    /// Attributes for the page's script to handle a change.
+    #[must_use]
+    pub fn on_change(mut self, attrs: impl Into<String>) -> Self {
+        self.change = attrs.into();
+        self
+    }
+}
+
+impl Default for TimeInput {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Render for TimeInput {
+    fn html(&self, _: &Cx) -> String {
+        let v = self
+            .value
+            .map_or(String::new(), |(h, m)| format!(" value=\"{h:02}:{m:02}\""));
+        let dis = if self.disabled { " disabled" } else { "" };
+        format!(
+            "<input class=\"dodai-input\" type=\"time\"{v}{dis} {}>",
+            self.change
+        )
+    }
+}
+
+/// Removable chips in a field, with an optional input after them.
+#[derive(Clone)]
+pub struct TagField {
+    tags: Vec<String>,
+    trailing: String,
+    remove: ItemAttrs,
+}
+
+impl TagField {
+    /// Showing these tags.
+    pub fn new<I: Into<String>>(tags: impl IntoIterator<Item = I>) -> Self {
+        Self {
+            tags: tags.into_iter().map(Into::into).collect(),
+            trailing: String::new(),
+            remove: Rc::new(|_| String::new()),
+        }
+    }
+    /// Markup after the chips (typically a text input).
+    #[must_use]
+    pub fn trailing(mut self, markup: impl Into<String>) -> Self {
+        self.trailing = markup.into();
+        self
+    }
+    /// Attributes of tag `i`'s remove button.
+    #[must_use]
+    pub fn on_remove(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.remove = Rc::new(attrs);
+        self
+    }
+}
+
+impl Render for TagField {
+    fn html(&self, cx: &Cx) -> String {
+        let chips: String = self
+            .tags
+            .iter()
+            .enumerate()
+            .map(|(i, t)| {
+                format!(
+                    "{}<button class=\"dodai-tag__x\" aria-label=\"Remove {}\" {}>{}</button>",
+                    html::kit_box(
+                        cx,
+                        Kit::Chip { selected: false },
+                        "",
+                        &Surface::default(),
+                        false,
+                        "",
+                        &html::esc(t)
+                    ),
+                    html::esc(t),
+                    (self.remove)(i),
+                    html::icon(cx, IconId::Close, 12, false)
+                )
+            })
+            .collect();
+        format!(
+            "<div class=\"dodai-tagfield\">{chips}{}</div>",
+            self.trailing
+        )
+    }
+}
+
+/// A dashed area that invites a file.
+#[derive(Clone, Debug)]
+pub struct FileDropZone {
+    title: String,
+    hint: String,
+    click: String,
+}
+
+impl FileDropZone {
+    /// With a default title.
+    pub fn new() -> Self {
+        Self {
+            title: "Drop files here".into(),
+            hint: String::new(),
+            click: String::new(),
+        }
+    }
+    /// Title text.
+    #[must_use]
+    pub fn title(mut self, text: impl Into<String>) -> Self {
+        self.title = text.into();
+        self
+    }
+    /// Secondary hint text.
+    #[must_use]
+    pub fn hint(mut self, text: impl Into<String>) -> Self {
+        self.hint = text.into();
+        self
+    }
+    /// Attributes for the page's script to handle a click.
+    #[must_use]
+    pub fn on_click(mut self, attrs: impl Into<String>) -> Self {
+        self.click = attrs.into();
+        self
+    }
+}
+
+impl Default for FileDropZone {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Render for FileDropZone {
+    fn html(&self, cx: &Cx) -> String {
+        let hint = if self.hint.is_empty() {
+            String::new()
+        } else {
+            format!(
+                "<span class=\"dodai-muted dodai-sm\">{}</span>",
+                html::esc(&self.hint)
+            )
+        };
+        format!(
+            "<div class=\"dodai-dropzone\" role=\"button\" tabindex=\"0\" {}>{}<strong>{}</strong>{hint}</div>",
+            self.click,
+            html::icon(cx, IconId::Upload, 28, false),
+            html::esc(&self.title)
+        )
+    }
+}
+
+/// A table with a filter, selectable rows and a scrolling body.
+#[derive(Clone)]
+pub struct DataTable {
+    columns: Vec<String>,
+    rows: Vec<Vec<String>>,
+    filter: String,
+    selectable: bool,
+    selected: Vec<usize>,
+    height: Option<u32>,
+    change: ItemAttrs,
+}
+
+impl DataTable {
+    /// With these column headers.
+    pub fn new<I: Into<String>>(columns: impl IntoIterator<Item = I>) -> Self {
+        Self {
+            columns: columns.into_iter().map(Into::into).collect(),
+            rows: Vec::new(),
+            filter: String::new(),
+            selectable: true,
+            selected: Vec::new(),
+            height: None,
+            change: Rc::new(|_| String::new()),
+        }
+    }
+    /// The rows.
+    #[must_use]
+    pub fn rows<I: Into<String>>(mut self, rows: impl IntoIterator<Item = Vec<I>>) -> Self {
+        self.rows = rows
+            .into_iter()
+            .map(|r| r.into_iter().map(Into::into).collect())
+            .collect();
+        self
+    }
+    /// Show only rows containing this text.
+    #[must_use]
+    pub fn filter(mut self, text: impl Into<String>) -> Self {
+        self.filter = text.into();
+        self
+    }
+    /// Checkbox column (default on).
+    #[must_use]
+    pub fn selectable(mut self, on: bool) -> Self {
+        self.selectable = on;
+        self
+    }
+    /// Indices of the checked rows in the original order.
+    #[must_use]
+    pub fn selected(mut self, rows: impl IntoIterator<Item = usize>) -> Self {
+        self.selected = rows.into_iter().collect();
+        self
+    }
+    /// Body viewport height in px.
+    #[must_use]
+    pub fn height(mut self, px: u32) -> Self {
+        self.height = Some(px);
+        self
+    }
+    /// Attributes of the checkbox of row `i` (original index).
+    #[must_use]
+    pub fn on_change(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.change = Rc::new(attrs);
+        self
+    }
+}
+
+impl Render for DataTable {
+    fn html(&self, _: &Cx) -> String {
+        let needle = self.filter.to_lowercase();
+        let shown: Vec<(usize, &Vec<String>)> = self
+            .rows
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| {
+                needle.is_empty() || r.iter().any(|c| c.to_lowercase().contains(&needle))
+            })
+            .collect();
+        let all = !shown.is_empty() && shown.iter().all(|(i, _)| self.selected.contains(i));
+        let mut o = String::from("<table class=\"dodai-table\"><thead><tr>");
+        if self.selectable {
+            o.push_str(&format!(
+                "<th><input type=\"checkbox\" aria-label=\"Select all\"{}></th>",
+                if all { " checked" } else { "" }
+            ));
+        }
+        for c in &self.columns {
+            o.push_str(&format!("<th>{}</th>", html::esc(c)));
+        }
+        o.push_str("</tr></thead><tbody>");
+        for (i, r) in shown {
+            let on = self.selected.contains(&i);
+            o.push_str(&format!(
+                "<tr{}>",
+                if on { " aria-selected=\"true\"" } else { "" }
+            ));
+            if self.selectable {
+                o.push_str(&format!(
+                    "<td><input type=\"checkbox\"{} {}></td>",
+                    if on { " checked" } else { "" },
+                    (self.change)(i)
+                ));
+            }
+            for c in r {
+                o.push_str(&format!("<td>{}</td>", html::esc(c)));
+            }
+            o.push_str("</tr>");
+        }
+        o.push_str("</tbody></table>");
+        match self.height {
+            Some(h) => format!("<div style=\"max-height:{h}px;overflow:auto\">{o}</div>"),
+            None => o,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -5334,5 +5685,74 @@ mod tests {
         );
         let tt = page(|c| TapTempo::new(120.0).beats(3).html(c));
         assert!(tt.contains("120") && tt.matches("dodai-tempo__light").count() == 3);
+    }
+
+    #[test]
+    fn form_fields_render() {
+        let d = page(|c| {
+            DateInput::new()
+                .value(2025, 3, 9)
+                .disabled()
+                .on_change("data-c=1")
+                .html(c)
+        });
+        assert!(
+            d.contains("type=\"date\"")
+                && d.contains("2025-03-09")
+                && d.contains("disabled")
+                && d.contains("data-c=1")
+        );
+        assert!(!page(|c| DateInput::new().html(c)).contains("value="));
+        let t = page(|c| TimeInput::new().value(7, 5).html(c));
+        assert!(t.contains("type=\"time\"") && t.contains("07:05"));
+        let tf = page(|c| {
+            TagField::new(["a<", "b"])
+                .trailing("<input>")
+                .on_remove(|i| format!("data-r={i}"))
+                .html(c)
+        });
+        assert!(
+            tf.contains("a&lt;")
+                && tf.contains("data-r=1")
+                && tf.contains("<input>")
+                && tf.contains("Remove b")
+        );
+        let z = page(|c| {
+            FileDropZone::new()
+                .title("Up")
+                .hint("png")
+                .on_click("data-z=1")
+                .html(c)
+        });
+        assert!(z.contains("Up") && z.contains("png") && z.contains("data-z=1"));
+    }
+
+    #[test]
+    fn data_table_filters_selects_and_scrolls() {
+        let rows = || vec![vec!["Ann", "x"], vec!["Bob", "y"], vec!["Cy", "z"]];
+        let h = page(|c| {
+            DataTable::new(["N", "V"])
+                .rows(rows())
+                .filter("b")
+                .selected([1])
+                .height(90)
+                .on_change(|i| format!("data-i={i}"))
+                .html(c)
+        });
+        assert!(
+            h.contains("Bob")
+                && !h.contains("Ann")
+                && h.contains("data-i=1")
+                && h.contains("max-height:90px")
+                && h.contains("aria-selected")
+        );
+        assert!(h.contains("Select all\" checked"));
+        let n = page(|c| {
+            DataTable::new(["N"])
+                .rows([vec!["a"]])
+                .selectable(false)
+                .html(c)
+        });
+        assert!(!n.contains("checkbox"));
     }
 }
