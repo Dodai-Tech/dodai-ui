@@ -2445,21 +2445,21 @@ Content: `points`.
 | DateTimeRangePicker | Controlled range calendar with a start and an end time of day in one panel, the chosen span read out below. Feed day clicks through range_pick in `on_select`. | gpui, dioxus, bevy, leptos, yew |
 | DesignSystemSelector | Dropdown of registered design systems (families). Choosing one switches to its first variant. | gpui, dioxus, bevy, leptos, yew |
 | Dialog | Modal: scrim over the whole (relatively positioned) parent with a centred DialogCard. Clicking the scrim calls `on_dismiss`. Render it last in the root element; it sits above siblings via `deferred`. | gpui, iced, dioxus, bevy, topcoat, leptos, yew, tui |
-| DialogCard | Dialog box: title, body children, action row (right aligned). | gpui, dioxus, bevy, leptos, yew |
+| DialogCard | Dialog box: title, body children, action row (right aligned). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Divider | Thin separator line in the `divider` colour. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui |
 | DodaiTheme | Global theme state: the ThemeSwitcher plus the active theme. | gpui, dioxus, bevy, leptos, yew |
 | DodaiTooltip | Tooltip view: `.tooltip (`text`)` on an id'd element. | gpui, dioxus, bevy, freya, leptos, yew |
 | DropdownMenu | A button that opens a Menu below it; closes after a choice or an outside click. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | EntryScope | Wraps a subtree so every component inside uses `kind` for its entry and value-in animation instead of the default `entry`. Components render while their parent lays out, so the override is installed around the child's `request_layout` and restored afterwards. | gpui, dioxus, bevy, leptos, yew |
 | Fab | Floating action button; `extended` adds a text label. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
-| FabMenu | A FAB that opens a stack of labelled actions above it (Material 3 FAB menu). The main button turns into a close button while open. | gpui, dioxus, bevy, leptos, yew |
+| FabMenu | A FAB that opens a stack of labelled actions above it (Material 3 FAB menu). The main button turns into a close button while open. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Feed |  | gpui, dioxus, bevy, leptos, yew |
 | FileDropZone | Drop target look (click to browse). Wire `on_click` to your file dialog. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Follow | Animation identity and feel of one instrument. | gpui, dioxus, bevy, leptos, yew |
 | FormField | Label + control + help or validation message. When an error appears (or changes) the control shakes, in the design's personality; fields are told apart by their label. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | FrostLayer | Frosted glass under a fill: a blurred copy of the app's backdrop (feature `frost`; without it only the see-through fill is drawn). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | FrostedScene | A picture with frosted-glass panels over it. | gpui, dioxus, bevy, leptos, yew |
-| FullScreenDialog | Dialog covering the whole parent: close button, title, primary action. | gpui, dioxus, bevy, leptos, yew |
+| FullScreenDialog | Dialog covering the whole parent: close button, title, primary action. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | GlowLayer | One layer of the layered-stroke glow. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Heading | Display-font heading in the primary text colour. | gpui, iced, dioxus, bevy, topcoat, freya, leptos, yew |
 | HoverCard | Card shown while the pointer is over the trigger or the card itself. | gpui, dioxus, bevy, topcoat, leptos, yew |
@@ -2481,7 +2481,7 @@ Content: `points`.
 | Markdown | Rich text from Markdown source. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Menu | Floating action list. `on_select` receives the index into the item list. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | MenuItem | One row of a Menu. | gpui, dioxus, bevy, topcoat, leptos, yew |
-| ModalDrawer | Modal navigation drawer: a `NavigationDrawer` sliding over the page from the left edge with a scrim; picking an item or clicking the scrim dismisses it. | gpui, dioxus, bevy, leptos, yew |
+| ModalDrawer | Modal navigation drawer: a `NavigationDrawer` sliding over the page from the left edge with a scrim; picking an item or clicking the scrim dismisses it. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Mono |  | gpui, iced, dioxus, bevy, topcoat, freya, leptos, yew |
 | Muted |  | gpui, iced, dioxus, bevy, topcoat, freya, leptos, yew, tui |
 | NavigationBar | Navigation bar: the destinations side by side along the bottom of a compact screen. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |

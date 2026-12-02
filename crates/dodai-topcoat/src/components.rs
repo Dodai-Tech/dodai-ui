@@ -5076,6 +5076,260 @@ impl Render for CommandPalette {
     }
 }
 
+/// A dialog that fills the screen, with a close button, title and action.
+#[derive(Clone)]
+pub struct FullScreenDialog {
+    title: String,
+    action: Option<String>,
+    action_attrs: String,
+    dismiss: String,
+    children: Vec<String>,
+}
+
+impl FullScreenDialog {
+    /// With this title.
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            action: None,
+            action_attrs: String::new(),
+            dismiss: String::new(),
+            children: Vec::new(),
+        }
+    }
+    /// Label of the header action button (e.g. "Save").
+    #[must_use]
+    pub fn action(mut self, label: impl Into<String>) -> Self {
+        self.action = Some(label.into());
+        self
+    }
+    /// Attributes of the header action button.
+    #[must_use]
+    pub fn on_action(mut self, attrs: impl Into<String>) -> Self {
+        self.action_attrs = attrs.into();
+        self
+    }
+    /// Attributes of the close button.
+    #[must_use]
+    pub fn on_dismiss(mut self, attrs: impl Into<String>) -> Self {
+        self.dismiss = attrs.into();
+        self
+    }
+    /// Add content, already rendered.
+    #[must_use]
+    pub fn child(mut self, markup: impl Into<String>) -> Self {
+        self.children.push(markup.into());
+        self
+    }
+}
+
+impl Render for FullScreenDialog {
+    fn html(&self, cx: &Cx) -> String {
+        let close = IconButton::new(IconId::Close, "Close")
+            .on_click(&self.dismiss)
+            .html(cx);
+        let act = self.action.as_ref().map_or(String::new(), |a| {
+            Button::new(a).on_click(&self.action_attrs).html(cx)
+        });
+        format!(
+            "<div class=\"dodai-fullscreen\" role=\"dialog\" aria-modal=\"true\"><header class=\"dodai-fullscreen__bar\">{close}<strong class=\"dodai-grow\">{}</strong>{act}</header><div class=\"dodai-fullscreen__body\">{}</div></div>",
+            html::esc(&self.title),
+            self.children.concat()
+        )
+    }
+}
+
+/// A centred dialog with an optional icon, a title and a footer of actions.
+#[derive(Clone)]
+pub struct DialogCard {
+    title: String,
+    icon: Option<IconId>,
+    width: u32,
+    actions: Vec<String>,
+    dismiss: String,
+    children: Vec<String>,
+}
+
+impl DialogCard {
+    /// With this title.
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            icon: None,
+            width: 360,
+            actions: Vec::new(),
+            dismiss: String::new(),
+            children: Vec::new(),
+        }
+    }
+    /// An icon above a centred title.
+    #[must_use]
+    pub fn icon(mut self, icon: IconId) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+    /// Footer action markup (usually a `Button`); order is left to right.
+    #[must_use]
+    pub fn action(mut self, markup: impl Into<String>) -> Self {
+        self.actions.push(markup.into());
+        self
+    }
+    /// Width in px.
+    #[must_use]
+    pub fn width(mut self, px: u32) -> Self {
+        self.width = px;
+        self
+    }
+    /// Attributes of the scrim that dismisses it.
+    #[must_use]
+    pub fn on_dismiss(mut self, attrs: impl Into<String>) -> Self {
+        self.dismiss = attrs.into();
+        self
+    }
+    /// Add content, already rendered.
+    #[must_use]
+    pub fn child(mut self, markup: impl Into<String>) -> Self {
+        self.children.push(markup.into());
+        self
+    }
+}
+
+impl Render for DialogCard {
+    fn html(&self, cx: &Cx) -> String {
+        let (head, align) = match self.icon {
+            Some(i) => (
+                format!(
+                    "<div class=\"dodai-dialogcard__icon\">{}</div>",
+                    html::icon(cx, i, 24, false)
+                ),
+                "center",
+            ),
+            None => (String::new(), "left"),
+        };
+        let foot = if self.actions.is_empty() {
+            String::new()
+        } else {
+            format!(
+                "<footer class=\"dodai-dialogcard__foot\">{}</footer>",
+                self.actions.concat()
+            )
+        };
+        let card = format!(
+            "<div class=\"dodai-dialogcard\" role=\"dialog\" aria-modal=\"true\" style=\"width:{}px\" onclick=\"event.stopPropagation()\">{head}<strong style=\"text-align:{align}\">{}</strong><div>{}</div>{foot}</div>",
+            self.width,
+            html::esc(&self.title),
+            self.children.concat()
+        );
+        scrim(&card, &self.dismiss, true)
+    }
+}
+
+/// A navigation drawer over a scrim.
+#[derive(Clone, Default)]
+pub struct ModalDrawer {
+    items: Vec<NavigationItem>,
+    dismiss: String,
+}
+
+impl ModalDrawer {
+    /// An empty drawer.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// The items.
+    #[must_use]
+    pub fn items(mut self, items: impl IntoIterator<Item = NavigationItem>) -> Self {
+        self.items = items.into_iter().collect();
+        self
+    }
+    /// Attributes of the scrim that dismisses it.
+    #[must_use]
+    pub fn on_dismiss(mut self, attrs: impl Into<String>) -> Self {
+        self.dismiss = attrs.into();
+        self
+    }
+}
+
+impl Render for ModalDrawer {
+    fn html(&self, cx: &Cx) -> String {
+        let mut d = NavigationDrawer::new().modal(&self.dismiss);
+        for it in &self.items {
+            d = d.item(it.clone());
+        }
+        d.html(cx)
+    }
+}
+
+/// A button that unfolds a stack of actions.
+#[derive(Clone)]
+pub struct FabMenu {
+    icon: IconId,
+    items: Vec<(IconId, String)>,
+    open: bool,
+    select: ItemAttrs,
+    toggle: String,
+}
+
+impl FabMenu {
+    /// Showing this icon on the main button.
+    pub fn new(icon: IconId) -> Self {
+        Self {
+            icon,
+            items: Vec::new(),
+            open: false,
+            select: Rc::new(|_| String::new()),
+            toggle: String::new(),
+        }
+    }
+    /// The actions, nearest to the button last.
+    #[must_use]
+    pub fn items<L: Into<String>>(mut self, items: impl IntoIterator<Item = (IconId, L)>) -> Self {
+        self.items = items.into_iter().map(|(i, l)| (i, l.into())).collect();
+        self
+    }
+    /// Show the stack.
+    #[must_use]
+    pub fn open(mut self) -> Self {
+        self.open = true;
+        self
+    }
+    /// Attributes of action `i`.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.select = Rc::new(attrs);
+        self
+    }
+    /// Attributes of the main button.
+    #[must_use]
+    pub fn on_toggle(mut self, attrs: impl Into<String>) -> Self {
+        self.toggle = attrs.into();
+        self
+    }
+}
+
+impl Render for FabMenu {
+    fn html(&self, cx: &Cx) -> String {
+        let stack: String = if self.open {
+            self.items
+                .iter()
+                .enumerate()
+                .map(|(i, (ic, l))| {
+                    Fab::new(*ic)
+                        .extended(l)
+                        .on_click((self.select)(i))
+                        .html(cx)
+                })
+                .collect()
+        } else {
+            String::new()
+        };
+        let main = Fab::new(if self.open { IconId::Close } else { self.icon })
+            .on_click(format!("aria-expanded=\"{}\" {}", self.open, self.toggle))
+            .html(cx);
+        format!("<div class=\"dodai-fabmenu\">{stack}{main}</div>")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -5953,6 +6207,74 @@ mod tests {
                 && pal.contains("data-run=1")
                 && pal.contains("data-x=1")
                 && pal.contains("max-height:12em")
+        );
+    }
+
+    #[test]
+    fn overlays_render() {
+        let f = page(|c| {
+            FullScreenDialog::new("T<")
+                .action("Save")
+                .on_action("data-a=1")
+                .on_dismiss("data-d=1")
+                .child("body")
+                .html(c)
+        });
+        assert!(
+            f.contains("T&lt;")
+                && f.contains("Save")
+                && f.contains("data-a=1")
+                && f.contains("data-d=1")
+                && f.contains("body")
+                && f.contains("aria-modal")
+        );
+        assert!(!page(|c| FullScreenDialog::new("x").html(c)).contains("dodai-btn--primary"));
+        let d = page(|c| {
+            DialogCard::new("Sure?")
+                .icon(IconId::Info)
+                .width(300)
+                .action("<b>OK</b>")
+                .child("txt")
+                .on_dismiss("data-x=1")
+                .html(c)
+        });
+        assert!(
+            d.contains("width:300px")
+                && d.contains("<b>OK</b>")
+                && d.contains("center")
+                && d.contains("data-x=1")
+                && d.contains("dodai-scrim")
+        );
+        assert!(!page(|c| DialogCard::new("x").html(c)).contains("<footer"));
+        let m = page(|c| {
+            ModalDrawer::new()
+                .items([NavigationItem::new("A"), NavigationItem::new("B")])
+                .on_dismiss("data-m=1")
+                .html(c)
+        });
+        assert!(
+            m.contains("data-m=1")
+                && m.contains(">A<")
+                && m.contains(">B<")
+                && m.contains("dodai-scrim--start")
+        );
+        let fm = || {
+            FabMenu::new(IconId::Plus)
+                .items([(IconId::Home, "Home"), (IconId::Search, "Find")])
+                .on_select(|i| format!("data-f={i}"))
+                .on_toggle("data-t=1")
+        };
+        let shut = page(|c| fm().html(c));
+        assert!(
+            !shut.contains("Home")
+                && shut.contains("data-t=1")
+                && shut.contains("aria-expanded=\"false\"")
+        );
+        let open = page(|c| fm().open().html(c));
+        assert!(
+            open.contains("Home")
+                && open.contains("data-f=1")
+                && open.contains("aria-expanded=\"true\"")
         );
     }
 }
