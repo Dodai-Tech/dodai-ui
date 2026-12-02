@@ -2421,7 +2421,7 @@ Content: `points`.
 | Badge | Count / dot indicator. Round on rounded themes, shaped otherwise. | gpui, iced, dioxus, bevy, topcoat, leptos, yew, tui |
 | Banner | Full-width message strip with an optional action and a dismiss ✕. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | BottomAppBar | Bottom app bar: actions (children) at the start, a floating action at the end. | gpui, dioxus, bevy, leptos, yew |
-| BottomSheet | Sheet anchored to the bottom edge with a drag-handle affordance. | gpui, dioxus, bevy, leptos, yew |
+| BottomSheet | Sheet anchored to the bottom edge with a drag-handle affordance. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Breadcrumb | Path trail; the last crumb is the current page. Earlier crumbs are clickable. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Button | Themed button. Construct with an id so hover/press state can be tracked. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui, xilem |
 | Card | Container with optional headline, supporting text and children. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
@@ -2444,7 +2444,7 @@ Content: `points`.
 | DateTimePicker | Controlled calendar and time of day in one panel, with the chosen moment read out below. | gpui, dioxus, bevy, leptos, yew |
 | DateTimeRangePicker | Controlled range calendar with a start and an end time of day in one panel, the chosen span read out below. Feed day clicks through range_pick in `on_select`. | gpui, dioxus, bevy, leptos, yew |
 | DesignSystemSelector | Dropdown of registered design systems (families). Choosing one switches to its first variant. | gpui, dioxus, bevy, leptos, yew |
-| Dialog | Modal: scrim over the whole (relatively positioned) parent with a centred DialogCard. Clicking the scrim calls `on_dismiss`. Render it last in the root element; it sits above siblings via `deferred`. | gpui, iced, dioxus, bevy, leptos, yew, tui |
+| Dialog | Modal: scrim over the whole (relatively positioned) parent with a centred DialogCard. Clicking the scrim calls `on_dismiss`. Render it last in the root element; it sits above siblings via `deferred`. | gpui, iced, dioxus, bevy, topcoat, leptos, yew, tui |
 | DialogCard | Dialog box: title, body children, action row (right aligned). | gpui, dioxus, bevy, leptos, yew |
 | Divider | Thin separator line in the `divider` colour. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui |
 | DodaiTheme | Global theme state: the ThemeSwitcher plus the active theme. | gpui, dioxus, bevy, leptos, yew |
@@ -2493,7 +2493,7 @@ Content: `points`.
 | PageGrid | The design's page grid (columns, gap and outer margins at the viewport width) laid out as wrapping rows of cells that each span a number of columns. | gpui, dioxus, bevy, leptos, yew |
 | Pagination | Page selector: `‹ 1 … 4 [5] 6 … 20 ›`. Pages are 1-based. Controlled. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Panel | Shaped card with optional title; focused border/glow; hard shadow from tokens. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, xilem |
-| Popover | Click-to-open panel anchored to a trigger. Closes on outside click or `Esc`. | gpui, iced, dioxus, bevy, leptos, yew |
+| Popover | Click-to-open panel anchored to a trigger. Closes on outside click or `Esc`. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | ProgressBar | Horizontal progress bar (`0.0..=1.0`). | gpui, iced, dioxus, bevy, topcoat, egui, leptos, yew |
 | Radio | Radio button; `on_change` is called with `true` when selected. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew |
 | RangeSlider | Two-thumb slider (controlled), horizontal or vertical. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
@@ -2511,7 +2511,7 @@ Content: `points`.
 | SelectionMarker |  | gpui, dioxus, bevy, leptos, yew |
 | SelectionTrack | The travelling indicator of one row of choices. Cheap to clone; keyed by its id. | gpui, dioxus, bevy, leptos, yew |
 | Shimmer | Shimmer sweep painted by shaped over any shape. | gpui, dioxus, bevy, topcoat, leptos, yew |
-| SideSheet | Sheet attached to the left or right edge with a header and close button. | gpui, dioxus, bevy, leptos, yew |
+| SideSheet | Sheet attached to the left or right edge with a header and close button. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Skeleton | Pulsing placeholder block for loading content. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Slider | Draggable slider over `min..=max` (default `0..=1`). Controlled. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew |
 | Snackbar | Message bar with an optional text action. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
@@ -2526,7 +2526,7 @@ Content: `points`.
 | Tag | Small status badge. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui, xilem |
 | TagField | Removable chips inside an input-style box (pair with a text input to add). | gpui, dioxus, bevy, leptos, yew |
 | TapTempo | Measure the tempo of music: tap along and read the BPM, then press Play to hear/see it back as a visual metronome (a bar of beat lights, beat 1 accented). | gpui, dioxus, bevy, leptos, yew |
-| Text | Text in a type-scale role (Material 3: 15 roles; other designs derive them from their sizes). | gpui, iced, dioxus, bevy, freya, slint, leptos, yew, xilem |
+| Text | Text in a type-scale role (Material 3: 15 roles; other designs derive them from their sizes). | gpui, iced, dioxus, bevy, topcoat, freya, slint, leptos, yew, xilem |
 | TextInput | Editable text entity. Create with ``new`)`. | gpui, iced, dioxus, bevy, topcoat, egui, leptos, yew |
 | ThemeSelector | Dropdown of the variants (sub-themes) of the active design system; choosing one applies it live. New variants appear automatically. | gpui, dioxus, bevy, leptos, yew |
 | ThemeSwitcherBar | Row of buttons, one per theme in the global switcher; the active one is filled. | gpui, dioxus, bevy, egui, leptos, yew |
@@ -2535,7 +2535,7 @@ Content: `points`.
 | Timeline | Vertical sequence of events joined by a line. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | TimelineEvent | One timeline entry. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Timer | Countdown timer with a progress ring, start/pause/reset and ±1 min. | gpui, dioxus, bevy, leptos, yew |
-| Toast | Compact floating notification: raised surface, tone bar at the left, glow from tokens. | gpui, iced, dioxus, bevy, leptos, yew |
+| Toast | Compact floating notification: raised surface, tone bar at the left, glow from tokens. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Toggle | On/off switch. | gpui, dioxus, bevy, egui, slint, leptos, yew, tui |
 | Toolbar | Compact bar of actions (children), optionally with a trailing floating action. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | TopAppBar | Top app bar: leading glyph, title, trailing actions (children). | gpui, iced, dioxus, bevy, topcoat, leptos, yew |

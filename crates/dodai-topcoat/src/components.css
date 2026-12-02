@@ -395,3 +395,11 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .dodai-accordion summary{display:flex;align-items:center;gap:var(--dodai-space-md);padding:var(--dodai-space-md);cursor:pointer;list-style:none}
 .dodai-accordion details[open]>summary svg{transform:rotate(90deg)}
 .dodai-accordion__body{padding:0 var(--dodai-space-lg) var(--dodai-space-md);color:var(--dodai-text-muted,var(--dodai-text))}
+
+.dodai-scrim{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--dodai-text) 40%,transparent)}
+.dodai-scrim--clear{background:transparent;pointer-events:none}
+.dodai-scrim--clear>*{pointer-events:auto}
+.dodai-popover{position:relative;display:inline-block}
+.dodai-popover>summary{list-style:none;cursor:pointer}
+.dodai-popover:not([open])>.dodai-popover__pop{display:none}
+.dodai-popover__pop{position:absolute;z-index:40;width:max-content}

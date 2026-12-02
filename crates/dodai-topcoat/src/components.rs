@@ -15,7 +15,8 @@
 
 use crate::html::{self, Cx};
 use dodai_core::{
-    BubblePlacement, ButtonCrop, ButtonVariant, CardVariant, ControlSize, Kit, Surface, Tone,
+    BubblePlacement, ButtonCrop, ButtonVariant, CardVariant, ControlSize, Kit, PopoverPlacement,
+    SheetEdge, Surface, Tone,
 };
 use dodai_icons::IconId;
 use std::rc::Rc;
@@ -2233,6 +2234,329 @@ impl Render for Accordion {
     }
 }
 
+/// A short, auto-dismissing message with a status tone.
+#[derive(Clone, Debug)]
+pub struct Toast {
+    tone: Tone,
+    message: String,
+}
+
+impl Toast {
+    /// A toast of this tone and message.
+    pub fn new(tone: Tone, message: impl Into<String>) -> Self {
+        Self {
+            tone,
+            message: message.into(),
+        }
+    }
+}
+
+impl Render for Toast {
+    fn html(&self, cx: &Cx) -> String {
+        message_bar(cx, self.tone, false, "", &self.message, None, false)
+            .replace("role=\"alert\"", "role=\"status\"")
+    }
+}
+
+/// Body text.
+#[derive(Clone, Debug)]
+pub struct Text {
+    text: String,
+    muted: bool,
+}
+
+impl Text {
+    /// With this text.
+    pub fn new(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            muted: false,
+        }
+    }
+    /// Use the secondary text colour.
+    #[must_use]
+    pub fn muted(mut self) -> Self {
+        self.muted = true;
+        self
+    }
+}
+
+impl Render for Text {
+    fn html(&self, _: &Cx) -> String {
+        let class = if self.muted {
+            "dodai-muted"
+        } else {
+            "dodai-text"
+        };
+        format!("<p class=\"{class}\">{}</p>", html::esc(&self.text))
+    }
+}
+
+fn scrim(body: &str, dismiss: &str, modal: bool) -> String {
+    let class = if modal {
+        "dodai-scrim"
+    } else {
+        "dodai-scrim dodai-scrim--clear"
+    };
+    format!("<div class=\"{class}\" {dismiss}>{body}</div>")
+}
+
+/// A modal box over a scrim. Content is markup from other builders.
+#[derive(Clone, Default)]
+pub struct Dialog {
+    surface: Surface,
+    dismiss: String,
+    children: Vec<String>,
+}
+
+impl Dialog {
+    /// An empty dialog.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// Texture and effects of the box.
+    #[must_use]
+    pub fn surface(mut self, surface: Surface) -> Self {
+        self.surface = surface;
+        self
+    }
+    /// Add content, already rendered.
+    #[must_use]
+    pub fn child(mut self, markup: impl Into<String>) -> Self {
+        self.children.push(markup.into());
+        self
+    }
+    /// Attributes of the scrim, for the page's script to close the dialog.
+    #[must_use]
+    pub fn on_dismiss(mut self, attrs: impl Into<String>) -> Self {
+        self.dismiss = attrs.into();
+        self
+    }
+}
+
+impl Render for Dialog {
+    fn html(&self, cx: &Cx) -> String {
+        let card = html::kit_box(
+            cx,
+            Kit::Card(CardVariant::Elevated),
+            "flex-direction:column;align-items:stretch;min-width:280px;max-width:90%;",
+            &self.surface,
+            false,
+            "role=\"dialog\" aria-modal=\"true\" onclick=\"event.stopPropagation()\"",
+            &self.children.concat(),
+        );
+        scrim(&card, &self.dismiss, true)
+    }
+}
+
+/// A panel docked to the bottom edge.
+#[derive(Clone, Default)]
+pub struct BottomSheet {
+    title: Option<String>,
+    height: Option<u32>,
+    dismiss: String,
+    children: Vec<String>,
+}
+
+impl BottomSheet {
+    /// An empty sheet.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// Title text.
+    #[must_use]
+    pub fn title(mut self, title: impl Into<String>) -> Self {
+        self.title = Some(title.into());
+        self
+    }
+    /// Height in px.
+    #[must_use]
+    pub fn height(mut self, px: u32) -> Self {
+        self.height = Some(px);
+        self
+    }
+    /// Add content, already rendered.
+    #[must_use]
+    pub fn child(mut self, markup: impl Into<String>) -> Self {
+        self.children.push(markup.into());
+        self
+    }
+    /// Attributes of the scrim, for the page's script to close the sheet.
+    #[must_use]
+    pub fn on_dismiss(mut self, attrs: impl Into<String>) -> Self {
+        self.dismiss = attrs.into();
+        self
+    }
+}
+
+impl Render for BottomSheet {
+    fn html(&self, cx: &Cx) -> String {
+        let h = self
+            .height
+            .map_or(String::new(), |h| format!("height:{h}px;"));
+        let title = self.title.as_ref().map_or(String::new(), |t| {
+            format!("<strong>{}</strong>", html::esc(t))
+        });
+        let sheet = html::kit_box(
+            cx,
+            Kit::Popup,
+            &format!("{h}position:absolute;left:0;right:0;bottom:0;flex-direction:column;align-items:stretch;"),
+            &Surface::default(),
+            false,
+            "role=\"dialog\" onclick=\"event.stopPropagation()\"",
+            &format!("{title}{}", self.children.concat()),
+        );
+        scrim(&sheet, &self.dismiss, true)
+    }
+}
+
+/// A panel docked to a side edge.
+#[derive(Clone)]
+pub struct SideSheet {
+    title: String,
+    edge: SheetEdge,
+    width: Option<u32>,
+    modal: bool,
+    dismiss: String,
+    children: Vec<String>,
+}
+
+impl SideSheet {
+    /// With this title, sliding from the right.
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            edge: SheetEdge::Right,
+            width: None,
+            modal: true,
+            dismiss: String::new(),
+            children: Vec::new(),
+        }
+    }
+    /// Screen edge it slides in from.
+    #[must_use]
+    pub fn edge(mut self, edge: SheetEdge) -> Self {
+        self.edge = edge;
+        self
+    }
+    /// Width in px.
+    #[must_use]
+    pub fn width(mut self, px: u32) -> Self {
+        self.width = Some(px);
+        self
+    }
+    /// Draw no scrim.
+    #[must_use]
+    pub fn non_modal(mut self) -> Self {
+        self.modal = false;
+        self
+    }
+    /// Add content, already rendered.
+    #[must_use]
+    pub fn child(mut self, markup: impl Into<String>) -> Self {
+        self.children.push(markup.into());
+        self
+    }
+    /// Attributes of the scrim, for the page's script to close the sheet.
+    #[must_use]
+    pub fn on_dismiss(mut self, attrs: impl Into<String>) -> Self {
+        self.dismiss = attrs.into();
+        self
+    }
+}
+
+impl Render for SideSheet {
+    fn html(&self, cx: &Cx) -> String {
+        let side = match self.edge {
+            SheetEdge::Left => "left:0;",
+            SheetEdge::Right => "right:0;",
+        };
+        let w = self.width.unwrap_or(320);
+        let sheet = html::kit_box(
+            cx,
+            Kit::Popup,
+            &format!("position:absolute;top:0;bottom:0;{side}width:{w}px;flex-direction:column;align-items:stretch;"),
+            &Surface::default(),
+            false,
+            "role=\"dialog\" onclick=\"event.stopPropagation()\"",
+            &format!("<strong>{}</strong>{}", html::esc(&self.title), self.children.concat()),
+        );
+        scrim(&sheet, &self.dismiss, self.modal)
+    }
+}
+
+/// A popup next to a trigger, opened by clicking it.
+#[derive(Clone)]
+pub struct Popover {
+    trigger: String,
+    content: String,
+    placement: PopoverPlacement,
+    width: Option<u32>,
+    bare: bool,
+}
+
+impl Popover {
+    /// Toggled by this trigger markup, showing this content markup.
+    pub fn new(trigger: impl Into<String>, content: impl Into<String>) -> Self {
+        Self {
+            trigger: trigger.into(),
+            content: content.into(),
+            placement: PopoverPlacement::Below,
+            width: None,
+            bare: false,
+        }
+    }
+    /// Where the popup sits relative to its trigger.
+    #[must_use]
+    pub fn placement(mut self, placement: PopoverPlacement) -> Self {
+        self.placement = placement;
+        self
+    }
+    /// Width in px.
+    #[must_use]
+    pub fn width(mut self, px: u32) -> Self {
+        self.width = Some(px);
+        self
+    }
+    /// No frame or padding: the content already is a popup.
+    #[must_use]
+    pub fn bare(mut self) -> Self {
+        self.bare = true;
+        self
+    }
+}
+
+impl Render for Popover {
+    fn html(&self, cx: &Cx) -> String {
+        let at = match self.placement {
+            PopoverPlacement::Below => "top:100%;left:0;",
+            PopoverPlacement::Above => "bottom:100%;left:0;",
+            PopoverPlacement::Right => "left:100%;top:0;",
+            PopoverPlacement::Left => "right:100%;top:0;",
+        };
+        let w = self
+            .width
+            .map_or(String::new(), |w| format!("width:{w}px;"));
+        let body = if self.bare {
+            self.content.clone()
+        } else {
+            html::kit_box(
+                cx,
+                Kit::Popup,
+                "flex-direction:column;align-items:stretch;",
+                &Surface::default(),
+                false,
+                "",
+                &self.content,
+            )
+        };
+        format!(
+            "<details class=\"dodai-popover\"><summary>{}</summary><div class=\"dodai-popover__pop\" style=\"{at}{w}\">{body}</div></details>",
+            self.trigger
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2584,5 +2908,50 @@ mod tests {
                 && acc.matches("<details open").count() == 1
                 && acc.contains("&lt;2&gt;")
         );
+    }
+
+    #[test]
+    fn overlays_render_scrim_placement_and_content() {
+        let d = page(|c| {
+            Dialog::new()
+                .child("<p>hi</p>")
+                .on_dismiss("data-d=1")
+                .html(c)
+        });
+        assert!(
+            d.contains("dodai-scrim")
+                && d.contains("data-d=1")
+                && d.contains("<p>hi</p>")
+                && d.contains("aria-modal")
+        );
+        let b = page(|c| BottomSheet::new().title("T").height(200).child("x").html(c));
+        assert!(
+            b.contains("height:200px")
+                && b.contains("bottom:0")
+                && b.contains("<strong>T</strong>")
+        );
+        let l = page(|c| SideSheet::new("S").edge(SheetEdge::Left).width(240).html(c));
+        assert!(l.contains("left:0;width:240px") && l.contains("dodai-scrim"));
+        assert!(page(|c| SideSheet::new("S").non_modal().html(c)).contains("dodai-scrim--clear"));
+        let p = page(|c| {
+            Popover::new("<b>go</b>", "body")
+                .placement(PopoverPlacement::Above)
+                .width(120)
+                .html(c)
+        });
+        assert!(
+            p.contains("bottom:100%")
+                && p.contains("width:120px")
+                && p.contains("<b>go</b>")
+                && p.contains("dodai-kit--popup")
+        );
+        assert!(!page(|c| Popover::new("t", "body").bare().html(c)).contains("dodai-kit--popup"));
+    }
+
+    #[test]
+    fn toast_and_text_render() {
+        let t = page(|c| Toast::new(Tone::Success, "Done").html(c));
+        assert!(t.contains("Done") && t.contains("role=\"status\""));
+        assert!(page(|c| Text::new("a<b").muted().html(c)).contains("dodai-muted\">a&lt;b"));
     }
 }
