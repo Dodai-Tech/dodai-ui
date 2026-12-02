@@ -2457,10 +2457,10 @@ Content: `points`.
 | FileDropZone | Drop target look (click to browse). Wire `on_click` to your file dialog. | gpui, dioxus, bevy, leptos, yew |
 | Follow | Animation identity and feel of one instrument. | gpui, dioxus, bevy, leptos, yew |
 | FormField | Label + control + help or validation message. When an error appears (or changes) the control shakes, in the design's personality; fields are told apart by their label. | gpui, dioxus, bevy, topcoat, leptos, yew |
-| FrostLayer | Frosted glass under a fill: a blurred copy of the app's backdrop (feature `frost`; without it only the see-through fill is drawn). | gpui, dioxus, bevy, leptos, yew |
+| FrostLayer | Frosted glass under a fill: a blurred copy of the app's backdrop (feature `frost`; without it only the see-through fill is drawn). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | FrostedScene | A picture with frosted-glass panels over it. | gpui, dioxus, bevy, leptos, yew |
 | FullScreenDialog | Dialog covering the whole parent: close button, title, primary action. | gpui, dioxus, bevy, leptos, yew |
-| GlowLayer | One layer of the layered-stroke glow. | gpui, dioxus, bevy, leptos, yew |
+| GlowLayer | One layer of the layered-stroke glow. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Heading | Display-font heading in the primary text colour. | gpui, iced, dioxus, bevy, topcoat, freya, leptos, yew |
 | HoverCard | Card shown while the pointer is over the trigger or the card itself. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Icon | Vector icon. Defaults: 16 px, the theme text colour; set `.color(..)` to override. | gpui, iced, dioxus, bevy, topcoat, egui, leptos, yew |
@@ -2500,7 +2500,7 @@ Content: `points`.
 | Rating | Star rating (`value` of `max`). With `half` it also takes half stars: the left half of a star is `n - 0.5`, the right half is `n`. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | ResponsiveShell | Responsive app frame. Wide: `[sidebar / content]`. Narrow: content only, with a menu button that opens the sidebar as an overlay drawer. | gpui, dioxus, bevy, leptos, yew |
 | RichTooltip | Tooltip with a title, body text and optional action label: `.tooltip (`build`))`. | gpui, iced, dioxus, bevy, leptos, yew |
-| Scanlines | Absolutely-positioned overlay filling its (relative) parent. Place it as the last child of the root. It adds no hitbox, so it never blocks input. | gpui, iced, dioxus, bevy, slint, leptos, yew, tui |
+| Scanlines | Absolutely-positioned overlay filling its (relative) parent. Place it as the last child of the root. It adds no hitbox, so it never blocks input. | gpui, iced, dioxus, bevy, topcoat, slint, leptos, yew, tui |
 | ScrollArea | Scroll container with thin themed scrollbars (drag a thumb or use the wheel). Scrolls vertically; `horizontal` adds the other axis. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | ScrollSpy |  | gpui, dioxus, bevy, leptos, yew |
 | SearchBar | Search field shell: leading glyph + placeholder/value text; click to focus your own input. Use `TextInput` inside for real editing. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |

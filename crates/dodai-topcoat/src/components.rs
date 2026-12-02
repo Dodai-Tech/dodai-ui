@@ -4180,6 +4180,36 @@ impl Render for CountUp {
     }
 }
 
+/// Horizontal CRT lines laid over its parent.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Scanlines;
+
+impl Render for Scanlines {
+    fn html(&self, _: &Cx) -> String {
+        "<div class=\"dodai-scanlines\" aria-hidden=\"true\"></div>".into()
+    }
+}
+
+/// A soft glow in the design's accent colour behind its parent's content.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct GlowLayer;
+
+impl Render for GlowLayer {
+    fn html(&self, _: &Cx) -> String {
+        "<div class=\"dodai-glowlayer\" aria-hidden=\"true\"></div>".into()
+    }
+}
+
+/// A blurred, tinted pane over what is behind it.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FrostLayer;
+
+impl Render for FrostLayer {
+    fn html(&self, _: &Cx) -> String {
+        "<div class=\"dodai-frostlayer\" aria-hidden=\"true\"></div>".into()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4879,5 +4909,16 @@ mod tests {
             .decimals(2)
             .html(c))
         .contains("$3.14k"));
+    }
+
+    #[test]
+    fn effect_layers_are_decorative() {
+        for h in [
+            page(|c| Scanlines.html(c)),
+            page(|c| GlowLayer.html(c)),
+            page(|c| FrostLayer.html(c)),
+        ] {
+            assert!(h.contains("aria-hidden=\"true\"") && h.contains("dodai-"));
+        }
     }
 }

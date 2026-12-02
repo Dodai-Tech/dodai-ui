@@ -506,3 +506,8 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .dodai-carousel[aria-disabled=true]{opacity:.5;pointer-events:none}
 .dodai-carousel__item{flex:none;scroll-snap-align:start}
 .dodai-countup{font-family:var(--dodai-font-display);font-variant-numeric:tabular-nums}
+
+.dodai-scanlines,.dodai-glowlayer,.dodai-frostlayer{position:absolute;inset:0;pointer-events:none}
+.dodai-scanlines{background:repeating-linear-gradient(to bottom,transparent 0 2px,rgba(0,0,0,.18) 2px 3px)}
+.dodai-glowlayer{background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--dodai-primary) 35%,transparent),transparent 70%);z-index:-1}
+.dodai-frostlayer{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);background:color-mix(in srgb,var(--dodai-surface) 55%,transparent)}
