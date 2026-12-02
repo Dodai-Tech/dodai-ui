@@ -4910,6 +4910,172 @@ impl Render for DataTable {
     }
 }
 
+/// A grid of colour swatches.
+#[derive(Clone)]
+pub struct ColorPicker {
+    colors: Vec<dodai_core::Color>,
+    selected: Option<usize>,
+    columns: usize,
+    select: ItemAttrs,
+}
+
+impl ColorPicker {
+    /// Offering these colours.
+    pub fn new(colors: impl IntoIterator<Item = dodai_core::Color>) -> Self {
+        Self {
+            colors: colors.into_iter().collect(),
+            selected: None,
+            columns: 6,
+            select: Rc::new(|_| String::new()),
+        }
+    }
+    /// The selected swatch.
+    #[must_use]
+    pub fn selected(mut self, i: usize) -> Self {
+        self.selected = Some(i);
+        self
+    }
+    /// Number of columns.
+    #[must_use]
+    pub fn columns(mut self, n: usize) -> Self {
+        self.columns = n.max(1);
+        self
+    }
+    /// Attributes of swatch `i`.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.select = Rc::new(attrs);
+        self
+    }
+}
+
+impl Render for ColorPicker {
+    fn html(&self, _: &Cx) -> String {
+        let cells: String = self
+            .colors
+            .iter()
+            .enumerate()
+            .map(|(i, c)| {
+                let cur = if self.selected == Some(i) { " aria-pressed=\"true\"" } else { " aria-pressed=\"false\"" };
+                format!(
+                    "<button class=\"dodai-swatch\" style=\"background:{}\" aria-label=\"{}\"{cur} {}></button>",
+                    c.to_css(),
+                    c.to_hex(),
+                    (self.select)(i)
+                )
+            })
+            .collect();
+        format!("<div class=\"dodai-colorpicker\" style=\"grid-template-columns:repeat({},1fr)\">{cells}</div>", self.columns)
+    }
+}
+
+/// One entry of a [`CommandPalette`].
+#[derive(Clone, Debug)]
+pub struct Command {
+    label: String,
+    hint: Option<String>,
+}
+
+impl Command {
+    /// With this label.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            hint: None,
+        }
+    }
+    /// Secondary hint text (a shortcut).
+    #[must_use]
+    pub fn hint(mut self, text: impl Into<String>) -> Self {
+        self.hint = Some(text.into());
+        self
+    }
+}
+
+/// A searchable list of commands in a dialog.
+#[derive(Clone)]
+pub struct CommandPalette {
+    input: String,
+    commands: Vec<Command>,
+    max_rows: Option<u32>,
+    run: ItemAttrs,
+    dismiss: String,
+}
+
+impl CommandPalette {
+    /// With this text in the input.
+    pub fn new(input: impl Into<String>) -> Self {
+        Self {
+            input: input.into(),
+            commands: Vec::new(),
+            max_rows: None,
+            run: Rc::new(|_| String::new()),
+            dismiss: String::new(),
+        }
+    }
+    /// The commands to offer.
+    #[must_use]
+    pub fn commands(mut self, commands: impl IntoIterator<Item = Command>) -> Self {
+        self.commands = commands.into_iter().collect();
+        self
+    }
+    /// Most rows shown before scrolling.
+    #[must_use]
+    pub fn max_rows(mut self, n: u32) -> Self {
+        self.max_rows = Some(n);
+        self
+    }
+    /// Attributes of command `i` (original index).
+    #[must_use]
+    pub fn on_run(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.run = Rc::new(attrs);
+        self
+    }
+    /// Attributes of the scrim that dismisses it.
+    #[must_use]
+    pub fn on_dismiss(mut self, attrs: impl Into<String>) -> Self {
+        self.dismiss = attrs.into();
+        self
+    }
+}
+
+impl Render for CommandPalette {
+    fn html(&self, cx: &Cx) -> String {
+        let needle = self.input.to_lowercase();
+        let rows: String = self
+            .commands
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.label.to_lowercase().contains(&needle))
+            .map(|(i, c)| {
+                let hint = c.hint.as_ref().map_or(String::new(), |h| {
+                    format!(
+                        "<span class=\"dodai-muted dodai-sm\">{}</span>",
+                        html::esc(h)
+                    )
+                });
+                html::kit_box(
+                    cx,
+                    Kit::Row { selected: false },
+                    "justify-content:space-between",
+                    &Surface::default(),
+                    true,
+                    &(self.run)(i),
+                    &format!("<span>{}</span>{hint}", html::esc(&c.label)),
+                )
+            })
+            .collect();
+        let cap = self.max_rows.map_or(String::new(), |n| {
+            format!("max-height:{}em;overflow-y:auto;", n * 3)
+        });
+        format!(
+            "<div class=\"dodai-scrim\" {}><div class=\"dodai-palette\" role=\"dialog\" onclick=\"event.stopPropagation()\"><input class=\"dodai-input\" value=\"{}\" autofocus><div style=\"{cap}\">{rows}</div></div></div>",
+            self.dismiss,
+            html::esc(&self.input)
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -5754,5 +5920,39 @@ mod tests {
                 .html(c)
         });
         assert!(!n.contains("checkbox"));
+    }
+
+    #[test]
+    fn color_picker_and_palette_render() {
+        use dodai_core::Color;
+        let cp = page(|c| {
+            ColorPicker::new([Color::hex(0xff0000), Color::hex(0x0000ff)])
+                .selected(1)
+                .columns(2)
+                .on_select(|i| format!("data-c={i}"))
+                .html(c)
+        });
+        assert!(
+            cp.contains("#ff0000")
+                && cp.contains("repeat(2,1fr)")
+                && cp.contains("data-c=1")
+                && cp.matches("aria-pressed=\"true\"").count() == 1
+        );
+        let pal = page(|c| {
+            CommandPalette::new("sa")
+                .commands([Command::new("Open"), Command::new("Save").hint("Ctrl+S")])
+                .max_rows(4)
+                .on_run(|i| format!("data-run={i}"))
+                .on_dismiss("data-x=1")
+                .html(c)
+        });
+        assert!(
+            pal.contains("Save")
+                && pal.contains("Ctrl+S")
+                && !pal.contains(">Open<")
+                && pal.contains("data-run=1")
+                && pal.contains("data-x=1")
+                && pal.contains("max-height:12em")
+        );
     }
 }

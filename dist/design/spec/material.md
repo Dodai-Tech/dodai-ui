@@ -2431,11 +2431,11 @@ Content: `points`.
 | CircularProgress | Ring progress. `new(0.0..=1.0)` is determinate; `indeterminate` spins. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Clock | Live clock: analog dial, or a futuristic seven-segment face (see ClockFace). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | CodeBlock | Monospace code with line numbers, highlighting, a copy button, scrolling in both directions (optionally with scrollbars) and selectable text (drag, then Cmd/Ctrl-C). | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
-| ColorPicker | Swatch grid; shows the selected colour's hex code. | gpui, dioxus, bevy, leptos, yew |
+| ColorPicker | Swatch grid; shows the selected colour's hex code. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Column | One column of a DataTable. | gpui, dioxus, bevy, leptos, yew |
 | Combobox | Text input with a filtered option list shown while `open`. | gpui, dioxus, bevy, topcoat, leptos, yew |
-| Command | One command in a CommandPalette. | gpui, dioxus, bevy, leptos, yew |
-| CommandPalette | Modal launcher: query input on top, filtered commands below. `on_run` receives the index into the original `commands`. | gpui, dioxus, bevy, leptos, yew |
+| Command | One command in a CommandPalette. | gpui, dioxus, bevy, topcoat, leptos, yew |
+| CommandPalette | Modal launcher: query input on top, filtered commands below. `on_run` receives the index into the original `commands`. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | ContextMenu | Right-click anywhere on the wrapped area to open a Menu at the pointer. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | CountUp | Animated numeric readout (`0 -> value`). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | DataTable | Table with sorting (click a header), filtering, row selection, draggable column edges and windowed rendering for long lists. | gpui, dioxus, bevy, topcoat, leptos, yew |
