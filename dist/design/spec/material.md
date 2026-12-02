@@ -2429,7 +2429,7 @@ Content: `points`.
 | Checkbox | Checkbox with a ✓ mark. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui |
 | Chip | Selectable filter chip with optional ✕ remove affordance. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | CircularProgress | Ring progress. `new(0.0..=1.0)` is determinate; `indeterminate` spins. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
-| Clock | Live clock: analog dial, or a futuristic seven-segment face (see ClockFace). | gpui, dioxus, bevy, leptos, yew |
+| Clock | Live clock: analog dial, or a futuristic seven-segment face (see ClockFace). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | CodeBlock | Monospace code with line numbers, highlighting, a copy button, scrolling in both directions (optionally with scrollbars) and selectable text (drag, then Cmd/Ctrl-C). | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | ColorPicker | Swatch grid; shows the selected colour's hex code. | gpui, dioxus, bevy, leptos, yew |
 | Column | One column of a DataTable. | gpui, dioxus, bevy, leptos, yew |
@@ -2478,7 +2478,7 @@ Content: `points`.
 | ListItem | Selectable list/menu row with a left accent marker when selected. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew |
 | Live |  | gpui, dioxus, bevy, leptos, yew |
 | LoadingIndicator | Material 3 expressive loading indicator: a 48 px container with a 38 px shape that morphs and turns. `contained` draws it on a filled pill/circle. | gpui, dioxus, bevy, topcoat, leptos, yew |
-| Markdown | Rich text from Markdown source. | gpui, dioxus, bevy, leptos, yew |
+| Markdown | Rich text from Markdown source. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Menu | Floating action list. `on_select` receives the index into the item list. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | MenuItem | One row of a Menu. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | ModalDrawer | Modal navigation drawer: a `NavigationDrawer` sliding over the page from the left edge with a scrim; picking an item or clicking the scrim dismisses it. | gpui, dioxus, bevy, leptos, yew |
@@ -2520,12 +2520,12 @@ Content: `points`.
 | SplitButton | A button with a trailing menu toggle: `[ Label / ▾ ]`. `on_click` runs the main action, `on_toggle` opens or closes the menu (rendered by the caller, e.g. a `DropdownMenu`). `crop(Left)` cuts the lead's outer corner, `crop(Right)` the menu's. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | SplitPane | Two panes with a draggable divider (controlled ratio of the first pane). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Stepper | Multi-step progress: numbered nodes joined by lines. Done steps show ✓. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
-| Stopwatch | Chronometer: start/stop, lap, reset; shows the newest laps with splits. | gpui, dioxus, bevy, leptos, yew |
+| Stopwatch | Chronometer: start/stop, lap, reset; shows the newest laps with splits. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Table | Data table: header + rows, optional selected row. Cells are text. Column `i` gets flex weight `weights[i]` (default 1). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Tabs | Tab strip. Controlled: pass `selected` and update it in `on_select`. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui, xilem |
 | Tag | Small status badge. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui, xilem |
 | TagField | Removable chips inside an input-style box (pair with a text input to add). | gpui, dioxus, bevy, leptos, yew |
-| TapTempo | Measure the tempo of music: tap along and read the BPM, then press Play to hear/see it back as a visual metronome (a bar of beat lights, beat 1 accented). | gpui, dioxus, bevy, leptos, yew |
+| TapTempo | Measure the tempo of music: tap along and read the BPM, then press Play to hear/see it back as a visual metronome (a bar of beat lights, beat 1 accented). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Text | Text in a type-scale role (Material 3: 15 roles; other designs derive them from their sizes). | gpui, iced, dioxus, bevy, topcoat, freya, slint, leptos, yew, xilem |
 | TextInput | Editable text entity. Create with ``new`)`. | gpui, iced, dioxus, bevy, topcoat, egui, leptos, yew |
 | ThemeSelector | Dropdown of the variants (sub-themes) of the active design system; choosing one applies it live. New variants appear automatically. | gpui, dioxus, bevy, leptos, yew |
@@ -2534,7 +2534,7 @@ Content: `points`.
 | TimePicker | Controlled time picker (hour : minute with steppers, optional 12 h mode). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Timeline | Vertical sequence of events joined by a line. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | TimelineEvent | One timeline entry. | gpui, dioxus, bevy, topcoat, leptos, yew |
-| Timer | Countdown timer with a progress ring, start/pause/reset and ±1 min. | gpui, dioxus, bevy, leptos, yew |
+| Timer | Countdown timer with a progress ring, start/pause/reset and ±1 min. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Toast | Compact floating notification: raised surface, tone bar at the left, glow from tokens. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Toggle | On/off switch. | gpui, dioxus, bevy, egui, slint, leptos, yew, tui |
 | Toolbar | Compact bar of actions (children), optionally with a trailing floating action. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |

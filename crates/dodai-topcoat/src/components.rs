@@ -4210,6 +4210,355 @@ impl Render for FrostLayer {
     }
 }
 
+/// A document written in Markdown.
+#[derive(Clone, Debug)]
+pub struct Markdown {
+    src: String,
+}
+
+impl Markdown {
+    /// Showing this source.
+    pub fn new(src: impl Into<String>) -> Self {
+        Self { src: src.into() }
+    }
+}
+
+/// Inline Markdown to escaped HTML.
+fn md_inline(src: &str) -> String {
+    use dodai_core::markdown::{parse_inline, MdInline};
+    let (text, spans) = parse_inline(src);
+    let slice = |a: usize, b: usize| html::esc(text.get(a..b).unwrap_or_default());
+    let mut out = String::new();
+    let mut at = 0;
+    for (r, kind) in spans {
+        if r.start > at {
+            out.push_str(&slice(at, r.start));
+        }
+        let t = slice(r.start, r.end);
+        out.push_str(&match kind {
+            MdInline::Bold => format!("<strong>{t}</strong>"),
+            MdInline::Italic => format!("<em>{t}</em>"),
+            MdInline::Code => format!("<code class=\"dodai-kbd\">{t}</code>"),
+            MdInline::Link => format!("<a class=\"dodai-link\">{t}</a>"),
+        });
+        at = r.end;
+    }
+    out.push_str(&slice(at, text.len()));
+    out
+}
+
+impl Render for Markdown {
+    fn html(&self, cx: &Cx) -> String {
+        use dodai_core::markdown::{list_markers, parse_blocks, Align, MdBlock};
+        let mut o = String::from("<div class=\"dodai-markdown\">");
+        for b in parse_blocks(&self.src) {
+            match b {
+                MdBlock::Heading(l, t) => {
+                    let l = l.clamp(1, 6);
+                    o.push_str(&format!("<h{l}>{}</h{l}>", md_inline(&t)));
+                }
+                MdBlock::Paragraph(t) => o.push_str(&format!("<p>{}</p>", md_inline(&t))),
+                MdBlock::Quote(t) => {
+                    o.push_str(&format!("<blockquote>{}</blockquote>", md_inline(&t)))
+                }
+                MdBlock::Code { lang, text } => {
+                    o.push_str(&CodeBlock::new(text).language(lang).html(cx))
+                }
+                MdBlock::Rule => o.push_str("<hr class=\"dodai-divider\">"),
+                MdBlock::List(items) => {
+                    let marks = list_markers(&items);
+                    o.push_str("<div class=\"dodai-md-list\">");
+                    for (n, it) in items.iter().enumerate() {
+                        o.push_str(&format!(
+                            "<div style=\"padding-left:{}em\"><span class=\"dodai-muted\">{}</span> <span>{}</span></div>",
+                            u32::from(it.depth) * 2,
+                            html::esc(&marks[n]),
+                            md_inline(&it.text)
+                        ));
+                    }
+                    o.push_str("</div>");
+                }
+                MdBlock::Table { head, aligns, rows } => {
+                    let al = |c: usize| match aligns.get(c).copied().unwrap_or_default() {
+                        Align::Left => "left",
+                        Align::Center => "center",
+                        Align::Right => "right",
+                    };
+                    o.push_str("<table class=\"dodai-table\"><thead><tr>");
+                    for (c, h) in head.iter().enumerate() {
+                        o.push_str(&format!(
+                            "<th style=\"text-align:{}\">{}</th>",
+                            al(c),
+                            md_inline(h)
+                        ));
+                    }
+                    o.push_str("</tr></thead><tbody>");
+                    for row in &rows {
+                        o.push_str("<tr>");
+                        for (c, cell) in row.iter().enumerate() {
+                            o.push_str(&format!(
+                                "<td style=\"text-align:{}\">{}</td>",
+                                al(c),
+                                md_inline(cell)
+                            ));
+                        }
+                        o.push_str("</tr>");
+                    }
+                    o.push_str("</tbody></table>");
+                }
+            }
+        }
+        o.push_str("</div>");
+        o
+    }
+}
+
+/// A clock showing the time as of rendering.
+#[derive(Clone, Copy, Debug)]
+pub struct Clock {
+    size: u32,
+    face: dodai_core::clock_math::ClockFace,
+    seconds: bool,
+    digital: bool,
+    utc_offset_minutes: i32,
+}
+
+impl Default for Clock {
+    fn default() -> Self {
+        Self {
+            size: 160,
+            face: dodai_core::clock_math::ClockFace::Auto,
+            seconds: true,
+            digital: true,
+            utc_offset_minutes: 0,
+        }
+    }
+}
+
+impl Clock {
+    /// A 160 px clock at UTC.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// Size in px.
+    #[must_use]
+    pub fn size(mut self, px: u32) -> Self {
+        self.size = px;
+        self
+    }
+    /// Pick the face.
+    #[must_use]
+    pub fn face(mut self, face: dodai_core::clock_math::ClockFace) -> Self {
+        self.face = face;
+        self
+    }
+    /// Show the second hand.
+    #[must_use]
+    pub fn seconds(mut self, on: bool) -> Self {
+        self.seconds = on;
+        self
+    }
+    /// Show `HH:MM:SS` under the face.
+    #[must_use]
+    pub fn digital(mut self, on: bool) -> Self {
+        self.digital = on;
+        self
+    }
+    /// Offset from UTC in minutes.
+    #[must_use]
+    pub fn utc_offset_minutes(mut self, minutes: i32) -> Self {
+        self.utc_offset_minutes = minutes;
+        self
+    }
+
+    /// Markup for a given time of day in seconds.
+    fn at(&self, cx: &Cx, day_secs: f64) -> String {
+        use dodai_core::clock_math::{hand_angles, hms};
+        let text = if self.digital {
+            format!(
+                "<span class=\"dodai-clock__text\">{}</span>",
+                hms(day_secs as u64)
+            )
+        } else {
+            String::new()
+        };
+        if self.face.is_digital(cx.theme.shape.kind()) {
+            return format!(
+                "<div class=\"dodai-clock dodai-clock--digital\" style=\"font-size:{}px\">{}</div>",
+                self.size / 4,
+                hms(day_secs as u64)
+            );
+        }
+        let (h, m, sec) = hand_angles(day_secs);
+        let hand = |a: f32, len: u32, cls: &str| {
+            format!("<span class=\"dodai-clock__hand {cls}\" style=\"height:{len}%;transform:translateX(-50%) rotate({:.1}deg)\"></span>", a.to_degrees())
+        };
+        let sh = if self.seconds {
+            hand(sec, 45, "dodai-clock__hand--sec")
+        } else {
+            String::new()
+        };
+        format!(
+            "<div class=\"dodai-clock\"><div class=\"dodai-clock__dial\" style=\"width:{0}px;height:{0}px\" role=\"img\">{1}{2}{sh}</div>{text}</div>",
+            self.size,
+            hand(h, 25, ""),
+            hand(m, 38, "")
+        )
+    }
+}
+
+impl Render for Clock {
+    fn html(&self, cx: &Cx) -> String {
+        let now = dodai_core::clock_math::day_secs(
+            dodai_core::clock_math::unix_now(),
+            self.utc_offset_minutes,
+        );
+        self.at(cx, now)
+    }
+}
+
+/// A countdown showing its remaining time.
+#[derive(Clone, Copy, Debug)]
+pub struct Timer {
+    total_ms: u64,
+    remaining_ms: u64,
+}
+
+impl Timer {
+    /// Counting down from `minutes`.
+    pub fn minutes(minutes: u64) -> Self {
+        Self::seconds(minutes * 60)
+    }
+    /// Counting down from `seconds`.
+    pub fn seconds(seconds: u64) -> Self {
+        Self {
+            total_ms: seconds * 1000,
+            remaining_ms: seconds * 1000,
+        }
+    }
+    /// Show this many milliseconds as left.
+    #[must_use]
+    pub fn remaining_ms(mut self, ms: u64) -> Self {
+        self.remaining_ms = ms.min(self.total_ms);
+        self
+    }
+}
+
+impl Render for Timer {
+    fn html(&self, _: &Cx) -> String {
+        let pct = if self.total_ms == 0 {
+            100.0
+        } else {
+            100.0 * (1.0 - self.remaining_ms as f64 / self.total_ms as f64)
+        };
+        format!(
+            "<div class=\"dodai-timer\"><span class=\"dodai-clock__text\">{}</span><progress max=\"100\" value=\"{pct:.1}\"></progress></div>",
+            dodai_core::clock_math::countdown_text(self.remaining_ms)
+        )
+    }
+}
+
+/// A chronometer showing elapsed time and the newest laps.
+#[derive(Clone, Debug)]
+pub struct Stopwatch {
+    elapsed_ms: u64,
+    laps: Vec<u64>,
+    max_laps: usize,
+}
+
+impl Default for Stopwatch {
+    fn default() -> Self {
+        Self {
+            elapsed_ms: 0,
+            laps: Vec::new(),
+            max_laps: 5,
+        }
+    }
+}
+
+impl Stopwatch {
+    /// At zero, listing up to 5 laps.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// Show this much time as elapsed.
+    #[must_use]
+    pub fn elapsed_ms(mut self, ms: u64) -> Self {
+        self.elapsed_ms = ms;
+        self
+    }
+    /// Lap totals in ms, oldest first.
+    #[must_use]
+    pub fn laps(mut self, totals: impl IntoIterator<Item = u64>) -> Self {
+        self.laps = totals.into_iter().collect();
+        self
+    }
+    /// How many of the newest laps to list.
+    #[must_use]
+    pub fn max_laps(mut self, n: usize) -> Self {
+        self.max_laps = n;
+        self
+    }
+}
+
+impl Render for Stopwatch {
+    fn html(&self, _: &Cx) -> String {
+        use dodai_core::clock_math::{lap_splits, stopwatch_text};
+        let splits = lap_splits(&self.laps);
+        let first = splits.len().saturating_sub(self.max_laps);
+        let rows: String = splits
+            .iter()
+            .enumerate()
+            .skip(first)
+            .rev()
+            .map(|(i, d)| {
+                format!(
+                    "<li><span class=\"dodai-muted\">Lap {}</span> {}</li>",
+                    i + 1,
+                    stopwatch_text(*d)
+                )
+            })
+            .collect();
+        format!(
+            "<div class=\"dodai-stopwatch\"><span class=\"dodai-clock__text\">{}</span><ol reversed>{rows}</ol></div>",
+            stopwatch_text(self.elapsed_ms)
+        )
+    }
+}
+
+/// A BPM readout with metronome lights.
+#[derive(Clone, Copy, Debug)]
+pub struct TapTempo {
+    bpm: f32,
+    beats: usize,
+}
+
+impl TapTempo {
+    /// Showing this tempo, 4 beats to the bar.
+    pub fn new(bpm: f32) -> Self {
+        Self { bpm, beats: 4 }
+    }
+    /// Beats per bar in the metronome lights.
+    #[must_use]
+    pub fn beats(mut self, n: usize) -> Self {
+        self.beats = n.max(1);
+        self
+    }
+}
+
+impl Render for TapTempo {
+    fn html(&self, _: &Cx) -> String {
+        let lights: String = (0..self.beats)
+            .map(|_| "<span class=\"dodai-tempo__light\"></span>")
+            .collect();
+        format!(
+            "<div class=\"dodai-tempo\"><strong>{:.0}</strong> <span class=\"dodai-muted\">BPM · {}</span><div>{lights}</div></div>",
+            self.bpm,
+            dodai_core::clock_math::tempo_name(self.bpm)
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4920,5 +5269,70 @@ mod tests {
         ] {
             assert!(h.contains("aria-hidden=\"true\"") && h.contains("dodai-"));
         }
+    }
+
+    #[test]
+    fn markdown_renders_every_block() {
+        let src = "# T\n\nHi **b** & `c`\n\n- a\n  - b\n\n> q\n\n| H | I |\n|:-:|--:|\n| 1 | 2 |\n\n---\n\n```rs\nlet x = 1 < 2;\n```\n";
+        let h = page(|c| Markdown::new(src).html(c));
+        for want in [
+            "<h1>T</h1>",
+            "<strong>b</strong>",
+            "&amp;",
+            "dodai-kbd",
+            "dodai-md-list",
+            "padding-left:2em",
+            "<blockquote>q",
+            "text-align:center",
+            "text-align:right",
+            "<hr",
+            "&lt; 2",
+        ] {
+            assert!(h.contains(want), "missing {want} in {h}");
+        }
+    }
+
+    #[test]
+    fn clock_timer_stopwatch_and_tempo_render() {
+        use dodai_core::clock_math::ClockFace;
+        let a = page(|c| {
+            Clock::new()
+                .face(ClockFace::Analog)
+                .size(100)
+                .at(c, 3.0 * 3600.0)
+        });
+        assert!(
+            a.contains("width:100px")
+                && a.contains("rotate(90.0deg)")
+                && a.contains("03:00:00")
+                && a.contains("dodai-clock__hand--sec")
+        );
+        let a = page(|c| {
+            Clock::new()
+                .face(ClockFace::Analog)
+                .seconds(false)
+                .digital(false)
+                .at(c, 0.0)
+        });
+        assert!(!a.contains("--sec") && !a.contains("dodai-clock__text"));
+        assert!(page(|c| Clock::new().face(ClockFace::Digital).at(c, 61.0)).contains("00:01:01"));
+        assert!(page(|c| Clock::new().html(c)).contains("dodai-clock"));
+        let t = page(|c| Timer::minutes(2).remaining_ms(30_000).html(c));
+        assert!(t.contains("00:30") && t.contains("value=\"75.0\""));
+        let s = page(|c| {
+            Stopwatch::new()
+                .elapsed_ms(61_230)
+                .laps([1000, 3000, 6000])
+                .max_laps(2)
+                .html(c)
+        });
+        assert!(
+            s.contains("01:01.23")
+                && s.contains("Lap 3")
+                && s.contains("Lap 2")
+                && !s.contains("Lap 1")
+        );
+        let tt = page(|c| TapTempo::new(120.0).beats(3).html(c));
+        assert!(tt.contains("120") && tt.matches("dodai-tempo__light").count() == 3);
     }
 }

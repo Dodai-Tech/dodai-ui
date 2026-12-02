@@ -469,3 +469,19 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .dodai-scanlines{background:repeating-linear-gradient(to bottom,transparent 0 2px,rgba(0,0,0,.18) 2px 3px)}
 .dodai-glowlayer{background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--dodai-primary) 35%,transparent),transparent 70%);z-index:-1}
 .dodai-frostlayer{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);background:color-mix(in srgb,var(--dodai-surface) 55%,transparent)}
+
+.dodai-markdown{display:flex;flex-direction:column;gap:var(--dodai-space-md);color:var(--dodai-text)}
+.dodai-markdown :is(h1,h2,h3,h4,h5,h6,p,blockquote){margin:0;font-weight:inherit}
+.dodai-markdown h1{font-family:var(--dodai-font-display);font-size:var(--dodai-size-xxl)}
+.dodai-markdown h2{font-family:var(--dodai-font-display);font-size:var(--dodai-size-xl)}
+.dodai-markdown h3{font-family:var(--dodai-font-display);font-size:var(--dodai-size-lg)}
+.dodai-markdown blockquote{padding-left:var(--dodai-space-md);border-left:3px solid var(--dodai-border);color:var(--dodai-text-muted)}
+.dodai-clock{display:inline-flex;flex-direction:column;align-items:center;gap:var(--dodai-space-sm);color:var(--dodai-text)}
+.dodai-clock--digital{font-family:var(--dodai-font-mono);color:var(--dodai-primary)}
+.dodai-clock__dial{position:relative;border:var(--dodai-border-width) solid var(--dodai-border);border-radius:50%;box-sizing:border-box}
+.dodai-clock__hand{position:absolute;left:50%;bottom:50%;width:3px;background:var(--dodai-text);transform-origin:50% 100%;border-radius:2px}
+.dodai-clock__hand--sec{width:1px;background:var(--dodai-primary)}
+.dodai-clock__text{font-family:var(--dodai-font-mono);font-variant-numeric:tabular-nums}
+.dodai-timer,.dodai-stopwatch,.dodai-tempo{display:inline-flex;flex-direction:column;gap:var(--dodai-space-sm);color:var(--dodai-text)}
+.dodai-stopwatch ol{margin:0;padding:0;list-style:none}
+.dodai-tempo__light{display:inline-block;width:.8em;height:.8em;margin-right:.4em;border-radius:50%;background:var(--dodai-border)}
