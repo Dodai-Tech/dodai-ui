@@ -3491,7 +3491,7 @@ impl Render for SplitButton {
         );
         let arrow_look = html::Btn {
             icon_only: true,
-            ..self.look.clone()
+            ..self.look
         };
         let chev = if self.open {
             IconId::ChevronUp
