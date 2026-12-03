@@ -125,7 +125,7 @@ function buildSystem(sys, label) {
       c.counterAxisAlignItems = 'CENTER';
       c.paddingLeft = c.paddingRight = 20;
       c.paddingTop = c.paddingBottom = 12;
-      c.cornerRadius = 12;
+      c.cornerRadius = 12; // replaced by the button role's corners below
       c.strokeWeight = 1;
       bindFill(c, `button/${variant}-${state}-bg`);
       bindStroke(c, `button/${variant}-${state}-border`);
@@ -511,6 +511,58 @@ function buildSystem(sys, label) {
     return node;
   };
   // A frame: dir H/V, hugging its children, with optional fill/stroke/radius/padding/gap.
+  // A role's four corner tokens (`shape/<role>-corner-*`) drawn on frame `f`: a cut or scoop
+  // becomes one vector polygon behind the content (plus scanlines where the design has them),
+  // a round or square corner sets the frame's own radius.
+  const shapeFrame = (f, role, fill, stroke, sw) => {
+    const corners = ['tl', 'tr', 'br', 'bl'].map((q) => {
+      const [kind, size] = String(num(`shape/${role}-corner-${q}`)).split(':');
+      return { kind, r: Number(size) || 0 };
+    });
+    if (!corners.some((c) => c.kind === 'cut' || c.kind === 'scoop')) {
+      if (corners.every((c) => c.kind === 'square')) f.cornerRadius = 0;
+      else if (corners[0].kind === 'round') f.cornerRadius = corners[0].r;
+      return;
+    }
+      const [w, h] = [f.width, f.height];
+      const [tl, tr, br, bl] = corners.map((c) => ({ ...c, r: Math.min(c.r, w / 2, h / 2) }));
+      const K = 0.5523;
+      // One corner from point a to point b around the corner point `at`: a cut is a straight
+      // chord, a round an outward arc, a scoop an inward arc.
+      const turn = (c, a, at, b) => {
+        if (c.kind === 'cut') return ` L ${b[0]} ${b[1]}`;
+        const k = c.kind === 'scoop' ? 1 - K : K;
+        const m = (p0, p1) => [p0[0] + (p1[0] - p0[0]) * k, p0[1] + (p1[1] - p0[1]) * k];
+        const c1 = c.kind === 'scoop' ? m(a, [b[0], a[1]]) : m(a, at);
+        const c2 = c.kind === 'scoop' ? m(b, [a[0], b[1]]) : m(b, at);
+        return ` C ${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${b[0]} ${b[1]}`;
+      };
+      const d = `M ${tl.r} 0 L ${w - tr.r} 0` + turn(tr, [w - tr.r, 0], [w, 0], [w, tr.r])
+        + ` L ${w} ${h - br.r}` + turn(br, [w, h - br.r], [w, h], [w - br.r, h])
+        + ` L ${bl.r} ${h}` + turn(bl, [bl.r, h], [0, h], [0, h - bl.r])
+        + ` L 0 ${tl.r}` + turn(tl, [0, tl.r], [0, 0], [tl.r, 0]) + ' Z';
+      const poly = figma.createVector();
+      poly.vectorPaths = [{ windingRule: 'NONZERO', data: d }];
+      poly.fills = []; poly.strokes = [];
+      if (fill) bindFill(poly, fill);
+      if (stroke) { bindStroke(poly, stroke); poly.strokeWeight = sw || 1; }
+      f.fills = []; f.strokes = []; f.cornerRadius = 0;
+      f.insertChild(0, poly);
+      poly.layoutPositioning = 'ABSOLUTE';
+      poly.x = 0; poly.y = 0;
+      if (v('effect/scanlines').valuesByMode[collection.defaultModeId] === 'on') {
+        // Scanline bars every 3px over the fill, as the toolkits draw them.
+        for (let y = 1; y < h; y += 3) {
+          const l = figma.createRectangle(); l.resize(w, 1); bindFill(l, 'color/background'); l.opacity = 0.08;
+          f.insertChild(1, l); l.layoutPositioning = 'ABSOLUTE'; l.x = 0; l.y = y;
+        }
+      }
+  };
+  // Buttons were made before the helper above: give each variant its role's corners now.
+  for (const c of set.children) {
+    const [, variant, state] = c.name.match(/Variant=(.*), State=(.*)/);
+    shapeFrame(c, 'button', `button/${variant}-${state}-bg`, `button/${variant}-${state}-border`, 1);
+  }
   const box = (o = {}, ...kids) => {
     const f = figma.createFrame();
     f.layoutMode = o.dir === 'V' ? 'VERTICAL' : 'HORIZONTAL';
@@ -534,45 +586,7 @@ function buildSystem(sys, label) {
     for (const k of kids) f.appendChild(k);
     // A design whose spec cuts this role's corners (Cyberpunk, Neo-Brutalism) draws the shape
     // as a polygon behind the content, from the exported `shape/<role>-cut*` tokens.
-    const corners = o.cut ? ['tl', 'tr', 'br', 'bl'].map((q) => {
-      const [kind, size] = String(num(`shape/${o.cut}-corner-${q}`)).split(':');
-      return { kind, r: Number(size) || 0 };
-    }) : [];
-    if (corners.some((c) => c.kind === 'cut' || c.kind === 'scoop')) {
-      const [w, h] = [f.width, f.height];
-      const [tl, tr, br, bl] = corners.map((c) => ({ ...c, r: Math.min(c.r, w / 2, h / 2) }));
-      const K = 0.5523;
-      // One corner from point a to point b around the corner point `at`: a cut is a straight
-      // chord, a round an outward arc, a scoop an inward arc.
-      const turn = (c, a, at, b) => {
-        if (c.kind === 'cut') return ` L ${b[0]} ${b[1]}`;
-        const k = c.kind === 'scoop' ? 1 - K : K;
-        const m = (p0, p1) => [p0[0] + (p1[0] - p0[0]) * k, p0[1] + (p1[1] - p0[1]) * k];
-        const c1 = c.kind === 'scoop' ? m(a, [b[0], a[1]]) : m(a, at);
-        const c2 = c.kind === 'scoop' ? m(b, [a[0], b[1]]) : m(b, at);
-        return ` C ${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${b[0]} ${b[1]}`;
-      };
-      const d = `M ${tl.r} 0 L ${w - tr.r} 0` + turn(tr, [w - tr.r, 0], [w, 0], [w, tr.r])
-        + ` L ${w} ${h - br.r}` + turn(br, [w, h - br.r], [w, h], [w - br.r, h])
-        + ` L ${bl.r} ${h}` + turn(bl, [bl.r, h], [0, h], [0, h - bl.r])
-        + ` L 0 ${tl.r}` + turn(tl, [0, tl.r], [0, 0], [tl.r, 0]) + ' Z';
-      const poly = figma.createVector();
-      poly.vectorPaths = [{ windingRule: 'NONZERO', data: d }];
-      poly.fills = []; poly.strokes = [];
-      if (o.fill) bindFill(poly, o.fill);
-      if (o.stroke) { bindStroke(poly, o.stroke); poly.strokeWeight = o.sw || 1; }
-      f.fills = []; f.strokes = []; f.cornerRadius = 0;
-      f.insertChild(0, poly);
-      poly.layoutPositioning = 'ABSOLUTE';
-      poly.x = 0; poly.y = 0;
-      if (v('effect/scanlines').valuesByMode[collection.defaultModeId] === 'on') {
-        // Scanline bars every 3px over the fill, as the toolkits draw them.
-        for (let y = 1; y < h; y += 3) {
-          const l = figma.createRectangle(); l.resize(w, 1); bindFill(l, 'color/background'); l.opacity = 0.08;
-          f.insertChild(1, l); l.layoutPositioning = 'ABSOLUTE'; l.x = 0; l.y = y;
-        }
-      }
-    }
+    if (o.cut) shapeFrame(f, o.cut, o.fill, o.stroke, o.sw);
     return f;
   };
   // A design whose spec sets `font/label-case` to uppercase (Cyberpunk) sets its labels in capitals.
