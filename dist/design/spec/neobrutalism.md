@@ -30,6 +30,7 @@ Themes (modes): `neobrutalism-dark`, `neobrutalism-green-dark`, `neobrutalism-gr
 | `warning` | `#facc00` |
 | `danger` | `#ff4d50` |
 | `selection` | `#5294ff47` |
+| `list-selected` | `#5294ff` |
 | `focus-ring` | `#facc00` |
 | `link` | `#000000` |
 | `surface-container-lowest` | `#eef5ff` |

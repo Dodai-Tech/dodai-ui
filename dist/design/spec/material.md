@@ -30,6 +30,7 @@ Themes (modes): `material-amber-dark`, `material-amber-light`, `material-dark`, 
 | `warning` | `#8a5100` |
 | `danger` | `#b3261e` |
 | `selection` | `#6750a447` |
+| `list-selected` | `#e8def8` |
 | `focus-ring` | `#625b71` |
 | `link` | `#625b71` |
 | `surface-container-lowest` | `#ffffff` |

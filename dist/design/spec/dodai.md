@@ -30,6 +30,7 @@ Themes (modes): `dodai-dark`, `dodai-forest-dark`, `dodai-forest`, `dodai-ocean-
 | `warning` | `#a86205` |
 | `danger` | `#a51235` |
 | `selection` | `#17143447` |
+| `list-selected` | `#e9e6f8a8` |
 | `focus-ring` | `#5b3fd6` |
 | `link` | `#171434` |
 | `surface-container-lowest` | `#fcfcfe` |

@@ -30,6 +30,7 @@ Themes (modes): `cyberpunk-acid-light`, `cyberpunk-acid`, `cyberpunk-cyan-light`
 | `warning` | `#ff6000` |
 | `danger` | `#fe1038` |
 | `selection` | `#fcee0a47` |
+| `list-selected` | `#fcee0a47` |
 | `focus-ring` | `#00f0ff` |
 | `link` | `#00f0ff` |
 | `surface-container-lowest` | `#000000` |

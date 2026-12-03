@@ -85,6 +85,13 @@ fn colour_tokens(t: &Theme) -> Vec<(String, String)> {
         c("warning", p.warning),
         c("danger", p.danger),
         c("selection", p.selection),
+        // the fill of a selected list row, which differs per design (the design file binds it)
+        c(
+            "list-selected",
+            t.list_item(crate::ItemState::of(true, false))
+                .background
+                .unwrap_or(p.selection),
+        ),
         c("focus-ring", p.focus_ring),
         c("link", p.link),
     ];
@@ -567,5 +574,22 @@ mod tests {
         let c = Color::rgba(255, 0, 0, 128);
         assert_eq!(color(c).len(), 9);
         assert_eq!(color(Color::rgba(255, 0, 0, 255)), "#ff0000");
+    }
+
+    #[test]
+    fn list_selected_follows_the_design_spec() {
+        let all = crate::themes::all();
+        for t in &all {
+            let want = t
+                .list_item(crate::ItemState::of(true, false))
+                .background
+                .unwrap_or(t.palette.selection);
+            let json = colour_tokens(t)
+                .into_iter()
+                .find(|(n, _)| n == "list-selected")
+                .expect("list-selected token")
+                .1;
+            assert!(json.contains(&color(want)), "{}", t.id());
+        }
     }
 }

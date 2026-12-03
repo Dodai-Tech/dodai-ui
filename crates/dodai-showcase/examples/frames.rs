@@ -27,7 +27,7 @@ type Make = fn() -> AnyElement;
 /// Every component of the grid, by design-frame name.
 fn frames() -> Vec<(&'static str, Make)> {
     vec![
-        ("Switch states", || {
+        ("Toggle states", || {
             div()
                 .flex()
                 .gap(px(16.0))
@@ -89,8 +89,15 @@ fn frames() -> Vec<(&'static str, Make)> {
         }),
         ("ListItem", || {
             div()
-                .w(px(300.0))
-                .child(ListItem::new("li", "List item"))
+                .w(px(561.0))
+                .flex()
+                .flex_col()
+                .child(
+                    ListItem::new("li", "Selected row")
+                        .supporting("Supporting text")
+                        .icon(dodai_gpui::icons::IconName::Folder)
+                        .selected(true),
+                )
                 .into_any_element()
         }),
         ("SearchBar", || {
