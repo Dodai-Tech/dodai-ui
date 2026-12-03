@@ -207,6 +207,7 @@ function buildSystem(sys, label) {
     return c;
   };
   const num = (name) => v(name).valuesByMode[collection.defaultModeId];
+  const labelCase = v('font/label-case').valuesByMode[collection.defaultModeId];
   const sz = (n) => num(`size/${n}`);
   const parts2 = [];
   const row = (name, y, build) => {
@@ -547,9 +548,18 @@ function buildSystem(sys, label) {
       f.insertChild(0, poly);
       poly.layoutPositioning = 'ABSOLUTE';
       poly.x = 0; poly.y = 0;
+      if (v('effect/scanlines').valuesByMode[collection.defaultModeId] === 'on') {
+        // Scanline bars every 3px over the fill, as the toolkits draw them.
+        for (let y = 1; y < h; y += 3) {
+          const l = figma.createRectangle(); l.resize(w, 1); bindFill(l, 'color/background'); l.opacity = 0.08;
+          f.insertChild(1, l); l.layoutPositioning = 'ABSOLUTE'; l.x = 0; l.y = y;
+        }
+      }
     }
     return f;
   };
+  // A design whose spec sets `font/label-case` to uppercase (Cyberpunk) sets its labels in capitals.
+  const upper = (t) => { if (labelCase === 'uppercase') t.textCase = 'UPPER'; return t; };
   const T = (s, size = 14, fill = 'color/text') => text(s, size, fill);
   const dot = (d, fill, stroke) => { const e = figma.createEllipse(); e.resize(d, d); bindFill(e, fill); if (stroke) bindStroke(e, stroke); return e; };
   const bar = (w, h, fill, r = h / 2) => { const e = figma.createRectangle(); e.resize(w, h); e.cornerRadius = r; bindFill(e, fill); return e; };
@@ -729,7 +739,7 @@ function buildSystem(sys, label) {
   put('InputBox', box({ w: 260, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, gap: 8 }, T('$', 14, 'color/text-muted'), T('120.00', 14), bar(8, 1, 'color/surface', 0), T('USD', 12, 'color/text-muted')));
   put('ListItem', box({ w: 280, h: 56, pad: [16, 0], gap: 16, fill: 'color/list-selected', round: 8 }, ico('folder', 22, 'color/primary'), box({ dir: 'V', align: 'MIN', gap: 0 }, T('Selected row', 15), T('Supporting text', 12, 'color/text-muted'))));
   put('ProgressBar', box({ w: 220, h: sz('bar-thickness'), round: 999, fill: 'color/surface-container-highest' }, bar(140, sz('bar-thickness'), 'color/primary')));
-  put('Tag', box({ gap: 8 }, ...[['info', 'Info'], ['success', 'Done'], ['warning', 'Wait'], ['danger', 'Error']].map(([r, s]) => box({ pad: [num('space/sm'), num('space/xs') / 2], fill: `color/${r}`, round: 999, cut: 'tag' }, T(s, num('font/size/xs'), 'color/background')))));
+  put('Tag', box({ gap: 8 }, ...[['info', 'Info'], ['success', 'Done'], ['warning', 'Wait'], ['danger', 'Error']].map(([r, s]) => box({ pad: [num('space/sm'), num('space/xs') / 2], fill: `color/${r}`, round: 999, cut: 'tag' }, upper(T(s, num('font/size/xs'), 'color/background'))))));
   put('TreeNavigation', box({ dir: 'V', align: 'MIN', gap: 0, w: 220 }, box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_down', 14, 'color/text-muted'), T('Designs', 14)), box({ w: 220, h: 32, pad: [28, 0], gap: 6, fill: 'color/selection', round: 6 }, T('Dodai', 14, 'color/primary')), box({ w: 220, h: 32, pad: [28, 0], gap: 6 }, T('Material', 14)), box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_right', 14, 'color/text-muted'), T('Settings', 14))));
   put('Column', box({ w: 260, h: 40, pad: [12, 0], fill: 'color/surface-container', stroke: 'color/border', gap: 6, main: 'SPACE_BETWEEN' }, box({ gap: 4 }, T('Name', 12, 'color/text-muted'), ico('chevron_up', 12, 'color/text-muted')), bar(2, 18, 'color/outline-variant', 1)));
   bg0.resize(1320, ky + krow + 160);
