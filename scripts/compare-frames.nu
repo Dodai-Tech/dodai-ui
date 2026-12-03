@@ -10,7 +10,7 @@
 def main [
     --design: string = "material"
     --max-blocks: float = 100.0
-    --wait: duration = 5sec
+    --wait: duration = 30sec
     --probe # self-test: magenta squares at the cell origins, checks the crop alignment only
 ] {
     let out = $"dist/compare/($design)"
@@ -25,9 +25,14 @@ def main [
     $ids | items {|k, v| $"($k)\t($v.w)\t($v.h)" } | str join "\n" | save --force $"($out)/sizes.tsv"
     let theme = $design
     let pid = (with-env { DODAI_THEME: $theme, DODAI_SIZES: $"($out)/sizes.tsv", DODAI_PROBE: (if $probe { "1" } else { null }) } { job spawn { ^target/debug/examples/frames | save --force $manifest } })
-    sleep $wait
-    # the window by its id: it is captured even when something covers it
-    let wid = (^osascript -l JavaScript scripts/window-id.js | str trim)
+    # the window by its id: it is captured even when something covers it. It shows a few
+    # seconds after the process starts, so poll for it (up to `--wait`) instead of sleeping.
+    mut wid = ""
+    for _ in 1..($wait / 1sec | into int) {
+        sleep 1sec
+        $wid = (^osascript -l JavaScript scripts/window-id.js | str trim)
+        if $wid != "" { sleep 2sec; break }
+    }
     if $wid == "" { error make { msg: "no window (Screen Recording permission?)" } }
     ^screencapture -x -o -l $wid $"($out)/shot.png"
     ^pkill -x frames | complete | ignore
