@@ -1308,7 +1308,14 @@ pub fn gizmo(theme: &Theme, size: f32, yaw: f32, pitch: f32, attrs: &str) -> Str
 /// A sparkline: the values as a line over a faint area, in `w`×`h` px. With one label per value
 /// each point gets a hover area showing its label, its value and the change from the point
 /// before it (see [`spark_tip`](dodai_core::math::spark_tip)).
-pub fn sparkline(vals: &[f32], labels: &[String], w: f32, h: f32, color: &str) -> String {
+pub fn sparkline(
+    vals: &[f32],
+    labels: &[String],
+    w: f32,
+    h: f32,
+    color: &str,
+    needles: bool,
+) -> String {
     if vals.len() < 2 {
         return String::new();
     }
@@ -1328,8 +1335,23 @@ pub fn sparkline(vals: &[f32], labels: &[String], w: f32, h: f32, color: &str) -
     let line = svg_path(&pts, 0.0, 0.0);
     let area = format!("{line}L{w:.2} {h:.2} L0 {h:.2} Z");
     let (lx, ly) = pts[m - 1];
+    // Needles: one 1px vertical line per value, centred in its column, as tall as a bar.
+    let body = if needles {
+        let col = w / m as f32;
+        let lines: String = pts
+            .iter()
+            .enumerate()
+            .map(|(i, (_, y))| {
+                let x = (i as f32 + 0.5) * col;
+                format!("<line class=\"dodai-spark-needle\" x1=\"{x:.2}\" y1=\"{y:.2}\" x2=\"{x:.2}\" y2=\"{h:.2}\"/>")
+            })
+            .collect();
+        lines
+    } else {
+        format!("<path class=\"dodai-spark-area\" d=\"{area}\"/><path class=\"dodai-spark-line\" d=\"{line}\"/><circle class=\"dodai-spark-tip\" cx=\"{lx:.2}\" cy=\"{ly:.2}\" r=\"2.6\"/>")
+    };
     let mut out = format!(
-        "<span class=\"dodai-spark\" style=\"width:{w}px;height:{h}px;--spark:{color}\"><svg width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\" aria-hidden=\"true\"><path class=\"dodai-spark-area\" d=\"{area}\"/><path class=\"dodai-spark-line\" d=\"{line}\"/><circle class=\"dodai-spark-tip\" cx=\"{lx:.2}\" cy=\"{ly:.2}\" r=\"2.6\"/></svg>"
+        "<span class=\"dodai-spark\" style=\"width:{w}px;height:{h}px;--spark:{color}\"><svg width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\" aria-hidden=\"true\">{body}</svg>"
     );
     if labels.len() == m {
         out.push_str("<span class=\"dodai-spark-hits\">");
@@ -1525,12 +1547,14 @@ mod tests {
     #[test]
     fn sparkline_hover_has_one_area_per_labelled_point() {
         let l: Vec<String> = ["a", "b", "c"].map(String::from).to_vec();
-        let h = sparkline(&[1.0, 3.0, 2.0], &l, 96.0, 28.0, "red");
+        let h = sparkline(&[1.0, 3.0, 2.0], &l, 96.0, 28.0, "red", false);
         assert_eq!(h.matches("dodai-spark-hit\"").count(), 3);
         assert!(h.contains("before  1  a"));
         // no labels, no hover areas; fewer than two values, nothing
-        assert!(!sparkline(&[1.0, 3.0], &[], 96.0, 28.0, "red").contains("data-tip"));
-        assert_eq!(sparkline(&[1.0], &[], 96.0, 28.0, "red"), "");
+        assert!(!sparkline(&[1.0, 3.0], &[], 96.0, 28.0, "red", false).contains("data-tip"));
+        assert_eq!(sparkline(&[1.0], &[], 96.0, 28.0, "red", false), "");
+        let n = sparkline(&[1.0, 3.0, 2.0], &[], 96.0, 28.0, "red", true);
+        assert_eq!(n.matches("dodai-spark-needle").count(), 3);
     }
 
     #[test]

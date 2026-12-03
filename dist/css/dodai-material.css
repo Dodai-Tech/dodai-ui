@@ -528,3 +528,4 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .dodai-kpi-good{color:var(--dodai-success)}
 .dodai-kpi-bad{color:var(--dodai-danger)}
 .dodai-kpi-flat{color:var(--dodai-text-muted)}
+.dodai-spark-needle{stroke:currentColor;stroke-width:1;shape-rendering:crispEdges}

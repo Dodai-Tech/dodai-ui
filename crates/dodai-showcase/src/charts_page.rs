@@ -389,6 +389,10 @@ impl Showcase {
                         Sparkline::new(series()).style(SparkStyle::Bars),
                     ))
                     .child(spark(
+                        "Needles",
+                        Sparkline::new(series()).style(SparkStyle::Needles),
+                    ))
+                    .child(spark(
                         "Dots",
                         Sparkline::new(series())
                             .style(SparkStyle::Dots)

@@ -98,7 +98,7 @@ fn charts(name: &'static str, v: Vec<f32>) -> Vec<AnyElement> {
             .into_any_element(),
     );
     for g in [SparkGuide::Mean, SparkGuide::Peak, SparkGuide::At(f32::NAN)] {
-        for st in [SparkStyle::Line, SparkStyle::Bars] {
+        for st in [SparkStyle::Line, SparkStyle::Bars, SparkStyle::Needles] {
             out.push(
                 Sparkline::new(v.clone())
                     .guide(g)

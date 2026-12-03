@@ -43,6 +43,8 @@ pub enum SparkStyle {
     Step,
     /// One column per value.
     Bars,
+    /// One thin vertical line per value, as tall as a bar would be.
+    Needles,
     /// Points only, no connecting line.
     Dots,
     /// Up / down ticks around the mean: above it wins, below it loses.
@@ -246,7 +248,10 @@ impl Sparkline {
             Vec::new()
         };
         // A point sits on its own x for lines, in the middle of its column for bars.
-        let on_columns = matches!(style, SparkStyle::Bars | SparkStyle::WinLoss);
+        let on_columns = matches!(
+            style,
+            SparkStyle::Bars | SparkStyle::Needles | SparkStyle::WinLoss
+        );
         let base = div().relative();
         let base = if fluid {
             base.w_full()
@@ -299,7 +304,10 @@ impl Sparkline {
                             )
                         })
                         .collect();
-                    let bars = matches!(style, SparkStyle::Bars | SparkStyle::WinLoss);
+                    let bars = matches!(
+                        style,
+                        SparkStyle::Bars | SparkStyle::Needles | SparkStyle::WinLoss
+                    );
                     if let Some(v) = guide.and_then(|g| g.level(&vals)) {
                         let y = if bars {
                             bh - column_frac(v, lo, hi) * bh
@@ -321,7 +329,7 @@ impl Sparkline {
                         }
                     }
                     match style {
-                        SparkStyle::Bars | SparkStyle::WinLoss => {
+                        SparkStyle::Bars | SparkStyle::Needles | SparkStyle::WinLoss => {
                             let win = style == SparkStyle::WinLoss;
                             let mean = vals.iter().sum::<f32>() / m as f32;
                             let cols = spark_columns(&vals, bw, bh, win);
@@ -329,7 +337,12 @@ impl Sparkline {
                             let pitch = cols.get(1).map_or(0.0, |c| c.0 - cols[0].0);
                             let dx = -scroll.unwrap_or(0.0) * pitch;
                             for (i, (x0, y0, x1, y1)) in cols.into_iter().enumerate() {
-                                let (x0, x1) = ((x0 + dx).max(0.0), x1 + dx);
+                                let (x0, x1) = if style == SparkStyle::Needles {
+                                    let mid = (x0 + x1) / 2.0 + dx;
+                                    (mid - 0.5, mid + 0.5)
+                                } else {
+                                    ((x0 + dx).max(0.0), x1 + dx)
+                                };
                                 if x1 <= x0 {
                                     continue;
                                 }

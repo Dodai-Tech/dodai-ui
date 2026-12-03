@@ -418,6 +418,7 @@ pub struct Sparkline {
     labels: Vec<String>,
     width: f32,
     height: f32,
+    needles: bool,
 }
 
 impl Sparkline {
@@ -428,12 +429,19 @@ impl Sparkline {
             labels: Vec::new(),
             width: 96.0,
             height: 28.0,
+            needles: false,
         }
     }
     /// One label per value (a date): enables the hover details.
     #[must_use]
     pub fn labels<I: Into<String>>(mut self, labels: impl IntoIterator<Item = I>) -> Self {
         self.labels = labels.into_iter().map(Into::into).collect();
+        self
+    }
+    /// One thin vertical line per value instead of the line.
+    #[must_use]
+    pub fn needles(mut self) -> Self {
+        self.needles = true;
         self
     }
     /// Width and height in px.
@@ -453,6 +461,7 @@ impl Render for Sparkline {
             self.width,
             self.height,
             "var(--dodai-primary)",
+            self.needles,
         )
     }
 }
@@ -519,6 +528,7 @@ impl Render for KpiTile {
             160.0,
             32.0,
             "var(--dodai-primary)",
+            false,
         );
         html::kpi_tile(
             &self.label,

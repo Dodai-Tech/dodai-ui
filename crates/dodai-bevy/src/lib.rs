@@ -23,6 +23,7 @@
 //! [`material`] (shader materials), [`plugin`].
 
 pub mod builders;
+pub mod builders_chart;
 pub mod builders_form;
 pub mod builders_items;
 pub mod builders_menu;
@@ -77,6 +78,7 @@ pub mod prelude {
         Accordion, Alert, Avatar, Badge, Breadcrumb, Checkbox, Chip, Divider, Heading, Orientation,
         ProgressBar, Radio, RangeSlider, Slider, Spinner, Tag, Toggle,
     };
+    pub use crate::builders_chart::Sparkline;
     pub use crate::components::*;
     pub use crate::data::*;
     pub use crate::effects::*;
