@@ -1308,7 +1308,9 @@ pub(crate) fn live_preview(t: &dodai_core::Theme, narrow: bool) -> gpui::Div {
         )
         // The cards row is dropped on narrow screens: the pinned strip must not eat the page.
         .children((!narrow).then(|| {
+            // Same top edge for the three cards, so the strip reads as one row.
             row()
+                .items_start()
                 .child(card("c", CardVariant::Outlined, "Card"))
                 .child(card("e", CardVariant::Elevated, "Elevated"))
                 .child(
