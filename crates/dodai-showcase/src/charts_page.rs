@@ -363,6 +363,12 @@ impl Showcase {
                     .child(spark("Line only", Sparkline::new(series()).area(false)))
                     .child(spark("Smooth", Sparkline::new(series()).smooth(8)))
                     .child(spark(
+                        "Hover for details",
+                        Sparkline::new(series())
+                            .smooth(8)
+                            .labels((1..=12).map(|d| format!("Dec {d}"))),
+                    ))
+                    .child(spark(
                         "Diamond tip",
                         Sparkline::new(series()).marker(Marker::Diamond),
                     ))

@@ -2341,6 +2341,8 @@ Content: `values`.
 | `style` | property | SparkStyle | Drawing style (default `Line`). |
 | `guide` | property | SparkGuide | Faint dashed reference line at the mean, the peak or a fixed value. |
 | `fluid` | property | flag | Stretch to the available width instead of the fixed `w`. |
+| `labels` | property | list of impl Into | One label per value (a date, a time of day): hovering a point then shows its label, its value and the change from the point before it. |
+| `hover_id` | property | text | Identity of the hover areas, needed when several sparklines are built from one line of code. |
 | `marker` | property | Marker | Shape at the line's tip (default `Dot`; `None` to hide). |
 | `all_points` | property | flag | Draw the marker on every point instead of only the last. |
 | `size` | property | number, number | Width and height in px. |
