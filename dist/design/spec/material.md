@@ -372,7 +372,7 @@ Entry effects: Fade, Rise, Drop, Slide from left, Slide from right. Overscroll f
 | Interact | Pointer state of one control (kept in gpui keyed element state). | gpui, dioxus, bevy, leptos, yew |
 | Lazy | See lazy. | gpui, dioxus, bevy, leptos, yew |
 | Live |  | gpui, dioxus, bevy, leptos, yew |
-| PageGrid | The design's page grid (columns, gap and outer margins at the viewport width) laid out as wrapping rows of cells that each span a number of columns. | gpui, dioxus, bevy, leptos, yew |
+| PageGrid | The design's page grid (columns, gap and outer margins at the viewport width) laid out as wrapping rows of cells that each span a number of columns. | gpui, dioxus, bevy, topcoat, leptos, yew |
 
 ## Properties (what each component and chart accepts)
 
@@ -2490,7 +2490,7 @@ Content: `points`.
 | NavigationRail | Narrow icon rail (width from the design's tokens): label under each icon, indicator pill behind the icon. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | NumberStepper | − value + control. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | OtpInput | Row of single-character cells for verification codes. Type or paste; Backspace deletes. | gpui, dioxus, bevy, topcoat, leptos, yew |
-| PageGrid | The design's page grid (columns, gap and outer margins at the viewport width) laid out as wrapping rows of cells that each span a number of columns. | gpui, dioxus, bevy, leptos, yew |
+| PageGrid | The design's page grid (columns, gap and outer margins at the viewport width) laid out as wrapping rows of cells that each span a number of columns. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Pagination | Page selector: `‹ 1 … 4 [5] 6 … 20 ›`. Pages are 1-based. Controlled. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Panel | Shaped card with optional title; focused border/glow; hard shadow from tokens. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, xilem |
 | Popover | Click-to-open panel anchored to a trigger. Closes on outside click or `Esc`. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
@@ -2515,7 +2515,7 @@ Content: `points`.
 | Skeleton | Pulsing placeholder block for loading content. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Slider | Draggable slider over `min..=max` (default `0..=1`). Controlled. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew |
 | Snackbar | Message bar with an optional text action. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
-| SnapStack | Items stacked vertically, one shown at a time. The wheel turns one page a notch; two fingers drag the stack and snap the nearest page into place when lifted. At either end the scroll passes on, so a page around the stack still scrolls. Small dots just past the trailing edge show where. | gpui, dioxus, bevy, leptos, yew |
+| SnapStack | Items stacked vertically, one shown at a time. The wheel turns one page a notch; two fingers drag the stack and snap the nearest page into place when lifted. At either end the scroll passes on, so a page around the stack still scrolls. Small dots just past the trailing edge show where. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Spinner | Indeterminate spinner: a row of bars with a travelling highlight. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew |
 | SplitButton | A button with a trailing menu toggle: `[ Label / ▾ ]`. `on_click` runs the main action, `on_toggle` opens or closes the menu (rendered by the caller, e.g. a `DropdownMenu`). `crop(Left)` cuts the lead's outer corner, `crop(Right)` the menu's. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | SplitPane | Two panes with a draggable divider (controlled ratio of the first pane). | gpui, dioxus, bevy, topcoat, leptos, yew |
@@ -2540,7 +2540,7 @@ Content: `points`.
 | Toolbar | Compact bar of actions (children), optionally with a trailing floating action. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | TopAppBar | Top app bar: leading glyph, title, trailing actions (children). | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | TreeItem | Node of a TreeView. `expanded` is owned by the caller (controlled). | gpui, dioxus, bevy, topcoat, leptos, yew |
-| TreeNavigation | Navigation tree that keeps its own expansion and selection: a click on a branch folds or unfolds it, a click on a leaf selects it and calls `on_select`. Built on TreeView. It never touches global state, so it can show any hierarchy (design systems and their themes, files, settings) without side effects. | gpui, dioxus, bevy, leptos, yew |
+| TreeNavigation | Navigation tree that keeps its own expansion and selection: a click on a branch folds or unfolds it, a click on a leaf selects it and calls `on_select`. Built on TreeView. It never touches global state, so it can show any hierarchy (design systems and their themes, files, settings) without side effects. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | TreeRow | One visible row of a flattened tree. | gpui, iced, dioxus, bevy, leptos, yew |
 | TreeView | Hierarchical list with expand/collapse. | gpui, dioxus, bevy, topcoat, leptos, yew |
 

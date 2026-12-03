@@ -503,3 +503,11 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .dodai-dialogcard__icon{align-self:center;color:var(--dodai-primary)}
 .dodai-dialogcard__foot{display:flex;justify-content:flex-end;gap:var(--dodai-space-sm)}
 .dodai-fabmenu{display:inline-flex;flex-direction:column;align-items:flex-end;gap:var(--dodai-space-sm)}
+
+.dodai-pagegrid{display:grid;gap:var(--dodai-space-md);max-width:100%}
+.dodai-snap{position:relative}
+.dodai-snap__pages{overflow-y:auto;scroll-snap-type:y mandatory}
+.dodai-snap__page{height:100%;scroll-snap-align:start}
+.dodai-snap__dots{position:absolute;right:var(--dodai-space-sm);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:var(--dodai-space-xs)}
+.dodai-snap__dots i{width:.5em;height:.5em;border-radius:50%;background:var(--dodai-border)}
+.dodai-snap__dots i[aria-current=true]{background:var(--dodai-primary)}

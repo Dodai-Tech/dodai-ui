@@ -5330,6 +5330,180 @@ impl Render for FabMenu {
     }
 }
 
+/// A responsive grid of cells that span columns.
+#[derive(Clone, Debug)]
+pub struct PageGrid {
+    columns: usize,
+    width: Option<u32>,
+    cells: Vec<(usize, String)>,
+}
+
+impl PageGrid {
+    /// A grid of this many columns.
+    pub fn new(columns: usize) -> Self {
+        Self {
+            columns: columns.max(1),
+            width: None,
+            cells: Vec::new(),
+        }
+    }
+    /// The width the grid lays out in, instead of the container's.
+    #[must_use]
+    pub fn width(mut self, px: u32) -> Self {
+        self.width = Some(px);
+        self
+    }
+    /// A cell spanning `span` columns (clamped to the column count).
+    #[must_use]
+    pub fn cell(mut self, span: usize, markup: impl Into<String>) -> Self {
+        self.cells
+            .push((span.clamp(1, self.columns), markup.into()));
+        self
+    }
+}
+
+impl Render for PageGrid {
+    fn html(&self, _: &Cx) -> String {
+        let w = self
+            .width
+            .map_or(String::new(), |w| format!("width:{w}px;"));
+        let cells: String = self
+            .cells
+            .iter()
+            .map(|(n, m)| format!("<div style=\"grid-column:span {n}\">{m}</div>"))
+            .collect();
+        format!(
+            "<div class=\"dodai-pagegrid\" style=\"{w}grid-template-columns:repeat({},minmax(0,1fr))\">{cells}</div>",
+            self.columns
+        )
+    }
+}
+
+/// Full-height pages that snap into place as you scroll.
+#[derive(Clone, Debug)]
+pub struct SnapStack {
+    pages: Vec<String>,
+    selected: usize,
+    height: u32,
+    dots: bool,
+}
+
+impl SnapStack {
+    /// An empty stack.
+    pub fn new() -> Self {
+        Self {
+            pages: Vec::new(),
+            selected: 0,
+            height: 200,
+            dots: true,
+        }
+    }
+    /// Add an item.
+    #[must_use]
+    pub fn item(mut self, markup: impl Into<String>) -> Self {
+        self.pages.push(markup.into());
+        self
+    }
+    /// Add items.
+    #[must_use]
+    pub fn items<I: Into<String>>(mut self, markup: impl IntoIterator<Item = I>) -> Self {
+        self.pages.extend(markup.into_iter().map(Into::into));
+        self
+    }
+    /// The page marked as current.
+    #[must_use]
+    pub fn selected(mut self, i: usize) -> Self {
+        self.selected = i;
+        self
+    }
+    /// The height of one page, in px (default 200).
+    #[must_use]
+    pub fn height(mut self, px: u32) -> Self {
+        self.height = px;
+        self
+    }
+    /// Show the page dots (default on).
+    #[must_use]
+    pub fn dots(mut self, on: bool) -> Self {
+        self.dots = on;
+        self
+    }
+}
+
+impl Default for SnapStack {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Render for SnapStack {
+    fn html(&self, _: &Cx) -> String {
+        let pages: String = self
+            .pages
+            .iter()
+            .map(|p| format!("<div class=\"dodai-snap__page\">{p}</div>"))
+            .collect();
+        let dots = if self.dots {
+            let d: String = (0..self.pages.len())
+                .map(|i| {
+                    format!(
+                        "<i{}></i>",
+                        if i == self.selected {
+                            " aria-current=\"true\""
+                        } else {
+                            ""
+                        }
+                    )
+                })
+                .collect();
+            format!("<div class=\"dodai-snap__dots\">{d}</div>")
+        } else {
+            String::new()
+        };
+        format!("<div class=\"dodai-snap\"><div class=\"dodai-snap__pages\" style=\"height:{}px\">{pages}</div>{dots}</div>", self.height)
+    }
+}
+
+/// A tree whose leaf at a path is selected.
+#[derive(Clone, Debug)]
+pub struct TreeNavigation {
+    items: Vec<html::TreeItem>,
+}
+
+impl TreeNavigation {
+    /// With these top-level nodes.
+    pub fn new(items: impl IntoIterator<Item = TreeItem>) -> Self {
+        Self {
+            items: items.into_iter().map(|i| i.0).collect(),
+        }
+    }
+    /// The leaf selected, as indices from the top; its parents open.
+    #[must_use]
+    pub fn selected(mut self, path: &[usize]) -> Self {
+        fn mark(items: &mut [html::TreeItem], path: &[usize]) {
+            let Some((&i, rest)) = path.split_first() else {
+                return;
+            };
+            if let Some(n) = items.get_mut(i) {
+                if rest.is_empty() {
+                    n.selected = true;
+                } else {
+                    n.open = true;
+                    mark(&mut n.children, rest);
+                }
+            }
+        }
+        mark(&mut self.items, path);
+        self
+    }
+}
+
+impl Render for TreeNavigation {
+    fn html(&self, cx: &Cx) -> String {
+        html::tree(cx, &self.items)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -6276,5 +6450,52 @@ mod tests {
                 && open.contains("data-f=1")
                 && open.contains("aria-expanded=\"true\"")
         );
+    }
+
+    #[test]
+    fn layout_helpers_render() {
+        let g = page(|c| {
+            PageGrid::new(3)
+                .width(600)
+                .cell(9, "a")
+                .cell(1, "b")
+                .html(c)
+        });
+        assert!(
+            g.contains("repeat(3,")
+                && g.contains("width:600px")
+                && g.contains("span 3")
+                && g.contains("span 1")
+        );
+        let s = page(|c| {
+            SnapStack::new()
+                .items(["a", "b", "c"])
+                .selected(1)
+                .height(80)
+                .html(c)
+        });
+        assert!(
+            s.contains("height:80px")
+                && s.matches("class=\"dodai-snap__page\"").count() == 3
+                && s.matches("aria-current").count() == 1
+        );
+        assert!(
+            !page(|c| SnapStack::new().item("a").dots(false).html(c)).contains("dodai-snap__dots")
+        );
+        let plain = page(|c| {
+            TreeNavigation::new([
+                TreeItem::new("A").children([TreeItem::new("x"), TreeItem::new("y")])
+            ])
+            .html(c)
+        });
+        let picked = page(|c| {
+            TreeNavigation::new([
+                TreeItem::new("A").children([TreeItem::new("x"), TreeItem::new("y")])
+            ])
+            .selected(&[0, 1])
+            .html(c)
+        });
+        assert_ne!(plain, picked);
+        assert!(picked.contains(">y<"));
     }
 }
