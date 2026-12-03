@@ -392,6 +392,7 @@
         "gpui",
         "dioxus",
         "bevy",
+        "topcoat",
         "leptos",
         "yew"
       ]

@@ -5504,6 +5504,83 @@ impl Render for TreeNavigation {
     }
 }
 
+/// A month calendar over a time-of-day picker.
+#[derive(Clone)]
+pub struct DateTimePicker {
+    year: i32,
+    month: u32,
+    selected: Option<u32>,
+    time: (u32, u32),
+    twelve_hour: bool,
+    minute_step: u32,
+    day: ItemAttrs,
+}
+
+impl DateTimePicker {
+    /// Showing this month (1-12), at midnight.
+    pub fn new(year: i32, month: u32) -> Self {
+        Self {
+            year,
+            month,
+            selected: None,
+            time: (0, 0),
+            twelve_hour: false,
+            minute_step: 1,
+            day: Rc::new(|_| String::new()),
+        }
+    }
+    /// The selected day of the month.
+    #[must_use]
+    pub fn selected(mut self, day: u32) -> Self {
+        self.selected = Some(day);
+        self
+    }
+    /// The time of day.
+    #[must_use]
+    pub fn time(mut self, hour: u32, minute: u32) -> Self {
+        self.time = (hour, minute);
+        self
+    }
+    /// 12-hour display with AM/PM.
+    #[must_use]
+    pub fn twelve_hour(mut self) -> Self {
+        self.twelve_hour = true;
+        self
+    }
+    /// Minute step of the time stepper.
+    #[must_use]
+    pub fn minute_step(mut self, step: u32) -> Self {
+        self.minute_step = step;
+        self
+    }
+    /// Attributes of day `d` (1-based).
+    #[must_use]
+    pub fn on_date(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.day = Rc::new(attrs);
+        self
+    }
+}
+
+impl Render for DateTimePicker {
+    fn html(&self, cx: &Cx) -> String {
+        let mut d = DatePicker::new(self.year, self.month);
+        if let Some(s) = self.selected {
+            d = d.selected(s);
+        }
+        let day = self.day.clone();
+        d = d.on_select(move |i| day(i));
+        let mut t = TimePicker::new(self.time.0, self.time.1).minute_step(self.minute_step);
+        if self.twelve_hour {
+            t = t.twelve_hour();
+        }
+        format!(
+            "<div class=\"dodai-datetime\">{}{}</div>",
+            d.html(cx),
+            t.html(cx)
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -6497,5 +6574,18 @@ mod tests {
         });
         assert_ne!(plain, picked);
         assert!(picked.contains(">y<"));
+    }
+
+    #[test]
+    fn date_time_picker_joins_both() {
+        let h = page(|c| {
+            DateTimePicker::new(2024, 2)
+                .selected(29)
+                .time(15, 30)
+                .twelve_hour()
+                .on_date(|d| format!("data-d={d}"))
+                .html(c)
+        });
+        assert!(h.contains("data-d=29") && h.contains("PM") && h.contains("dodai-datetime"));
     }
 }
