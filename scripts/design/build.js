@@ -526,21 +526,38 @@ function buildSystem(sys, label) {
     if (o.fill) bindFill(f, o.fill);
     if (o.stroke) { bindStroke(f, o.stroke); f.strokeWeight = o.sw || 1; }
     if (o.round === true) bind(f, 'cornerRadius', 'shape/radius');
-    else if (typeof o.round === 'number') f.cornerRadius = o.round;
+    // A literal pill only exists in designs with round corners (Dodai, Material 3, Neo-Brutalism);
+    // Cyberpunk's radius is 0, so its pills are square.
+    else if (typeof o.round === 'number') f.cornerRadius = num('shape/radius') === 0 ? 0 : o.round;
     if (o.w) { f.resize(o.w, f.height); f.counterAxisSizingMode = o.dir === 'V' ? 'FIXED' : 'AUTO'; if (o.dir !== 'V') f.primaryAxisSizingMode = 'FIXED'; }
     if (o.h) { f.resize(f.width, o.h); if (o.dir === 'V') f.primaryAxisSizingMode = 'FIXED'; else f.counterAxisSizingMode = 'FIXED'; }
     for (const k of kids) f.appendChild(k);
     // A design whose spec cuts this role's corners (Cyberpunk, Neo-Brutalism) draws the shape
     // as a polygon behind the content, from the exported `shape/<role>-cut*` tokens.
-    const cut = o.cut ? num(`shape/${o.cut}-cut`) : 0;
-    if (cut > 0) {
-      const mask = num(`shape/${o.cut}-cut-corners`);
+    const corners = o.cut ? ['tl', 'tr', 'br', 'bl'].map((q) => {
+      const [kind, size] = String(num(`shape/${o.cut}-corner-${q}`)).split(':');
+      return { kind, r: Number(size) || 0 };
+    }) : [];
+    if (corners.some((c) => c.kind === 'cut' || c.kind === 'scoop')) {
       const [w, h] = [f.width, f.height];
-      const c = Math.min(cut, w / 2, h / 2);
-      const tl = mask & 8 ? c : 0, tr = mask & 4 ? c : 0, br = mask & 2 ? c : 0, bl = mask & 1 ? c : 0;
-      const pts = [[tl, 0], [w - tr, 0], [w, tr], [w, h - br], [w - br, h], [bl, h], [0, h - bl], [0, tl]];
+      const [tl, tr, br, bl] = corners.map((c) => ({ ...c, r: Math.min(c.r, w / 2, h / 2) }));
+      const K = 0.5523;
+      // One corner from point a to point b around the corner point `at`: a cut is a straight
+      // chord, a round an outward arc, a scoop an inward arc.
+      const turn = (c, a, at, b) => {
+        if (c.kind === 'cut') return ` L ${b[0]} ${b[1]}`;
+        const k = c.kind === 'scoop' ? 1 - K : K;
+        const m = (p0, p1) => [p0[0] + (p1[0] - p0[0]) * k, p0[1] + (p1[1] - p0[1]) * k];
+        const c1 = c.kind === 'scoop' ? m(a, [b[0], a[1]]) : m(a, at);
+        const c2 = c.kind === 'scoop' ? m(b, [a[0], b[1]]) : m(b, at);
+        return ` C ${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${b[0]} ${b[1]}`;
+      };
+      const d = `M ${tl.r} 0 L ${w - tr.r} 0` + turn(tr, [w - tr.r, 0], [w, 0], [w, tr.r])
+        + ` L ${w} ${h - br.r}` + turn(br, [w, h - br.r], [w, h], [w - br.r, h])
+        + ` L ${bl.r} ${h}` + turn(bl, [bl.r, h], [0, h], [0, h - bl.r])
+        + ` L 0 ${tl.r}` + turn(tl, [0, tl.r], [0, 0], [tl.r, 0]) + ' Z';
       const poly = figma.createVector();
-      poly.vectorPaths = [{ windingRule: 'NONZERO', data: 'M' + pts.map((q) => `${q[0]} ${q[1]}`).join(' L ') + ' Z' }];
+      poly.vectorPaths = [{ windingRule: 'NONZERO', data: d }];
       poly.fills = []; poly.strokes = [];
       if (o.fill) bindFill(poly, o.fill);
       if (o.stroke) { bindStroke(poly, o.stroke); poly.strokeWeight = o.sw || 1; }

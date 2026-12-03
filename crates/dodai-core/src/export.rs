@@ -207,35 +207,28 @@ fn shape_tokens(t: &Theme) -> Vec<(String, String)> {
             format!("{{\"$type\":\"string\",\"$value\":{}}}", js(&corners)),
         ),
     ];
-    // Per role: the size of its cut corners and which corners are cut (tl 8, tr 4, br 2,
-    // bl 1), so a design file can draw chamfered shapes as the toolkits do.
+    // Per role and corner (tl, tr, br, bl): `square`, `round:<px>`, `cut:<px>` or `scoop:<px>`,
+    // so a design file draws every shape as the toolkits do, including mixed corners.
     for role in crate::ShapeRole::ALL {
         let spec = t.shape_for(role);
-        let cs = [
-            spec.top_left,
-            spec.top_right,
-            spec.bottom_right,
-            spec.bottom_left,
-        ];
-        let is_cut =
-            |c: &crate::shape_system::Corner| matches!(c, crate::shape_system::Corner::Cut(_));
-        let size = cs
-            .iter()
-            .filter(|c| is_cut(c))
-            .map(|c| c.size())
-            .fold(0.0_f32, f32::max);
-        let mask = cs
-            .iter()
-            .zip([8_u8, 4, 2, 1])
-            .filter(|(c, _)| is_cut(c))
-            .map(|(_, bit)| bit)
-            .sum::<u8>();
         let name = format!("{role:?}").to_lowercase();
-        shape.push((format!("{name}-cut"), px(size)));
-        shape.push((
-            format!("{name}-cut-corners"),
-            tok("number", num(f32::from(mask))),
-        ));
+        for (side, c) in [
+            ("tl", spec.top_left),
+            ("tr", spec.top_right),
+            ("br", spec.bottom_right),
+            ("bl", spec.bottom_left),
+        ] {
+            let v = match c {
+                crate::shape_system::Corner::Square => "square".to_string(),
+                crate::shape_system::Corner::Round(r) => format!("round:{r}"),
+                crate::shape_system::Corner::Cut(r) => format!("cut:{r}"),
+                crate::shape_system::Corner::Scoop(r) => format!("scoop:{r}"),
+            };
+            shape.push((
+                format!("{name}-corner-{side}"),
+                format!("{{\"$type\":\"string\",\"$value\":{}}}", js(&v)),
+            ));
+        }
     }
     shape
 }
@@ -624,22 +617,18 @@ mod tests {
     }
 
     #[test]
-    fn role_cuts_are_exported_for_chamfered_designs() {
+    fn role_corners_are_exported_per_corner() {
         let all = crate::themes::all();
-        let cyber = all.iter().find(|t| t.meta.family == "cyberpunk").unwrap();
-        let tok = |t: &Theme, n: &str| {
+        let tok = |fam: &str, n: &str| {
+            let t = all.iter().find(|t| t.meta.family == fam).unwrap();
             shape_tokens(t)
                 .into_iter()
                 .find(|(k, _)| k == n)
                 .unwrap_or_else(|| panic!("{n}"))
                 .1
         };
-        assert!(
-            !tok(cyber, "tag-cut").contains("\"0px\""),
-            "cyberpunk cuts tags"
-        );
-        let material = all.iter().find(|t| t.meta.family == "material").unwrap();
-        assert!(tok(material, "tag-cut").contains("\"0px\""));
-        assert!(tok(material, "tag-cut-corners").contains("\"$value\":0"));
+        assert!(tok("cyberpunk", "tag-corner-br").contains("cut:"));
+        assert!(tok("cyberpunk", "tag-corner-tl").contains("square"));
+        assert!(tok("material", "tag-corner-tl").contains("round:"));
     }
 }
