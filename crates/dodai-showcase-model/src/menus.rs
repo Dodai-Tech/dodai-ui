@@ -104,6 +104,7 @@ fn row(c: &Ctx, e: Entry) -> Node {
         let key = format!("menu:{}", it.label);
         let mut open = button(&it.label, V::Ghost)
             .plain()
+            .size(dodai_core::ControlSize::XSmall)
             .counter(flip(&key, false));
         if let Some(i) = it.icon {
             open = open.icon(i);

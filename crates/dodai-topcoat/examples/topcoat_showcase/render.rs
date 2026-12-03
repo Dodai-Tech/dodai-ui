@@ -670,7 +670,8 @@ pub fn view(node: &Node, r: &R) -> String {
             o.push_str("</div>");
             o
         }
-        Node::Divider => "<hr class=\"dodai-divider\">".to_string(),
+        // The enclosing stack's gap spaces it, as in gpui; the class margin would double it.
+        Node::Divider => "<hr class=\"dodai-divider\" style=\"margin:0\">".to_string(),
         Node::Framed { border, body } => {
             let t = theme;
             let frame = t.framed(t.panel(false).border, *border);
