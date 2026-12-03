@@ -66,7 +66,7 @@ fn frames() -> Vec<(&'static str, Make)> {
             NumberStepper::new("ns", 3).into_any_element()
         }),
         ("CodeBlock", || {
-            CodeBlock::new("cbk", "let x = 1;").into_any_element()
+            CodeBlock::new("cbk", "fn main() {\n    run();\n}").into_any_element()
         }),
         ("Segmented", || {
             Segmented::new("seg", ["Day", "Week", "Month"]).into_any_element()
