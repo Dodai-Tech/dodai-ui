@@ -2852,7 +2852,17 @@ impl CodeBlock {
 }
 
 impl Render for CodeBlock {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        use dodai_core::syntax::{highlight_lines, CodeToken as K};
+        let p = &cx.theme.palette;
+        let colour = |k: K| match k {
+            K::Keyword => p.primary,
+            K::Str => p.success,
+            K::Comment => p.text_muted,
+            K::Number => p.warning,
+            K::Type => p.info,
+        };
+        let spans = highlight_lines(&self.code, &self.language);
         let lines: String = self
             .code
             .split('\n')
@@ -2863,7 +2873,17 @@ impl Render for CodeBlock {
                 } else {
                     String::new()
                 };
-                format!("<div style=\"min-height:1.3em\">{n}{}</div>", html::esc(l))
+                let mut out = String::new();
+                let mut at = 0;
+                for (rg, k) in spans.get(i).into_iter().flatten() {
+                    if rg.start > at {
+                        out.push_str(&html::esc(&l[at..rg.start]));
+                    }
+                    out.push_str(&format!("<span style=\"color:{}\">{}</span>", colour(*k).to_css(), html::esc(&l[rg.clone()])));
+                    at = rg.end;
+                }
+                out.push_str(&html::esc(&l[at..]));
+                format!("<div style=\"min-height:1.3em\">{n}{out}</div>")
             })
             .collect();
         let h = self.max_height.map_or(String::new(), |h| {
@@ -6308,7 +6328,7 @@ mod tests {
             "text-align:center",
             "text-align:right",
             "<hr",
-            "&lt; 2",
+            "&lt; <span",
         ] {
             assert!(h.contains(want), "missing {want} in {h}");
         }
@@ -6587,5 +6607,17 @@ mod tests {
                 .html(c)
         });
         assert!(h.contains("data-d=29") && h.contains("PM") && h.contains("dodai-datetime"));
+    }
+
+    #[test]
+    fn code_block_colours_tokens() {
+        let h = page(|c| {
+            CodeBlock::new("let x = \"a<\"; // hi")
+                .language("rust")
+                .html(c)
+        });
+        assert!(h.matches("<span style=\"color:").count() >= 3 && h.contains("a&lt;"));
+        let plain = page(|c| CodeBlock::new("let x").html(c));
+        assert!(!plain.contains("<span style=\"color:"));
     }
 }
