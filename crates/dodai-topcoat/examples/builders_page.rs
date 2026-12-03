@@ -1,21 +1,29 @@
 //! Renders the spec-named builders onto one static page, to check them in a browser.
 //!
-//! `cargo run -p dodai-topcoat --example builders_page -- /tmp/builders.html [theme-index]`
+//! `cargo run -p dodai-topcoat --example builders_page -- /tmp/builders.html [theme-index|family]`
 
 use dodai_core::{themes, Surface};
 use dodai_icons::IconId;
 use dodai_topcoat::components::*;
 use dodai_topcoat::html::Cx;
 
+/// Keeps a fixed-position overlay inside a small frame.
+fn boxed(inner: String) -> String {
+    format!("<div style=\"position:relative;transform:translateZ(0);height:260px;overflow:hidden;border:1px dashed #8886\">{inner}</div>")
+}
+
 fn main() {
     let path = std::env::args()
         .nth(1)
         .unwrap_or_else(|| "builders.html".into());
-    let pick: usize = std::env::args()
-        .nth(2)
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(0);
     let all = themes::all();
+    // Second argument: a theme index, or a design family (cyberpunk, material, ...).
+    let arg = std::env::args().nth(2).unwrap_or_default();
+    let pick = arg.parse().unwrap_or_else(|_| {
+        all.iter()
+            .position(|t| t.meta.family.eq_ignore_ascii_case(&arg))
+            .unwrap_or(0)
+    });
     let theme = &all[pick.min(all.len() - 1)];
     let cx = Cx {
         theme,
@@ -34,6 +42,10 @@ fn main() {
         ("PageGrid", PageGrid::new(3).cell(2, "wide").cell(1, "narrow").html(&cx)),
         ("SnapStack", SnapStack::new().items(["one", "two"]).height(60).html(&cx)),
         ("DateTimePicker", DateTimePicker::new(2025, 3).selected(9).time(15, 30).html(&cx)),
+        ("DialogCard", boxed(DialogCard::new("Delete?").icon(IconId::Info).width(240).child("This cannot be undone.").action(Button::new("Cancel").html(&cx)).action(Button::new("Delete").html(&cx)).html(&cx))),
+        ("FullScreenDialog", boxed(FullScreenDialog::new("Edit").action("Save").child("body").html(&cx))),
+        ("CommandPalette", boxed(CommandPalette::new("").commands([Command::new("Open"), Command::new("Save").hint("Ctrl+S")]).html(&cx))),
+        ("ModalDrawer", boxed(ModalDrawer::new().items([NavigationItem::new("Home"), NavigationItem::new("Files")]).html(&cx))),
         ("FabMenu", FabMenu::new(IconId::Plus).items([(IconId::Home, "Home")]).open().html(&cx)),
     ];
     let body: String = parts

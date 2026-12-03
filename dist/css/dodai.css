@@ -543,7 +543,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .dodai-fullscreen__body{flex:1;overflow:auto;padding:var(--dodai-space-lg)}
 .dodai-dialogcard{display:flex;flex-direction:column;gap:var(--dodai-space-md);padding:var(--dodai-space-xl);max-width:90vw;box-sizing:border-box;background:var(--dodai-surface-raised);border-radius:var(--dodai-radius);color:var(--dodai-text)}
 .dodai-dialogcard__icon{align-self:center;color:var(--dodai-primary)}
-.dodai-dialogcard__foot{display:flex;justify-content:flex-end;gap:var(--dodai-space-sm)}
+.dodai-dialogcard__foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--dodai-space-sm)}
 .dodai-fabmenu{display:inline-flex;flex-direction:column;align-items:flex-end;gap:var(--dodai-space-sm)}
 
 .dodai-pagegrid{display:grid;gap:var(--dodai-space-md);max-width:100%}
