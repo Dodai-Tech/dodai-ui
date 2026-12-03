@@ -196,7 +196,7 @@ fn shape_tokens(t: &Theme) -> Vec<(String, String)> {
     .map(|b| if *b { "1" } else { "0" })
     .collect::<Vec<_>>()
     .join("");
-    let shape = vec![
+    let mut shape = vec![
         ("radius".to_string(), px(sh.radius)),
         ("chamfer".to_string(), px(sh.chamfer)),
         ("border-width".to_string(), px(sh.border_width)),
@@ -207,6 +207,36 @@ fn shape_tokens(t: &Theme) -> Vec<(String, String)> {
             format!("{{\"$type\":\"string\",\"$value\":{}}}", js(&corners)),
         ),
     ];
+    // Per role: the size of its cut corners and which corners are cut (tl 8, tr 4, br 2,
+    // bl 1), so a design file can draw chamfered shapes as the toolkits do.
+    for role in crate::ShapeRole::ALL {
+        let spec = t.shape_for(role);
+        let cs = [
+            spec.top_left,
+            spec.top_right,
+            spec.bottom_right,
+            spec.bottom_left,
+        ];
+        let is_cut =
+            |c: &crate::shape_system::Corner| matches!(c, crate::shape_system::Corner::Cut(_));
+        let size = cs
+            .iter()
+            .filter(|c| is_cut(c))
+            .map(|c| c.size())
+            .fold(0.0_f32, f32::max);
+        let mask = cs
+            .iter()
+            .zip([8_u8, 4, 2, 1])
+            .filter(|(c, _)| is_cut(c))
+            .map(|(_, bit)| bit)
+            .sum::<u8>();
+        let name = format!("{role:?}").to_lowercase();
+        shape.push((format!("{name}-cut"), px(size)));
+        shape.push((
+            format!("{name}-cut-corners"),
+            tok("number", num(f32::from(mask))),
+        ));
+    }
     shape
 }
 
@@ -591,5 +621,25 @@ mod tests {
                 .1;
             assert!(json.contains(&color(want)), "{}", t.id());
         }
+    }
+
+    #[test]
+    fn role_cuts_are_exported_for_chamfered_designs() {
+        let all = crate::themes::all();
+        let cyber = all.iter().find(|t| t.meta.family == "cyberpunk").unwrap();
+        let tok = |t: &Theme, n: &str| {
+            shape_tokens(t)
+                .into_iter()
+                .find(|(k, _)| k == n)
+                .unwrap_or_else(|| panic!("{n}"))
+                .1
+        };
+        assert!(
+            !tok(cyber, "tag-cut").contains("\"0px\""),
+            "cyberpunk cuts tags"
+        );
+        let material = all.iter().find(|t| t.meta.family == "material").unwrap();
+        assert!(tok(material, "tag-cut").contains("\"0px\""));
+        assert!(tok(material, "tag-cut-corners").contains("\"$value\":0"));
     }
 }

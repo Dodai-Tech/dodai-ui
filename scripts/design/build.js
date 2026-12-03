@@ -529,6 +529,25 @@ function buildSystem(sys, label) {
     if (o.w) { f.resize(o.w, f.height); f.counterAxisSizingMode = o.dir === 'V' ? 'FIXED' : 'AUTO'; if (o.dir !== 'V') f.primaryAxisSizingMode = 'FIXED'; }
     if (o.h) { f.resize(f.width, o.h); if (o.dir === 'V') f.primaryAxisSizingMode = 'FIXED'; else f.counterAxisSizingMode = 'FIXED'; }
     for (const k of kids) f.appendChild(k);
+    // A design whose spec cuts this role's corners (Cyberpunk, Neo-Brutalism) draws the shape
+    // as a polygon behind the content, from the exported `shape/<role>-cut*` tokens.
+    const cut = o.cut ? num(`shape/${o.cut}-cut`) : 0;
+    if (cut > 0) {
+      const mask = num(`shape/${o.cut}-cut-corners`);
+      const [w, h] = [f.width, f.height];
+      const c = Math.min(cut, w / 2, h / 2);
+      const tl = mask & 8 ? c : 0, tr = mask & 4 ? c : 0, br = mask & 2 ? c : 0, bl = mask & 1 ? c : 0;
+      const pts = [[tl, 0], [w - tr, 0], [w, tr], [w, h - br], [w - br, h], [bl, h], [0, h - bl], [0, tl]];
+      const poly = figma.createVector();
+      poly.vectorPaths = [{ windingRule: 'NONZERO', data: 'M' + pts.map((q) => `${q[0]} ${q[1]}`).join(' L ') + ' Z' }];
+      poly.fills = []; poly.strokes = [];
+      if (o.fill) bindFill(poly, o.fill);
+      if (o.stroke) { bindStroke(poly, o.stroke); poly.strokeWeight = o.sw || 1; }
+      f.fills = []; f.strokes = []; f.cornerRadius = 0;
+      f.insertChild(0, poly);
+      poly.layoutPositioning = 'ABSOLUTE';
+      poly.x = 0; poly.y = 0;
+    }
     return f;
   };
   const T = (s, size = 14, fill = 'color/text') => text(s, size, fill);
@@ -559,7 +578,7 @@ function buildSystem(sys, label) {
 
   // Actions
   put('IconButton', box({ w: sz('touch-target'), h: sz('touch-target'), main: 'CENTER', round: 999, stroke: 'color/outline' }, ico('heart', 18)));
-  put('Fab', box({ w: 56, h: 56, main: 'CENTER', fill: 'kit/fab-bg', round: true }, ico('plus', 26, 'kit/fab-fg')));
+  put('Fab', box({ w: 56, h: 56, main: 'CENTER', fill: 'kit/fab-bg', round: true, cut: 'fab' }, ico('plus', 26, 'kit/fab-fg')));
   put('ExtendedFab', box({ h: 56, pad: [20, 0], fill: 'color/primary-container', round: 16, gap: 8 }, ico('plus', 22, 'color/on-primary-container'), T('Create', 15, 'color/on-primary-container')));
   put('SplitButton', box({ gap: 1 }, box({ h: ctrl, pad: [16, 0], fill: 'color/primary', round: 8 }, T('Save', 15, 'color/on-primary')), box({ h: ctrl, pad: [10, 0], fill: 'color/primary', round: 8 }, ico('chevron_down', 14, 'color/on-primary'))));
   put('Segmented', box({ gap: 0, stroke: 'color/outline', round: 999 }, ...['Day', 'Week', 'Month'].map((s, i) => box({ h: sz('segmented-height'), pad: [16, 0], fill: i === 1 ? 'color/secondary-container' : null }, T(s, 14, i === 1 ? 'color/on-secondary-container' : 'color/text')))));
@@ -710,7 +729,7 @@ function buildSystem(sys, label) {
   put('InputBox', box({ w: 260, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, gap: 8 }, T('$', 14, 'color/text-muted'), T('120.00', 14), bar(8, 1, 'color/surface', 0), T('USD', 12, 'color/text-muted')));
   put('ListItem', box({ w: 280, h: 56, pad: [16, 0], gap: 16, fill: 'color/list-selected', round: 8 }, ico('folder', 22, 'color/primary'), box({ dir: 'V', align: 'MIN', gap: 0 }, T('Selected row', 15), T('Supporting text', 12, 'color/text-muted'))));
   put('ProgressBar', box({ w: 220, h: sz('bar-thickness'), round: 999, fill: 'color/surface-container-highest' }, bar(140, sz('bar-thickness'), 'color/primary')));
-  put('Tag', box({ gap: 8 }, ...[['info', 'Info'], ['success', 'Done'], ['warning', 'Wait'], ['danger', 'Error']].map(([r, s]) => box({ pad: [num('space/sm'), num('space/xs') / 2], fill: `color/${r}`, round: 999 }, T(s, num('font/size/xs'), 'color/background')))));
+  put('Tag', box({ gap: 8 }, ...[['info', 'Info'], ['success', 'Done'], ['warning', 'Wait'], ['danger', 'Error']].map(([r, s]) => box({ pad: [num('space/sm'), num('space/xs') / 2], fill: `color/${r}`, round: 999, cut: 'tag' }, T(s, num('font/size/xs'), 'color/background')))));
   put('TreeNavigation', box({ dir: 'V', align: 'MIN', gap: 0, w: 220 }, box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_down', 14, 'color/text-muted'), T('Designs', 14)), box({ w: 220, h: 32, pad: [28, 0], gap: 6, fill: 'color/selection', round: 6 }, T('Dodai', 14, 'color/primary')), box({ w: 220, h: 32, pad: [28, 0], gap: 6 }, T('Material', 14)), box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_right', 14, 'color/text-muted'), T('Settings', 14))));
   put('Column', box({ w: 260, h: 40, pad: [12, 0], fill: 'color/surface-container', stroke: 'color/border', gap: 6, main: 'SPACE_BETWEEN' }, box({ gap: 4 }, T('Name', 12, 'color/text-muted'), ico('chevron_up', 12, 'color/text-muted')), bar(2, 18, 'color/outline-variant', 1)));
   bg0.resize(1320, ky + krow + 160);
