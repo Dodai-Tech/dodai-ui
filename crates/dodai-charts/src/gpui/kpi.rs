@@ -18,6 +18,7 @@ pub struct KpiTile {
     value: f32,
     previous: Option<f32>,
     trend: Vec<f32>,
+    trend_labels: Vec<SharedString>,
     lower_is_better: bool,
     fmt: Option<NumFmt>,
 }
@@ -33,6 +34,7 @@ impl KpiTile {
             value,
             previous: None,
             trend: Vec::new(),
+            trend_labels: Vec::new(),
             lower_is_better: false,
             fmt: None,
         }
@@ -45,6 +47,12 @@ impl KpiTile {
     /// Recent values, drawn as a sparkline under the number.
     pub fn trend(mut self, values: impl IntoIterator<Item = f32>) -> Self {
         self.trend = values.into_iter().collect();
+        self
+    }
+    /// One label per trend value (a date): hovering the trend then shows the point, its value and
+    /// the change from the point before it.
+    pub fn trend_labels(mut self, l: impl IntoIterator<Item = impl Into<SharedString>>) -> Self {
+        self.trend_labels = l.into_iter().map(Into::into).collect();
         self
     }
     /// A fall is good news (costs, errors, latency): falls show in the rising colour.
@@ -140,7 +148,13 @@ impl KpiTile {
             parts.join(" · ")
         });
         if self.trend.len() > 1 {
-            root = root.child(Sparkline::new(self.trend).area(true).size(160.0, 32.0));
+            root = root.child(
+                Sparkline::new(self.trend)
+                    .area(true)
+                    .size(160.0, 32.0)
+                    .labels(self.trend_labels)
+                    .hover_id(format!("{}-trend", self.label)),
+            );
         }
         let key = SharedString::from(format!(
             "kpi-{:?}",

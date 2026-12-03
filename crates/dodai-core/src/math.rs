@@ -132,6 +132,31 @@ pub fn fmt_num(v: f32) -> String {
     }
 }
 
+/// The hover text of point `i` of a series: its label, its value and the change from the point
+/// before it, one fact per line. Shared by every toolkit's sparkline. Pure.
+pub fn spark_tip<L: AsRef<str>>(vals: &[f32], labels: &[L], i: usize) -> String {
+    let label = |k: usize| labels.get(k).map_or("", |l| l.as_ref());
+    let v = vals.get(i).copied().unwrap_or(0.0);
+    let mut out = format!("{}  {}", label(i), fmt_num(v));
+    if let Some(prev) = i.checked_sub(1).and_then(|p| vals.get(p)).copied() {
+        let d = v - prev;
+        let pct = if prev == 0.0 {
+            String::new()
+        } else {
+            format!(" ({:+.1}%)", d / prev.abs() * 100.0)
+        };
+        let before = label(i - 1);
+        let gap = if before.is_empty() { "" } else { "  " };
+        let sign = if d >= 0.0 { "+" } else { "" };
+        out.push_str(&format!(
+            "\nbefore  {}{gap}{before}\nchange  {sign}{}{pct}",
+            fmt_num(prev),
+            fmt_num(d),
+        ));
+    }
+    out
+}
+
 pub fn trim(v: f32) -> String {
     let s = format!("{v:.1}");
     s.strip_suffix(".0").map(str::to_string).unwrap_or(s)
@@ -537,5 +562,20 @@ mod nice_ceiling_tests {
         assert_eq!(crate::math::area_radius(1.0, 4.0, 2.0, 10.0), 6.0);
         assert_eq!(crate::math::area_radius(0.0, 4.0, 2.0, 10.0), 2.0);
         assert_eq!(crate::math::area_radius(5.0, 0.0, 2.0, 10.0), 2.0);
+    }
+}
+
+#[cfg(test)]
+mod spark_tip_tests {
+    use super::*;
+
+    #[test]
+    fn a_tip_names_the_point_and_its_change() {
+        let l = ["Mon", "Tue"];
+        let t = spark_tip(&[100.0, 110.0], &l, 1);
+        assert!(t.starts_with("Tue"), "{t}");
+        assert!(t.contains("before  100  Mon"), "{t}");
+        assert!(t.contains("+10") && t.contains("+10.0%"), "{t}");
+        assert_eq!(spark_tip(&[100.0, 110.0], &l, 0), "Mon  100");
     }
 }

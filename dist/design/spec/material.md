@@ -1997,6 +1997,7 @@ Content: `label`, `value`.
 | --- | --- | --- | --- |
 | `previous` | property | number | The value last period; the tile shows the change from it. |
 | `trend` | property | list of number | Recent values, drawn as a sparkline under the number. |
+| `trend_labels` | property | list of impl Into | One label per trend value (a date): hovering the trend then shows the point, its value and the change from the point before it. |
 | `lower_is_better` | property | flag | A fall is good news (costs, errors, latency): falls show in the rising colour. |
 | `format` | property | f | Custom number formatter for the value. |
 

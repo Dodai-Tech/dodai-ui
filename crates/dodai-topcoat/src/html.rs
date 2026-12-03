@@ -1305,6 +1305,69 @@ pub fn gizmo(theme: &Theme, size: f32, yaw: f32, pitch: f32, attrs: &str) -> Str
     )
 }
 
+/// A sparkline: the values as a line over a faint area, in `w`×`h` px. With one label per value
+/// each point gets a hover area showing its label, its value and the change from the point
+/// before it (see [`spark_tip`](dodai_core::math::spark_tip)).
+pub fn sparkline(vals: &[f32], labels: &[String], w: f32, h: f32, color: &str) -> String {
+    if vals.len() < 2 {
+        return String::new();
+    }
+    let pad = 2.0;
+    let (lo, hi) = dodai_core::math::extent(vals.iter().copied()).unwrap_or((0.0, 0.0));
+    let m = vals.len();
+    let pts: Vec<(f32, f32)> = vals
+        .iter()
+        .enumerate()
+        .map(|(i, v)| {
+            (
+                i as f32 / (m - 1) as f32 * w,
+                pad + (1.0 - dodai_core::math::norm(*v, lo, hi)) * (h - 2.0 * pad),
+            )
+        })
+        .collect();
+    let line = svg_path(&pts, 0.0, 0.0);
+    let area = format!("{line}L{w:.2} {h:.2} L0 {h:.2} Z");
+    let (lx, ly) = pts[m - 1];
+    let mut out = format!(
+        "<span class=\"dodai-spark\" style=\"width:{w}px;height:{h}px;--spark:{color}\"><svg width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\" aria-hidden=\"true\"><path class=\"dodai-spark-area\" d=\"{area}\"/><path class=\"dodai-spark-line\" d=\"{line}\"/><circle class=\"dodai-spark-tip\" cx=\"{lx:.2}\" cy=\"{ly:.2}\" r=\"2.6\"/></svg>"
+    );
+    if labels.len() == m {
+        out.push_str("<span class=\"dodai-spark-hits\">");
+        for i in 0..m {
+            let tip = esc(&dodai_core::math::spark_tip(vals, labels, i));
+            out.push_str(&format!(
+                "<span class=\"dodai-tip dodai-spark-hit\" data-tip=\"{tip}\"></span>"
+            ));
+        }
+        out.push_str("</span>");
+    }
+    out.push_str("</span>");
+    out
+}
+
+/// A key figure: `label`, the `value` text, the change from the previous value as a percentage
+/// (`good` colours it as good news) and the trend `spark` markup under the number.
+pub fn kpi_tile(label: &str, value: &str, change: Option<(f32, bool)>, spark: &str) -> String {
+    let chip = change.map_or_else(String::new, |(d, good)| {
+        let (arrow, class) = if d.abs() < 0.05 {
+            ("■", "dodai-kpi-flat")
+        } else if good {
+            (if d > 0.0 { "▲" } else { "▼" }, "dodai-kpi-good")
+        } else {
+            (if d > 0.0 { "▲" } else { "▼" }, "dodai-kpi-bad")
+        };
+        format!(
+            "<span class=\"dodai-kpi-chip {class}\">{arrow} {:.1}%</span>",
+            d.abs()
+        )
+    });
+    format!(
+        "<div class=\"dodai-kpi\"><div class=\"dodai-kpi-label\">{}</div><div class=\"dodai-kpi-row\"><span class=\"dodai-kpi-value\">{}</span>{chip}</div>{spark}</div>",
+        esc(label),
+        esc(value)
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1457,5 +1520,23 @@ mod tests {
         let s = gizmo_svg(&t, 130.0, 0.6, 0.45);
         assert_eq!(s.matches("<line").count(), AxisId::DEFAULT.len());
         assert!(s.contains(">X<") && s.contains("<path"));
+    }
+
+    #[test]
+    fn sparkline_hover_has_one_area_per_labelled_point() {
+        let l: Vec<String> = ["a", "b", "c"].map(String::from).to_vec();
+        let h = sparkline(&[1.0, 3.0, 2.0], &l, 96.0, 28.0, "red");
+        assert_eq!(h.matches("dodai-spark-hit\"").count(), 3);
+        assert!(h.contains("before  1  a"));
+        // no labels, no hover areas; fewer than two values, nothing
+        assert!(!sparkline(&[1.0, 3.0], &[], 96.0, 28.0, "red").contains("data-tip"));
+        assert_eq!(sparkline(&[1.0], &[], 96.0, 28.0, "red"), "");
+    }
+
+    #[test]
+    fn kpi_tile_colours_the_change_by_whether_it_is_good() {
+        assert!(kpi_tile("q", "5", Some((25.0, true)), "").contains("dodai-kpi-good"));
+        assert!(kpi_tile("q", "5", Some((25.0, false)), "").contains("dodai-kpi-bad"));
+        assert!(kpi_tile("q", "5", Some((0.0, true)), "").contains("dodai-kpi-flat"));
     }
 }

@@ -410,6 +410,125 @@ impl Render for Breadcrumb {
     }
 }
 
+/// A tiny inline line with a faint area; with `labels`, hovering a point shows its label, value
+/// and the change from the point before it.
+#[derive(Clone, Debug)]
+pub struct Sparkline {
+    values: Vec<f32>,
+    labels: Vec<String>,
+    width: f32,
+    height: f32,
+}
+
+impl Sparkline {
+    /// Drawing these values.
+    pub fn new(values: impl IntoIterator<Item = f32>) -> Self {
+        Self {
+            values: values.into_iter().collect(),
+            labels: Vec::new(),
+            width: 96.0,
+            height: 28.0,
+        }
+    }
+    /// One label per value (a date): enables the hover details.
+    #[must_use]
+    pub fn labels<I: Into<String>>(mut self, labels: impl IntoIterator<Item = I>) -> Self {
+        self.labels = labels.into_iter().map(Into::into).collect();
+        self
+    }
+    /// Width and height in px.
+    #[must_use]
+    pub fn size(mut self, width: f32, height: f32) -> Self {
+        self.width = width;
+        self.height = height;
+        self
+    }
+}
+
+impl Render for Sparkline {
+    fn html(&self, _: &Cx) -> String {
+        html::sparkline(
+            &self.values,
+            &self.labels,
+            self.width,
+            self.height,
+            "var(--dodai-primary)",
+        )
+    }
+}
+
+/// One headline number, its change since last time and its recent trend.
+#[derive(Clone, Debug)]
+pub struct KpiTile {
+    label: String,
+    value: f32,
+    previous: Option<f32>,
+    trend: Vec<f32>,
+    trend_labels: Vec<String>,
+    lower_is_better: bool,
+}
+
+impl KpiTile {
+    /// Showing `value` under `label`.
+    pub fn new(label: impl Into<String>, value: f32) -> Self {
+        Self {
+            label: label.into(),
+            value,
+            previous: None,
+            trend: Vec::new(),
+            trend_labels: Vec::new(),
+            lower_is_better: false,
+        }
+    }
+    /// The value last period; the tile shows the change from it.
+    #[must_use]
+    pub fn previous(mut self, v: f32) -> Self {
+        self.previous = v.is_finite().then_some(v);
+        self
+    }
+    /// Recent values, drawn as a sparkline under the number.
+    #[must_use]
+    pub fn trend(mut self, values: impl IntoIterator<Item = f32>) -> Self {
+        self.trend = values.into_iter().collect();
+        self
+    }
+    /// One label per trend value: hovering the trend shows the point and its change.
+    #[must_use]
+    pub fn trend_labels<I: Into<String>>(mut self, l: impl IntoIterator<Item = I>) -> Self {
+        self.trend_labels = l.into_iter().map(Into::into).collect();
+        self
+    }
+    /// A fall is good news (costs, errors, latency).
+    #[must_use]
+    pub fn lower_is_better(mut self, l: bool) -> Self {
+        self.lower_is_better = l;
+        self
+    }
+}
+
+impl Render for KpiTile {
+    fn html(&self, _: &Cx) -> String {
+        let change = self
+            .previous
+            .filter(|p| *p != 0.0)
+            .map(|p| (self.value - p) / p.abs() * 100.0)
+            .map(|d| (d, (d >= 0.0) != self.lower_is_better));
+        let spark = html::sparkline(
+            &self.trend,
+            &self.trend_labels,
+            160.0,
+            32.0,
+            "var(--dodai-primary)",
+        );
+        html::kpi_tile(
+            &self.label,
+            &dodai_core::math::fmt_num(self.value),
+            change,
+            &spark,
+        )
+    }
+}
+
 /// Stars showing a value.
 #[derive(Clone, Debug)]
 pub struct Rating {

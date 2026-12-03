@@ -240,7 +240,7 @@ impl Sparkline {
         let hover = scroll.is_none() && labels.len() == vals.len() && vals.len() > 1;
         let tips: Vec<SharedString> = if hover {
             (0..vals.len())
-                .map(|i| spark_tip(&vals, &labels, i).into())
+                .map(|i| dodai_core::math::spark_tip(&vals, &labels, i).into())
                 .collect()
         } else {
             Vec::new()
@@ -390,35 +390,6 @@ impl Sparkline {
     }
 }
 
-/// The hover text of point `i`: its label, its value and the change from the point before it.
-/// Pure.
-pub fn spark_tip(vals: &[f32], labels: &[SharedString], i: usize) -> String {
-    let label = labels.get(i).map_or("", |l| l.as_ref());
-    let v = vals.get(i).copied().unwrap_or(0.0);
-    let mut out = format!("{label}  {}", crate::fmt_num(v));
-    if let Some(prev) = i.checked_sub(1).and_then(|p| vals.get(p)).copied() {
-        let d = v - prev;
-        let pct = if prev == 0.0 {
-            String::new()
-        } else {
-            format!(" ({:+.1}%)", d / prev.abs() * 100.0)
-        };
-        let before = labels.get(i - 1).map_or("", |l| l.as_ref());
-        out.push_str(&format!(
-            "\nbefore  {}{}{}\nchange  {}{pct}",
-            crate::fmt_num(prev),
-            if before.is_empty() { "" } else { "  " },
-            before,
-            if d >= 0.0 {
-                format!("+{}", crate::fmt_num(d))
-            } else {
-                crate::fmt_num(d)
-            },
-        ));
-    }
-    out
-}
-
 #[cfg(test)]
 mod guide_tests {
     use super::*;
@@ -432,16 +403,6 @@ mod guide_tests {
         assert_eq!(SparkGuide::Mean.level(&[]), None);
         assert_eq!(SparkGuide::Peak.level(&[]), None);
         assert_eq!(SparkGuide::At(f32::NAN).level(&v), None);
-    }
-
-    #[test]
-    fn a_tip_names_the_point_and_its_change() {
-        let l: Vec<SharedString> = vec!["Mon".into(), "Tue".into()];
-        let t = spark_tip(&[100.0, 110.0], &l, 1);
-        assert!(t.starts_with("Tue"), "{t}");
-        assert!(t.contains("before  100  Mon"), "{t}");
-        assert!(t.contains("+10") && t.contains("+10.0%"), "{t}");
-        assert_eq!(spark_tip(&[100.0, 110.0], &l, 0), "Mon  100");
     }
 
     #[test]
