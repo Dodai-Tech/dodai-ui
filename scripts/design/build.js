@@ -577,7 +577,7 @@ function buildSystem(sys, label) {
   put('NumberStepper', box({ gap: 0, fill: 'color/surface', stroke: 'color/outline', round: true }, box({ w: ctrl, h: ctrl, main: 'CENTER' }, ico('minus', 18)), box({ w: 56, h: ctrl, main: 'CENTER' }, T('3')), box({ w: ctrl, h: ctrl, main: 'CENTER' }, ico('plus', 18))));
   put('OtpInput', box({ gap: 8 }, ...[0, 1, 2, 3].map((i) => box({ w: 40, h: 48, main: 'CENTER', fill: 'color/surface', stroke: i === 2 ? 'color/primary' : 'color/outline', sw: i === 2 ? 2 : 1, round: true }, T(i < 2 ? String(i + 4) : '', 18)))));
   put('Rating', box({ gap: 4 }, ...[1, 1, 1, 0, 0].map((on) => ico('star', 24, on ? 'color/warning' : 'color/outline-variant'))));
-  put('SearchBar', box({ w: 280, h: ctrl + 8, pad: [16, 0], fill: 'color/surface-container-high', round: 999, cut: 'searchbar', gap: 12 }, ico('search', 18, 'color/text-muted'), T('Search', 14, 'color/text-muted')));
+  put('SearchBar', box({ w: 280, h: ctrl, pad: [16, 0], fill: 'color/surface-container-high', round: 999, cut: 'searchbar', gap: 12 }, ico('search', 18, 'color/text-muted'), T('Search', 14, 'color/text-muted')));
   put('DateInput', field('dd / mm / yyyy', 180));
   put('TimeInput', field('hh : mm', 120));
   put('TagField', box({ w: 260, pad: [8, 8], fill: 'color/surface', stroke: 'color/outline', round: true, gap: 6 }, ...['alpha', 'beta'].map((s) => box({ pad: [8, 2], fill: 'color/selection', stroke: 'color/primary', round: true, gap: 4 }, T(s, 12), ico('close', 14, 'color/text-muted'))), T('add…', 13, 'color/text-muted')));
