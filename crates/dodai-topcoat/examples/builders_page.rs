@@ -34,6 +34,7 @@ fn main() {
         ("Markdown", Markdown::new("# Title\n\nSome **bold** and `code`.\n\n- one\n- two\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n```rust\nlet x = 1;\n```").html(&cx)),
         ("KpiTile", KpiTile::new("Blocked ads", 49973.0).previous(44000.0).trend([3.0, 5.0, 4.0, 8.0, 6.0, 9.0, 7.0, 12.0]).trend_labels((1..=8).map(|d| format!("Dec {d}"))).html(&cx)),
         ("Sparkline", Sparkline::new([3.0, 5.0, 4.0, 8.0, 6.0]).labels(["Mon", "Tue", "Wed", "Thu", "Fri"]).html(&cx)),
+        ("PieChart", PieChart::new([("Streaming", 325.0), ("Downloads", 194.0), ("Browsing", 108.0)]).donut(0.6).legend(true).selected(Some(0)).on_select("onclick=\"pick({i})\"").html(&cx)),
         ("Clock", Clock::new().html(&cx)),
         ("Timer", Timer::seconds(90).html(&cx)),
         ("TapTempo", TapTempo::new(120.0).html(&cx)),

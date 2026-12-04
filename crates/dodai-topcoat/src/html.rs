@@ -1367,6 +1367,126 @@ pub fn sparkline(
     out
 }
 
+/// The SVG path of a ring slice from turn `a0` to `a1` (0 = top, clockwise; a full turn is
+/// drawn as two halves), between radii `r_in` and `r_out` around `(c, c)`. Pure.
+fn slice_path(c: f32, r_out: f32, r_in: f32, a0: f32, a1: f32) -> String {
+    let pt = |r: f32, t: f32| {
+        let a = t * std::f32::consts::TAU;
+        (c + r * a.sin(), c - r * a.cos())
+    };
+    let a1 = if a1 - a0 >= 0.9999 { a0 + 0.9999 } else { a1 };
+    let large = i32::from(a1 - a0 > 0.5);
+    let (ox0, oy0) = pt(r_out, a0);
+    let (ox1, oy1) = pt(r_out, a1);
+    if r_in <= 0.0 {
+        return format!(
+            "M{c:.2} {c:.2} L{ox0:.2} {oy0:.2} A{r_out:.2} {r_out:.2} 0 {large} 1 {ox1:.2} {oy1:.2} Z"
+        );
+    }
+    let (ix0, iy0) = pt(r_in, a0);
+    let (ix1, iy1) = pt(r_in, a1);
+    format!(
+        "M{ox0:.2} {oy0:.2} A{r_out:.2} {r_out:.2} 0 {large} 1 {ox1:.2} {oy1:.2} L{ix1:.2} {iy1:.2} A{r_in:.2} {r_in:.2} 0 {large} 0 {ix0:.2} {iy0:.2} Z"
+    )
+}
+
+/// What a pie or donut slice's popup says: name, value with its share, and the click hint.
+fn pie_tip(name: &str, v: f32, total: f32, hint: Option<bool>) -> String {
+    let pct = if total > 0.0 { v / total * 100.0 } else { 0.0 };
+    let mut t = format!(
+        "{name}\n{}  {}%",
+        dodai_core::math::fmt_num(v),
+        dodai_core::math::fmt_num(pct)
+    );
+    if let Some(sel) = hint {
+        t.push_str(if sel {
+            "\nclick to deselect"
+        } else {
+            "\nclick to select"
+        });
+    }
+    t
+}
+
+/// A pie, or with `hole` > 0 a donut, of `slices` in `size` px. Each slice shows a popup on
+/// hover (`popup`); the `selected` one is outlined, the others dim, and its popup stays open.
+/// `on_select` is an attribute template (`{i}` = the slice index) put on every slice, e.g.
+/// `onclick="pick({i})"`; the app owns the selection. `legend` adds a key beside the disc.
+#[allow(clippy::too_many_arguments)] // one markup function; the builder is the friendly entry
+pub fn pie(
+    cx: &Cx,
+    slices: &[(String, f32)],
+    size: f32,
+    hole: f32,
+    legend: bool,
+    popup: bool,
+    selected: Option<usize>,
+    on_select: Option<&str>,
+) -> String {
+    let total: f32 = slices.iter().map(|(_, v)| v.max(0.0)).sum();
+    let r = size / 2.0 - 2.0;
+    let mut acc = 0.0;
+    let mut out = format!(
+        "<span class=\"dodai-pie\"><span class=\"dodai-pie-disc\" style=\"width:{size}px;height:{size}px\">"
+    );
+    for (i, (name, v)) in slices.iter().enumerate() {
+        let v = v.max(0.0);
+        let (a0, a1) = if total > 0.0 {
+            (acc / total, (acc + v) / total)
+        } else {
+            (0.0, 0.0)
+        };
+        acc += v;
+        if a1 <= a0 {
+            continue;
+        }
+        let col = cx.theme.palette.series_at(i).to_css();
+        let tip = if popup {
+            format!(
+                " data-tip=\"{}\"",
+                esc(&pie_tip(
+                    name,
+                    v,
+                    total,
+                    on_select.map(|_| selected == Some(i))
+                ))
+            )
+        } else {
+            String::new()
+        };
+        let state = match selected {
+            Some(s) if s == i => " is-open dodai-pie-picked",
+            Some(_) => " dodai-pie-dim",
+            None => "",
+        };
+        let attrs = on_select.map_or_else(String::new, |t| t.replace("{i}", &i.to_string()));
+        let d = slice_path(size / 2.0, r, r * hole.clamp(0.0, 0.95), a0, a1);
+        out.push_str(&format!(
+            "<span class=\"dodai-tip dodai-pie-slice{state}\"{tip}><svg width=\"{size}\" height=\"{size}\" viewBox=\"0 0 {size} {size}\"><path d=\"{d}\" fill=\"{col}\" {attrs}/></svg></span>"
+        ));
+    }
+    out.push_str("</span>");
+    if legend {
+        out.push_str("<span class=\"dodai-pie-legend\">");
+        for (i, (name, v)) in slices.iter().enumerate() {
+            let pct = if total > 0.0 {
+                v.max(0.0) / total * 100.0
+            } else {
+                0.0
+            };
+            out.push_str(&format!(
+                "<span><i style=\"background:{}\"></i>{} · {}%</span>",
+                cx.theme.palette.series_at(i).to_css(),
+                esc(name),
+                dodai_core::math::fmt_num(pct)
+            ));
+        }
+        out.push_str("</span>");
+    }
+    out.push_str("</span>");
+    out
+}
+
 /// A key figure: `label`, the `value` text, the change from the previous value as a percentage
 /// (`good` colours it as good news) and the trend `spark` markup under the number.
 pub fn kpi_tile(label: &str, value: &str, change: Option<(f32, bool)>, spark: &str) -> String {
@@ -1555,6 +1675,39 @@ mod tests {
         assert_eq!(sparkline(&[1.0], &[], 96.0, 28.0, "red", false), "");
         let n = sparkline(&[1.0, 3.0, 2.0], &[], 96.0, 28.0, "red", true);
         assert_eq!(n.matches("dodai-spark-needle").count(), 3);
+    }
+
+    #[test]
+    fn pie_slices_carry_popups_selection_and_events() {
+        let t = themes::cyberpunk::yellow();
+        let sl = vec![("A".to_string(), 3.0), ("B".to_string(), 1.0)];
+        let h = pie(
+            &cx(&t),
+            &sl,
+            100.0,
+            0.6,
+            true,
+            true,
+            Some(1),
+            Some("onclick=\"p({i})\""),
+        );
+        assert_eq!(
+            h.matches("<span class=\"dodai-tip dodai-pie-slice").count(),
+            2
+        );
+        assert!(h.contains("A&#10;3  75%") || h.contains("A\n3  75%"));
+        assert!(h.contains("onclick=\"p(0)\"") && h.contains("onclick=\"p(1)\""));
+        assert!(h.contains("is-open dodai-pie-picked") && h.contains("dodai-pie-dim"));
+        assert!(h.contains("click to deselect") && h.contains("click to select"));
+        assert!(h.contains("dodai-pie-legend"));
+        let off = pie(&cx(&t), &sl, 100.0, 0.0, false, false, None, None);
+        assert!(!off.contains("data-tip") && !off.contains("dodai-pie-legend"));
+    }
+
+    #[test]
+    fn slice_paths_close_and_full_turns_do_not_collapse() {
+        assert!(slice_path(50.0, 40.0, 0.0, 0.0, 0.25).starts_with("M50.00 50.00 L50.00 10.00"));
+        assert!(slice_path(50.0, 40.0, 20.0, 0.0, 1.0).contains("A40.00 40.00 0 1 1"));
     }
 
     #[test]

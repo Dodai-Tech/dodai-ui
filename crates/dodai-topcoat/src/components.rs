@@ -466,6 +466,84 @@ impl Render for Sparkline {
     }
 }
 
+/// A pie or donut with a legend, a popup per slice and an app-owned single selection.
+#[derive(Clone, Debug)]
+pub struct PieChart {
+    slices: Vec<(String, f32)>,
+    size: f32,
+    hole: f32,
+    legend: bool,
+    popup: bool,
+    selected: Option<usize>,
+    on_select: Option<String>,
+}
+
+impl PieChart {
+    /// Slices as `(name, value)`.
+    pub fn new<S: Into<String>>(slices: impl IntoIterator<Item = (S, f32)>) -> Self {
+        Self {
+            slices: slices.into_iter().map(|(n, v)| (n.into(), v)).collect(),
+            size: 140.0,
+            hole: 0.0,
+            legend: false,
+            popup: true,
+            selected: None,
+            on_select: None,
+        }
+    }
+    /// A donut with a hole of this fraction (0 to 0.95) of the radius.
+    #[must_use]
+    pub fn donut(mut self, hole: f32) -> Self {
+        self.hole = hole;
+        self
+    }
+    /// Diameter in px.
+    #[must_use]
+    pub fn size(mut self, size: f32) -> Self {
+        self.size = size;
+        self
+    }
+    /// A key beside the disc.
+    #[must_use]
+    pub fn legend(mut self, on: bool) -> Self {
+        self.legend = on;
+        self
+    }
+    /// Shows (default) or hides the popup of the hovered or selected slice.
+    #[must_use]
+    pub fn popup(mut self, on: bool) -> Self {
+        self.popup = on;
+        self
+    }
+    /// The selected slice (`None` = nothing selected): outlined, the others dim, its popup stays open.
+    #[must_use]
+    pub fn selected(mut self, i: Option<usize>) -> Self {
+        self.selected = i;
+        self
+    }
+    /// An attribute template put on every slice, `{i}` being its index, e.g. `onclick="pick({i})"`.
+    #[must_use]
+    pub fn on_select(mut self, attr: impl Into<String>) -> Self {
+        self.on_select = Some(attr.into());
+        self
+    }
+}
+
+impl Render for PieChart {
+    fn html(&self, cx: &Cx) -> String {
+        html::pie(
+            cx,
+            &self.slices,
+            self.size,
+            self.hole,
+            self.legend,
+            self.popup,
+            self.selected,
+            self.on_select.as_deref(),
+        )
+    }
+}
+
 /// One headline number, its change since last time and its recent trend.
 #[derive(Clone, Debug)]
 pub struct KpiTile {
