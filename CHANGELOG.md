@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.2.0] - 2026-12-01
+## [0.2.0] - 2026-12-04
 ### ♻️  Refactor
 - move dodai-instruments to its own private repository
 - rename dodai-ratatui to dodai-tui (facade feature and module tui)
@@ -79,6 +79,45 @@ All notable changes to this project will be documented in this file.
 - axis gizmo axes, lazy margin, code block language; fix clear_fields queue conflict; guard test for double message-queue parameters
 - half-star Rating (f32 value), ThemeSelector system entry following the OS mode; banner close button no longer stretches the banner
 - responsive shell menu button, drawer and collapse handle; cascading menus (MenuItem::submenu, ControlKind::SelectSub)
+- spec-named HTML builders (Tag, Badge, Avatar, Divider, Heading, Toggle, Checkbox, Radio, Skeleton, Breadcrumb, Rating)
+- Button, Tabs, Segmented, Select, TextInput, Slider, ProgressBar, Pagination, CircularProgress builders
+- Knob, RangeSlider, Menu builders
+- Icon, Panel, Stepper, NumberStepper, Timeline, TreeView builders
+- Alert, Banner, Snackbar, Card, Kbd, Chip, Fab builders
+- Toolbar, Navigation{Item,Bar,Rail}, TopAppBar, SearchBar, Accordion builders
+- Dialog, BottomSheet, SideSheet, Popover, Toast, Text builders
+- List, Table, CodeBlock, Label, Image, OtpInput builders
+- DatePicker, TimePicker, Combobox, Stat, Link builders
+- IconButton, IconBadge, SplitButton, FormField, menus, HoverCard, BottomAppBar, ScrollArea builders
+- NavigationDrawer, SplitPane, SearchView, Carousel, CountUp builders
+- Scanlines, GlowLayer, FrostLayer builders
+- Markdown, Clock, Timer, Stopwatch, TapTempo builders
+- DateInput, TimeInput, TagField, FileDropZone, DataTable builders
+- ColorPicker, Command, CommandPalette builders
+- FullScreenDialog, DialogCard, ModalDrawer, FabMenu builders
+- PageGrid, SnapStack, TreeNavigation builders
+- DateTimePicker builder
+- syntax colours in CodeBlock
+- builders_page example to check the builders in a browser
+- cut corners in the design file from per-role shape tokens (Tag, Fab)
+- uppercase labels and scanline bars on cut shapes in the design file
+- SearchBar cut corners
+- per-corner shape tokens per role; design file draws round, cut and scoop corners and no pills where a design has none
+- Sparkline labels(): hover shows the point's label, value and change from the point before
+- Sparkline and KpiTile with hover details; shared spark_tip in core
+- Needles sparkline style; Sparkline in topcoat and bevy
+- Button variants draw the button role's corners (cut, round, square) and scanlines
+- bar bubble lists series and total; selection outlines the column and keeps its bubble open; shared selected/on_select
+- Focus::pinned keeps the selected item's bubble open; waterfall and treemap use it
+- pie shows a bubble for the hovered or selected slice
+- popup(bool) switches the item popup off on bar, waterfall, treemap and pie
+- popup_title, popup_with, popup_placement and popup_pinned
+- popup defaults to the right of the item and flips left at the window edge
+- linked Usage card - bars per day and a donut, selecting one filters the other
+- PieChart with donut, legend, slice popups and app-owned selection
+- PieChart with donut, legend, slice popups and select; shared pie_tip and pie_turns in core
+- KpiTile; shared kpi_change and kpi_chip in core
+- PieChart gap/explode/colors/arc/selected_color/center, Sparkline color/smooth/area/marker/all_points, KpiTile format
 ### 🐛 Bug Fixes
 - the nightly holds libc, mio and xattr back (libc 0.2.190+ drops ENOATTR)
 - cargo-deny chrono advisory (jiff for the UTC offset, slint's chrono ignored)
@@ -112,6 +151,14 @@ All notable changes to this project will be documented in this file.
 - copy confirmation gap from theme spacing
 - Toggle, Checkbox and Radio list only the properties they use; parity counts macro-made components
 - property values use spec words (motion, selection animation, icon), not Rust type names
+- clippy clone_on_copy
+- DialogCard footer wraps; builders_page picks a design family and shows the overlays
+- window-id.js never matched the frames window; compare-frames polls for it
+- list-selected token per design; Switch frame renamed Toggle; gpui ListItem frame matches the design
+- CodeBlock frame uses the same fill and code as gpui
+- SearchBar is control height
+- live preview cards share a top edge
+- topcoat menu divider and sub-menu opener no longer add extra space
 ### 💄 Style
 - cargo fmt
 - cargo fmt (egui glow buttons)
@@ -124,6 +171,7 @@ All notable changes to this project will be documented in this file.
 - value types instead of parameter names, full descriptions, no Rust paths or gpui plumbing; rename show_value/show_rate/show_sites to value_label/rate_label/site_dots
 - regenerate PARITY.md
 - drop a redundant intra-doc link target
+- bar demos use popup_placement, popup_title and popup_pinned
 ### 🔄 CI
 - bump softprops/action-gh-release from 2 to 3 (#4)
 - bump actions/upload-artifact from 4 to 7 (#3)
@@ -132,6 +180,8 @@ All notable changes to this project will be documented in this file.
 ### 🔧 Chores
 - Gitea repo lives in the Dodai-Tech org
 - regenerate spec and parity
+- regenerate topcoat css export
+- conform also holds a toolkit to the charts it defines
 ### 🧪 Testing
 - smoke-render every fourth theme in CI (DODAI_ALL_THEMES=1 for all)
 - otp and form field
