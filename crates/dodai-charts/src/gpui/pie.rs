@@ -2,6 +2,7 @@
 
 use crate::gpui::common::*;
 use dodai_core::Color;
+use dodai_gpui::panel::DodaiTooltip;
 use dodai_gpui::text::first_family;
 use dodai_gpui::{hsla, theme_of};
 use gpui::{
@@ -720,6 +721,13 @@ impl PiePaint {
     }
 }
 
+/// Where the slice at turn `mid` (0 = top, clockwise) meets a circle of radius `r` around
+/// `(c, c)`, in box coordinates. Pure.
+fn slice_anchor(mid: f32, r: f32, c: f32) -> (f32, f32) {
+    let a = mid * std::f32::consts::TAU;
+    (c + r * a.sin(), c - r * a.cos())
+}
+
 impl PieChart {
     fn build(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme_of(cx);
@@ -746,6 +754,7 @@ impl PieChart {
             self.follow.select_fn(),
         );
         let fr_hit = fr.clone();
+        let fr_mid: Vec<f32> = fr.iter().map(|(a, z)| (a + z) / 2.0).collect();
         let g = dodai_gpui::motion::grow_for(window, cx, &self.follow, "PieChart");
         let fr: Vec<(f32, f32)> = fr
             .iter()
@@ -858,6 +867,40 @@ impl PieChart {
             disc = disc.child(center_overlay(&t, txt, (size, hole), top_half));
         }
         let total: f32 = vals.iter().sum();
+        // The bubble of the slice with the focus (hovered, else selected) sits beside it; it
+        // lives outside `disc`, which clips its children.
+        let shown = hover.or(sel);
+        let bubble = shown.filter(|i| *i < vals.len()).map(|i| {
+            let (mx, my) = slice_anchor(fr_mid[i], size / 2.0 - self.explode, size / 2.0);
+            let name = self.slices[i].0.to_string();
+            let pct = if total > 0.0 {
+                vals[i] / total * 100.0
+            } else {
+                0.0
+            };
+            let mut text = format!("{name}\n{}  {}%", fmt_num(vals[i]), fmt_num(pct));
+            if self.follow.is_interactive() {
+                text.push_str(if sel == Some(i) {
+                    "\nclick to deselect"
+                } else {
+                    "\nclick to select"
+                });
+            }
+            gpui::deferred(
+                div()
+                    .absolute()
+                    .left(px(mx + 10.0))
+                    .top(px(my - 10.0))
+                    .child(DodaiTooltip::view(text, cx)),
+            )
+        });
+        let disc = div()
+            .relative()
+            .flex_none()
+            .w(px(size))
+            .h(px(disc_h))
+            .child(disc)
+            .children(bubble);
         let mut root = div()
             .flex()
             .items_center()
@@ -883,6 +926,14 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn anchors_follow_the_turn_clockwise_from_the_top() {
+        let (x, y) = slice_anchor(0.0, 10.0, 50.0);
+        assert!((x - 50.0).abs() < 1e-3 && (y - 40.0).abs() < 1e-3);
+        let (x, y) = slice_anchor(0.25, 10.0, 50.0);
+        assert!((x - 60.0).abs() < 1e-3 && (y - 50.0).abs() < 1e-3);
+    }
 
     /// A pie of a quarter, a quarter and a half, 0 at the top and clockwise.
     const SLICES: [(f32, f32); 3] = [(0.0, 0.25), (0.25, 0.5), (0.5, 1.0)];

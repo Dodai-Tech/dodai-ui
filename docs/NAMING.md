@@ -69,6 +69,8 @@ Every chart that draws items (bars, slices, points, nodes) behaves the same way:
 - **Hover** pops the item forward, dims the others a little and shows a bubble: the item's label,
   one line per series, the total when there are several, and `click to select` /
   `click to deselect`.
+- **The bubble follows the focus**: it shows for the hovered item and stays open on the
+  selected one until the selection is cleared (hover wins while the pointer is elsewhere).
 - **Single selection**: a click selects one item (outlined, the others dimmed); a second click
   on it, or a click on empty space, clears it. One item at a time.
 - Properties: `interactive` (off = a plain picture), `selected` (the app owns the selection;
