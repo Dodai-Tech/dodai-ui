@@ -169,6 +169,41 @@ impl Focus {
         self.state.read(cx).sel
     }
 
+    /// The bubble of item `i` when it is the selected one: it stays open, over its neighbours,
+    /// until the selection is cleared. `None` for every other item (those show theirs on hover).
+    pub fn pinned(&self, i: usize, text: &str, cx: &mut App) -> Option<gpui::AnyElement> {
+        use gpui::{div, IntoElement as _, ParentElement as _, Styled as _};
+        (self.selected(cx) == Some(i)).then(|| {
+            gpui::deferred(
+                div()
+                    .absolute()
+                    .top_0()
+                    .w_full()
+                    .flex()
+                    .justify_center()
+                    .child(
+                        div()
+                            .flex_none()
+                            .child(dodai_gpui::panel::DodaiTooltip::view(text.to_string(), cx)),
+                    ),
+            )
+            .into_any_element()
+        })
+    }
+
+    /// `text` plus the click hint, when the chart is interactive.
+    pub fn with_hint(&self, i: usize, text: String, cx: &App) -> String {
+        if !self.is_interactive() {
+            return text;
+        }
+        let verb = if self.selected(cx) == Some(i) {
+            "deselect"
+        } else {
+            "select"
+        };
+        format!("{text}\nclick to {verb}")
+    }
+
     /// Whether the chart reacts to the pointer.
     pub fn is_interactive(&self) -> bool {
         self.gate.is_some()

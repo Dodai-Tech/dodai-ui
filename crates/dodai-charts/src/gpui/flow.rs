@@ -7,8 +7,8 @@ use dodai_gpui::panel::DodaiTooltip;
 use dodai_gpui::text::first_family;
 use dodai_gpui::{hsla, theme_of};
 use gpui::{
-    canvas, div, px, relative, App, Bounds, Hsla, InteractiveElement, IntoElement, ParentElement,
-    Pixels, SharedString, StatefulInteractiveElement, Styled, Window,
+    canvas, div, prelude::FluentBuilder as _, px, relative, App, Bounds, Hsla, InteractiveElement,
+    IntoElement, ParentElement, Pixels, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 use std::rc::Rc;
 
@@ -248,6 +248,20 @@ impl Waterfall {
         let focus = crate::gpui::focus::Focus::new(window, cx, &self.follow, bars.len());
         for (i, (n, a, b, c, d)) in bars.into_iter().enumerate() {
             let lf = focus.item(i);
+            let picked = focus.selected(cx) == Some(i);
+            let text = focus.with_hint(
+                i,
+                format!(
+                    "{n}: {}{}",
+                    if d > 0.0 && i < self.steps.len() {
+                        "+"
+                    } else {
+                        ""
+                    },
+                    fmt_with(&self.fmt, d)
+                ),
+                cx,
+            );
             let style = ShapeStyle::from_tokens(&t, Some(c), None, false, false);
             let nb = names.len();
             let (fa, fb) = (norm(a, lo, hi), norm(b, lo, hi));
@@ -262,15 +276,8 @@ impl Waterfall {
                         .w(relative(0.7 + 0.1 * lf.lift))
                         .bottom(relative(fa))
                         .h(relative((fb - fa).max(0.004)))
-                        .tooltip(DodaiTooltip::text(format!(
-                            "{n}: {}{}",
-                            if d > 0.0 && i < self.steps.len() {
-                                "+"
-                            } else {
-                                ""
-                            },
-                            fmt_with(&self.fmt, d)
-                        )))
+                        .when(!picked, |e| e.tooltip(DodaiTooltip::text(text.clone())))
+                        .children(focus.pinned(i, &text, cx))
                         .child(shaped(&t.shape, style).size_full())
                         .children(crate::gpui::common::hatch_overlay(&t, usize::from(d < 0.0))),
                 ),

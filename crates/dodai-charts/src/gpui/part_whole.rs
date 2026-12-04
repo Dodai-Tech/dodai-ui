@@ -9,8 +9,8 @@ use dodai_gpui::panel::DodaiTooltip;
 use dodai_gpui::text::first_family;
 use dodai_gpui::{hsla, theme_of};
 use gpui::{
-    canvas, div, px, relative, App, Bounds, Hsla, InteractiveElement, IntoElement, ParentElement,
-    Pixels, SharedString, StatefulInteractiveElement, Styled, Window,
+    canvas, div, prelude::FluentBuilder as _, px, relative, App, Bounds, Hsla, InteractiveElement,
+    IntoElement, ParentElement, Pixels, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 use std::rc::Rc;
 
@@ -114,6 +114,8 @@ impl Treemap {
             let style =
                 ShapeStyle::from_tokens(&t, Some(t.palette.series_at(i)), None, false, false);
             let gi = dodai_gpui::motion::reveal(g, i, self.items.len());
+            let picked = focus.selected(cx) == Some(i);
+            let text = focus.with_hint(i, format!("{name}: {}", fmt_with(&self.fmt, *v)), cx);
             let tile = div()
                 .id((self.id.clone(), i))
                 .opacity(f.alpha)
@@ -123,10 +125,8 @@ impl Treemap {
                 .w(relative(*w * gi))
                 .h(relative(*h * gi))
                 .p(px(1.5 - 1.2 * f.lift))
-                .tooltip(DodaiTooltip::text(format!(
-                    "{name}: {}",
-                    fmt_with(&self.fmt, *v)
-                )))
+                .when(!picked, |e| e.tooltip(DodaiTooltip::text(text.clone())))
+                .children(focus.pinned(i, &text, cx))
                 .child(
                     shaped(&t.shape, style)
                         .size_full()

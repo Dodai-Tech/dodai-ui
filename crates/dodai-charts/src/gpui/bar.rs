@@ -435,22 +435,9 @@ impl BarChart {
                 // the others show theirs on hover.
                 .when(!picked, |d| d.tooltip(DodaiTooltip::text(text.clone())))
                 .when(picked, |d| {
-                    d.border_1()
-                        .border_color(hsla(t.palette.primary))
-                        .child(gpui::deferred(
-                            div()
-                                .absolute()
-                                .top_0()
-                                .w_full()
-                                .flex()
-                                .justify_center()
-                                .child(
-                                    div()
-                                        .flex_none()
-                                        .child(DodaiTooltip::view(text.clone(), cx)),
-                                ),
-                        ))
+                    d.border_1().border_color(hsla(t.palette.primary))
                 })
+                .children(focus.pinned(i, &text, cx))
                 .child(self.cell(&t, i, bar_top));
             cats = cats.child(focus.bind(item, i));
         }
