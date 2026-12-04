@@ -5,12 +5,41 @@ use dodai_gpui::paint::{shaped, ShapeStyle};
 use dodai_gpui::panel::DodaiTooltip;
 use dodai_gpui::{hsla, theme_of};
 use gpui::{
-    div, px, relative, App, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder as _, px, relative, App, InteractiveElement, IntoElement,
+    ParentElement, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 use std::rc::Rc;
 
 // ─────────────────────────────── BarChart ───────────────────────────────
+
+/// The bubble text of one category: the label, a line per series, the total when there are
+/// several series, and the click hint when the chart is interactive. Pure.
+pub fn bar_tip(
+    label: &str,
+    vals: &[(&str, f32)],
+    fmt: &dyn Fn(f32) -> String,
+    picked: bool,
+    interactive: bool,
+) -> String {
+    let mut out = label.to_string();
+    for (name, v) in vals {
+        out.push_str(&format!("\n{name}  {}", fmt(*v)));
+    }
+    if vals.len() > 1 {
+        out.push_str(&format!(
+            "\ntotal  {}",
+            fmt(vals.iter().map(|(_, v)| v).sum())
+        ));
+    }
+    if interactive {
+        out.push_str(if picked {
+            "\nclick to deselect"
+        } else {
+            "\nclick to select"
+        });
+    }
+    out
+}
 
 /// Bar chart: vertical or horizontal, grouped or stacked.
 #[derive(IntoElement)]
@@ -152,27 +181,36 @@ pub fn bar_max(series: &[Series], stacked: bool) -> f32 {
 }
 
 impl BarChart {
+    /// The bubble over category `i`: its label, one line per series, the total when there are
+    /// several, and what a click does.
+    fn tip(&self, i: usize, picked: bool, interactive: bool) -> String {
+        let vals: Vec<(&str, f32)> = self
+            .series
+            .iter()
+            .map(|s| (s.name.as_ref(), s.values.get(i).copied().unwrap_or(0.0)))
+            .collect();
+        bar_tip(
+            self.labels.get(i).map_or("", |l| l.as_ref()),
+            &vals,
+            &|v| fmt_with(&self.fmt, v),
+            picked,
+            interactive,
+        )
+    }
     /// One bar of series `si` in category `i`, `frac` of its cell long.
     fn bar(
         &self,
         t: &dodai_core::Theme,
         si: usize,
         i: usize,
-        v: f32,
         frac: f32,
     ) -> gpui::Stateful<gpui::Div> {
         let s = &self.series[si];
         let cs = t.chart_style();
         let ink = cs.mark_outline;
         let style = ShapeStyle::from_tokens(t, Some(series_color(t, s, si)), ink, false, false);
-        let label = self.labels.get(i).cloned().unwrap_or_default();
         let el = div()
             .id((SharedString::from(format!("{}-{si}-{i}", self.id)), i))
-            .tooltip(DodaiTooltip::text(format!(
-                "{} {label}: {}",
-                s.name,
-                fmt_with(&self.fmt, v)
-            )))
             .relative()
             .child(shaped(&t.shape, style).size_full())
             .children(crate::gpui::common::hatch_overlay(t, si));
@@ -199,7 +237,7 @@ impl BarChart {
                 let mut stack = div().h_full().max_h(px(t.sizes().chart_bar)).flex();
                 for (si, s) in self.series.iter().enumerate() {
                     let v = s.values.get(i).copied().unwrap_or(0.0).max(0.0);
-                    stack = stack.child(self.bar(t, si, i, v, v / bar_top.max(f32::EPSILON)));
+                    stack = stack.child(self.bar(t, si, i, v / bar_top.max(f32::EPSILON)));
                 }
                 cell = cell.child(
                     div()
@@ -220,7 +258,7 @@ impl BarChart {
                             .flex_1()
                             .min_h_0()
                             .max_h(px(t.sizes().chart_cell))
-                            .child(self.bar(t, si, i, v, norm(v, 0.0, bar_top))),
+                            .child(self.bar(t, si, i, norm(v, 0.0, bar_top))),
                     );
                 }
             }
@@ -241,7 +279,7 @@ impl BarChart {
                 for (si, s) in self.series.iter().enumerate() {
                     let v = s.values.get(i).copied().unwrap_or(0.0).max(0.0);
                     stack = stack.child(
-                        self.bar(t, si, i, v, v / total.max(f32::EPSILON))
+                        self.bar(t, si, i, v / total.max(f32::EPSILON))
                             .h(relative(v / total.max(f32::EPSILON))),
                     );
                 }
@@ -267,7 +305,7 @@ impl BarChart {
                                 div()
                                     .w_full()
                                     .h(relative(norm(v, 0.0, bar_top)))
-                                    .child(self.bar(t, si, i, v, 1.0)),
+                                    .child(self.bar(t, si, i, 1.0)),
                             ),
                     );
                 }
@@ -380,6 +418,8 @@ impl BarChart {
         let focus = crate::gpui::focus::Focus::new(window, cx, &self.follow.sub("focus"), n);
         for i in 0..n {
             let f = focus.item(i);
+            let picked = focus.selected(cx) == Some(i);
+            let text = self.tip(i, picked, focus.is_interactive());
             let item = div()
                 .id((SharedString::from(fid.clone()), i))
                 .flex_1()
@@ -391,6 +431,26 @@ impl BarChart {
                 .relative()
                 .top(px(-4.0 * f.lift))
                 .opacity(f.alpha)
+                // The selected column keeps its bubble open (on top of its neighbours);
+                // the others show theirs on hover.
+                .when(!picked, |d| d.tooltip(DodaiTooltip::text(text.clone())))
+                .when(picked, |d| {
+                    d.border_1()
+                        .border_color(hsla(t.palette.primary))
+                        .child(gpui::deferred(
+                            div()
+                                .absolute()
+                                .top_0()
+                                .w_full()
+                                .flex()
+                                .justify_center()
+                                .child(
+                                    div()
+                                        .flex_none()
+                                        .child(DodaiTooltip::view(text.clone(), cx)),
+                                ),
+                        ))
+                })
                 .child(self.cell(&t, i, bar_top));
             cats = cats.child(focus.bind(item, i));
         }
@@ -482,3 +542,18 @@ impl BarChart {
 }
 
 dodai_gpui::entry_render!(BarChart);
+
+#[cfg(test)]
+mod tip_tests {
+    use super::bar_tip;
+
+    #[test]
+    fn the_bubble_lists_series_total_and_hint() {
+        let f = |v: f32| format!("{v}");
+        let one = bar_tip("12-01", &[("pi", 5.0)], &f, false, true);
+        assert_eq!(one, "12-01\npi  5\nclick to select");
+        let two = bar_tip("12-01", &[("a", 1.0), ("b", 2.0)], &f, true, true);
+        assert_eq!(two, "12-01\na  1\nb  2\ntotal  3\nclick to deselect");
+        assert_eq!(bar_tip("x", &[("a", 1.0)], &f, false, false), "x\na  1");
+    }
+}

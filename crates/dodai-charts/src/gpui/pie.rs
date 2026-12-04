@@ -67,9 +67,7 @@ pub struct PieChart {
     hole: f32,
     center: Option<SharedString>,
     legend: bool,
-    selected: Option<Option<usize>>,
     select_color: Option<Color>,
-    on_select: Option<SelectFn>,
     gap: f32,
     explode: f32,
     colors: Option<Vec<Color>>,
@@ -90,9 +88,7 @@ impl PieChart {
             hole: 0.0,
             center: None,
             legend: true,
-            selected: None,
             select_color: None,
-            on_select: None,
             gap: 2.0,
             explode: 0.0,
             colors: None,
@@ -129,22 +125,11 @@ impl PieChart {
         self.sweep = sweep.clamp(0.05, 1.0);
         self
     }
-    /// Controlled selection (`None` = nothing selected). Without this the
-    /// chart keeps its own selection, toggled by clicking a slice.
-    pub fn selected(mut self, i: Option<usize>) -> Self {
-        self.selected = Some(i);
-        self
-    }
     /// Outline colour of the selected slice (default: the theme accent).
     pub fn selected_color(mut self, c: Color) -> Self {
         self.select_color = Some(c);
         self
     }
-    dodai_gpui::callback!(
-        /// Called with the new selection (`None` when deselected) on click.
-        on_select,
-        Option<usize>
-    );
     /// Size in px.
     pub fn size(mut self, s: f32) -> Self {
         self.size = s;
@@ -752,11 +737,14 @@ impl PieChart {
             w.use_keyed_state("pie", cx, |_, _| PieState::default())
         });
         let hover = st.read(cx).hover;
-        let sel = self.selected.unwrap_or(st.read(cx).sel);
+        let sel = self.follow.selected_value().unwrap_or(st.read(cx).sel);
         let ring = hsla(self.select_color.unwrap_or(t.palette.primary));
         let motion = dodai_gpui::motion::current(cx);
         let (st_paint, st_move) = (st.clone(), st.clone());
-        let (controlled, on_select) = (self.selected.is_some(), self.on_select.clone());
+        let (controlled, on_select) = (
+            self.follow.selected_value().is_some(),
+            self.follow.select_fn(),
+        );
         let fr_hit = fr.clone();
         let g = dodai_gpui::motion::grow_for(window, cx, &self.follow, "PieChart");
         let fr: Vec<(f32, f32)> = fr

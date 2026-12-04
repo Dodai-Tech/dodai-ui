@@ -61,3 +61,16 @@ These are shaped by gpui's retained element tree or by a platform service bevy d
 | `DesignSystemSelector` | `popup_surface` | bevy's is a row of chips, not a dropdown, so there is no popup |
 | `Icon` | `weight`, `pack` | bevy rasterises from the theme's pack |
 | `CodeBlock` | `copy_button`, `scrollbar` | no clipboard in bevy; bevy_ui draws no scrollbars |
+
+## Chart interaction (every chart)
+
+Every chart that draws items (bars, slices, points, nodes) behaves the same way:
+
+- **Hover** pops the item forward, dims the others a little and shows a bubble: the item's label,
+  one line per series, the total when there are several, and `click to select` /
+  `click to deselect`.
+- **Single selection**: a click selects one item (outlined, the others dimmed); a second click
+  on it, or a click on empty space, clears it. One item at a time.
+- Properties: `interactive` (off = a plain picture), `selected` (the app owns the selection;
+  `None` = nothing selected; without it the chart keeps its own), events `on_select` (new
+  selection, `None` when cleared) and `on_focus` (hovered, else selected).

@@ -131,6 +131,9 @@ pub struct Follow {
     animated: bool,
     interactive: bool,
     on_focus: Option<FocusFn>,
+    on_select: Option<FocusFn>,
+    /// The app's own selection (`Some(None)` = nothing selected); `None` = the chart keeps it.
+    selected: Option<Option<usize>>,
     answers_input: bool,
     self_moving: bool,
 }
@@ -154,6 +157,8 @@ impl Follow {
             animated: true,
             interactive: true,
             on_focus: None,
+            on_select: None,
+            selected: None,
             answers_input: false,
             self_moving: false,
         }
@@ -167,6 +172,8 @@ impl Follow {
             animated: true,
             interactive: true,
             on_focus: None,
+            on_select: None,
+            selected: None,
             answers_input: false,
             self_moving: false,
         }
@@ -216,6 +223,24 @@ impl Follow {
         self.on_focus = Some(f);
         self
     }
+    /// Sets the callback told the new selection (`None` = cleared) on each click.
+    pub fn select(mut self, f: FocusFn) -> Self {
+        self.on_select = Some(f);
+        self
+    }
+    /// The callback told the new selection, if one is set.
+    pub fn select_fn(&self) -> Option<FocusFn> {
+        self.on_select.clone()
+    }
+    /// Takes the selection from the app (`None` = nothing selected).
+    pub fn with_selected(mut self, i: Option<usize>) -> Self {
+        self.selected = Some(i);
+        self
+    }
+    /// The app's selection, if it owns it.
+    pub fn selected_value(&self) -> Option<Option<usize>> {
+        self.selected
+    }
     /// The callback told which item has the focus, if one is set.
     pub fn focus_fn(&self) -> Option<FocusFn> {
         self.on_focus.clone()
@@ -229,6 +254,8 @@ impl Follow {
             animated: self.animated,
             interactive: self.interactive,
             on_focus: self.on_focus.clone(),
+            on_select: self.on_select.clone(),
+            selected: self.selected,
             answers_input: self.answers_input,
             self_moving: self.self_moving,
         }
@@ -304,6 +331,20 @@ macro_rules! follow_api {
             f: impl Fn(Option<usize>, &mut Window, &mut App) + 'static,
         ) -> Self {
             self.follow = self.follow.focus(std::rc::Rc::new(f));
+            self
+        }
+        /// Called with the new selection (`None` when cleared) on each click of an item.
+        pub fn on_select(
+            mut self,
+            f: impl Fn(Option<usize>, &mut Window, &mut App) + 'static,
+        ) -> Self {
+            self.follow = self.follow.select(std::rc::Rc::new(f));
+            self
+        }
+        /// The selected item, owned by the app (`None` = nothing selected). Without this the
+        /// chart keeps its own selection, toggled by clicking an item.
+        pub fn selected(mut self, i: Option<usize>) -> Self {
+            self.follow = self.follow.with_selected(i);
             self
         }
         /// Like `response` for an optional override (`None` keeps the design's own).

@@ -910,6 +910,9 @@ Content: ``.
 | `interactive` | property | flag | Whether the component reacts to the pointer (hover readouts, click selection, tooltips). Off, it is a plain picture. |
 | `self_moving` | property | flag | Marks the data as moving on its own (a feed, a simulation) rather than because of the user: it then eases only while the Animate switch is on, even right after a click. |
 | `focus` | property | FocusFn | Sets the callback told which item has the focus. |
+| `select` | property | FocusFn | Sets the callback told the new selection (`None` = cleared) on each click. |
+| `select_fn` | property | flag | The callback told the new selection, if one is set. |
+| `selected_value` | property | flag | The app's selection, if it owns it. |
 | `response` | property | NeedleResponse | Overrides the design's response. |
 
 ### FormField
@@ -2239,13 +2242,11 @@ Content: `slices`.
 | `explode` | property | number | Push every slice outward by `px` (an exploded pie), up to 10. |
 | `colors` | property | list of colour | Slice colours (cycled) instead of the theme's series colours, e.g. a monochrome ramp. |
 | `arc` | property | number, number | Draw only `sweep` of a full turn (`0.5` = half donut), beginning at `start` turns clockwise from the top (`0.75` = from the left). |
-| `selected` | property | integer | Controlled selection (`None` = nothing selected). Without this the chart keeps its own selection, toggled by clicking a slice. |
 | `selected_color` | property | colour | Outline colour of the selected slice (default: the theme accent). |
 | `size` | property | number | Size in px. |
 | `donut` | property | number | Donut hole as a fraction of the radius (`0` = pie). |
 | `center` | property | text | Text shown in the centre: the first line as the headline (sized to the hole), any further lines (after `\n`) as a caption ("76 GB\nTotal traffic"). |
 | `legend` | property | flag | Show or hide the legend. |
-| `select` | event | integer | Called with the new selection (`None` when deselected) on click. |
 
 ### ControlChart
 

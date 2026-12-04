@@ -33,6 +33,14 @@ pub(crate) struct ItemFocus {
 pub(crate) struct Gate {
     state: Entity<FocusState>,
     on_focus: Option<FocusFn>,
+    on_select: Option<FocusFn>,
+    /// The app owns the selection: a click only reports it.
+    controlled: bool,
+}
+
+/// The selection after a click on `hit`: clicking the selected item clears it.
+pub(crate) fn next_selection(cur: Option<usize>, hit: Option<usize>) -> Option<usize> {
+    hit.filter(|i| cur != Some(*i))
 }
 
 impl Gate {
@@ -61,7 +69,13 @@ impl Gate {
 
     /// Selects item `i`, or clears the selection when it already is.
     pub fn toggle(&self, i: Option<usize>, w: &mut Window, cx: &mut App) {
-        self.change(w, cx, |s| s.sel = i.filter(|i| s.sel != Some(*i)));
+        let next = next_selection(self.state.read(cx).sel, i);
+        if !self.controlled {
+            self.change(w, cx, |s| s.sel = next);
+        }
+        if let Some(f) = &self.on_select {
+            f(next, w, cx);
+        }
     }
 
     /// The pointer left item `i`: clears the hover only if it is still on `i`.
@@ -91,6 +105,11 @@ impl Focus {
         let state = w.with_id(key, |w| {
             w.use_keyed_state("focus", cx, |_, _| FocusState::default())
         });
+        if let Some(sel) = follow.selected_value() {
+            if state.read(cx).sel != sel {
+                state.update(cx, |s, _| s.sel = sel);
+            }
+        }
         let s = *state.read(cx);
         let mut target = Vec::with_capacity(n * 2);
         for i in 0..n {
@@ -115,6 +134,8 @@ impl Focus {
         let gate = follow.is_interactive().then(|| Gate {
             state: state.clone(),
             on_focus: follow.focus_fn(),
+            on_select: follow.select_fn(),
+            controlled: follow.selected_value().is_some(),
         });
         Self { state, items, gate }
     }
@@ -141,6 +162,16 @@ impl Focus {
     /// The shared state, for handlers that outlive the build.
     pub fn state(&self) -> Entity<FocusState> {
         self.state.clone()
+    }
+
+    /// The selected item.
+    pub fn selected(&self, cx: &App) -> Option<usize> {
+        self.state.read(cx).sel
+    }
+
+    /// Whether the chart reacts to the pointer.
+    pub fn is_interactive(&self) -> bool {
+        self.gate.is_some()
     }
 
     /// The item under the pointer, else the selected one.
@@ -235,4 +266,17 @@ pub(crate) fn readout(t: &dodai_core::Theme, text: Option<String>, hint: &str) -
         .text_ellipsis()
         .text_color(dodai_gpui::hsla(col))
         .child(text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::next_selection;
+
+    #[test]
+    fn a_click_selects_and_a_second_click_clears() {
+        assert_eq!(next_selection(None, Some(2)), Some(2));
+        assert_eq!(next_selection(Some(2), Some(2)), None);
+        assert_eq!(next_selection(Some(1), Some(2)), Some(2));
+        assert_eq!(next_selection(Some(1), None), None);
+    }
 }
