@@ -157,6 +157,42 @@ pub fn spark_tip<L: AsRef<str>>(vals: &[f32], labels: &[L], i: usize) -> String 
     out
 }
 
+/// The popup text of a pie or donut slice: its name, value with its share of `total`, and, when
+/// the chart selects (`hint` = is this slice the selected one), what a click does. Shared by
+/// every toolkit's pie. Pure.
+pub fn pie_tip(name: &str, v: f32, total: f32, hint: Option<bool>) -> String {
+    let pct = if total > 0.0 { v / total * 100.0 } else { 0.0 };
+    let mut t = format!("{name}\n{}  {}%", fmt_num(v), fmt_num(pct));
+    if let Some(selected) = hint {
+        t.push_str(if selected {
+            "\nclick to deselect"
+        } else {
+            "\nclick to select"
+        });
+    }
+    t
+}
+
+/// The turn span `(from, to)` of each slice, 0 = top, 1 = a full turn, clockwise; negative
+/// values count as 0 and an all-zero input gives empty spans. Pure.
+pub fn pie_turns(values: &[f32]) -> Vec<(f32, f32)> {
+    let total: f32 = values.iter().map(|v| v.max(0.0)).sum();
+    let mut acc = 0.0;
+    values
+        .iter()
+        .map(|v| {
+            let v = v.max(0.0);
+            let span = if total > 0.0 {
+                (acc / total, (acc + v) / total)
+            } else {
+                (0.0, 0.0)
+            };
+            acc += v;
+            span
+        })
+        .collect()
+}
+
 pub fn trim(v: f32) -> String {
     let s = format!("{v:.1}");
     s.strip_suffix(".0").map(str::to_string).unwrap_or(s)
@@ -347,6 +383,21 @@ pub fn clip_polygon(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn pie_turns_run_clockwise_and_ignore_negatives() {
+        let t = super::pie_turns(&[1.0, -5.0, 3.0]);
+        assert_eq!(t, vec![(0.0, 0.25), (0.25, 0.25), (0.25, 1.0)]);
+        assert!(super::pie_turns(&[0.0, 0.0]).iter().all(|(a, b)| a == b));
+    }
+
+    #[test]
+    fn pie_tip_names_value_share_and_click_hint() {
+        assert_eq!(super::pie_tip("A", 3.0, 4.0, None), "A\n3  75%");
+        assert!(super::pie_tip("A", 3.0, 4.0, Some(false)).ends_with("click to select"));
+        assert!(super::pie_tip("A", 3.0, 4.0, Some(true)).ends_with("click to deselect"));
+        assert_eq!(super::pie_tip("A", 1.0, 0.0, None), "A\n1  0%");
+    }
+
     use super::*;
 
     #[test]

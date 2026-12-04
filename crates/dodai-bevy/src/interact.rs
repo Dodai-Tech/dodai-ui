@@ -509,6 +509,7 @@ pub(crate) fn add(app: &mut App) {
         Update,
         (
             select_groups,
+            crate::builders_chart::pie_select,
             roving_keys,
             slider_carousel_keys,
             disclosures,

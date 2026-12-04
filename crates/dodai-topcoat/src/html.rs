@@ -1390,24 +1390,6 @@ fn slice_path(c: f32, r_out: f32, r_in: f32, a0: f32, a1: f32) -> String {
     )
 }
 
-/// What a pie or donut slice's popup says: name, value with its share, and the click hint.
-fn pie_tip(name: &str, v: f32, total: f32, hint: Option<bool>) -> String {
-    let pct = if total > 0.0 { v / total * 100.0 } else { 0.0 };
-    let mut t = format!(
-        "{name}\n{}  {}%",
-        dodai_core::math::fmt_num(v),
-        dodai_core::math::fmt_num(pct)
-    );
-    if let Some(sel) = hint {
-        t.push_str(if sel {
-            "\nclick to deselect"
-        } else {
-            "\nclick to select"
-        });
-    }
-    t
-}
-
 /// A pie, or with `hole` > 0 a donut, of `slices` in `size` px. Each slice shows a popup on
 /// hover (`popup`); the `selected` one is outlined, the others dim, and its popup stays open.
 /// `on_select` is an attribute template (`{i}` = the slice index) put on every slice, e.g.
@@ -1444,7 +1426,7 @@ pub fn pie(
         let tip = if popup {
             format!(
                 " data-tip=\"{}\"",
-                esc(&pie_tip(
+                esc(&dodai_core::math::pie_tip(
                     name,
                     v,
                     total,
