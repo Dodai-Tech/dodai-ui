@@ -96,6 +96,35 @@ pub(crate) struct Focus {
     gate: Option<Gate>,
     /// Whether the details popup is shown (the `popup` property).
     popup: bool,
+    title: Option<dodai_gpui::follow::ItemTextFn>,
+    body: Option<dodai_gpui::follow::ItemTextFn>,
+    placement: dodai_gpui::follow::PopupPlacement,
+    pinned: bool,
+}
+
+/// The popup text from the chart's `default` (heading line, then body lines), the app's own
+/// heading and body, and `picked` (`Some(selected?)` when a click hint applies). Pure.
+pub(crate) fn popup_compose(
+    default: &str,
+    title: Option<String>,
+    body: Option<String>,
+    picked: Option<bool>,
+) -> String {
+    let (head, rest) = default.split_once('\n').unwrap_or((default, ""));
+    let mut out = title.unwrap_or_else(|| head.to_string());
+    let body = body.unwrap_or_else(|| rest.to_string());
+    if !body.is_empty() {
+        out.push('\n');
+        out.push_str(&body);
+    }
+    if let Some(sel) = picked {
+        out.push_str(if sel {
+            "\nclick to deselect"
+        } else {
+            "\nclick to select"
+        });
+    }
+    out
 }
 
 impl Focus {
@@ -144,6 +173,10 @@ impl Focus {
             items,
             gate,
             popup: follow.popup_on(),
+            title: follow.popup_parts().0,
+            body: follow.popup_parts().1,
+            placement: follow.popup_parts().2,
+            pinned: follow.popup_parts().3,
         }
     }
 
@@ -176,44 +209,39 @@ impl Focus {
         self.state.read(cx).sel
     }
 
-    /// The bubble of item `i` when it is the selected one: it stays open, over its neighbours,
-    /// until the selection is cleared. `None` for every other item (those show theirs on hover).
+    /// The bubble of item `i` when it is the selected one: it stays open, placed by
+    /// `popup_placement`, until the selection is cleared. `None` for every other item (those
+    /// show theirs on hover), and when the popup is off or not pinned.
     pub fn pinned(&self, i: usize, text: &str, cx: &mut App) -> Option<gpui::AnyElement> {
+        use dodai_gpui::follow::PopupPlacement::{Above, Beside, Over};
         use gpui::{div, IntoElement as _, ParentElement as _, Styled as _};
-        (self.popup && self.selected(cx) == Some(i)).then(|| {
-            gpui::deferred(
-                div()
-                    .absolute()
-                    .top_0()
-                    .w_full()
-                    .flex()
-                    .justify_center()
-                    .child(
-                        div()
-                            .flex_none()
-                            .child(dodai_gpui::panel::DodaiTooltip::view(text.to_string(), cx)),
-                    ),
-            )
-            .into_any_element()
-        })
-    }
-
-    /// Whether an unselected item shows its popup on hover.
-    pub fn hover_popup(&self, picked: bool) -> bool {
-        self.popup && !picked
-    }
-
-    /// `text` plus the click hint, when the chart is interactive.
-    pub fn with_hint(&self, i: usize, text: String, cx: &App) -> String {
-        if !self.is_interactive() {
-            return text;
+        if !(self.popup && self.pinned && self.selected(cx) == Some(i)) {
+            return None;
         }
-        let verb = if self.selected(cx) == Some(i) {
-            "deselect"
-        } else {
-            "select"
+        let base = div().absolute().flex();
+        let base = match self.placement {
+            Over => base.top_0().w_full().justify_center(),
+            Above => base.bottom_full().w_full().justify_center(),
+            Beside => base.top_0().left_full().ml(gpui::px(6.0)),
         };
-        format!("{text}\nclick to {verb}")
+        let tip = dodai_gpui::panel::DodaiTooltip::view(text.to_string(), cx);
+        Some(gpui::deferred(base.child(div().flex_none().child(tip))).into_any_element())
+    }
+
+    /// The popup text of item `i`: the heading (`popup_title`, else the first line of `default`),
+    /// the body (`popup_with`, else the rest of `default`) and the click hint when interactive.
+    pub fn popup_text(&self, i: usize, default: String, cx: &App) -> String {
+        popup_compose(
+            &default,
+            self.title.as_ref().map(|f| f(i)),
+            self.body.as_ref().map(|f| f(i)),
+            self.is_interactive().then(|| self.selected(cx) == Some(i)),
+        )
+    }
+
+    /// Whether an item shows its popup on hover (a selected one only when it is not pinned).
+    pub fn hover_popup(&self, picked: bool) -> bool {
+        self.popup && (!picked || !self.pinned)
     }
 
     /// Whether the chart reacts to the pointer.
@@ -317,7 +345,25 @@ pub(crate) fn readout(t: &dodai_core::Theme, text: Option<String>, hint: &str) -
 
 #[cfg(test)]
 mod tests {
-    use super::next_selection;
+    use super::{next_selection, popup_compose};
+
+    #[test]
+    fn popup_text_takes_the_apps_heading_and_body() {
+        let d = "Apr\nRevenue  3";
+        assert_eq!(popup_compose(d, None, None, None), d);
+        assert_eq!(
+            popup_compose(d, Some("April".into()), None, None),
+            "April\nRevenue  3"
+        );
+        assert_eq!(
+            popup_compose(d, None, Some("mine".into()), Some(false)),
+            "Apr\nmine\nclick to select"
+        );
+        assert_eq!(
+            popup_compose("x", None, None, Some(true)),
+            "x\nclick to deselect"
+        );
+    }
 
     #[test]
     fn a_click_selects_and_a_second_click_clears() {

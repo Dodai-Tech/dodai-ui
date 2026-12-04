@@ -115,7 +115,7 @@ impl Treemap {
                 ShapeStyle::from_tokens(&t, Some(t.palette.series_at(i)), None, false, false);
             let gi = dodai_gpui::motion::reveal(g, i, self.items.len());
             let picked = focus.selected(cx) == Some(i);
-            let text = focus.with_hint(i, format!("{name}: {}", fmt_with(&self.fmt, *v)), cx);
+            let text = focus.popup_text(i, format!("{name}: {}", fmt_with(&self.fmt, *v)), cx);
             let tile = div()
                 .id((self.id.clone(), i))
                 .opacity(f.alpha)

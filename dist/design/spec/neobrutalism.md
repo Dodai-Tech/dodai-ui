@@ -912,6 +912,7 @@ Content: ``.
 | `focus` | property | FocusFn | Sets the callback told which item has the focus. |
 | `select` | property | FocusFn | Sets the callback told the new selection (`None` = cleared) on each click. |
 | `select_fn` | property | flag | The callback told the new selection, if one is set. |
+| `popup_parts` | property | flag | The popup heading, body override, placement and pinning. |
 | `popup_on` | property | flag | Whether the popup is shown. |
 | `selected_value` | property | flag | The app's selection, if it owns it. |
 | `response` | property | NeedleResponse | Overrides the design's response. |

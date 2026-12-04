@@ -120,6 +120,21 @@ mod ease_tests {
 /// `None` when nothing has the focus any more.
 pub type FocusFn = Rc<dyn Fn(Option<usize>, &mut Window, &mut App)>;
 
+/// Text for item `i` of a chart (a popup's heading or body).
+pub type ItemTextFn = Rc<dyn Fn(usize) -> String>;
+
+/// Where an item's popup sits.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PopupPlacement {
+    /// On the item itself (a bar's top, beside a pie slice).
+    #[default]
+    Over,
+    /// Above the item.
+    Above,
+    /// To the right of the item.
+    Beside,
+}
+
 /// Animation identity and feel of one instrument.
 #[derive(Clone)]
 pub struct Follow {
@@ -134,6 +149,11 @@ pub struct Follow {
     on_select: Option<FocusFn>,
     /// `false` hides the popup that shows the hovered or selected item's details.
     popup: bool,
+    popup_title: Option<ItemTextFn>,
+    popup_body: Option<ItemTextFn>,
+    popup_placement: PopupPlacement,
+    /// `false`: the selected item's popup closes with the pointer like any other.
+    popup_pinned: bool,
     /// The app's own selection (`Some(None)` = nothing selected); `None` = the chart keeps it.
     selected: Option<Option<usize>>,
     answers_input: bool,
@@ -161,6 +181,10 @@ impl Follow {
             on_focus: None,
             on_select: None,
             popup: true,
+            popup_title: None,
+            popup_body: None,
+            popup_placement: PopupPlacement::Over,
+            popup_pinned: true,
             selected: None,
             answers_input: false,
             self_moving: false,
@@ -177,6 +201,10 @@ impl Follow {
             on_focus: None,
             on_select: None,
             popup: true,
+            popup_title: None,
+            popup_body: None,
+            popup_placement: PopupPlacement::Over,
+            popup_pinned: true,
             selected: None,
             answers_input: false,
             self_moving: false,
@@ -241,6 +269,35 @@ impl Follow {
         self.popup = on;
         self
     }
+    /// Sets the popup's heading per item.
+    pub fn with_popup_title(mut self, f: ItemTextFn) -> Self {
+        self.popup_title = Some(f);
+        self
+    }
+    /// Sets the popup's body per item, replacing the chart's own text.
+    pub fn with_popup_body(mut self, f: ItemTextFn) -> Self {
+        self.popup_body = Some(f);
+        self
+    }
+    /// Sets where the popup sits.
+    pub fn with_popup_placement(mut self, p: PopupPlacement) -> Self {
+        self.popup_placement = p;
+        self
+    }
+    /// Sets whether the selected item's popup stays open.
+    pub fn with_popup_pinned(mut self, on: bool) -> Self {
+        self.popup_pinned = on;
+        self
+    }
+    /// The popup heading, body override, placement and pinning.
+    pub fn popup_parts(&self) -> (Option<ItemTextFn>, Option<ItemTextFn>, PopupPlacement, bool) {
+        (
+            self.popup_title.clone(),
+            self.popup_body.clone(),
+            self.popup_placement,
+            self.popup_pinned,
+        )
+    }
     /// Whether the popup is shown.
     pub fn popup_on(&self) -> bool {
         self.popup
@@ -269,6 +326,10 @@ impl Follow {
             on_focus: self.on_focus.clone(),
             on_select: self.on_select.clone(),
             popup: self.popup,
+            popup_title: self.popup_title.clone(),
+            popup_body: self.popup_body.clone(),
+            popup_placement: self.popup_placement,
+            popup_pinned: self.popup_pinned,
             selected: self.selected,
             answers_input: self.answers_input,
             self_moving: self.self_moving,
@@ -358,6 +419,26 @@ macro_rules! follow_api {
         /// Shows (default) or hides the popup with the details of the hovered or selected item.
         pub fn popup(mut self, on: bool) -> Self {
             self.follow = self.follow.with_popup(on);
+            self
+        }
+        /// The popup's heading for item `i` (default: the first line of the chart's text).
+        pub fn popup_title(mut self, f: impl Fn(usize) -> String + 'static) -> Self {
+            self.follow = self.follow.with_popup_title(std::rc::Rc::new(f));
+            self
+        }
+        /// The popup's body for item `i`, replacing the chart's own lines.
+        pub fn popup_with(mut self, f: impl Fn(usize) -> String + 'static) -> Self {
+            self.follow = self.follow.with_popup_body(std::rc::Rc::new(f));
+            self
+        }
+        /// Where the popup sits: over the item (default), above it or beside it.
+        pub fn popup_placement(mut self, p: $crate::follow::PopupPlacement) -> Self {
+            self.follow = self.follow.with_popup_placement(p);
+            self
+        }
+        /// Keeps (default) or releases the selected item's popup: `false` shows it on hover only.
+        pub fn popup_pinned(mut self, on: bool) -> Self {
+            self.follow = self.follow.with_popup_pinned(on);
             self
         }
         /// The selected item, owned by the app (`None` = nothing selected). Without this the

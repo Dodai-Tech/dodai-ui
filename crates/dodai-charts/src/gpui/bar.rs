@@ -419,7 +419,7 @@ impl BarChart {
         for i in 0..n {
             let f = focus.item(i);
             let picked = focus.selected(cx) == Some(i);
-            let text = self.tip(i, picked, focus.is_interactive());
+            let text = focus.popup_text(i, self.tip(i, picked, false), cx);
             let item = div()
                 .id((SharedString::from(fid.clone()), i))
                 .flex_1()

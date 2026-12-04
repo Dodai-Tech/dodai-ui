@@ -76,3 +76,6 @@ Every chart that draws items (bars, slices, points, nodes) behaves the same way:
 - Properties: `interactive` (off = a plain picture), `selected` (the app owns the selection;
   `None` = nothing selected; without it the chart keeps its own), events `on_select` (new
   selection, `None` when cleared) and `on_focus` (hovered, else selected).
+- Popup properties: `popup` (bool, default on), `popup_title` (heading per item), `popup_with`
+  (body per item, replaces the chart's lines), `popup_placement` (`Over` default, `Above`,
+  `Beside`), `popup_pinned` (default on: the selected item's popup stays open; off = hover only).

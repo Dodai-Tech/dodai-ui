@@ -869,7 +869,10 @@ impl PieChart {
         let total: f32 = vals.iter().sum();
         // The bubble of the slice with the focus (hovered, else selected) sits beside it; it
         // lives outside `disc`, which clips its children.
-        let shown = hover.or(sel).filter(|_| self.follow.popup_on());
+        let (p_title, p_body, p_place, p_pinned) = self.follow.popup_parts();
+        let shown = hover
+            .or(sel.filter(|_| p_pinned))
+            .filter(|_| self.follow.popup_on());
         let bubble = shown.filter(|i| *i < vals.len()).map(|i| {
             let (mx, my) = slice_anchor(fr_mid[i], size / 2.0 - self.explode, size / 2.0);
             let name = self.slices[i].0.to_string();
@@ -878,19 +881,23 @@ impl PieChart {
             } else {
                 0.0
             };
-            let mut text = format!("{name}\n{}  {}%", fmt_num(vals[i]), fmt_num(pct));
-            if self.follow.is_interactive() {
-                text.push_str(if sel == Some(i) {
-                    "\nclick to deselect"
-                } else {
-                    "\nclick to select"
-                });
-            }
+            let text = crate::gpui::focus::popup_compose(
+                &format!("{name}\n{}  {}%", fmt_num(vals[i]), fmt_num(pct)),
+                p_title.as_ref().map(|f| f(i)),
+                p_body.as_ref().map(|f| f(i)),
+                self.follow.is_interactive().then_some(sel == Some(i)),
+            );
+            use dodai_gpui::follow::PopupPlacement::{Above, Beside, Over};
+            let (left, top) = match p_place {
+                Over => (mx + 10.0, my - 10.0),
+                Above => (size / 2.0 - 60.0, -70.0),
+                Beside => (size + 6.0, size / 2.0 - 30.0),
+            };
             gpui::deferred(
                 div()
                     .absolute()
-                    .left(px(mx + 10.0))
-                    .top(px(my - 10.0))
+                    .left(px(left))
+                    .top(px(top))
                     .child(DodaiTooltip::view(text, cx)),
             )
         });

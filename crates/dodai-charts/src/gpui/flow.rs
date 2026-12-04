@@ -249,7 +249,7 @@ impl Waterfall {
         for (i, (n, a, b, c, d)) in bars.into_iter().enumerate() {
             let lf = focus.item(i);
             let picked = focus.selected(cx) == Some(i);
-            let text = focus.with_hint(
+            let text = focus.popup_text(
                 i,
                 format!(
                     "{n}: {}{}",
