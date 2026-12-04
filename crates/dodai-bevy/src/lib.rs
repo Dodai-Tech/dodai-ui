@@ -78,7 +78,7 @@ pub mod prelude {
         Accordion, Alert, Avatar, Badge, Breadcrumb, Checkbox, Chip, Divider, Heading, Orientation,
         ProgressBar, Radio, RangeSlider, Slider, Spinner, Tag, Toggle,
     };
-    pub use crate::builders_chart::{PieChart, Sparkline, UiPieSlice};
+    pub use crate::builders_chart::{KpiChip, KpiTile, PieChart, Sparkline, UiPieSlice};
     pub use crate::components::*;
     pub use crate::data::*;
     pub use crate::effects::*;

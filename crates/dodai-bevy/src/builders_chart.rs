@@ -1,7 +1,9 @@
 //! Chart builders (see `builders.rs` and `docs/NAMING.md`).
 
 use crate::plot::{plot, PlotLine};
-use crate::widgets::{ControlEvent, ControlKind, ControlPointer, TextRole, UiText, UiTooltip};
+use crate::widgets::{
+    text, ControlEvent, ControlKind, ControlPointer, Family, Ink, TextRole, UiText, UiTooltip,
+};
 use bevy::ecs::spawn::SpawnWith;
 use bevy::prelude::*;
 
@@ -130,6 +132,115 @@ impl Sparkline {
         )
     }
 }
+
+/// One headline number: its label, the value, the change since `previous` as a coloured chip and
+/// an optional [`Sparkline`] of the `trend` underneath.
+pub struct KpiTile {
+    label: String,
+    value: f32,
+    previous: Option<f32>,
+    trend: Vec<f32>,
+    trend_labels: Vec<String>,
+    lower_is_better: bool,
+}
+
+impl KpiTile {
+    /// A new one. Content: the label and the value.
+    pub fn new(label: impl Into<String>, value: f32) -> Self {
+        Self {
+            label: label.into(),
+            value,
+            previous: None,
+            trend: Vec::new(),
+            trend_labels: Vec::new(),
+            lower_is_better: false,
+        }
+    }
+    /// The value last period; the tile shows the change from it.
+    #[must_use]
+    pub fn previous(mut self, v: f32) -> Self {
+        self.previous = Some(v);
+        self
+    }
+    /// Recent values, drawn as a sparkline under the number.
+    #[must_use]
+    pub fn trend(mut self, values: impl IntoIterator<Item = f32>) -> Self {
+        self.trend = values.into_iter().collect();
+        self
+    }
+    /// One label per trend value: hovering the trend shows the point and its change.
+    #[must_use]
+    pub fn trend_labels<S: Into<String>>(mut self, l: impl IntoIterator<Item = S>) -> Self {
+        self.trend_labels = l.into_iter().map(Into::into).collect();
+        self
+    }
+    /// A fall is good news (costs, errors, latency).
+    #[must_use]
+    pub fn lower_is_better(mut self, l: bool) -> Self {
+        self.lower_is_better = l;
+        self
+    }
+    /// The bundle to spawn.
+    pub fn bundle(self, theme: &dodai_core::Theme) -> impl Bundle {
+        let change = dodai_core::math::kpi_change(self.value, self.previous, self.lower_is_better);
+        let gap = theme.spacing.xs;
+        let spark = (!self.trend.is_empty()).then(|| {
+            Sparkline::new(self.trend.clone())
+                .labels(self.trend_labels.clone())
+                .size(160.0, 32.0)
+                .bundle(theme)
+        });
+        (
+            Node {
+                flex_direction: FlexDirection::Column,
+                row_gap: Val::Px(gap),
+                ..default()
+            },
+            Children::spawn(SpawnWith(move |tile: &mut ChildSpawner| {
+                tile.spawn(text(self.label, TextRole::Muted));
+                tile.spawn(Node {
+                    align_items: AlignItems::Center,
+                    column_gap: Val::Px(gap * 2.0),
+                    ..default()
+                })
+                .with_children(|row| {
+                    row.spawn(text(
+                        dodai_core::math::fmt_num(self.value),
+                        TextRole::Heading,
+                    ));
+                    if let Some((d, good)) = change {
+                        let tone = if d.abs() < 0.05 {
+                            Ink::Muted
+                        } else if good {
+                            Ink::Tone(dodai_core::Tone::Success)
+                        } else {
+                            Ink::Tone(dodai_core::Tone::Danger)
+                        };
+                        row.spawn((
+                            text(
+                                dodai_core::math::kpi_chip(d),
+                                TextRole::Styled {
+                                    size: 12.0,
+                                    family: Family::Body,
+                                    ink: tone,
+                                    upper: false,
+                                },
+                            ),
+                            KpiChip,
+                        ));
+                    }
+                });
+                if let Some(s) = spark {
+                    tile.spawn(s);
+                }
+            })),
+        )
+    }
+}
+
+/// Marks the change chip of a [`KpiTile`].
+#[derive(Component)]
+pub struct KpiChip;
 
 /// Which slice of a [`PieChart`] a node belongs to; a press on it sends
 /// [`ControlKind::Select`] from that node (spec event
@@ -411,6 +522,39 @@ mod tests {
             .collect();
         assert_eq!(got.len(), 1);
         assert_eq!((got[0].entity, got[0].kind), (spoke, ControlKind::Select));
+    }
+
+    #[test]
+    fn a_kpi_tile_shows_the_change_chip_and_a_trend() {
+        let mut app = crate::testing::component_app();
+        let theme = dodai_core::themes::all()[0].clone();
+        app.world_mut().spawn(
+            KpiTile::new("Ads", 110.0)
+                .previous(100.0)
+                .trend([1.0, 2.0, 3.0])
+                .trend_labels(["a", "b", "c"])
+                .bundle(&theme),
+        );
+        app.update();
+        let w = app.world_mut();
+        let mut chips = w.query_filtered::<&UiText, With<KpiChip>>();
+        let chip = chips.single(w).unwrap();
+        assert_eq!(chip.raw, "▲ 10.0%");
+        assert!(matches!(
+            chip.role,
+            TextRole::Styled {
+                ink: Ink::Tone(dodai_core::Tone::Success),
+                ..
+            }
+        ));
+        let mut tips = w.query::<&UiTooltip>();
+        assert_eq!(tips.iter(w).count(), 3);
+        let mut none = crate::testing::component_app();
+        none.world_mut()
+            .spawn(KpiTile::new("x", 1.0).bundle(&theme));
+        none.update();
+        let w = none.world_mut();
+        assert_eq!(w.query::<&KpiChip>().iter(w).count(), 0);
     }
 
     #[test]

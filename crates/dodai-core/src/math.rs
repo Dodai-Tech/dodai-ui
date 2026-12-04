@@ -157,6 +157,28 @@ pub fn spark_tip<L: AsRef<str>>(vals: &[f32], labels: &[L], i: usize) -> String 
     out
 }
 
+/// The change of a key figure since `previous`, in percent, and whether it is good news
+/// (`lower_is_better` flips what a rise means). `None` when there is no usable previous value.
+/// Shared by every toolkit's KPI tile. Pure.
+pub fn kpi_change(value: f32, previous: Option<f32>, lower_is_better: bool) -> Option<(f32, bool)> {
+    let p = previous.filter(|p| p.is_finite() && *p != 0.0)?;
+    let d = (value - p) / p.abs() * 100.0;
+    Some((d, (d >= 0.0) != lower_is_better))
+}
+
+/// The chip text of a change from [`kpi_change`]: an arrow (a square when flat) and the size in
+/// percent. Pure.
+pub fn kpi_chip(d: f32) -> String {
+    let arrow = if d.abs() < 0.05 {
+        "■"
+    } else if d > 0.0 {
+        "▲"
+    } else {
+        "▼"
+    };
+    format!("{arrow} {:.1}%", d.abs())
+}
+
 /// The popup text of a pie or donut slice: its name, value with its share of `total`, and, when
 /// the chart selects (`hint` = is this slice the selected one), what a click does. Shared by
 /// every toolkit's pie. Pure.
@@ -383,6 +405,23 @@ pub fn clip_polygon(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn kpi_change_is_relative_and_flips_with_lower_is_better() {
+        let (d, good) = super::kpi_change(110.0, Some(100.0), false).unwrap();
+        assert!((d - 10.0).abs() < 1e-4 && good);
+        assert!(!super::kpi_change(110.0, Some(100.0), true).unwrap().1);
+        assert!(super::kpi_change(1.0, Some(0.0), false).is_none());
+        assert!(super::kpi_change(1.0, None, false).is_none());
+        assert!(super::kpi_change(1.0, Some(f32::NAN), false).is_none());
+    }
+
+    #[test]
+    fn kpi_chip_shows_direction_and_a_square_when_flat() {
+        assert_eq!(super::kpi_chip(12.34), "▲ 12.3%");
+        assert_eq!(super::kpi_chip(-5.0), "▼ 5.0%");
+        assert_eq!(super::kpi_chip(0.0), "■ 0.0%");
+    }
+
     #[test]
     fn pie_turns_run_clockwise_and_ignore_negatives() {
         let t = super::pie_turns(&[1.0, -5.0, 3.0]);

@@ -1473,16 +1473,16 @@ pub fn pie(
 /// (`good` colours it as good news) and the trend `spark` markup under the number.
 pub fn kpi_tile(label: &str, value: &str, change: Option<(f32, bool)>, spark: &str) -> String {
     let chip = change.map_or_else(String::new, |(d, good)| {
-        let (arrow, class) = if d.abs() < 0.05 {
-            ("■", "dodai-kpi-flat")
+        let class = if d.abs() < 0.05 {
+            "dodai-kpi-flat"
         } else if good {
-            (if d > 0.0 { "▲" } else { "▼" }, "dodai-kpi-good")
+            "dodai-kpi-good"
         } else {
-            (if d > 0.0 { "▲" } else { "▼" }, "dodai-kpi-bad")
+            "dodai-kpi-bad"
         };
         format!(
-            "<span class=\"dodai-kpi-chip {class}\">{arrow} {:.1}%</span>",
-            d.abs()
+            "<span class=\"dodai-kpi-chip {class}\">{}</span>",
+            dodai_core::math::kpi_chip(d)
         )
     });
     format!(

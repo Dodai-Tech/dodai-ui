@@ -595,11 +595,7 @@ impl KpiTile {
 
 impl Render for KpiTile {
     fn html(&self, _: &Cx) -> String {
-        let change = self
-            .previous
-            .filter(|p| *p != 0.0)
-            .map(|p| (self.value - p) / p.abs() * 100.0)
-            .map(|d| (d, (d >= 0.0) != self.lower_is_better));
+        let change = dodai_core::math::kpi_change(self.value, self.previous, self.lower_is_better);
         let spark = html::sparkline(
             &self.trend,
             &self.trend_labels,
