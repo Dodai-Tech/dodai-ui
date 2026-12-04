@@ -125,7 +125,9 @@ impl Treemap {
                 .w(relative(*w * gi))
                 .h(relative(*h * gi))
                 .p(px(1.5 - 1.2 * f.lift))
-                .when(!picked, |e| e.tooltip(DodaiTooltip::text(text.clone())))
+                .when(focus.hover_popup(picked), |e| {
+                    e.tooltip(DodaiTooltip::text(text.clone()))
+                })
                 .children(focus.pinned(i, &text, cx))
                 .child(
                     shaped(&t.shape, style)

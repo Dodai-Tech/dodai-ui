@@ -94,6 +94,8 @@ pub(crate) struct Focus {
     items: Vec<ItemFocus>,
     /// `None` when the chart is not interactive: nothing is hit-tested or selected.
     gate: Option<Gate>,
+    /// Whether the details popup is shown (the `popup` property).
+    popup: bool,
 }
 
 impl Focus {
@@ -137,7 +139,12 @@ impl Focus {
             on_select: follow.select_fn(),
             controlled: follow.selected_value().is_some(),
         });
-        Self { state, items, gate }
+        Self {
+            state,
+            items,
+            gate,
+            popup: follow.popup_on(),
+        }
     }
 
     pub fn item(&self, i: usize) -> ItemFocus {
@@ -173,7 +180,7 @@ impl Focus {
     /// until the selection is cleared. `None` for every other item (those show theirs on hover).
     pub fn pinned(&self, i: usize, text: &str, cx: &mut App) -> Option<gpui::AnyElement> {
         use gpui::{div, IntoElement as _, ParentElement as _, Styled as _};
-        (self.selected(cx) == Some(i)).then(|| {
+        (self.popup && self.selected(cx) == Some(i)).then(|| {
             gpui::deferred(
                 div()
                     .absolute()
@@ -189,6 +196,11 @@ impl Focus {
             )
             .into_any_element()
         })
+    }
+
+    /// Whether an unselected item shows its popup on hover.
+    pub fn hover_popup(&self, picked: bool) -> bool {
+        self.popup && !picked
     }
 
     /// `text` plus the click hint, when the chart is interactive.

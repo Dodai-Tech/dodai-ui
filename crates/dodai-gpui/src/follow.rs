@@ -132,6 +132,8 @@ pub struct Follow {
     interactive: bool,
     on_focus: Option<FocusFn>,
     on_select: Option<FocusFn>,
+    /// `false` hides the popup that shows the hovered or selected item's details.
+    popup: bool,
     /// The app's own selection (`Some(None)` = nothing selected); `None` = the chart keeps it.
     selected: Option<Option<usize>>,
     answers_input: bool,
@@ -158,6 +160,7 @@ impl Follow {
             interactive: true,
             on_focus: None,
             on_select: None,
+            popup: true,
             selected: None,
             answers_input: false,
             self_moving: false,
@@ -173,6 +176,7 @@ impl Follow {
             interactive: true,
             on_focus: None,
             on_select: None,
+            popup: true,
             selected: None,
             answers_input: false,
             self_moving: false,
@@ -232,6 +236,15 @@ impl Follow {
     pub fn select_fn(&self) -> Option<FocusFn> {
         self.on_select.clone()
     }
+    /// Shows (default) or hides the popup of the hovered or selected item.
+    pub fn with_popup(mut self, on: bool) -> Self {
+        self.popup = on;
+        self
+    }
+    /// Whether the popup is shown.
+    pub fn popup_on(&self) -> bool {
+        self.popup
+    }
     /// Takes the selection from the app (`None` = nothing selected).
     pub fn with_selected(mut self, i: Option<usize>) -> Self {
         self.selected = Some(i);
@@ -255,6 +268,7 @@ impl Follow {
             interactive: self.interactive,
             on_focus: self.on_focus.clone(),
             on_select: self.on_select.clone(),
+            popup: self.popup,
             selected: self.selected,
             answers_input: self.answers_input,
             self_moving: self.self_moving,
@@ -339,6 +353,11 @@ macro_rules! follow_api {
             f: impl Fn(Option<usize>, &mut Window, &mut App) + 'static,
         ) -> Self {
             self.follow = self.follow.select(std::rc::Rc::new(f));
+            self
+        }
+        /// Shows (default) or hides the popup with the details of the hovered or selected item.
+        pub fn popup(mut self, on: bool) -> Self {
+            self.follow = self.follow.with_popup(on);
             self
         }
         /// The selected item, owned by the app (`None` = nothing selected). Without this the

@@ -276,7 +276,9 @@ impl Waterfall {
                         .w(relative(0.7 + 0.1 * lf.lift))
                         .bottom(relative(fa))
                         .h(relative((fb - fa).max(0.004)))
-                        .when(!picked, |e| e.tooltip(DodaiTooltip::text(text.clone())))
+                        .when(focus.hover_popup(picked), |e| {
+                            e.tooltip(DodaiTooltip::text(text.clone()))
+                        })
                         .children(focus.pinned(i, &text, cx))
                         .child(shaped(&t.shape, style).size_full())
                         .children(crate::gpui::common::hatch_overlay(&t, usize::from(d < 0.0))),

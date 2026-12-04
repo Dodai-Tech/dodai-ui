@@ -433,7 +433,9 @@ impl BarChart {
                 .opacity(f.alpha)
                 // The selected column keeps its bubble open (on top of its neighbours);
                 // the others show theirs on hover.
-                .when(!picked, |d| d.tooltip(DodaiTooltip::text(text.clone())))
+                .when(focus.hover_popup(picked), |d| {
+                    d.tooltip(DodaiTooltip::text(text.clone()))
+                })
                 .when(picked, |d| {
                     d.border_1().border_color(hsla(t.palette.primary))
                 })

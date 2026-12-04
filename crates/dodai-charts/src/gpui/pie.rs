@@ -869,7 +869,7 @@ impl PieChart {
         let total: f32 = vals.iter().sum();
         // The bubble of the slice with the focus (hovered, else selected) sits beside it; it
         // lives outside `disc`, which clips its children.
-        let shown = hover.or(sel);
+        let shown = hover.or(sel).filter(|_| self.follow.popup_on());
         let bubble = shown.filter(|i| *i < vals.len()).map(|i| {
             let (mx, my) = slice_anchor(fr_mid[i], size / 2.0 - self.explode, size / 2.0);
             let name = self.slices[i].0.to_string();
