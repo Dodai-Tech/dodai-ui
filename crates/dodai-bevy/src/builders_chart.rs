@@ -34,6 +34,57 @@ pub fn spark_points(vals: &[f32], w: f32, h: f32, needles: bool) -> Vec<Vec2> {
         .collect()
 }
 
+/// The top edge `(x, y)` of each `step`-px column under the polyline `pts` (linear between
+/// points), for an area fill. Pure.
+pub fn area_columns(pts: &[Vec2], h: f32, step: f32) -> Vec<(f32, f32)> {
+    let (Some(first), Some(last)) = (pts.first(), pts.last()) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let mut x = first.x;
+    while x < last.x {
+        let k = pts.partition_point(|p| p.x <= x).clamp(1, pts.len() - 1);
+        let (a, b) = (pts[k - 1], pts[k]);
+        let t = if b.x > a.x {
+            (x - a.x) / (b.x - a.x)
+        } else {
+            0.0
+        };
+        out.push((x, (a.y + (b.y - a.y) * t).min(h)));
+        x += step;
+    }
+    out
+}
+
+/// The node for a `marker` centred on `at`: a dot, a square, or a diamond (also for a triangle).
+fn marker_node(m: dodai_core::math::Marker, at: Vec2, color: Color) -> impl Bundle {
+    use dodai_core::math::Marker;
+    let r = 2.5;
+    (
+        Node {
+            position_type: PositionType::Absolute,
+            left: Val::Px(at.x - r),
+            top: Val::Px(at.y - r),
+            width: Val::Px(2.0 * r),
+            height: Val::Px(2.0 * r),
+            border_radius: BorderRadius::all(if m == Marker::Dot {
+                Val::Percent(50.0)
+            } else {
+                Val::ZERO
+            }),
+            ..default()
+        },
+        UiTransform::from_rotation(Rot2::degrees(
+            if matches!(m, Marker::Diamond | Marker::Triangle) {
+                45.0
+            } else {
+                0.0
+            },
+        )),
+        BackgroundColor(color),
+    )
+}
+
 /// A tiny line (or needles) of recent values; with `labels`, hovering a point shows its label,
 /// its value and the change from the point before it.
 pub struct Sparkline {
@@ -42,6 +93,11 @@ pub struct Sparkline {
     width: f32,
     height: f32,
     needles: bool,
+    color: Option<dodai_core::Color>,
+    smooth: usize,
+    area: bool,
+    marker: dodai_core::math::Marker,
+    all_points: bool,
 }
 
 impl Sparkline {
@@ -53,6 +109,11 @@ impl Sparkline {
             width: 96.0,
             height: 28.0,
             needles: false,
+            color: None,
+            smooth: 0,
+            area: false,
+            marker: dodai_core::math::Marker::Dot,
+            all_points: false,
         }
     }
     /// One label per value (a date): enables the hover details.
@@ -74,10 +135,61 @@ impl Sparkline {
         self.height = height;
         self
     }
-    /// The bundle to spawn, drawn in the theme's primary colour.
+    /// Colour (default: the theme's primary).
+    #[must_use]
+    pub fn color(mut self, c: dodai_core::Color) -> Self {
+        self.color = Some(c);
+        self
+    }
+    /// Round the line with `n` interpolated points per segment (0 = straight).
+    #[must_use]
+    pub fn smooth(mut self, n: usize) -> Self {
+        self.smooth = n;
+        self
+    }
+    /// Fill the area under the line.
+    #[must_use]
+    pub fn area(mut self, a: bool) -> Self {
+        self.area = a;
+        self
+    }
+    /// Shape at the line's tip (default `Dot`; `Marker::None` to hide). A `Triangle` is drawn
+    /// as a diamond: bevy UI has no triangle primitive.
+    #[must_use]
+    pub fn marker(mut self, m: dodai_core::math::Marker) -> Self {
+        self.marker = m;
+        self
+    }
+    /// Draw the marker on every point instead of only the last.
+    #[must_use]
+    pub fn all_points(mut self, a: bool) -> Self {
+        self.all_points = a;
+        self
+    }
+    /// The bundle to spawn, drawn in the theme's primary colour unless set.
     pub fn bundle(self, theme: &dodai_core::Theme) -> impl Bundle {
-        let colour = crate::theme::color(theme.palette.primary);
-        let pts = spark_points(&self.values, self.width, self.height, self.needles);
+        let colour = crate::theme::color(self.color.unwrap_or(theme.palette.primary));
+        let raw = spark_points(&self.values, self.width, self.height, self.needles);
+        let pts = if self.smooth > 0 && !self.needles {
+            let t: Vec<(f32, f32)> = raw.iter().map(|p| (p.x, p.y)).collect();
+            dodai_core::math::smooth_points(&t, self.smooth)
+                .into_iter()
+                .map(|(x, y)| Vec2::new(x, y))
+                .collect()
+        } else {
+            raw.clone()
+        };
+        let fill: Vec<(f32, f32)> = if self.area && !self.needles {
+            area_columns(&pts, self.height, 2.0)
+        } else {
+            Vec::new()
+        };
+        let marks: Vec<Vec2> = match self.marker {
+            dodai_core::math::Marker::None => Vec::new(),
+            _ if self.all_points => raw.clone(),
+            _ => raw.last().copied().into_iter().collect(),
+        };
+        let (marker, mark_col, height) = (self.marker, colour, self.height);
         let lines: Vec<PlotLine> = if self.needles {
             pts.iter()
                 .map(|p| PlotLine {
@@ -117,6 +229,32 @@ impl Sparkline {
                         height: Val::Percent(100.0),
                         ..default()
                     },
+                    Children::spawn(SpawnWith(move |layer: &mut ChildSpawner| {
+                        for (x, y) in fill {
+                            layer.spawn((
+                                Node {
+                                    position_type: PositionType::Absolute,
+                                    left: Val::Px(x),
+                                    top: Val::Px(y),
+                                    width: Val::Px(2.0),
+                                    height: Val::Px(height - y),
+                                    ..default()
+                                },
+                                BackgroundColor(mark_col.with_alpha(0.18)),
+                            ));
+                        }
+                        for p in marks {
+                            layer.spawn(marker_node(marker, p, mark_col));
+                        }
+                    })),
+                )),
+                Spawn((
+                    Node {
+                        position_type: PositionType::Absolute,
+                        width: Val::Percent(100.0),
+                        height: Val::Percent(100.0),
+                        ..default()
+                    },
                     Children::spawn(SpawnIter(tips.into_iter().map(|t| {
                         (
                             Node {
@@ -142,6 +280,7 @@ pub struct KpiTile {
     trend: Vec<f32>,
     trend_labels: Vec<String>,
     lower_is_better: bool,
+    format: Option<Box<dyn Fn(f32) -> String + Send + Sync>>,
 }
 
 impl KpiTile {
@@ -154,6 +293,7 @@ impl KpiTile {
             trend: Vec::new(),
             trend_labels: Vec::new(),
             lower_is_better: false,
+            format: None,
         }
     }
     /// The value last period; the tile shows the change from it.
@@ -180,8 +320,18 @@ impl KpiTile {
         self.lower_is_better = l;
         self
     }
+    /// Custom number formatter for the value.
+    #[must_use]
+    pub fn format(mut self, f: impl Fn(f32) -> String + Send + Sync + 'static) -> Self {
+        self.format = Some(Box::new(f));
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self, theme: &dodai_core::Theme) -> impl Bundle {
+        let shown = self
+            .format
+            .as_ref()
+            .map_or_else(|| dodai_core::math::fmt_num(self.value), |f| f(self.value));
         let change = dodai_core::math::kpi_change(self.value, self.previous, self.lower_is_better);
         let gap = theme.spacing.xs;
         let spark = (!self.trend.is_empty()).then(|| {
@@ -204,10 +354,7 @@ impl KpiTile {
                     ..default()
                 })
                 .with_children(|row| {
-                    row.spawn(text(
-                        dodai_core::math::fmt_num(self.value),
-                        TextRole::Heading,
-                    ));
+                    row.spawn(text(shown, TextRole::Heading));
                     if let Some((d, good)) = change {
                         let tone = if d.abs() < 0.05 {
                             Ink::Muted
@@ -267,6 +414,28 @@ pub fn pie_spokes(c: Vec2, r_out: f32, r_in: f32, a0: f32, a1: f32) -> Vec<(Vec2
         .collect()
 }
 
+/// The `(from, to)` turn of each slice over the arc starting at `start` and covering `sweep`
+/// turns, each pulled in by half of `gap` px (at radius `r`) per edge so a constant gap shows
+/// between neighbours. One slice gets no gap. Pure.
+pub fn pie_arcs(values: &[f32], start: f32, sweep: f32, gap: f32, r: f32) -> Vec<(f32, f32)> {
+    let edge = if values.iter().filter(|v| **v > 0.0).count() > 1 && r > 0.0 {
+        gap / 2.0 / (r * std::f32::consts::TAU)
+    } else {
+        0.0
+    };
+    dodai_core::math::pie_turns(values)
+        .into_iter()
+        .map(|(a, b)| {
+            let (a, b) = (start + a * sweep, start + b * sweep);
+            if b - a > 2.0 * edge {
+                (a + edge, b - edge)
+            } else {
+                (a, a)
+            }
+        })
+        .collect()
+}
+
 /// A pie, or with [`donut`](Self::donut) a ring, of `(name, value)` slices. Hovering a slice
 /// shows its name, value and share; pressing one sends `select`; the `selected` slice is lit
 /// and the rest dimmed.
@@ -277,6 +446,13 @@ pub struct PieChart {
     legend: bool,
     popup: bool,
     selected: Option<usize>,
+    gap: f32,
+    explode: f32,
+    colors: Option<Vec<dodai_core::Color>>,
+    start: f32,
+    sweep: f32,
+    selected_color: Option<dodai_core::Color>,
+    center: Option<String>,
 }
 
 impl PieChart {
@@ -289,6 +465,13 @@ impl PieChart {
             legend: false,
             popup: true,
             selected: None,
+            gap: 2.0,
+            explode: 0.0,
+            colors: None,
+            start: 0.0,
+            sweep: 1.0,
+            selected_color: None,
+            center: None,
         }
     }
     /// A donut with a hole of this fraction (0 to 0.95) of the radius.
@@ -321,19 +504,63 @@ impl PieChart {
         self.selected = i;
         self
     }
+    /// Straight gap between slices in px (default 2, `0` = flush).
+    #[must_use]
+    pub fn gap(mut self, g: f32) -> Self {
+        self.gap = g.max(0.0);
+        self
+    }
+    /// Push every slice outward by `px` (an exploded pie), up to 10.
+    #[must_use]
+    pub fn explode(mut self, px: f32) -> Self {
+        self.explode = px.clamp(0.0, 10.0);
+        self
+    }
+    /// Slice colours (cycled) instead of the theme's series colours.
+    #[must_use]
+    pub fn colors(mut self, c: impl IntoIterator<Item = dodai_core::Color>) -> Self {
+        self.colors = Some(c.into_iter().collect());
+        self
+    }
+    /// Draw only `sweep` of a full turn (`0.5` = half donut), beginning at `start` turns
+    /// clockwise from the top (`0.75` = from the left).
+    #[must_use]
+    pub fn arc(mut self, start: f32, sweep: f32) -> Self {
+        self.start = start;
+        self.sweep = sweep.clamp(0.05, 1.0);
+        self
+    }
+    /// Outline colour of the selected slice (default: the theme's primary).
+    #[must_use]
+    pub fn selected_color(mut self, c: dodai_core::Color) -> Self {
+        self.selected_color = Some(c);
+        self
+    }
+    /// Text in the middle: the first line as the headline, further lines (after `\n`) as a
+    /// caption.
+    #[must_use]
+    pub fn center(mut self, c: impl Into<String>) -> Self {
+        self.center = Some(c.into());
+        self
+    }
     /// The bundle to spawn, in the theme's series colours.
     pub fn bundle(self, theme: &dodai_core::Theme) -> impl Bundle {
-        let r = self.size / 2.0 - 2.0;
-        let c = Vec2::splat(self.size / 2.0);
+        let pad = self.explode + 3.0;
+        let r = self.size / 2.0 - 2.0 - self.explode;
+        let c = Vec2::splat(self.size / 2.0 + pad);
         let values: Vec<f32> = self.slices.iter().map(|s| s.1).collect();
         let total: f32 = values.iter().map(|v| v.max(0.0)).sum();
-        let turns = dodai_core::math::pie_turns(&values);
+        let turns = pie_arcs(&values, self.start, self.sweep, self.gap, r);
         let mut spokes = Vec::new();
         for (i, ((name, v), (a0, a1))) in self.slices.iter().zip(turns).enumerate() {
             if a1 <= a0 {
                 continue;
             }
-            let mut col = crate::theme::color(theme.palette.series_at(i));
+            let base = match &self.colors {
+                Some(cs) if !cs.is_empty() => cs[i % cs.len()],
+                _ => theme.palette.series_at(i),
+            };
+            let mut col = crate::theme::color(base);
             if self.selected.is_some_and(|s| s != i) {
                 col = col.with_alpha(0.4);
             }
@@ -345,8 +572,16 @@ impl PieChart {
                     Some(self.selected == Some(i)),
                 ))
             });
-            for (at, dims, rot) in pie_spokes(c, r, r * self.hole, a0, a1) {
+            let mid = (a0 + a1) / 2.0 * std::f32::consts::TAU;
+            let shift = Vec2::new(mid.sin(), -mid.cos()) * self.explode;
+            for (at, dims, rot) in pie_spokes(c + shift, r, r * self.hole, a0, a1) {
                 spokes.push((i, col, at, dims, rot, tip.clone()));
+            }
+            if self.selected == Some(i) {
+                let ink = crate::theme::color(self.selected_color.unwrap_or(theme.palette.primary));
+                for (at, dims, rot) in pie_spokes(c + shift, r + 3.0, r + 0.5, a0, a1) {
+                    spokes.push((i, ink, at, dims, rot, tip.clone()));
+                }
             }
         }
         let legend: Vec<(Color, String)> = self
@@ -365,7 +600,8 @@ impl PieChart {
                 )
             })
             .collect();
-        let (size, gap, show) = (self.size, theme.spacing.lg, self.legend);
+        let (size, gap, show) = (self.size + 2.0 * pad, theme.spacing.lg, self.legend);
+        let centre = self.center.clone();
         (
             Node {
                 flex_direction: FlexDirection::Row,
@@ -381,6 +617,24 @@ impl PieChart {
                     ..default()
                 })
                 .with_children(|disc| {
+                    if let Some(txt) = centre {
+                        let (head, cap) = txt.split_once('\n').unwrap_or((&txt, ""));
+                        disc.spawn(Node {
+                            position_type: PositionType::Absolute,
+                            width: Val::Percent(100.0),
+                            height: Val::Percent(100.0),
+                            flex_direction: FlexDirection::Column,
+                            align_items: AlignItems::Center,
+                            justify_content: JustifyContent::Center,
+                            ..default()
+                        })
+                        .with_children(|mid| {
+                            mid.spawn(text(head.to_string(), TextRole::Heading));
+                            if !cap.is_empty() {
+                                mid.spawn(text(cap.to_string(), TextRole::Muted));
+                            }
+                        });
+                    }
                     for (i, col, at, dims, rot, tip) in spokes {
                         let mut e = disc.spawn((
                             Node {
@@ -555,6 +809,102 @@ mod tests {
         none.update();
         let w = none.world_mut();
         assert_eq!(w.query::<&KpiChip>().iter(w).count(), 0);
+    }
+
+    #[test]
+    fn a_kpi_tile_uses_the_apps_number_format() {
+        let mut app = crate::testing::component_app();
+        let theme = dodai_core::themes::all()[0].clone();
+        app.world_mut().spawn(
+            KpiTile::new("Cost", 4.0)
+                .format(|v| format!("${v:.2}"))
+                .bundle(&theme),
+        );
+        app.update();
+        let w = app.world_mut();
+        let mut q = w.query::<&UiText>();
+        assert!(q.iter(w).any(|t| t.raw == "$4.00"));
+    }
+
+    #[test]
+    fn arcs_start_where_told_cover_the_sweep_and_leave_a_gap() {
+        let a = pie_arcs(&[1.0, 1.0], 0.75, 0.5, 0.0, 50.0);
+        assert_eq!(a, vec![(0.75, 1.0), (1.0, 1.25)]);
+        let g = pie_arcs(&[1.0, 1.0], 0.0, 1.0, 4.0, 50.0);
+        assert!(g[0].1 < 0.5 && g[1].0 > 0.5, "a gap between the slices");
+        assert_eq!(pie_arcs(&[1.0], 0.0, 1.0, 4.0, 50.0), vec![(0.0, 1.0)]);
+    }
+
+    #[test]
+    fn an_exploded_pie_moves_slices_out_and_a_selection_gets_an_outline() {
+        let mut app = crate::testing::component_app();
+        let theme = dodai_core::themes::all()[0].clone();
+        let n = |chart: PieChart| {
+            let mut app = crate::testing::component_app();
+            app.world_mut().spawn(chart.bundle(&theme));
+            app.update();
+            let w = app.world_mut();
+            w.query::<&UiPieSlice>().iter(w).count()
+        };
+        let plain = n(PieChart::new([("A", 1.0), ("B", 1.0)]));
+        let picked = n(PieChart::new([("A", 1.0), ("B", 1.0)])
+            .selected(Some(0))
+            .selected_color(dodai_core::Color::hex(0xff0000)));
+        assert!(picked > plain, "the outline adds spokes");
+        app.world_mut().spawn(
+            PieChart::new([("A", 1.0)])
+                .center("76 GB\nTotal")
+                .colors([dodai_core::Color::hex(0x00ff00)])
+                .explode(6.0)
+                .arc(0.0, 0.5)
+                .bundle(&theme),
+        );
+        app.update();
+        let w = app.world_mut();
+        let mut t = w.query::<&UiText>();
+        assert!(t.iter(w).any(|t| t.raw == "76 GB") && t.iter(w).any(|t| t.raw == "Total"));
+        let mut bg = w.query_filtered::<&BackgroundColor, With<UiPieSlice>>();
+        assert!(bg.iter(w).all(|c| c.0.to_srgba().green > 0.9));
+    }
+
+    #[test]
+    fn area_columns_follow_the_line_and_markers_pick_their_points() {
+        let pts = [Vec2::new(0.0, 10.0), Vec2::new(10.0, 0.0)];
+        let cols = area_columns(&pts, 20.0, 5.0);
+        assert_eq!(cols, vec![(0.0, 10.0), (5.0, 5.0)]);
+        assert!(area_columns(&[], 20.0, 5.0).is_empty());
+        let theme = dodai_core::themes::all()[0].clone();
+        let count = |s: Sparkline| {
+            let mut app = crate::testing::component_app();
+            app.world_mut().spawn(s.bundle(&theme));
+            app.update();
+            let w = app.world_mut();
+            w.query::<&Node>().iter(w).count()
+        };
+        let base = count(Sparkline::new([1.0, 3.0, 2.0]).marker(dodai_core::math::Marker::None));
+        assert_eq!(
+            count(Sparkline::new([1.0, 3.0, 2.0])),
+            base + 1,
+            "a tip dot"
+        );
+        assert_eq!(
+            count(Sparkline::new([1.0, 3.0, 2.0]).all_points(true)),
+            base + 3
+        );
+        assert!(
+            count(
+                Sparkline::new([1.0, 3.0, 2.0])
+                    .marker(dodai_core::math::Marker::None)
+                    .area(true)
+            ) > base
+        );
+        assert!(
+            count(
+                Sparkline::new([1.0, 3.0, 2.0])
+                    .marker(dodai_core::math::Marker::None)
+                    .smooth(4)
+            ) > base
+        );
     }
 
     #[test]
