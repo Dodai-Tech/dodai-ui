@@ -1,6 +1,7 @@
 //! Chart demo tiles (line/bar, pies, donuts, sparklines, ...).
 
 use super::*;
+use dodai_gpui::follow::PopupPlacement;
 
 /// The chart sections' bodies, built once per render.
 pub(crate) struct ChartDemos {
@@ -532,7 +533,9 @@ impl Showcase {
                     .child(
                         BarChart::new([a.clone(), b.clone()])
                             .labels(months)
-                            .stacked(true),
+                            .stacked(true)
+                            .popup_placement(PopupPlacement::Above)
+                            .popup_title(|i| format!("Month {}", i + 1)),
                     )
                     .into_any_element(),
             ),
@@ -541,7 +544,12 @@ impl Showcase {
                 div()
                     .flex_1()
                     .min_w(px(300.0))
-                    .child(BarChart::new([a, b]).labels(months).horizontal(true))
+                    .child(
+                        BarChart::new([a, b])
+                            .labels(months)
+                            .horizontal(true)
+                            .popup_pinned(false),
+                    )
                     .into_any_element(),
             ),
             (
