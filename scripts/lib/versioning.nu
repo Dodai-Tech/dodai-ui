@@ -41,7 +41,8 @@ export def changelog-section [text: string, version: string]: nothing -> string 
     $body | str join "\n" | str trim
 }
 
-# Crates in dependency order: core must be published before adapters.
+# Crates CI publishes, in dependency order (core before adapters). Charts, dash, iced, dioxus,
+# leptos, yew, egui, slint, tui and the facade are in development and not released yet.
 export def publish-order []: nothing -> list<string> {
-    ["dodai-frost" "dodai-fx" "dodai-spec" "dodai-core" "dodai-icons" "dodai-gpui" "dodai-charts" "dodai-shaders" "dodai-dash" "dodai-iced" "dodai-topcoat" "dodai-dioxus" "dodai-leptos" "dodai-yew" "dodai-bevy" "dodai-egui" "dodai-slint" "dodai-tui" "dodai-ui"]
+    ["dodai-frost" "dodai-fx" "dodai-spec" "dodai-core" "dodai-icons" "dodai-gpui" "dodai-shaders" "dodai-topcoat" "dodai-bevy"]
 }
