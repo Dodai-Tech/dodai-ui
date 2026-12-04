@@ -10,7 +10,89 @@ pub(crate) struct ChartDemos {
     pub charts: Vec<(&'static str, gpui::AnyElement)>,
 }
 
+/// Usage per day and category: `(category, per-day values)`.
+const USAGE: [(&str, [f32; 7]); 3] = [
+    ("Streaming", [30.0, 42.0, 38.0, 55.0, 47.0, 61.0, 52.0]),
+    ("Downloads", [18.0, 22.0, 30.0, 25.0, 33.0, 28.0, 36.0]),
+    ("Browsing", [12.0, 15.0, 11.0, 19.0, 16.0, 21.0, 14.0]),
+];
+const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/// The donut's slices: every category's total, or one day's split when `day` is picked. Pure.
+fn usage_slices(day: Option<usize>) -> Vec<(&'static str, f32)> {
+    USAGE
+        .iter()
+        .map(|(n, v)| (*n, day.map_or_else(|| v.iter().sum(), |d| v[d.min(6)])))
+        .collect()
+}
+
 impl Showcase {
+    /// Bars per day next to a donut of the categories; selecting a day re-cuts the donut,
+    /// selecting a slice shows only that category in the bars. A chip says what is shown.
+    fn usage_card(&self, me: &Entity<Self>, gap: gpui::Pixels) -> gpui::AnyElement {
+        let (day, cat) = (self.usage_day, self.usage_cat);
+        let series: Vec<Series> = USAGE
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| cat.is_none_or(|c| c == *i))
+            .map(|(_, (n, v))| Series::new(*n, v.to_vec()))
+            .collect();
+        let (md, mc, mx) = (me.clone(), me.clone(), me.clone());
+        let mut card = div().flex().flex_col().gap(gap).w_full();
+        if day.is_some() || cat.is_some() {
+            let what = match (day, cat) {
+                (Some(d), Some(c)) => format!("{} · {}", DAYS[d.min(6)], USAGE[c.min(2)].0),
+                (Some(d), None) => DAYS[d.min(6)].to_string(),
+                (None, c) => USAGE[c.unwrap_or(0).min(2)].0.to_string(),
+            };
+            card = card.child(
+                Button::new("usage-clear", format!("Showing {what} ×"))
+                    .variant(ButtonVariant::Secondary)
+                    .on_click(move |_, _, cx| {
+                        mx.update(cx, |s, cx| {
+                            s.usage_day = None;
+                            s.usage_cat = None;
+                            cx.notify();
+                        })
+                    }),
+            );
+        }
+        card.child(
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(gap)
+                .child(
+                    div().flex_1().min_w(px(360.0)).child(
+                        BarChart::new(series)
+                            .labels(DAYS)
+                            .stacked(true)
+                            .selected(day)
+                            .on_select(move |i, _, cx| {
+                                md.update(cx, |s, cx| {
+                                    s.usage_day = i;
+                                    cx.notify();
+                                })
+                            }),
+                    ),
+                )
+                .child(
+                    PieChart::new(usage_slices(day))
+                        .donut(0.6)
+                        .legend(true)
+                        .selected(cat)
+                        .on_select(move |i, _, cx| {
+                            mc.update(cx, |s, cx| {
+                                s.usage_cat = i;
+                                cx.notify();
+                            })
+                        }),
+                ),
+        )
+        .into_any_element()
+    }
+
     pub(crate) fn chart_demos(&mut self, me: &Entity<Self>, cx: &mut Context<Self>) -> ChartDemos {
         let t = theme_of(cx);
         let gap = px(t.spacing.md);
@@ -486,7 +568,9 @@ impl Showcase {
                 .collect()
         };
 
+        let usage = self.usage_card(&me, gap);
         let charts: Vec<(&'static str, gpui::AnyElement)> = vec![
+            ("Bar", usage),
             ("Pie", pies.into_any_element()),
             ("Donut", donuts.into_any_element()),
             ("Sparkline", sparks.into_any_element()),
@@ -922,5 +1006,18 @@ impl Showcase {
             ),
         ];
         ChartDemos { charts }
+    }
+}
+
+#[cfg(test)]
+mod usage_tests {
+    use super::usage_slices;
+
+    #[test]
+    fn a_picked_day_re_cuts_the_donut() {
+        let all = usage_slices(None);
+        assert_eq!(all[0], ("Streaming", 325.0));
+        assert_eq!(usage_slices(Some(1))[1], ("Downloads", 22.0));
+        assert_eq!(usage_slices(Some(99)).len(), 3);
     }
 }

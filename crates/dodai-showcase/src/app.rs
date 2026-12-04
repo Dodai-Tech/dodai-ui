@@ -285,6 +285,8 @@ impl Showcase {
             clicks: 0,
             heat_res: 3,
             heat_grad: 0,
+            usage_day: None,
+            usage_cat: None,
             inst_seen: None,
             excluded_slots: Default::default(),
             demo_seen: None,

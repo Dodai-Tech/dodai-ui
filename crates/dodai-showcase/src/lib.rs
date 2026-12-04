@@ -190,6 +190,9 @@ pub struct Showcase {
     clicks: u32,
     heat_res: usize,
     heat_grad: usize,
+    /// Usage card: the selected day (bars) and category (donut).
+    usage_day: Option<usize>,
+    usage_cat: Option<usize>,
     /// Channel-plan blocks the user toggled: `(band, row, block)`.
     excluded_slots: std::collections::BTreeSet<(usize, usize, usize)>,
     /// When a live chart page last rendered; it repaints every frame while it is showing.
