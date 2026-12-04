@@ -888,17 +888,18 @@ impl PieChart {
                 self.follow.is_interactive().then_some(sel == Some(i)),
             );
             use dodai_gpui::follow::PopupPlacement::{Above, Beside, Over};
-            let (left, top) = match p_place {
-                Over => (mx + 10.0, my - 10.0),
-                Above => (size / 2.0 - 60.0, -70.0),
-                Beside => (size + 6.0, size / 2.0 - 30.0),
+            // Beside: right of the slice's anchor point, flipping left near the window edge.
+            let (left, top, corner) = match p_place {
+                Over => (mx, my, gpui::Corner::TopLeft),
+                Above => (mx, my, gpui::Corner::BottomLeft),
+                Beside => (mx + 6.0, my, gpui::Corner::TopLeft),
             };
             gpui::deferred(
-                div()
-                    .absolute()
-                    .left(px(left))
-                    .top(px(top))
-                    .child(DodaiTooltip::view(text, cx)),
+                div().absolute().left(px(left)).top(px(top)).size_0().child(
+                    gpui::anchored()
+                        .anchor(corner)
+                        .child(DodaiTooltip::view(text, cx)),
+                ),
             )
         });
         let disc = div()

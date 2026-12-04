@@ -77,5 +77,5 @@ Every chart that draws items (bars, slices, points, nodes) behaves the same way:
   `None` = nothing selected; without it the chart keeps its own), events `on_select` (new
   selection, `None` when cleared) and `on_focus` (hovered, else selected).
 - Popup properties: `popup` (bool, default on), `popup_title` (heading per item), `popup_with`
-  (body per item, replaces the chart's lines), `popup_placement` (`Over` default, `Above`,
+  (body per item, replaces the chart's lines), `popup_placement` (`Beside` default: right of the item, flips left at the window edge; `Over`, `Above`,
   `Beside`), `popup_pinned` (default on: the selected item's popup stays open; off = hover only).

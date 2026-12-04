@@ -218,14 +218,19 @@ impl Focus {
         if !(self.popup && self.pinned && self.selected(cx) == Some(i)) {
             return None;
         }
-        let base = div().absolute().flex();
-        let base = match self.placement {
-            Over => base.top_0().w_full().justify_center(),
-            Above => base.bottom_full().w_full().justify_center(),
-            Beside => base.top_0().left_full().ml(gpui::px(6.0)),
+        // A zero-size spot on the item; `anchored` keeps the bubble inside the window by
+        // switching to the other side (right of the item, else its left).
+        let (spot, corner) = match self.placement {
+            Over => (div().left_1_2(), gpui::Corner::TopLeft),
+            Above => (div().left_1_2(), gpui::Corner::BottomLeft),
+            Beside => (div().left_full(), gpui::Corner::TopLeft),
         };
         let tip = dodai_gpui::panel::DodaiTooltip::view(text.to_string(), cx);
-        Some(gpui::deferred(base.child(div().flex_none().child(tip))).into_any_element())
+        let pop = gpui::anchored()
+            .anchor(corner)
+            .offset(gpui::point(gpui::px(6.0), gpui::px(0.0)))
+            .child(tip);
+        Some(gpui::deferred(spot.absolute().top_0().size_0().child(pop)).into_any_element())
     }
 
     /// The popup text of item `i`: the heading (`popup_title`, else the first line of `default`),
