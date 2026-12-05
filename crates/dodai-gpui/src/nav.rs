@@ -579,7 +579,16 @@ impl Segmented {
                 let off = if hovered { p.text } else { p.text_muted };
                 (fill, crate::motion::mix(hsla(off), hsla(on_fg), k))
             };
-            let style = ShapeStyle::from_tokens(&t, fill, None, on && !self.disabled, false);
+            // A lifted segment is outlined and casts the hard shadow, like a selected tab: without
+            // them it is just a fill that sits a few px too high in the strip.
+            let raised = kind == SelectionMotion::Lift && on && !self.disabled;
+            let style = ShapeStyle::from_tokens(
+                &t,
+                fill,
+                raised.then_some(p.border_strong),
+                on && !self.disabled,
+                raised,
+            );
             let mut seg = crate::interact::track(shaped_id(id, &inner, style), &st, cx)
                 .relative()
                 .h(px(t.shape.control_height - 6.0))
