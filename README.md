@@ -116,7 +116,7 @@ Hibari OS is in development. It is planned as an operating system for microcontr
 
 - **Microcontrollers:** the OS for small boards, with UI drawn by [Fusuma](https://github.com/Dodai-Tech/fusuma).
 - **Linux desktop and mobile:** a distribution that uses Fusuma as its rendering engine and UI toolkit.
-- **Dodai UI:** the intended source of the designs, tokens and components. No Dodai crate targets Fusuma yet.
+- **Dodai UI:** the intended source of the designs, tokens and components. On the desktop, Dodai's designs (Dodai, Cyberpunk, Material 3, Neo-Brutalism) will be offered as additional design systems. No Dodai crate targets Fusuma yet.
 
 Nothing of Hibari OS is released.
 
