@@ -593,6 +593,15 @@ function buildSystem(sys, label) {
   const upper = (t) => { if (labelCase === 'uppercase') t.textCase = 'UPPER'; return t; };
   const T = (s, size = 14, fill = 'color/text') => text(s, size, fill);
   const dot = (d, fill, stroke) => { const e = figma.createEllipse(); e.resize(d, d); bindFill(e, fill); if (stroke) bindStroke(e, stroke); return e; };
+  // A progress track in the design's own track, fill and outline colours: the fill sits inside the
+  // outline, like the toolkits draw it (Neo-Brutalism's thick black outline, Material's none).
+  const progressTrack = (w, filled) => {
+    const th = sz('bar-thickness'), bw = Math.min(num('shape/border-width'), th / 3);
+    const track = box({ w, h: th, pad: [bw, bw], gap: 0, align: 'MIN', fill: 'kit/progress-track', stroke: 'kit/progress-border', sw: bw || 1, round: 999 });
+    if (bw === 0) track.strokes = [];
+    track.appendChild(bar(filled - 2 * bw, th - 2 * bw, 'kit/progress-fill'));
+    return track;
+  };
   const bar = (w, h, fill, r = h / 2) => { const e = figma.createRectangle(); e.resize(w, h); e.cornerRadius = r; bindFill(e, fill); return e; };
   const field = (s, w = 200, muted = true, o = {}) => box({ w, h: num('shape/control-height'), pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, gap: 8, ...o }, T(s, 14, muted ? 'color/text-muted' : 'color/text'));
   const ch = (s = 'v') => ico(s === '^' ? 'chevron_up' : 'chevron_down', 16, 'color/text-muted');
@@ -650,7 +659,7 @@ function buildSystem(sys, label) {
     ico('info', 18, 'kit/alert-info-banner-fg'), T('Update available', 14, 'kit/alert-info-banner-fg')));
   put('Spinner', (() => { const e = figma.createEllipse(); e.resize(32, 32); e.fills = []; bindStroke(e, 'color/primary'); e.strokeWeight = 3; e.arcData = { startingAngle: 0, endingAngle: 4.7, innerRadius: 0.8 }; return e; })());
   put('CircularProgress', (() => { const g = box({ w: 40, h: 40, main: 'CENTER' }); g.layoutMode = 'NONE'; const e = figma.createEllipse(); e.resize(40, 40); e.fills = []; bindStroke(e, 'color/surface-container-highest'); e.strokeWeight = 4; g.appendChild(e); const a = figma.createEllipse(); a.resize(40, 40); a.fills = []; bindStroke(a, 'color/primary'); a.strokeWeight = 4; a.arcData = { startingAngle: -1.57, endingAngle: 2.9, innerRadius: 0.88 }; g.appendChild(a); const t = T('70', 12); g.appendChild(t); t.x = 20 - t.width / 2; t.y = 20 - t.height / 2; return g; })());
-  put('IndeterminateBar', box({ w: 200, h: sz('bar-thickness'), round: 999, fill: 'color/surface-container-highest' }, bar(70, sz('bar-thickness'), 'color/primary')));
+  put('IndeterminateBar', progressTrack(200, 70));
   put('Skeleton', box({ dir: 'V', align: 'MIN', gap: 8 }, bar(200, 14, 'color/surface-container-highest', 4), bar(140, 14, 'color/surface-container-highest', 4), bar(200, 64, 'color/surface-container-highest', 8)));
   put('Divider', bar(200, sz('hairline'), 'color/border', 0));
   put('Kbd', box({ pad: [8, 3], fill: 'color/surface-container-high', stroke: 'color/border-strong', round: 4 }, T('⌘ K', 12)));
@@ -769,7 +778,7 @@ function buildSystem(sys, label) {
   put('FabMenu', box({ dir: 'V', align: 'MAX', gap: 8 }, ...['Photo', 'File'].map((s) => box({ h: 36, pad: [14, 0], fill: 'color/secondary-container', round: 999, gap: 8 }, T(s, 13, 'color/on-secondary-container'))), box({ w: 56, h: 56, main: 'CENTER', fill: 'color/primary-container', round: 16 }, ico('close', 24, 'color/on-primary-container'))));
   put('InputBox', box({ w: 260, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, gap: 8 }, T('$', 14, 'color/text-muted'), T('120.00', 14), bar(8, 1, 'color/surface', 0), T('USD', 12, 'color/text-muted')));
   put('ListItem', box({ w: 280, h: 56, pad: [16, 0], gap: 16, fill: 'color/list-selected', round: 8 }, ico('folder', 22, 'color/primary'), box({ dir: 'V', align: 'MIN', gap: 0 }, T('Selected row', 15), T('Supporting text', 12, 'color/text-muted'))));
-  put('ProgressBar', box({ w: 220, h: sz('bar-thickness'), round: 999, fill: 'color/surface-container-highest' }, bar(140, sz('bar-thickness'), 'color/primary')));
+  put('ProgressBar', progressTrack(220, 140));
   put('Tag', box({ gap: 8 }, ...[['info', 'Info'], ['success', 'Done'], ['warning', 'Wait'], ['danger', 'Error']].map(([r, s]) => box({ pad: [num('space/sm'), num('space/xs') / 2], fill: `color/${r}`, round: 999, cut: 'tag' }, upper(T(s, num('font/size/xs'), 'color/background'))))));
   put('TreeNavigation', box({ dir: 'V', align: 'MIN', gap: 0, w: 220 }, box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_down', 14, 'color/text-muted'), T('Designs', 14)), box({ w: 220, h: 32, pad: [28, 0], gap: 6, fill: 'color/selection', round: 6 }, T('Dodai', 14, 'color/primary')), box({ w: 220, h: 32, pad: [28, 0], gap: 6 }, T('Material', 14)), box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_right', 14, 'color/text-muted'), T('Settings', 14))));
   put('Column', box({ w: 260, h: 40, pad: [12, 0], fill: 'color/surface-container', stroke: 'color/border', gap: 6, main: 'SPACE_BETWEEN' }, box({ gap: 4 }, T('Name', 12, 'color/text-muted'), ico('chevron_up', 12, 'color/text-muted')), bar(2, 18, 'color/outline-variant', 1)));

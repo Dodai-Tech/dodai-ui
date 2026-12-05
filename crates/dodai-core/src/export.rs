@@ -299,6 +299,11 @@ fn kit_tokens(t: &Theme) -> Vec<(String, String)> {
         v.push((format!("{k}-pad-x"), px(s.padding.0)));
         v.push((format!("{k}-pad-y"), px(s.padding.1)));
     }
+    // The progress bar's track, fill and outline, which differ per design.
+    let bar = t.progress(None);
+    v.push(("progress-track".into(), col(Some(bar.track))));
+    v.push(("progress-fill".into(), col(Some(bar.fill))));
+    v.push(("progress-border".into(), col(Some(bar.border))));
     v
 }
 
@@ -565,6 +570,26 @@ mod tests {
             "\"dodai.mode\":\"{}\"",
             if t.is_dark() { "dark" } else { "light" }
         )));
+    }
+
+    #[test]
+    fn exports_the_progress_bar_colours_the_design_file_draws() {
+        let t = crate::themes::neutral();
+        let j = theme_tokens_json(&t);
+        let bar = t.progress(None);
+        for (k, c) in [
+            ("progress-track", bar.track),
+            ("progress-fill", bar.fill),
+            ("progress-border", bar.border),
+        ] {
+            assert!(
+                j.contains(&format!(
+                    "\"{k}\":{{\"$type\":\"color\",\"$value\":\"{}\"",
+                    c.to_hex()
+                )),
+                "missing or wrong {k}"
+            );
+        }
     }
 
     #[test]
