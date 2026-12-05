@@ -627,7 +627,11 @@ function buildSystem(sys, label) {
   put('ColorPicker', box({ gap: 8 }, ...['primary', 'secondary', 'tertiary', 'info', 'success', 'warning', 'danger'].map((r, i) => dot(28, `color/${r}`, i === 0 ? 'color/text' : null))));
 
   // Actions
-  put('IconButton', box({ w: sz('touch-target'), h: sz('touch-target'), main: 'CENTER', round: 999, stroke: 'color/outline' }, ico('heart', 18)));
+  // A design with thick outlines and no cut corners (Neo-Brutalism) draws the button as its outline variant.
+  const outlined = num('shape/border-width') >= 2 && num('shape/chamfer') === 0;
+  put('IconButton', outlined
+    ? box({ w: num('shape/control-height'), h: num('shape/control-height'), main: 'CENTER', fill: 'button/outline-idle-bg', stroke: 'button/outline-idle-border', sw: num('shape/border-width') }, ico('heart', 18))
+    : box({ w: sz('touch-target'), h: sz('touch-target'), main: 'CENTER', round: 999, stroke: 'color/outline' }, ico('heart', 18)));
   put('Fab', box({ w: 56, h: 56, main: 'CENTER', fill: 'kit/fab-bg', round: true, cut: 'fab' }, ico('plus', 26, 'kit/fab-fg')));
   put('ExtendedFab', box({ h: 56, pad: [20, 0], fill: 'color/primary-container', round: 16, gap: 8 }, ico('plus', 22, 'color/on-primary-container'), T('Create', 15, 'color/on-primary-container')));
   put('SplitButton', box({ gap: 1 }, box({ h: ctrl, pad: [16, 0], fill: 'color/primary', round: 8 }, T('Save', 15, 'color/on-primary')), box({ h: ctrl, pad: [10, 0], fill: 'color/primary', round: 8 }, ico('chevron_down', 14, 'color/on-primary'))));
