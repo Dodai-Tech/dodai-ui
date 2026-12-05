@@ -110,6 +110,16 @@ just run-gpui          # native gallery of every component, chart, shader and an
 
 The `Design` and `Theme` pickers at the top switch designs live.
 
+## Hibari OS
+
+Hibari OS is in development. It is planned as an operating system for microcontrollers and as a Linux distribution for the desktop and for mobile devices.
+
+- **Microcontrollers:** the OS for small boards, with UI drawn by [Fusuma](https://github.com/Dodai-Tech/fusuma).
+- **Linux desktop and mobile:** a distribution that uses Fusuma as its rendering engine and UI toolkit.
+- **Dodai UI:** the intended source of the designs, tokens and components. No Dodai crate targets Fusuma yet.
+
+Nothing of Hibari OS is released.
+
 ## Design spec (OpenPencil)
 
 Tokens, a component catalog (129 components) and a written spec for each design are generated into [`dist/design/`](dist/design), together with an OpenPencil `.fig` file bound to the token variables. It draws the components, charts, icons, frosted glass, surface textures and shaders of each design. The gpui implementation is compared against it pixel by pixel. See [docs/DESIGN.md](docs/DESIGN.md); regenerate with `just design`.
