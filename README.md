@@ -70,7 +70,7 @@ Every toolkit uses the same component, property and event names. The names are f
 | [`dodai-bevy`](crates/dodai-bevy) | [Bevy](https://bevyengine.org) 0.20 | **Released.** `bevy_ui` components, chamfer material, hard shadows, glass, scanlines, charts. |
 | [`dodai-topcoat`](crates/dodai-topcoat) | Web, server-rendered HTML | **Released.** CSS custom properties, `.dodai-*` classes, one stylesheet per design, typed builders. |
 | [`dodai-iced`](crates/dodai-iced), [`dodai-dioxus`](crates/dodai-dioxus), [`dodai-leptos`](crates/dodai-leptos), [`dodai-yew`](crates/dodai-yew), [`dodai-egui`](crates/dodai-egui), [`dodai-slint`](crates/dodai-slint), [`dodai-tui`](crates/dodai-tui) | Iced, Dioxus, Leptos, Yew, egui, Slint, terminal | In development. |
-| Fusuma | [Fusuma](https://github.com/Dodai-Tech/fusuma), the Rust UI toolkit and rendering engine planned for the Linux desktop version of Hibari OS | Planned, in development. A `dodai-fusuma` crate follows once Fusuma is finished. |
+| `dodai-fusuma` | [Fusuma](https://github.com/Dodai-Tech/fusuma), the Rust UI toolkit and rendering engine for Hibari OS (see below) | Planned. The crate follows once Fusuma is finished; it is not in the repo yet. |
 | [`dodai-freya`](crates/dodai-freya), [`dodai-xilem`](crates/dodai-xilem) | Freya, xilem | In development, separate workspaces. |
 
 ### Building blocks
