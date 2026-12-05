@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/dodai-actions.jpg" alt="The Dodai design in gpui: frosted glass, rounded buttons, a violet-to-teal backdrop">
+  <img src="assets/screenshots/dodai-actions.webp" alt="The Dodai design in gpui: frosted glass, rounded buttons, a violet-to-teal backdrop">
 </p>
 
 ## The four designs
@@ -34,12 +34,12 @@ Each design is a full system with its own palette, type, shape language, effects
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/screenshots/cyberpunk-actions.jpg" alt="Cyberpunk design in gpui"><br><sub><b>Cyberpunk</b> · chamfered, neon, uppercase</sub></td>
-    <td width="50%"><img src="assets/screenshots/material-actions.jpg" alt="Material 3 design in gpui"><br><sub><b>Material 3</b> · tonal, rounded, state layers</sub></td>
+    <td width="50%"><img src="assets/screenshots/dodai-actions.webp" alt="Dodai design in gpui"><br><sub><b>Dodai</b> · frosted glass</sub></td>
+    <td width="50%"><img src="assets/screenshots/cyberpunk-actions.webp" alt="Cyberpunk design in gpui"><br><sub><b>Cyberpunk</b> · chamfered, neon, uppercase</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="assets/screenshots/neobrutalism-actions.jpg" alt="Neo-Brutalism design in gpui"><br><sub><b>Neo-Brutalism</b> · outlines and hard shadows</sub></td>
-    <td width="50%"><img src="assets/screenshots/dodai-actions.jpg" alt="Dodai design in gpui"><br><sub><b>Dodai</b> · frosted glass</sub></td>
+    <td width="50%"><img src="assets/screenshots/material-actions.webp" alt="Material 3 design in gpui"><br><sub><b>Material 3</b> · tonal, rounded, state layers</sub></td>
+    <td width="50%"><img src="assets/screenshots/neobrutalism-actions.webp" alt="Neo-Brutalism design in gpui"><br><sub><b>Neo-Brutalism</b> · outlines and hard shadows</sub></td>
   </tr>
 </table>
 
@@ -51,12 +51,12 @@ The same 70+ charts (line, area, bar, pie, radar, sankey, treemap, gauges, KPI t
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/screenshots/dodai-charts.jpg" alt="Charts in the Dodai design"></td>
-    <td width="50%"><img src="assets/screenshots/cyberpunk-charts.jpg" alt="Charts in the Cyberpunk design"></td>
+    <td width="50%"><img src="assets/screenshots/dodai-charts.webp" alt="Charts in the Dodai design"></td>
+    <td width="50%"><img src="assets/screenshots/cyberpunk-charts.webp" alt="Charts in the Cyberpunk design"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="assets/screenshots/material-charts.jpg" alt="Charts in the Material 3 design"></td>
-    <td width="50%"><img src="assets/screenshots/neobrutalism-charts.jpg" alt="Charts in the Neo-Brutalism design"></td>
+    <td width="50%"><img src="assets/screenshots/material-charts.webp" alt="Charts in the Material 3 design"></td>
+    <td width="50%"><img src="assets/screenshots/neobrutalism-charts.webp" alt="Charts in the Neo-Brutalism design"></td>
   </tr>
 </table>
 
