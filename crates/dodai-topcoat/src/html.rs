@@ -790,7 +790,7 @@ pub fn page_slots(page: usize, pages: usize) -> Vec<Option<usize>> {
 pub fn pagination(cx: &Cx, pages: usize, page: usize, attrs: &dyn Fn(usize) -> String) -> String {
     let nav = |label: IconId, to: usize, off: bool| {
         format!(
-            "<button class=\"dodai-btn dodai-btn--ghost dodai-btn--sm dodai-btn--icon\"{} {}>{}</button>",
+            "<button class=\"dodai-btn dodai-btn--outline dodai-btn--sm dodai-btn--icon\"{} {}>{}</button>",
             if off { " disabled" } else { "" },
             attrs(to),
             icon(cx, label, 16, false)

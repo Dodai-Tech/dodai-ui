@@ -268,8 +268,13 @@ pub fn breadcrumb(crumbs: &[&str]) -> impl Bundle {
     )
 }
 
-/// A page strip `1 … n` with `current` (zero-based) selected.
+/// A page bar: outlined previous and next buttons around a window of at most seven slots
+/// (first, last and the pages near `current`, gaps as `…`), as the gpui `Pagination` draws it.
+/// `current` is zero-based.
 pub fn pagination(pages: usize, current: usize) -> impl Bundle {
+    use crate::widgets::ButtonSpec;
+    use dodai_core::paging::{page_window, PageItem};
+    use dodai_core::{ButtonVariant, ControlSize};
     (
         Node {
             align_items: AlignItems::Center,
@@ -277,19 +282,37 @@ pub fn pagination(pages: usize, current: usize) -> impl Bundle {
             ..default()
         },
         Children::spawn(SpawnWith(move |c: &mut Spawner| {
-            for p in 0..pages {
+            c.spawn(
+                ButtonSpec::new("", ButtonVariant::Outline)
+                    .icon(dodai_icons::IconId::ChevronLeft)
+                    .size(ControlSize::Small)
+                    .disabled(current == 0)
+                    .bundle(),
+            );
+            for slot in page_window(current + 1, pages, 7) {
+                let PageItem::Page(p) = slot else {
+                    c.spawn(text("…", TextRole::Muted));
+                    continue;
+                };
                 c.spawn((
                     kit_pressable(Kit::Page {
-                        selected: p == current,
+                        selected: p - 1 == current,
                     }),
                     Node {
                         min_width: Val::Px(32.0),
                         justify_content: JustifyContent::Center,
                         ..default()
                     },
-                    children![text((p + 1).to_string(), TextRole::Control)],
+                    children![text(p.to_string(), TextRole::Control)],
                 ));
             }
+            c.spawn(
+                ButtonSpec::new("", ButtonVariant::Outline)
+                    .icon(dodai_icons::IconId::ChevronRight)
+                    .size(ControlSize::Small)
+                    .disabled(current + 1 >= pages)
+                    .bundle(),
+            );
         })),
     )
 }
@@ -364,7 +387,8 @@ mod tests {
         assert_eq!(kit_of(&w, kids[1]), Kit::Segment { selected: true });
         assert_eq!(kit_of(&w, kids[0]), Kit::Segment { selected: false });
         let p = w.spawn(pagination(5, 2)).id();
-        assert_eq!(w.get::<Children>(p).unwrap().len(), 5);
+        // prev + 5 pages + next
+        assert_eq!(w.get::<Children>(p).unwrap().len(), 7);
         // crumbs: 3 labels + 2 separators
         let b = w.spawn(breadcrumb(&["a", "b", "c"])).id();
         assert_eq!(w.get::<Children>(b).unwrap().len(), 5);

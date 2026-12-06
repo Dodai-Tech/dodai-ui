@@ -1302,7 +1302,7 @@ pub fn spawn(p: &mut ChildSpawnerCommands, node: &Demo, cx: &Cx) {
             .with_children(|c| {
                 let go = |i: usize| Bound::Act(Action::Set(bind.key.clone(), Value::Index(i)));
                 c.spawn((
-                    ButtonSpec::new("", ButtonVariant::Ghost)
+                    ButtonSpec::new("", ButtonVariant::Outline)
                         .icon(IconId::ChevronLeft)
                         .size(ControlSize::Small)
                         .disabled(at == 0)
@@ -1330,7 +1330,7 @@ pub fn spawn(p: &mut ChildSpawnerCommands, node: &Demo, cx: &Cx) {
                     });
                 }
                 c.spawn((
-                    ButtonSpec::new("", ButtonVariant::Ghost)
+                    ButtonSpec::new("", ButtonVariant::Outline)
                         .icon(IconId::ChevronRight)
                         .size(ControlSize::Small)
                         .disabled(at + 1 >= *pages)
