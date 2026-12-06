@@ -85,11 +85,11 @@ fn nav_item(
     };
     let tail = if page {
         format!(
-            "<span class=\"dodai-caption\">{}</span>",
+            "<span class=\"dodai-caption dodai-nav__txt\">{}</span>",
             html::icon(cx, chevron, 14, false)
         )
     } else {
-        "<span style=\"width:14px\"></span>".to_string()
+        "<span class=\"dodai-nav__txt\" style=\"width:14px\"></span>".to_string()
     };
     html::kit_box(
         cx,
@@ -99,7 +99,7 @@ fn nav_item(
         true,
         &press(action),
         &format!(
-            "{}<span class=\"dodai-label\" style=\"color:inherit;flex:1;text-align:start\">{}</span><span class=\"dodai-caption\">{count}</span>{tail}",
+            "{}<span class=\"dodai-label dodai-nav__txt\" style=\"color:inherit;flex:1;text-align:start\">{}</span><span class=\"dodai-caption dodai-nav__txt\">{count}</span>{tail}",
             html::icon(cx, ic, 16, false),
             esc(label)
         ),
@@ -173,7 +173,7 @@ pub fn sidebar(m: &Showcase, cx: &Cx) -> String {
         if listed {
             for t in m.listed(i).iter().map(|s| s.title) {
                 nav.push_str(&format!(
-                    "<div style=\"padding-left:16px;width:100%\">{}</div>",
+                    "<div class=\"dodai-nav__sub\" style=\"padding-left:16px;width:100%\">{}</div>",
                     html::kit_box(
                         cx,
                         Kit::Row {
@@ -193,7 +193,7 @@ pub fn sidebar(m: &Showcase, cx: &Cx) -> String {
         }
     }
     format!(
-        "<aside id=\"side\" class=\"dodai-side\"><div style=\"display:flex;align-items:center;justify-content:space-between\"><div style=\"display:flex;align-items:center;gap:var(--dodai-space-sm)\"><img src=\"{logo}\" alt=\"\" style=\"width:calc(var(--dodai-size-xl) * 1.6);height:calc(var(--dodai-size-xl) * 1.6);flex:none\"><h2>Dodai UI</h2></div>{fold}</div>{}<nav class=\"dodai-side__nav\">{nav}</nav><span class=\"dodai-caption\">{}</span></aside>",
+        "<aside id=\"side\" class=\"dodai-side\"><div class=\"dodai-side__head\" style=\"display:flex;align-items:center;justify-content:space-between\"><div style=\"display:flex;align-items:center;gap:var(--dodai-space-sm)\"><img src=\"{logo}\" alt=\"\" style=\"width:calc(var(--dodai-size-xl) * 1.6);height:calc(var(--dodai-size-xl) * 1.6);flex:none\"><h2>Dodai UI</h2></div><span class=\"dodai-nav__txt\">{fold}</span></div><div class=\"dodai-nav__txt\">{}</div><nav class=\"dodai-side__nav\">{nav}</nav><span class=\"dodai-caption dodai-nav__txt\">{}</span></aside>",
         html::text_input(
             cx,
             m.filter(),
