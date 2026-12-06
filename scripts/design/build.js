@@ -660,9 +660,13 @@ function buildSystem(sys, label) {
     if (s === '…') return box({ w: 20, h: 36, main: 'CENTER' }, T(s, 14, 'color/text-muted'));
     return box({ w: 36, h: 36, main: 'CENTER', round: 8, fill: sel ? 'color/primary' : (outlined ? 'color/background' : null), stroke: (sel && !outlined) ? null : 'color/border', sw: outlined ? num('shape/border-width') : undefined }, s === '‹' ? ico('chevron_left', 18) : s === '›' ? ico('chevron_right', 18) : T(s, 14, sel ? 'color/on-primary' : 'color/text'));
   })));
-  put('Stepper', box({ gap: 8 }, ...[1, 2, 3].flatMap((n, i) => [box({ w: 28, h: 28, main: 'CENTER', round: 999, fill: n <= 2 ? 'color/primary' : null, stroke: n <= 2 ? null : 'color/outline' }, T(String(n), 13, n <= 2 ? 'color/on-primary' : 'color/text-muted')), ...(i < 2 ? [bar(32, 2, n < 2 ? 'color/primary' : 'color/outline-variant')] : [])])));
+  // gpui: Account, Profile, Done with the second current; a circle, its label, then a line to the next.
+  put('Stepper', box({ gap: 6 }, ...['Account', 'Profile', 'Done'].flatMap((label, i) => [
+    box({ w: 28, h: 28, main: 'CENTER', round: 999, fill: i <= 1 ? 'color/primary' : null, stroke: i <= 1 ? null : 'color/outline' }, i === 0 ? ico('check', 16, 'color/on-primary') : T(String(i + 1), 13, i === 1 ? 'color/on-primary' : 'color/text-muted')),
+    T(label, 14, i <= 1 ? 'color/text' : 'color/text-muted'),
+    ...(i < 2 ? [bar(20, 2, i === 0 ? 'color/primary' : 'color/outline-variant')] : [])])));
   put('TreeView', box({ dir: 'V', align: 'MIN', gap: 2, w: 200 }, T('v src', 14), box({ pad: [16, 0] }, T('lib.rs', 14, 'color/text-muted')), box({ pad: [16, 0], fill: 'color/selection', round: 6 }, T('main.rs', 14)), T('> docs', 14)));
-  put('Menu', box({ dir: 'V', align: 'MIN', w: 200, pad: [0, 8], fill: 'color/surface-container', stroke: 'color/border', round: true, gap: 0 }, ...['Cut', 'Copy', 'Paste'].map((s, i) => box({ w: 200, h: 40, pad: [16, 0], fill: i === 1 ? 'color/selection' : null }, T(s, 14)))));
+  put('Menu', box({ dir: 'V', align: 'MIN', w: 200, pad: [0, 8], fill: 'color/surface-container', stroke: 'color/border', round: true, gap: 0 }, ...['Open', 'Save'].map((s, i) => box({ w: 200, h: 34, pad: [16, 0], fill: null }, T(s, 14)))));
   put('DropdownMenu', box({ dir: 'V', align: 'MIN', gap: 4 }, box({ w: 140, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, main: 'SPACE_BETWEEN' }, T('Actions', 14), ch()), box({ dir: 'V', align: 'MIN', w: 180, pad: [0, 6], fill: 'color/surface-container', stroke: 'color/border', round: true, gap: 0 }, ...['Edit', 'Share'].map((s) => box({ w: 180, h: 36, pad: [12, 0] }, T(s, 14))))));
   put('Tabs', box({ gap: 0 }, ...['One', 'Two', 'Three'].map((s, i) => box({ dir: 'V', pad: [20, 12], gap: 8 }, T(s, 15, i === 0 ? 'color/primary' : 'color/text-muted'), bar(48, 3, i === 0 ? 'color/primary' : 'color/border')))));
   put('Accordion', box({ dir: 'V', align: 'MIN', w: 280, stroke: 'color/border', round: true, gap: 0 }, box({ w: 280, h: 44, pad: [16, 0], main: 'SPACE_BETWEEN' }, T('Section', 15), ch('^')), box({ w: 280, pad: [16, 8] }, T('Expanded content', 13, 'color/text-muted'))));
