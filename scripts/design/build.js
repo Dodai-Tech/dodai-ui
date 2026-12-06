@@ -661,7 +661,7 @@ function buildSystem(sys, label) {
     return box({ w: 36, h: 36, main: 'CENTER', round: 8, fill: sel ? 'color/primary' : (outlined ? 'color/background' : null), stroke: (sel && !outlined) ? null : 'color/border', sw: outlined ? num('shape/border-width') : undefined }, s === '‹' ? ico('chevron_left', 18) : s === '›' ? ico('chevron_right', 18) : T(s, 14, sel ? 'color/on-primary' : 'color/text'));
   })));
   // gpui: Account, Profile, Done with the second current; a circle, its label, then a line to the next.
-  put('Stepper', box({ gap: 6 }, ...['Account', 'Profile', 'Done'].flatMap((label, i) => [
+  put('Stepper', box({ gap: 6 }, ...['Cart', 'Ship', 'Pay'].flatMap((label, i) => [
     box({ w: 28, h: 28, main: 'CENTER', round: 999, fill: i <= 1 ? 'color/primary' : null, stroke: i <= 1 ? null : 'color/outline' }, i === 0 ? ico('check', 16, 'color/on-primary') : T(String(i + 1), 13, i === 1 ? 'color/on-primary' : 'color/text-muted')),
     T(label, 14, i <= 1 ? 'color/text' : 'color/text-muted'),
     ...(i < 2 ? [bar(20, 2, i === 0 ? 'color/primary' : 'color/outline-variant')] : [])])));
