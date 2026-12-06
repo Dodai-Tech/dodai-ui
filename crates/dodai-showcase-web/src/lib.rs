@@ -110,6 +110,24 @@ pub extern "C" fn out_len() -> usize {
     lock().out.len()
 }
 
+/// The keyboard scripts of the page (`dodai_topcoat::keyboard_scripts`), loaded once by the host.
+fn scripts() -> &'static str {
+    static S: OnceLock<String> = OnceLock::new();
+    S.get_or_init(dodai_topcoat::keyboard_scripts)
+}
+
+/// Start of the keyboard scripts (UTF-8).
+#[no_mangle]
+pub extern "C" fn scripts_ptr() -> *const u8 {
+    scripts().as_ptr()
+}
+
+/// Length of the keyboard scripts.
+#[no_mangle]
+pub extern "C" fn scripts_len() -> usize {
+    scripts().len()
+}
+
 /// Start of the text the last action asked to copy.
 #[no_mangle]
 pub extern "C" fn copy_ptr() -> *const u8 {

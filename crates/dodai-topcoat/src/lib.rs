@@ -778,6 +778,22 @@ open=open.filter(function(o){if(o.c.isConnected)return true;\
 if(o.r&&o.r.isConnected&&(!document.activeElement||document.activeElement===document.body))o.r.focus();\
 return false})}).observe(document.body,{childList:true,subtree:true})})();";
 
+/// Every keyboard and overlay script above in one string, to load once per page (a page that
+/// wants them all, like the showcase, calls this instead of listing each one).
+pub fn keyboard_scripts() -> String {
+    [
+        TABS_SCRIPT,
+        MENU_SCRIPT,
+        LIST_SCRIPT,
+        PAGER_SCRIPT,
+        TREE_SCRIPT,
+        CAROUSEL_SCRIPT,
+        STEPPER_SCRIPT,
+        OVERLAY_SCRIPT,
+    ]
+    .concat()
+}
+
 /// Inline script: exposes `dodaiTheme.next()/prev()/set(id)`, persists the
 /// choice in `localStorage` and applies `data-theme` on `<html>` before paint.
 /// Wire buttons with `data-dodai-theme-next` / `data-dodai-theme-prev`.
