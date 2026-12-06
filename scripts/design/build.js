@@ -644,7 +644,10 @@ function buildSystem(sys, label) {
   put('Segmented', outlined
     // Neo-Brutalism: a thick outlined strip, the chosen segment a primary block inside it.
     ? box({ gap: 0, pad: [2, 2], fill: 'color/background', stroke: 'color/border', sw: num('shape/border-width'), round: true }, ...['Day', 'Week', 'Month'].map((s, i) => box({ h: sz('segmented-height') - 8, pad: [16, 0], fill: i === 0 ? 'color/primary' : null, stroke: i === 0 ? 'color/border' : null, sw: 2, round: true }, T(s, 14, i === 0 ? 'color/on-primary' : 'color/text'))))
-    : box({ gap: 0, stroke: 'color/outline', round: 999 }, ...['Day', 'Week', 'Month'].map((s, i) => box({ h: sz('segmented-height'), pad: [16, 0], fill: i === 1 ? 'color/secondary-container' : null }, T(s, 14, i === 1 ? 'color/on-secondary-container' : 'color/text')))));
+    // gpui: the first segment is chosen (a check before its label), thin dividers between segments.
+    : box({ gap: 0, stroke: 'color/outline', round: 999 }, ...['Day', 'Week', 'Month'].flatMap((s, i) => [
+      ...(i > 0 ? [bar(1, sz('segmented-height') - 2, 'color/outline')] : []),
+      box({ h: sz('segmented-height'), pad: [12, 0], gap: 6, fill: i === 0 ? 'color/secondary-container' : null, round: 999 }, ...(i === 0 ? [ico('check', 18, 'color/on-secondary-container')] : []), T(s, 14, i === 0 ? 'color/on-secondary-container' : 'color/text'))])));
   put('Toolbar', box({ pad: [8, 6], fill: 'color/surface-container', round: true, gap: 4 }, ...['format_bold', 'format_italic', 'format_underlined', 'list_bullets'].map((s) => box({ w: 32, h: 32, main: 'CENTER', round: 6 }, ico(s, 18)))));
 
   // Navigation
