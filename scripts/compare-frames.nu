@@ -35,6 +35,8 @@ def main [
     }
     if $wid == "" { error make { msg: "no window (Screen Recording permission?)" } }
     ^screencapture -x -o -l $wid $"($out)/shot.png"
+    # the screenshot carries the display profile; convert to sRGB so colours equal the design tokens
+    ^magick $"($out)/shot.png" -profile "/System/Library/ColorSync/Profiles/sRGB Profile.icc" $"($out)/shot.png"
     ^pkill -x frames | complete | ignore
     try { job kill $pid }
     let win = (open $manifest --raw | lines | first | split row "\t")
