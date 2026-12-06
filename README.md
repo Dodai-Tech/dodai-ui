@@ -27,19 +27,19 @@ Each design is a full system with its own palette, type, shape language, effects
 
 | | Design | Character | Themes |
 |---|---|---|---|
-| 🪟 | **Dodai** | Frosted glass over a living backdrop. Rounded corners, soft depth, light and dark. | Dodai Dark, Dodai Light |
-| 🌆 | **Cyberpunk** | Black surfaces, neon accents, 45° chamfered corners, uppercase tracked labels, glow and optional CRT scanlines. No round corners. | Yellow, Cyan, Red, each dark and light |
-| 🎨 | **Material 3** | The M3 specs: tonal containers, state layers, pill buttons, 28 px dialogs, soft elevation, 80 px navigation. | Material, Material Dark |
-| 🧱 | **Neo-Brutalism** | 2 px black outlines, hard offset shadows, flat colour blocks, buttons that sink into their shadow. | 14 themes: seven accents, light and dark |
+| 🪟 | **[Dodai](docs/designs/dodai.md)** | Frosted glass over a living backdrop. Rounded corners, soft depth, light and dark. | Dodai Dark, Dodai Light |
+| 🌆 | **[Cyberpunk](docs/designs/cyberpunk.md)** | Black surfaces, neon accents, 45° chamfered corners, uppercase tracked labels, glow and optional CRT scanlines. No round corners. | Yellow, Cyan, Red, each dark and light |
+| 🎨 | **[Material 3](docs/designs/material.md)** | The M3 specs: tonal containers, state layers, pill buttons, 28 px dialogs, soft elevation, 80 px navigation. | Material, Material Dark |
+| 🧱 | **[Neo-Brutalism](docs/designs/neobrutalism.md)** | 2 px black outlines, hard offset shadows, flat colour blocks, buttons that sink into their shadow. | 14 themes: seven accents, light and dark |
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/screenshots/dodai-actions.webp" alt="Dodai design in gpui"><br><sub><b>Dodai</b> · frosted glass</sub></td>
-    <td width="50%"><img src="assets/screenshots/cyberpunk-actions.webp" alt="Cyberpunk design in gpui"><br><sub><b>Cyberpunk</b> · chamfered, neon, uppercase</sub></td>
+    <td width="50%"><img src="assets/screenshots/dodai-actions.webp" alt="Dodai design in gpui"><br><sub><b><a href="docs/designs/dodai.md">Dodai</a></b> · frosted glass</sub></td>
+    <td width="50%"><img src="assets/screenshots/cyberpunk-actions.webp" alt="Cyberpunk design in gpui"><br><sub><b><a href="docs/designs/cyberpunk.md">Cyberpunk</a></b> · chamfered, neon, uppercase</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="assets/screenshots/material-actions.webp" alt="Material 3 design in gpui"><br><sub><b>Material 3</b> · tonal, rounded, state layers</sub></td>
-    <td width="50%"><img src="assets/screenshots/neobrutalism-actions.webp" alt="Neo-Brutalism design in gpui"><br><sub><b>Neo-Brutalism</b> · outlines and hard shadows</sub></td>
+    <td width="50%"><img src="assets/screenshots/material-actions.webp" alt="Material 3 design in gpui"><br><sub><b><a href="docs/designs/material.md">Material 3</a></b> · tonal, rounded, state layers</sub></td>
+    <td width="50%"><img src="assets/screenshots/neobrutalism-actions.webp" alt="Neo-Brutalism design in gpui"><br><sub><b><a href="docs/designs/neobrutalism.md">Neo-Brutalism</a></b> · outlines and hard shadows</sub></td>
   </tr>
 </table>
 
