@@ -12,7 +12,7 @@
 //! Nothing here depends on a toolkit.
 
 pub mod catalog;
-pub mod charts;
+pub use dodai_charts::scene as charts;
 pub mod commands;
 pub mod icon_actions;
 pub mod icons;

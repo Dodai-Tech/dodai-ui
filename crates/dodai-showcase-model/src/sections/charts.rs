@@ -1,12 +1,12 @@
 //! Charts: every chart type of the gpui showcase, drawn as polygons, strokes and dots, live.
 
-use dodai_charts::layers::StackOffset;
+use dodai_charts::scene::gallery::GALLERY;
 
 use crate::b::*;
 use crate::catalog::{Ctx, Section};
 use crate::charts as ch;
-use crate::charts::basic::{self, Radial};
-use crate::charts::{flow, market as mk, status as st};
+use crate::charts::basic;
+use crate::charts::{flow, status as st};
 use crate::node::Node;
 
 const CAT: &str = "Charts";
@@ -29,7 +29,6 @@ pub(crate) const SECTIONS: [Section; 13] = [
 
 const W: f32 = 300.0;
 const H: f32 = 170.0;
-const S: f32 = 180.0;
 
 fn now() -> f32 {
     crate::widgets::elapsed()
@@ -40,176 +39,57 @@ fn card(title: &str, plot: crate::plot::Plot) -> Node {
     tile(w.max(120.0), vec![Node::Plot(plot), label(title)])
 }
 
+/// The charts of one gallery family, as a row of titled cards.
+fn family(c: &Ctx, family: &str) -> Node {
+    row(GALLERY
+        .iter()
+        .filter(|e| e.family == family)
+        .map(|e| card(e.name, (e.build)(c.theme, now())))
+        .collect())
+}
+
 fn lines(c: &Ctx) -> Node {
-    let t = c.theme;
-    row(vec![
-        card("Line", ch::line(t, W, H, now(), false)),
-        card("Area", ch::line(t, W, H, now(), true)),
-        card("Stacked area", basic::stacked_area(t, W, H, now())),
-        card(
-            "Stream graph",
-            flow::streams(t, W, H, now(), StackOffset::Wiggle),
-        ),
-        card(
-            "100% stack",
-            flow::streams(t, W, H, now(), StackOffset::Expand),
-        ),
-        card("Secondary axis", mk::secondary_axis(t, W, H, now())),
-        card("Time axis", st::time_axis(t, W, H, now())),
-        card("Band", st::band(t, W, H, now())),
-        card("Annotated threshold", st::annotated(t, W, H, now())),
-        card("Small multiples", st::small_multiples(t, W, H, now())),
-    ])
+    family(c, "Line · Area · Stream")
 }
 
 fn bars(c: &Ctx) -> Node {
-    let t = c.theme;
-    row(vec![
-        card("Bar", ch::bars(t, W, H, now(), false)),
-        card("Stacked bar", ch::bars(t, W, H, now(), true)),
-        card("Horizontal, grouped", basic::hbars(t, W, H, now())),
-        card("Paired bars", basic::paired_bars(t, W, H, now())),
-        card("Waterfall", basic::waterfall(t, W, H, now())),
-        card("Funnel", basic::funnel(t, W * 0.7, H, now())),
-        card("Marimekko", flow::marimekko(t, W, H, now())),
-    ])
+    family(c, "Bar · Waterfall")
 }
 
 fn radial(c: &Ctx) -> Node {
-    let t = c.theme;
-    row(vec![
-        card("Pie", ch::pie(t, S, now(), false)),
-        card("Donut", ch::pie(t, S, now(), true)),
-        card("Exploded", basic::radial(t, S, now(), Radial::Exploded)),
-        card("Rose", basic::radial(t, S, now(), Radial::Rose)),
-        card("Half donut", basic::radial(t, S, now(), Radial::Half)),
-        card(
-            "Three-quarter",
-            basic::radial(t, S, now(), Radial::ThreeQuarter),
-        ),
-        card("Segmented", basic::radial(t, S, now(), Radial::Segmented)),
-        card("Radial bar", basic::radial_bar(t, S, now())),
-        card("Gauge", ch::gauge(t, W * 0.7, now())),
-    ])
+    family(c, "Pie · Donut · Gauge")
 }
 
 fn hierarchy(c: &Ctx) -> Node {
-    let t = c.theme;
-    row(vec![
-        card("Radar", ch::radar(t, S + 20.0, now())),
-        card("Treemap", ch::treemap(t, W, H, now())),
-        card("Sunburst", flow::sunburst(t, S + 20.0, now())),
-        card("Icicle", flow::icicle(t, W, H, now())),
-        card("Circle packing", flow::circle_pack(t, S + 20.0, now())),
-        card("Proportional squares", flow::squares(t, W, H, now())),
-        card("Waffle", flow::waffle(t, S, now())),
-        card("Shard map", flow::shard_map(t, S + 20.0, now())),
-    ])
+    family(c, "Radar · Treemap · Hierarchy")
 }
 
 fn fields(c: &Ctx) -> Node {
-    let t = c.theme;
-    row(vec![
-        card("Scatter and bubble", ch::scatter(t, W, H, now())),
-        card("Heatmap", ch::heat(t, W, H, now())),
-        card("Hexbin", flow::hex_bins(t, W, H, now())),
-        card("Voronoi diagram", flow::voronoi_map(t, W, H, now())),
-        card("Voronoi heatmap", flow::voronoi_heat(t, W, H, now())),
-        card(
-            "Voronoi territories",
-            flow::voronoi_territories(t, W, H, now()),
-        ),
-        card("Voronoi power diagram", flow::voronoi_power(t, W, H, now())),
-        card("Voronoi pie", flow::voronoi_pie(t, W, H, now())),
-        card("Voronoi mosaic", flow::voronoi_mosaic(t, W, H, now())),
-        card(
-            "Time scatter and frontier",
-            flow::time_scatter(t, W, H, now()),
-        ),
-        card("Beeswarm", flow::beeswarm(t, W, H * 0.7, now())),
-        card("Calendar heatmap", mk::calendar_heat(t, W, H * 0.7, now())),
-    ])
+    family(c, "Scatter · Heatmap · Density")
 }
 
 fn distribution(c: &Ctx) -> Node {
-    let t = c.theme;
-    row(vec![
-        card("Histogram", basic::histogram(t, W, H, now())),
-        card("Box plot", basic::box_plot(t, W, H, now())),
-        card("Violin", basic::violin(t, W, H, now())),
-        card("ECDF", basic::ecdf(t, W, H, now())),
-        card("Error bars", basic::error_bars(t, W, H, now())),
-        card("Ridgeline", flow::ridgeline(t, W, H, now())),
-        card("Horizon", flow::horizon_strips(t, W, H, now())),
-        card("Peak range", flow::peak_range(t, W, H, now())),
-        card("Bubble swarm", st::bubble_swarm(t, W, H * 0.7, now())),
-    ])
+    family(c, "Distribution")
 }
 
 fn comparison(c: &Ctx) -> Node {
-    let t = c.theme;
-    row(vec![
-        card("Bullet", basic::bullet(t, W, H, now())),
-        card("Lollipop", basic::lollipop(t, W, H, now(), false)),
-        card("Dumbbell", basic::lollipop(t, W, H, now(), true)),
-        card("Slope", basic::slope(t, W * 0.7, H, now())),
-        card("Bump", flow::bump(t, W, H, now())),
-        card("Parallel coordinates", flow::parallel(t, W, H, now())),
-        card("Pareto", st::pareto(t, W, H, now())),
-        card("Diverging bars", st::diverging(t, W, H, now())),
-    ])
+    family(c, "Comparison · Ranking")
 }
 
 fn networks(c: &Ctx) -> Node {
-    let t = c.theme;
-    row(vec![
-        card("Sankey", flow::sankey_flow(t, W, H, now())),
-        card("Chord", flow::chord_ring(t, S + 20.0, now())),
-        card("Split flow", flow::split_flow(t, W, H, now())),
-        card("Network", flow::network(t, W, H, now())),
-        card("Arc diagram", flow::arc_diagram(t, W, H, now())),
-    ])
+    family(c, "Flow · Network")
 }
 
 fn market(c: &Ctx) -> Node {
-    let t = c.theme;
-    row(vec![
-        card("Candlestick", ch::candles(t, W, H, now())),
-        card("Heikin-Ashi", mk::heikin(t, W, H, now())),
-        card("Renko", mk::renko_bricks(t, W, H, now())),
-        card("Order book depth", mk::depth_book(t, W, H, now())),
-        card("Bollinger bands", mk::bollinger(t, W, H, now())),
-        card("RSI and MACD", mk::indicator_panels(t, W, H, now())),
-        card("Price and volume", mk::price_volume(t, W, H, now())),
-    ])
+    family(c, "Candlestick · Indicators")
 }
 
 fn timeline(c: &Ctx) -> Node {
-    let t = c.theme;
-    row(vec![
-        card("Gantt", mk::gantt_chart(t, W, H, now())),
-        card("Event timeline", mk::event_timeline(t, W, H, now())),
-        card("State spans", mk::state_spans(t, W, H * 0.7, now())),
-        card("Control chart", mk::control_chart(t, W, H, now())),
-        card("Span fan", flow::span_fan(t, S + 20.0, now())),
-        card("Bubble timeline", st::bubble_timeline(t, W, H * 0.7, now())),
-        card(
-            "Pulse: ECG, pleth, respiration",
-            mk::pulse_traces(t, W, H, now()),
-        ),
-    ])
+    family(c, "Time · Status · Pulse")
 }
 
 fn sparks(c: &Ctx) -> Node {
-    let t = c.theme;
-    let w = W * 0.7;
-    row(vec![
-        card("Line", ch::spark(t, w, 70.0, now())),
-        card("Bars", basic::spark_kind(t, w, 70.0, now(), 0)),
-        card("Step", basic::spark_kind(t, w, 70.0, now(), 1)),
-        card("Dots", basic::spark_kind(t, w, 70.0, now(), 2)),
-        card("Win / loss", basic::spark_kind(t, w, 70.0, now(), 3)),
-    ])
+    family(c, "Sparkline")
 }
 
 fn kpi(title: &str, value: String, plot: crate::plot::Plot) -> Node {
@@ -222,7 +102,7 @@ fn kpi(title: &str, value: String, plot: crate::plot::Plot) -> Node {
 fn status(c: &Ctx) -> Node {
     let t = c.theme;
     let k = |a: f32| (now() * 0.4 + a).sin();
-    row(vec![
+    let mut items = vec![
         kpi(
             "Revenue",
             format!("${:.1}k", 48.0 + 3.0 * k(0.0)),
@@ -233,12 +113,11 @@ fn status(c: &Ctx) -> Node {
             format!("{:.0} ms", 120.0 + 12.0 * k(1.0)),
             st::kpi_trend(t, 170.0, 56.0, now() + 2.0),
         ),
-        card("Slot grid", st::slot_grid(t, W, H * 0.7, now())),
-        card("Status strip", st::status_strip(t, W, 28.0, now())),
-        card("Bucket bar", st::bucket_bar(t, W * 0.7, H * 0.8, now())),
-        card("Stage bars", st::stage_bars(t, W * 0.7, H * 0.8, now())),
-        card("Gradient scale", st::gradient_scale(t, W, 48.0, now())),
-    ])
+    ];
+    if let Node::Stack(rest) = family(c, "Status · KPI") {
+        items.extend(rest.items);
+    }
+    row(items)
 }
 
 fn dashboards(c: &Ctx) -> Node {

@@ -1492,6 +1492,44 @@ pub fn kpi_tile(label: &str, value: &str, change: Option<(f32, bool)>, spark: &s
     )
 }
 
+/// A chart scene (filled polygons, then strokes, in a `w`×`h` px box) as an inline SVG.
+pub fn plot(p: &dodai_charts::scene::Plot) -> String {
+    let pts = |v: &[(f32, f32)]| {
+        v.iter()
+            .map(|(x, y)| format!("{x:.1},{y:.1}"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let fills: String = p
+        .fills
+        .iter()
+        .map(|f| {
+            format!(
+                "<polygon fill=\"{}\" points=\"{}\"/>",
+                f.color.to_css(),
+                pts(&f.points)
+            )
+        })
+        .collect();
+    let lines: String = p
+        .lines
+        .iter()
+        .map(|l| {
+            format!(
+                "<polyline fill=\"none\" stroke=\"{}\" stroke-width=\"{}\" stroke-linejoin=\"round\" stroke-linecap=\"round\" points=\"{}\"/>",
+                l.color.to_css(),
+                l.width,
+                pts(&l.points)
+            )
+        })
+        .collect();
+    format!(
+        "<svg class=\"dodai-chart\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\" style=\"flex:none\" role=\"img\">{fills}{lines}</svg>",
+        w = p.w,
+        h = p.h
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

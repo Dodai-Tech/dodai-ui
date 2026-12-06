@@ -5,11 +5,11 @@
 
 use std::f32::consts::TAU;
 
-use dodai_charts::{layers, pack, rank, timeaxis};
+use crate::{layers, pack, rank, timeaxis};
 use dodai_core::Theme;
 
 use super::{dot, fade, gauss, grid, plot, poly, rect, series, stroke, wander};
-use crate::plot::Plot;
+use crate::scene::Plot;
 
 /// A line over a time axis: ticks come from the calendar maths (days, then hours).
 pub fn time_axis(t: &Theme, w: f32, h: f32, now: f32) -> Plot {

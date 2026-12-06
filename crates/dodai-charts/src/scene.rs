@@ -5,10 +5,42 @@ use std::f32::consts::TAU;
 
 use dodai_core::{Color, Theme};
 
-use crate::plot::{Line, Plot, Poly};
+/// One stroked polyline in the plot's pixel space (origin top-left).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Line {
+    /// Stroke colour (alpha included).
+    pub color: Color,
+    /// Stroke width px.
+    pub width: f32,
+    /// Points px.
+    pub points: Vec<(f32, f32)>,
+}
+
+/// A filled polygon in the plot's pixel space.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Poly {
+    /// Fill colour (alpha included).
+    pub color: Color,
+    /// Corners px.
+    pub points: Vec<(f32, f32)>,
+}
+
+/// A plot: a `w`×`h` px box and the lines drawn in it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Plot {
+    /// Width px.
+    pub w: f32,
+    /// Height px.
+    pub h: f32,
+    /// Filled shapes, drawn under the lines.
+    pub fills: Vec<Poly>,
+    /// Lines, back to front.
+    pub lines: Vec<Line>,
+}
 
 pub mod basic;
 pub mod flow;
+pub mod gallery;
 pub mod market;
 pub mod status;
 

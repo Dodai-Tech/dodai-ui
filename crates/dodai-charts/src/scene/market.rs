@@ -3,12 +3,12 @@
 // The charts index parallel series and slots by position; iterators would hide the geometry.
 #![allow(clippy::needless_range_loop)]
 
-use dodai_charts::candles::{heikin_ashi, Candle};
-use dodai_charts::{control, depth, gantt, indicators, pulse, renko};
+use crate::candles::{heikin_ashi, Candle};
+use crate::{control, depth, gantt, indicators, pulse, renko};
 use dodai_core::Theme;
 
 use super::{dot, fade, grid, plot, poly, rect, series, stroke, wander};
-use crate::plot::Plot;
+use crate::scene::Plot;
 
 /// A drifting price walk of `n` closes in `0..1`.
 fn walk(now: f32, n: usize) -> Vec<f32> {
@@ -41,8 +41,8 @@ fn draw_candles(
     w: f32,
     h: f32,
     pad: f32,
-    fills: &mut Vec<crate::plot::Poly>,
-    lines: &mut Vec<crate::plot::Line>,
+    fills: &mut Vec<crate::scene::Poly>,
+    lines: &mut Vec<crate::scene::Line>,
 ) {
     let s = series(t);
     let slot = (w - 2.0 * pad) / cs.len() as f32;

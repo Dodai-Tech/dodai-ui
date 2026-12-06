@@ -5,11 +5,11 @@
 
 use std::f32::consts::TAU;
 
-use dodai_charts::{bins, density};
+use crate::{bins, density};
 use dodai_core::Theme;
 
 use super::{arc, dot, fade, gauss, grid, plot, poly, rect, series, stroke, wander};
-use crate::plot::Plot;
+use crate::scene::Plot;
 
 /// Which radial shape [`radial`] draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

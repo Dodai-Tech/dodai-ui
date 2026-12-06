@@ -4450,6 +4450,7 @@ dependencies = [
 name = "dodai-topcoat"
 version = "0.2.0"
 dependencies = [
+ "dodai-charts",
  "dodai-core",
  "dodai-icons",
  "dodai-shaders",

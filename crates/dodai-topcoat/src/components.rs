@@ -5804,6 +5804,52 @@ impl Render for DateTimePicker {
     }
 }
 
+/// One chart of the library's gallery (`dodai_charts::scene::GALLERY`), drawn as inline SVG in the
+/// active design.
+#[derive(Clone, Debug)]
+pub struct Chart {
+    name: String,
+    family: Option<String>,
+    time: f32,
+}
+
+impl Chart {
+    /// The chart called `name` (for example `"Radar"`, `"Sankey"`).
+    pub fn new(name: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            family: None,
+            time: 0.0,
+        }
+    }
+    /// The gallery family, when the name is not unique (`"Line"` is also a sparkline).
+    #[must_use]
+    pub fn family(mut self, family: impl Into<String>) -> Self {
+        self.family = Some(family.into());
+        self
+    }
+    /// The animation time in seconds the chart is drawn at.
+    #[must_use]
+    pub fn time(mut self, seconds: f32) -> Self {
+        self.time = seconds;
+        self
+    }
+    /// The gallery entry, when there is one of this name.
+    fn entry(&self) -> Option<&'static dodai_charts::scene::gallery::Entry> {
+        dodai_charts::scene::gallery::GALLERY
+            .iter()
+            .find(|e| e.name == self.name && self.family.as_deref().is_none_or(|f| f == e.family))
+    }
+}
+
+impl Render for Chart {
+    fn html(&self, cx: &Cx) -> String {
+        self.entry()
+            .map(|e| html::plot(&(e.build)(cx.theme, self.time)))
+            .unwrap_or_default()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -6822,5 +6868,22 @@ mod tests {
         assert!(h.matches("<span style=\"color:").count() >= 3 && h.contains("a&lt;"));
         let plain = page(|c| CodeBlock::new("let x").html(c));
         assert!(!plain.contains("<span style=\"color:"));
+    }
+
+    #[test]
+    fn chart_draws_a_gallery_entry_as_svg() {
+        let t = dodai_core::themes::all().remove(0);
+        let cx = Cx {
+            theme: &t,
+            surface: Surface::INHERIT,
+        };
+        let svg = Chart::new("Radar").html(&cx);
+        assert!(svg.starts_with("<svg") && svg.contains("<polygon"));
+        assert!(Chart::new("Line")
+            .family("Sparkline")
+            .time(2.0)
+            .html(&cx)
+            .contains("<polyline"));
+        assert_eq!(Chart::new("No such chart").html(&cx), "");
     }
 }

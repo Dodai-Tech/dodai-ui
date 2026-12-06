@@ -59,6 +59,7 @@ pub mod pulse;
 pub mod rank;
 pub mod renko;
 pub mod sankey;
+pub mod scene;
 pub mod shards;
 pub mod share;
 pub mod stack;

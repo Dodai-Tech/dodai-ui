@@ -5,16 +5,16 @@
 
 use std::f32::consts::TAU;
 
-use dodai_charts::hierarchy::{partition, Node};
-use dodai_charts::layers::{stack_layers, StackOffset};
-use dodai_charts::{
+use crate::hierarchy::{partition, Node};
+use crate::layers::{stack_layers, StackOffset};
+use crate::{
     cascade, chord, fan, force, hexbin, horizon, milestones, pack, peaks, rank, sankey, shards,
     share, swarm, voronoi,
 };
 use dodai_core::Theme;
 
 use super::{arc, dot, fade, gauss, grid, plot, poly, rect, stroke, wander};
-use crate::plot::Plot;
+use crate::scene::Plot;
 
 /// The colour of branch `i`.
 fn pick(t: &Theme, i: usize) -> dodai_core::Color {
@@ -382,7 +382,7 @@ pub fn voronoi_map(t: &Theme, w: f32, h: f32, now: f32) -> Plot {
         })
         .collect();
     let d = voronoi::diagram(&sites, w, h);
-    let fills: Vec<crate::plot::Poly> = d
+    let fills: Vec<crate::scene::Poly> = d
         .cells
         .iter()
         .enumerate()
@@ -392,7 +392,7 @@ pub fn voronoi_map(t: &Theme, w: f32, h: f32, now: f32) -> Plot {
     // Cells of one region (colour) merge into a territory: only edges between regions are
     // strong, an edge inside a region is faint.
     let near = |p: (f32, f32), q: (f32, f32)| (p.0 - q.0).abs() < 0.01 && (p.1 - q.1).abs() < 0.01;
-    let mut lines: Vec<crate::plot::Line> = Vec::new();
+    let mut lines: Vec<crate::scene::Line> = Vec::new();
     for (i, c) in d.cells.iter().enumerate().filter(|(_, c)| c.len() > 2) {
         for k in 0..c.len() {
             let (p, q) = (c[k], c[(k + 1) % c.len()]);
@@ -472,7 +472,7 @@ pub fn streams(t: &Theme, w: f32, h: f32, now: f32, offset: StackOffset) -> Plot
         })
         .collect();
     let layers = stack_layers(&vals, offset);
-    let (lo, hi) = dodai_charts::layers::layers_extent(&layers);
+    let (lo, hi) = crate::layers::layers_extent(&layers);
     let pad = 8.0;
     let x = |i: usize| pad + (w - 2.0 * pad) * i as f32 / (n - 1) as f32;
     let y = |v: f32| h - pad - (v - lo) / (hi - lo).max(f32::EPSILON) * (h - 2.0 * pad);
