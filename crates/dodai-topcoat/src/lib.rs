@@ -19,6 +19,7 @@ pub mod charts;
 pub mod components;
 pub mod html;
 pub mod props;
+pub mod runtime;
 
 use dodai_core::{Kit, Shape, ShapeKind, Theme};
 use std::fmt::Write;

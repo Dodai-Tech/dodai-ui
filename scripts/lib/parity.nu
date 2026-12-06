@@ -49,7 +49,7 @@ export def exposes [src: string, name: string, kind: string]: nothing -> bool {
     let s = (snake $name)
     let k = ($s | str replace --all "_" "-")
     # A component made by a macro call (`choice!(\n /// doc\n Name,`) counts as exposed.
-    let made = ("!\\(\n(?:\\s*///[^\n]*\n)*\\s*" + $name + ",")
+    let made = ("!\\(\n(?:\\s*///[^\n]*\n)*\\s*" + $name + "\\s*(?:\\{[^}]*\\})?,")
     let pub_item = ("(?:pub (?:struct|enum|fn|type|trait) (?:" + $name + "|" + $s + ")\\b|" + $made + ")")
     match $kind {
         "css" => (($src =~ ("\\.dodai-" + $k + "\\b")) or ($src =~ $pub_item)),
