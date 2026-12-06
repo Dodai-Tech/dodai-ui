@@ -614,7 +614,12 @@ function buildSystem(sys, label) {
   put('TextInput', field('Placeholder'));
   put('Select', box({ w: 200, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, main: 'SPACE_BETWEEN' }, T('Choose…', 14, 'color/text-muted'), ch()));
   put('Combobox', box({ w: 200, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/primary', sw: 2, round: true, main: 'SPACE_BETWEEN' }, T('Typ', 14), ico('chevron_down', 16, 'color/text-muted')));
-  put('NumberStepper', box({ gap: 0, fill: 'color/surface', stroke: 'color/outline', round: true }, box({ w: ctrl, h: ctrl, main: 'CENTER' }, ico('minus', 18)), box({ w: 56, h: ctrl, main: 'CENTER' }, T('3')), box({ w: ctrl, h: ctrl, main: 'CENTER' }, ico('plus', 18))));
+  // A design with thick outlines and no cut corners (Neo-Brutalism) draws the button as its outline variant.
+  const outlined = num('shape/border-width') >= 2 && num('shape/chamfer') === 0;
+  put('NumberStepper', outlined
+    // Neo-Brutalism: two outlined buttons around a separate outlined field.
+    ? box({ gap: 4 }, box({ w: ctrl, h: ctrl, main: 'CENTER', fill: 'color/surface', stroke: 'color/border', sw: num('shape/border-width'), round: true }, ico('minus', 18)), box({ w: 56, h: ctrl, main: 'CENTER', fill: 'color/background', stroke: 'color/border', sw: num('shape/border-width'), round: true }, T('3')), box({ w: ctrl, h: ctrl, main: 'CENTER', fill: 'color/surface', stroke: 'color/border', sw: num('shape/border-width'), round: true }, ico('plus', 18)))
+    : box({ gap: 0, fill: 'color/surface', stroke: 'color/outline', round: true }, box({ w: ctrl, h: ctrl, main: 'CENTER' }, ico('minus', 18)), box({ w: 56, h: ctrl, main: 'CENTER' }, T('3')), box({ w: ctrl, h: ctrl, main: 'CENTER' }, ico('plus', 18))));
   put('OtpInput', box({ gap: 8 }, ...[0, 1, 2, 3].map((i) => box({ w: 40, h: 48, main: 'CENTER', fill: 'color/surface', stroke: i === 2 ? 'color/primary' : 'color/outline', sw: i === 2 ? 2 : 1, round: true }, T(i < 2 ? String(i + 4) : '', 18)))));
   put('Rating', box({ gap: 4 }, ...[1, 1, 1, 0, 0].map((on) => ico('star', 24, on ? 'color/warning' : 'color/outline-variant'))));
   put('SearchBar', box({ w: 280, h: ctrl, pad: [16, 0], fill: 'color/surface-container-high', round: 999, cut: 'searchbar', gap: 12 }, ico('search', 18, 'color/text-muted'), T('Search', 14, 'color/text-muted')));
@@ -627,15 +632,16 @@ function buildSystem(sys, label) {
   put('ColorPicker', box({ gap: 8 }, ...['primary', 'secondary', 'tertiary', 'info', 'success', 'warning', 'danger'].map((r, i) => dot(28, `color/${r}`, i === 0 ? 'color/text' : null))));
 
   // Actions
-  // A design with thick outlines and no cut corners (Neo-Brutalism) draws the button as its outline variant.
-  const outlined = num('shape/border-width') >= 2 && num('shape/chamfer') === 0;
   put('IconButton', outlined
     ? box({ w: num('shape/control-height'), h: num('shape/control-height'), main: 'CENTER', fill: 'button/outline-idle-bg', stroke: 'button/outline-idle-border', sw: num('shape/border-width') }, ico('heart', 18))
     : box({ w: sz('touch-target'), h: sz('touch-target'), main: 'CENTER', round: 999, stroke: 'color/outline' }, ico('heart', 18)));
   put('Fab', box({ w: 56, h: 56, main: 'CENTER', fill: 'kit/fab-bg', round: true, cut: 'fab' }, ico('plus', 26, 'kit/fab-fg')));
   put('ExtendedFab', box({ h: 56, pad: [20, 0], fill: 'color/primary-container', round: 16, gap: 8 }, ico('plus', 22, 'color/on-primary-container'), T('Create', 15, 'color/on-primary-container')));
   put('SplitButton', box({ gap: 1 }, box({ h: ctrl, pad: [16, 0], fill: 'color/primary', round: 8 }, T('Save', 15, 'color/on-primary')), box({ h: ctrl, pad: [10, 0], fill: 'color/primary', round: 8 }, ico('chevron_down', 14, 'color/on-primary'))));
-  put('Segmented', box({ gap: 0, stroke: 'color/outline', round: 999 }, ...['Day', 'Week', 'Month'].map((s, i) => box({ h: sz('segmented-height'), pad: [16, 0], fill: i === 1 ? 'color/secondary-container' : null }, T(s, 14, i === 1 ? 'color/on-secondary-container' : 'color/text')))));
+  put('Segmented', outlined
+    // Neo-Brutalism: a thick outlined strip, the chosen segment a primary block inside it.
+    ? box({ gap: 0, pad: [2, 2], fill: 'color/background', stroke: 'color/border', sw: num('shape/border-width'), round: true }, ...['Day', 'Week', 'Month'].map((s, i) => box({ h: sz('segmented-height') - 8, pad: [16, 0], fill: i === 0 ? 'color/primary' : null, stroke: i === 0 ? 'color/border' : null, sw: 2, round: true }, T(s, 14, i === 0 ? 'color/on-primary' : 'color/text'))))
+    : box({ gap: 0, stroke: 'color/outline', round: 999 }, ...['Day', 'Week', 'Month'].map((s, i) => box({ h: sz('segmented-height'), pad: [16, 0], fill: i === 1 ? 'color/secondary-container' : null }, T(s, 14, i === 1 ? 'color/on-secondary-container' : 'color/text')))));
   put('Toolbar', box({ pad: [8, 6], fill: 'color/surface-container', round: true, gap: 4 }, ...['format_bold', 'format_italic', 'format_underlined', 'list_bullets'].map((s) => box({ w: 32, h: 32, main: 'CENTER', round: 6 }, ico(s, 18)))));
 
   // Navigation
