@@ -752,6 +752,32 @@ if(rtl&&(k==='ArrowLeft'||k==='ArrowRight'))k=k==='ArrowLeft'?'ArrowRight':'Arro
 var t=(k==='ArrowUp'||k==='ArrowRight')?b[1]:(k==='ArrowDown'||k==='ArrowLeft')?b[0]:null;\
 if(!t||t.disabled)return;e.preventDefault();t.click()})})();";
 
+/// Inline script: the rules every overlay shares with the gpui and bevy ones. Escape closes the top
+/// `.dodai-scrim` (it clicks it, so the `on_dismiss` handler runs) or else the open
+/// `.dodai-popover` and puts focus back on its trigger. Tab stays inside an open
+/// `[aria-modal=true]` box; focus moves into the box when it appears and returns to what had it
+/// when the box goes away. Load once per page.
+pub const OVERLAY_SCRIPT: &str = "(function(){\
+var F=['a[href]','button:not([disabled])','input:not([disabled])','select:not([disabled])',\
+'textarea:not([disabled])','[tabindex]:not([tabindex=\"-1\"])'].join(','),open=[];\
+var top=function(){var a=document.querySelectorAll('.dodai-scrim');return a[a.length-1]};\
+document.addEventListener('keydown',function(e){var s=top();\
+if(e.key==='Escape'){if(s){e.preventDefault();s.click();return}\
+var p=document.querySelector('details.dodai-popover[open]');\
+if(p){e.preventDefault();p.removeAttribute('open');var m=p.querySelector('summary');if(m)m.focus()}return}\
+if(e.key!=='Tab'||!s)return;var c=s.querySelector('[aria-modal=true]');if(!c)return;\
+var f=[].slice.call(c.querySelectorAll(F)),n=f.length,a=document.activeElement;\
+if(!n){e.preventDefault();return}\
+if(!c.contains(a)||(e.shiftKey&&a===f[0])||(!e.shiftKey&&a===f[n-1])){e.preventDefault();\
+(e.shiftKey&&c.contains(a)?f[n-1]:f[0]).focus()}});\
+new MutationObserver(function(){\
+[].slice.call(document.querySelectorAll('[aria-modal=true]')).forEach(function(c){\
+if(open.some(function(o){return o.c===c}))return;\
+open.push({c:c,r:document.activeElement});var f=c.querySelector(F);if(f)f.focus()});\
+open=open.filter(function(o){if(o.c.isConnected)return true;\
+if(o.r&&o.r.isConnected&&(!document.activeElement||document.activeElement===document.body))o.r.focus();\
+return false})}).observe(document.body,{childList:true,subtree:true})})();";
+
 /// Inline script: exposes `dodaiTheme.next()/prev()/set(id)`, persists the
 /// choice in `localStorage` and applies `data-theme` on `<html>` before paint.
 /// Wire buttons with `data-dodai-theme-next` / `data-dodai-theme-prev`.
@@ -1201,6 +1227,44 @@ mod tests {
         assert!(cp.contains("--dodai-glow-shadow:0 0 0 0 transparent;"));
         let off = theme_vars(&dodai_core::themes::cyberpunk::yellow().with_glow_intensity(0.0));
         assert!(off.contains("--dodai-glow-filter:none;"));
+    }
+
+    #[test]
+    fn overlay_script_handles_escape_tab_and_focus_return() {
+        for needle in [
+            "Escape",
+            "'Tab'",
+            "aria-modal=true",
+            ".dodai-scrim",
+            "details.dodai-popover[open]",
+            "MutationObserver",
+            ".focus()",
+        ] {
+            assert!(OVERLAY_SCRIPT.contains(needle), "missing {needle}");
+        }
+    }
+
+    /// The showcase's phone chrome (`dodai-navbtn`, `dodai-navscrim`) must not reuse a class a
+    /// component draws with: `dodai-menu` and `dodai-scrim` once did, and hid every Menu and backdrop.
+    #[test]
+    fn page_chrome_classes_are_not_component_classes() {
+        let components = [include_str!("components.rs"), include_str!("html.rs")];
+        for chrome in ["dodai-navbtn", "dodai-navscrim"] {
+            for src in components {
+                assert!(!src.contains(chrome), "{chrome} is also a component class");
+            }
+        }
+        let css = include_str!("components.css");
+        for owned in ["dodai-menu", "dodai-scrim"] {
+            let at_root = css
+                .lines()
+                .filter(|l| {
+                    let sel = l.split('{').next().unwrap_or("");
+                    sel.split(',').any(|x| x == format!(".{owned}")) && l.contains("display:none")
+                })
+                .count();
+            assert_eq!(at_root, 0, ".{owned} must not be hidden at the root");
+        }
     }
 
     #[test]

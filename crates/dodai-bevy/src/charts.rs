@@ -2722,7 +2722,7 @@ impl SlotGrid {
         self.opts.set("compact", vec![v0.into()]);
         self
     }
-    /// A legend underneath naming the states in [`SlotState::ALL`] order (the domain's own words; `SlotState::ALL.map(SlotState::label)` for generic ones).
+    /// A legend underneath naming the states in `SlotState::ALL` order (the domain's own words; `SlotState::ALL.map(SlotState::label)` for generic ones).
     #[must_use]
     pub fn legend(mut self, v0: impl Into<Opt>) -> Self {
         self.opts.set("legend", vec![v0.into()]);
@@ -2957,7 +2957,7 @@ impl StackedAreaChart {
         self.opts.set("annotations", vec![v0.into()]);
         self
     }
-    /// Where the stack sits: on zero (default), stretched to 100%, or floating as a stream graph ([`StackOffset::Silhouette`], [`StackOffset::Wiggle`]; no value axis then).
+    /// Where the stack sits: on zero (default), stretched to 100%, or floating as a stream graph (`StackOffset::Silhouette`, `StackOffset::Wiggle`; no value axis then).
     #[must_use]
     pub fn offset(mut self, v0: impl Into<Opt>) -> Self {
         self.opts.set("offset", vec![v0.into()]);

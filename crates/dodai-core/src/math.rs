@@ -349,7 +349,7 @@ impl SparkGuide {
     }
 }
 
-/// How a [`PieChart`] draws its slices.
+/// How a `PieChart` draws its slices.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PieStyle {
     /// Solid wedges / rings (default).
