@@ -333,6 +333,15 @@ choice!(
     Toggle {},
     |s| html::switch(s.checked, s.disabled, &s.label, &s.change)
 );
+impl Toggle {
+    /// Shows a tick when on and a cross when off, in the thumb (Material's switch with icons).
+    #[must_use]
+    pub fn icons(mut self, on: bool) -> Self {
+        self.ex.flag("icons", on);
+        self
+    }
+}
+
 choice!(
     /// A check box.
     Checkbox { mixed: bool },
@@ -8805,6 +8814,11 @@ mod tests {
         let motion = Motion::new(std::time::Duration::from_millis(90), Easing::Linear);
         let menu = || Menu::new().items(["Open", "Save"]);
         let rows: Vec<(&str, String, String)> = vec![
+            (
+                "Toggle.icons",
+                Toggle::new("t").html(&cx),
+                Toggle::new("t").icons(true).html(&cx),
+            ),
             (
                 "Button.radii",
                 Button::new("a").html(&cx),

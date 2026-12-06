@@ -626,3 +626,5 @@ figure{position:relative}
 .dodai-input-box[data-focused] { border-color: var(--dodai-primary); }
 .dodai-select-option, .dodai-tree-row, .dodai-design-system-selector, .dodai-theme-selector, .dodai-theme-switcher-bar, .dodai-date-time-range-picker { display: flex; align-items: center; gap: var(--dodai-space-sm); color: var(--dodai-text); }
 .dodai-selection-marker { position: absolute; inset: 0; pointer-events: none; border-radius: var(--dodai-radius); background: var(--dodai-primary); opacity: 0.16; }
+[data-icons].dodai-switch>.dodai-switch__box::after{content:"\2715";display:grid;place-items:center;font-size:10px;line-height:1;color:var(--dodai-surface)}
+[data-icons].dodai-switch>input:checked+.dodai-switch__box::after{content:"\2713"}
