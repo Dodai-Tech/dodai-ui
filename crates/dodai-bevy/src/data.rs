@@ -171,13 +171,6 @@ impl Column {
         self
     }
 
-    /// Right-aligned.
-    #[must_use]
-    pub fn right(mut self) -> Self {
-        self.right = true;
-        self
-    }
-
     /// Sortable by its header.
     #[must_use]
     pub fn sortable(mut self) -> Self {
@@ -1575,7 +1568,7 @@ mod tests {
         let mut app = app();
         let cols = vec![
             Column::new("Name").sortable(),
-            Column::new("N").right().sortable(),
+            Column::new("N").numeric(true).sortable(),
         ];
         let rows = vec![
             vec!["b".to_string(), "2".to_string()],

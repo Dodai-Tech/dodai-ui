@@ -62,9 +62,9 @@ impl MenuItem {
         self
     }
 
-    /// Enabled or not.
-    pub fn enabled(mut self, enabled: bool) -> Self {
-        self.enabled = enabled;
+    /// Disables the item.
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.enabled = !disabled;
         self
     }
 
@@ -448,7 +448,7 @@ mod tests {
                 "File",
                 vec![
                     MenuItem::new("open", "Open").shortcut("Ctrl+O"),
-                    MenuItem::new("quit", "Quit").separator().enabled(false),
+                    MenuItem::new("quit", "Quit").separator().disabled(true),
                 ],
             ),
             MenuSpec::new("View", vec![MenuItem::new("home", "Home")]),
@@ -495,7 +495,7 @@ mod tests {
             "File",
             vec![
                 MenuItem::new("a", "A"),
-                MenuItem::new("b", "B").enabled(false),
+                MenuItem::new("b", "B").disabled(true),
                 MenuItem::new("c", "C"),
             ],
         )]));

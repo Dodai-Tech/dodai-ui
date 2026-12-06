@@ -530,14 +530,7 @@ impl TreeItem {
         }
     }
 
-    /// Starts open.
-    #[must_use]
-    pub fn open(mut self, open: bool) -> Self {
-        self.open = open;
-        self
-    }
-
-    /// Starts expanded (the same as [`TreeItem::open`]).
+    /// Starts expanded.
     #[must_use]
     pub fn expanded(mut self, expanded: bool) -> Self {
         self.open = expanded;

@@ -312,6 +312,36 @@ def canon-names [fns: list<record>]: nothing -> list<string> {
 
 # How well a toolkit follows the spec's names: per component, the canonical properties it does
 # not expose under the same name. `nu scripts/design.nu conform bevy`
+# Setters a toolkit has beyond the spec on purpose, each for a reason the reference does not share:
+# state the reference keeps in a gpui entity (`selected`, `open`, `checked`), runtime plumbing of
+# an ECS or a page (`drain`, getters of `Follow`, `DodaiTheme` cycling), a slot for nested
+# markup (`child`, `action`), or a toolkit type (`source`: a loaded `Handle`). Anything else
+# in `conform --extra` is a naming bug.
+def toolkit-only [toolkit: string]: nothing -> record {
+    match $toolkit {
+        "bevy" => {
+            Column: [weight], Combobox: [placeholder], DialogCard: [message]
+            DodaiTheme: [with_switcher cycle_next cycle_prev select select_family select_mode select_index set_theme set_glow_intensity glow_intensity]
+            Feed: [drain], Follow: [response_value is_answering_input is_self_moving is_animated]
+            HoverCard: [title], IconBadge: [tone], Image: [source], InputBox: [prefix suffix]
+            Live: [samples], LoadingIndicator: [size], ModalDrawer: [headline selected]
+            NavigationBar: [selected], NavigationDrawer: [selected], NavigationRail: [selected]
+            RangeSlider: [disabled], SearchView: [placeholder], SelectOption: [selected index]
+            SelectionTrack: [selected marker], SplitButton: [items]
+            TreeItem: [branch selected select_path count], PieChart: [popup selected], Sparkline: [needles]
+        }
+        "topcoat" => {
+            BottomAppBar: [action], BottomSheet: [child], Card: [child], Checkbox: [checked]
+            DataTable: [selected], Dialog: [child], DialogCard: [dismiss child], FabMenu: [open toggle]
+            FullScreenDialog: [child], LoadingIndicator: [size], NavigationDrawer: [modal]
+            Panel: [child], Radio: [group checked], SideSheet: [non_modal child]
+            Stopwatch: [elapsed_ms laps], Timer: [remaining_ms], Toggle: [checked variant]
+            Toolbar: [action], TreeItem: [selected children], PieChart: [popup selected select], Sparkline: [needles]
+        }
+        _ => ({})
+    }
+}
+
 def "main conform" [toolkit: string, --list, --extra] {
     let ref = (gpui-api)
     # Bevy is message-based: its events are the variants of `ControlKind` (docs/NAMING.md).
@@ -335,8 +365,12 @@ def "main conform" [toolkit: string, --list, --extra] {
         # The other direction: public setters the toolkit has that the spec does not list.
         let skip = ["new" "bundle" "spawn" "html" "build" "render" "default" "from" "into" "len" "is_empty" "get" "values" "text" "clone"]
         let rows = ($comps | append $charts | each { |c|
-            let want = (canon-names ($ref | get -o $c.name | default []))
-            let got = (canon-names ($have | get -o $c.name | default []) | where { $in not-in $want and $in not-in $skip })
+            let fns = ($ref | get -o $c.name | default [])
+            # The reference constructor's arguments are Content: a toolkit may also set them by name.
+            let content = ($fns | where name == "new" | each { |f| $f.args | split row ', ' } | flatten)
+            let want = (canon-names $fns | append $content)
+            let kept = (toolkit-only $toolkit | get -o $c.name | default [])
+            let got = (canon-names ($have | get -o $c.name | default []) | where { $in not-in $want and $in not-in $skip and $in not-in $kept })
             { component: $c.name, extra: $got }
         } | where { $in.extra | is-not-empty })
         for r in $rows { print $"($r.component): ($r.extra | str join ', ')" }

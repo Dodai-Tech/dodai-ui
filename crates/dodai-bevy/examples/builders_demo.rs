@@ -53,7 +53,9 @@ fn setup(mut commands: Commands) {
     );
     let cols = vec![
         dodai_bevy::data::Column::new("Name"),
-        dodai_bevy::data::Column::new("Qty").right().sortable(),
+        dodai_bevy::data::Column::new("Qty")
+            .numeric(true)
+            .sortable(),
     ];
     let rows = vec![
         vec!["Apple".into(), "3".into()],
