@@ -337,8 +337,30 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .dodai-topbar__field{display:flex;align-items:center;gap:var(--dodai-space-sm)}
 .dodai-topbar .dodai-select{width:260px}
 .dodai-seg{display:inline-flex;gap:2px}
-.dodai-page{overflow:auto;padding:var(--dodai-space-xl);display:grid;gap:var(--dodai-space-lg);align-content:start;flex:1;min-height:0}
+.dodai-page{overflow:auto;padding:var(--dodai-space-xl);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--dodai-space-lg);align-content:start;flex:1;min-height:0}
 .dodai-page h1{margin:0}
+.dodai-menu,.dodai-scrim{display:none}
+/* Phones: one column, the sidebar a drawer (opened by .dodai-menu, `data-nav` on <html>), the
+   control bar one swipeable row, tighter padding, touch-friendly targets. */
+@media(max-width:48rem){
+.dodai-app{grid-template-columns:minmax(0,1fr);height:100vh;height:100dvh}
+.dodai-side{position:fixed;z-index:60;inset:0 auto 0 0;width:min(86vw,22rem)!important;min-width:0!important;background:var(--dodai-background);transform:translateX(-102%);transition:transform .22s ease;overflow:hidden}
+html[data-nav] .dodai-side{transform:none;box-shadow:0 0 40px #0008}
+.dodai-scrim{position:fixed;inset:0;z-index:55;background:#0007;opacity:0;pointer-events:none;transition:opacity .22s ease}
+html[data-nav] .dodai-scrim{display:block;opacity:1;pointer-events:auto}
+.dodai-menu{display:inline-flex;align-items:center;justify-content:center;flex:none;position:sticky;left:0;min-width:44px;height:44px;border:var(--dodai-border-width) solid var(--dodai-border-strong,var(--dodai-border));border-radius:var(--dodai-radius);background:var(--dodai-surface);color:var(--dodai-text);cursor:pointer}
+.dodai-topbar{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:var(--dodai-space-sm);gap:var(--dodai-space-md)}
+.dodai-topbar::-webkit-scrollbar{display:none}
+.dodai-topbar__field{flex:none}
+.dodai-topbar .dodai-select{width:200px}
+.dodai-page{padding:var(--dodai-space-md);-webkit-overflow-scrolling:touch}
+.dodai-page h1{font-size:var(--dodai-size-xl)}
+.dodai-page>*{min-width:0;max-width:100%}
+.dodai-tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.dodai-tabs::-webkit-scrollbar{display:none}
+.dodai-page .dodai-panel{overflow-x:auto;overscroll-behavior-x:contain}
+.dodai-side .dodai-kit{min-height:44px}
+[data-knob],[data-gizmo]{touch-action:none}
+}
 .dodai-navitem{width:100%;justify-content:space-between}
 .dodai-navsub{padding:4px 8px 4px 36px}
 

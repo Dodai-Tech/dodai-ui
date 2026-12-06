@@ -151,6 +151,14 @@
     document.addEventListener(type, () => { pinned = null; }, { capture: true, passive: true });
   }
 
+  // --- phones: the sidebar is a drawer; `data-nav` on <html> survives the page swaps ---
+  const nav = document.documentElement;
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-menu]')) nav.toggleAttribute('data-nav');
+    else if (e.target.closest('[data-scrim]') || e.target.closest('#side [data-sub]')) nav.removeAttribute('data-nav');
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') nav.removeAttribute('data-nav'); });
+
   // --- keys ---
   document.addEventListener('keydown', (e) => {
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
