@@ -312,7 +312,7 @@ def canon-names [fns: list<record>]: nothing -> list<string> {
 
 # How well a toolkit follows the spec's names: per component, the canonical properties it does
 # not expose under the same name. `nu scripts/design.nu conform bevy`
-def "main conform" [toolkit: string, --list] {
+def "main conform" [toolkit: string, --list, --extra] {
     let ref = (gpui-api)
     # Bevy is message-based: its events are the variants of `ControlKind` (docs/NAMING.md).
     let messages = if $toolkit == "bevy" { ["click", "toggle", "select", "close", "add", "change", "sort"] } else { [] }
@@ -331,6 +331,18 @@ def "main conform" [toolkit: string, --list] {
         let missing = ($want | where { |w| ($w not-in $got) and (not ($w in $events and ($w in $messages or $w in $extra))) })
         { component: $c.name, spec: ($want | length), matched: (($want | length) - ($missing | length)), missing: $missing }
     } | where spec > 0)
+    if $extra {
+        # The other direction: public setters the toolkit has that the spec does not list.
+        let skip = ["new" "bundle" "spawn" "html" "build" "render" "default" "from" "into" "len" "is_empty" "get" "values" "text" "clone"]
+        let rows = ($comps | append $charts | each { |c|
+            let want = (canon-names ($ref | get -o $c.name | default []))
+            let got = (canon-names ($have | get -o $c.name | default []) | where { $in not-in $want and $in not-in $skip })
+            { component: $c.name, extra: $got }
+        } | where { $in.extra | is-not-empty })
+        for r in $rows { print $"($r.component): ($r.extra | str join ', ')" }
+        print $"($toolkit): ($rows | get extra | flatten | length) extra properties across ($rows | length) components"
+        return
+    }
     let total = ($rows | get spec | math sum)
     let ok = ($rows | get matched | math sum)
     if $list { $rows | where { $in.missing | is-not-empty } | each { |r| print $"($r.component): ($r.missing | str join ', ')" } }
