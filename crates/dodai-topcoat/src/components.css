@@ -47,14 +47,15 @@ code,pre,.dodai-mono{font-family:var(--dodai-font-mono)}
   text-transform:var(--dodai-label-case);letter-spacing:var(--dodai-tracking);text-decoration:none;user-select:none;
   transition:color .12s,filter .12s,box-shadow .12s}
 .dodai-btn:hover{--f-glow:var(--dodai-glow-shadow);--f-filter:var(--dodai-glow-filter);text-decoration:none}
-.dodai-btn--primary:hover{--f-bg:var(--dodai-primary-hover);--f-bd:var(--dodai-primary-hover)}
-.dodai-btn--primary:active{--f-bg:var(--dodai-primary-active);--f-bd:var(--dodai-primary-active)}
-.dodai-btn--secondary{--f-bg:var(--dodai-secondary);--f-bd:var(--dodai-secondary);--b-fg:var(--dodai-on-secondary)}
-.dodai-btn--secondary:hover{--f-bg:var(--dodai-secondary-hover);--f-bd:var(--dodai-secondary-hover);--b-fg:var(--dodai-on-secondary-hover)}
-.dodai-btn--secondary:active{--f-bg:var(--dodai-secondary-active);--f-bd:var(--dodai-secondary-active)}
-.dodai-btn--danger{--f-bg:var(--dodai-danger);--f-bd:var(--dodai-danger);--b-fg:var(--dodai-on-danger)}
-.dodai-btn--danger:hover{--f-bg:var(--dodai-danger-hover);--f-bd:var(--dodai-danger-hover)}
-.dodai-btn--danger:active{--f-bg:var(--dodai-danger-active);--f-bd:var(--dodai-danger-active)}
+.dodai-btn--primary{--f-bg:var(--dodai-btn-primary-idle-bg);--f-bd:var(--dodai-btn-primary-idle-bd);--b-fg:var(--dodai-btn-primary-idle-fg)}
+.dodai-btn--primary:hover{--f-bg:var(--dodai-btn-primary-hover-bg);--f-bd:var(--dodai-btn-primary-hover-bd);--b-fg:var(--dodai-btn-primary-hover-fg)}
+.dodai-btn--primary:active{--f-bg:var(--dodai-btn-primary-active-bg);--f-bd:var(--dodai-btn-primary-active-bd);--b-fg:var(--dodai-btn-primary-active-fg)}
+.dodai-btn--secondary{--f-bg:var(--dodai-btn-secondary-idle-bg);--f-bd:var(--dodai-btn-secondary-idle-bd);--b-fg:var(--dodai-btn-secondary-idle-fg)}
+.dodai-btn--secondary:hover{--f-bg:var(--dodai-btn-secondary-hover-bg);--f-bd:var(--dodai-btn-secondary-hover-bd);--b-fg:var(--dodai-btn-secondary-hover-fg)}
+.dodai-btn--secondary:active{--f-bg:var(--dodai-btn-secondary-active-bg);--f-bd:var(--dodai-btn-secondary-active-bd);--b-fg:var(--dodai-btn-secondary-active-fg)}
+.dodai-btn--danger{--f-bg:var(--dodai-btn-danger-idle-bg);--f-bd:var(--dodai-btn-danger-idle-bd);--b-fg:var(--dodai-btn-danger-idle-fg)}
+.dodai-btn--danger:hover{--f-bg:var(--dodai-btn-danger-hover-bg);--f-bd:var(--dodai-btn-danger-hover-bd);--b-fg:var(--dodai-btn-danger-hover-fg)}
+.dodai-btn--danger:active{--f-bg:var(--dodai-btn-danger-active-bg);--f-bd:var(--dodai-btn-danger-active-bd);--b-fg:var(--dodai-btn-danger-active-fg)}
 .dodai-btn--outline,.dodai-btn--outline-secondary{--c:var(--dodai-primary);--oc:var(--dodai-on-primary-solid);--f-bg:transparent;--f-bd:var(--c);--b-fg:var(--c)}
 .dodai-btn--outline-secondary{--c:var(--dodai-secondary);--oc:var(--dodai-on-secondary-solid)}
 .dodai-btn--scrim{--c:var(--dodai-primary);--oc:var(--dodai-on-primary-solid);--f-bg:color-mix(in srgb,var(--dodai-background) 50%,transparent);--f-bd:var(--c);--b-fg:var(--c)}

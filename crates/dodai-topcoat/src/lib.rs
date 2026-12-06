@@ -509,6 +509,28 @@ pub fn theme_vars(t: &Theme) -> String {
         v(k, val);
     }
     v("scheme", if t.is_dark() { "dark" } else { "light" }.into());
+    // Solid buttons: what the design's own `Theme::button` returns, so a design that outlines
+    // its secondary button (Dodai) does so here too. A missing border repeats the fill.
+    for (name, variant) in [
+        ("primary", dodai_core::ButtonVariant::Primary),
+        ("secondary", dodai_core::ButtonVariant::Secondary),
+        ("danger", dodai_core::ButtonVariant::Danger),
+    ] {
+        for (state, st) in [
+            ("idle", dodai_core::ControlState::Idle),
+            ("hover", dodai_core::ControlState::Hovered),
+            ("active", dodai_core::ControlState::Pressed),
+        ] {
+            let b = t.button(variant, st);
+            let bg = b
+                .background
+                .map_or("transparent".to_string(), |c| c.to_css());
+            let bd = b.border.map_or_else(|| bg.clone(), |c| c.to_css());
+            v(&format!("btn-{name}-{state}-bg"), bg);
+            v(&format!("btn-{name}-{state}-bd"), bd);
+            v(&format!("btn-{name}-{state}-fg"), b.foreground.to_css());
+        }
+    }
     v("on-secondary-hover", t.on(p.secondary_hover).to_css());
     v("danger-hover", p.danger.lighten(0.15).to_css());
     v("danger-active", p.danger.darken(0.2).to_css());
