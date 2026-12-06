@@ -339,7 +339,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .dodai-seg{display:inline-flex;gap:2px}
 .dodai-page{overflow:auto;padding:var(--dodai-space-xl);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--dodai-space-lg);align-content:start;flex:1;min-height:0}
 .dodai-page h1{margin:0}
-.dodai-menu,.dodai-scrim{display:none}
+.dodai-navbtn,.dodai-navscrim{display:none}
 /* Phones: the sidebar stays as a 56px icon rail; the menu button expands it over the page
    (`data-nav` on <html>), picking a section folds it back. */
 @media(max-width:48rem){
@@ -355,9 +355,9 @@ html:not([data-nav]) .dodai-side__nav{overflow-x:hidden}
 html[data-nav] .dodai-side{width:min(86vw,22rem);align-items:stretch;padding:var(--dodai-space-lg);box-shadow:0 0 40px #0008}
 html[data-nav] .dodai-side__head{justify-content:space-between!important}
 html[data-nav] .dodai-side__head h2{display:block}
-.dodai-scrim{position:fixed;inset:0;z-index:55;background:#0007;opacity:0;pointer-events:none;transition:opacity .22s ease}
-html[data-nav] .dodai-scrim{display:block;opacity:1;pointer-events:auto}
-.dodai-menu{display:inline-flex;align-items:center;justify-content:center;flex:none;position:sticky;left:0;min-width:44px;height:44px;border:var(--dodai-border-width) solid var(--dodai-border-strong,var(--dodai-border));border-radius:var(--dodai-radius);background:var(--dodai-surface);color:var(--dodai-text);cursor:pointer}
+.dodai-navscrim{position:fixed;inset:0;z-index:55;background:#0007;opacity:0;pointer-events:none;transition:opacity .22s ease}
+html[data-nav] .dodai-navscrim{display:block;opacity:1;pointer-events:auto}
+.dodai-navbtn{display:inline-flex;align-items:center;justify-content:center;flex:none;position:sticky;left:0;min-width:44px;height:44px;border:var(--dodai-border-width) solid var(--dodai-border-strong,var(--dodai-border));border-radius:var(--dodai-radius);background:var(--dodai-surface);color:var(--dodai-text);cursor:pointer}
 .dodai-topbar{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:var(--dodai-space-sm);gap:var(--dodai-space-md)}
 .dodai-topbar::-webkit-scrollbar{display:none}
 .dodai-topbar__field{flex:none}

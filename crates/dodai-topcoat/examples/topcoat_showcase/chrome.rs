@@ -45,7 +45,7 @@ fn topbar(m: &Showcase, cx: &Cx) -> String {
     };
     // Phones: the sidebar is a drawer, this button opens it (hidden on wide windows by CSS).
     let mut o = format!(
-        "<div class=\"dodai-topbar\"><button type=\"button\" class=\"dodai-menu\" data-menu aria-label=\"Navigation\">{}</button>",
+        "<div class=\"dodai-topbar\"><button type=\"button\" class=\"dodai-navbtn\" data-menu aria-label=\"Navigation\">{}</button>",
         html::icon(cx, dodai_icons::IconId::Menu, 22, false)
     );
     o.push_str(&field(
@@ -298,7 +298,7 @@ pub fn app(m: &mut Showcase) -> String {
         format!(" data-redraw=\"{}\"", d.as_millis())
     });
     format!(
-        "<div id=\"app\" data-theme=\"{id}\"{jump}{redraw}><style>{css}</style><div class=\"dodai-app\" style=\"{wallpaper}\"><div class=\"dodai-scrim\" data-scrim></div>{side}<div class=\"dodai-main\">{bar}{pin}{pg}</div></div></div>",
+        "<div id=\"app\" data-theme=\"{id}\"{jump}{redraw}><style>{css}</style><div class=\"dodai-app\" style=\"{wallpaper}\"><div class=\"dodai-navscrim\" data-scrim></div>{side}<div class=\"dodai-main\">{bar}{pin}{pg}</div></div></div>",
         id = theme.id(),
         side = sidebar(m, &cx),
         bar = topbar(m, &cx),
