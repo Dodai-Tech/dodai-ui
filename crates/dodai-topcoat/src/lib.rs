@@ -346,6 +346,101 @@ pub fn theme_vars(t: &Theme) -> String {
     ] {
         v(&format!("look-{k}"), if on { "1" } else { "0" }.to_string());
     }
+    // Tabs: a design with `segmented_tabs` draws the strip as a bordered capsule holding pills,
+    // the others as a ruled strip with square-topped tabs (the gpui `Tabs` does the same).
+    let seg = look.segmented_tabs;
+    let r = t.shape.radius;
+    for (k, val) in [
+        (
+            "tabs-width",
+            if seg { "fit-content" } else { "auto" }.to_string(),
+        ),
+        (
+            "tabs-side-bw",
+            if seg {
+                "var(--dodai-border-width)"
+            } else {
+                "0px"
+            }
+            .to_string(),
+        ),
+        (
+            "tabs-frame",
+            if seg {
+                "var(--dodai-border-strong)"
+            } else {
+                "var(--dodai-border)"
+            }
+            .to_string(),
+        ),
+        (
+            "tabs-radius",
+            if seg {
+                format!("{}px", r + 3.0)
+            } else {
+                "0px".into()
+            },
+        ),
+        ("tabs-pad", if seg { "3px" } else { "0px" }.to_string()),
+        (
+            "tab-radius",
+            if seg {
+                format!("{r}px")
+            } else {
+                format!("{r}px {r}px 0 0")
+            },
+        ),
+        (
+            "tab-mb",
+            if seg {
+                "0px"
+            } else {
+                "calc(var(--dodai-border-width) * -1)"
+            }
+            .to_string(),
+        ),
+        (
+            "tab-bb",
+            if seg {
+                "0px"
+            } else {
+                "var(--dodai-border-width)"
+            }
+            .to_string(),
+        ),
+        (
+            "tab-minh",
+            if seg {
+                format!("{}px", t.shape.control_height - 6.0)
+            } else {
+                "0px".into()
+            },
+        ),
+        (
+            "tab-sec-bg",
+            if seg { "var(--dodai-primary)" } else { "none" }.to_string(),
+        ),
+        (
+            "tab-sec-fg",
+            if seg {
+                "var(--dodai-on-primary)"
+            } else {
+                "var(--dodai-primary)"
+            }
+            .to_string(),
+        ),
+        (
+            "tab-sec-ul",
+            if seg {
+                "0 0 0 0 transparent"
+            } else {
+                "inset 0 -2px var(--dodai-primary)"
+            }
+            .to_string(),
+        ),
+    ] {
+        v(k, val);
+    }
     v(
         "label-case",
         if ty.uppercase_labels {
