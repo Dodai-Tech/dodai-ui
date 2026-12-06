@@ -492,11 +492,15 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .dodai-snap__dots i[aria-current=true]{background:var(--dodai-primary)}
 
 .dodai-datetime{display:inline-flex;flex-direction:column;gap:var(--dodai-space-md)}
+.dodai-pie-disc{position:relative}
+.dodai-pie-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+.dodai-pie-center small{font-size:.7em;opacity:.7}
 .dodai-spark{position:relative;display:inline-block;color:var(--spark,var(--dodai-primary))}
 .dodai-spark svg{display:block;overflow:visible}
 .dodai-spark-line{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 .dodai-spark-area{fill:currentColor;opacity:.16;stroke:none}
 .dodai-spark-tip{fill:currentColor}
+.dodai-spark-guide{stroke:currentColor;stroke-width:1;stroke-dasharray:3 3;opacity:.4}
 .dodai-spark-hits{position:absolute;inset:0;display:flex}
 .dodai-spark-hit{flex:1;height:100%;display:block}
 .dodai-spark-hit[data-tip]::after{white-space:pre;text-align:left}

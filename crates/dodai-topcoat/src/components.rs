@@ -419,6 +419,10 @@ pub struct Sparkline {
     width: f32,
     height: f32,
     needles: bool,
+    color: Option<dodai_core::Color>,
+    extra: html::SparkExtra,
+    style: Option<String>,
+    hover_id: Option<String>,
 }
 
 impl Sparkline {
@@ -430,12 +434,78 @@ impl Sparkline {
             width: 96.0,
             height: 28.0,
             needles: false,
+            color: None,
+            extra: html::SparkExtra::default(),
+            style: None,
+            hover_id: None,
         }
     }
     /// One label per value (a date): enables the hover details.
     #[must_use]
     pub fn labels<I: Into<String>>(mut self, labels: impl IntoIterator<Item = I>) -> Self {
         self.labels = labels.into_iter().map(Into::into).collect();
+        self
+    }
+    /// The glow under the line: a radius in px (`0` = none).
+    #[must_use]
+    pub fn glow(mut self, radius: f32) -> Self {
+        self.extra.glow = radius;
+        self
+    }
+    /// Drawing style: `"line"` (default) or `"needles"`.
+    #[must_use]
+    pub fn style(mut self, style: impl Into<String>) -> Self {
+        let s: String = style.into();
+        self.needles = s.eq_ignore_ascii_case("needles");
+        self.style = Some(s);
+        self
+    }
+    /// A faint dashed reference line at the mean.
+    #[must_use]
+    pub fn guide(mut self, on: bool) -> Self {
+        self.extra.guide = on;
+        self
+    }
+    /// Stretches to the available width instead of the fixed width.
+    #[must_use]
+    pub fn fluid(mut self, on: bool) -> Self {
+        self.extra.fluid = on;
+        self
+    }
+    /// Identity of the hover areas (put on the markup as `data-hover-id`).
+    #[must_use]
+    pub fn hover_id(mut self, id: impl Into<String>) -> Self {
+        self.hover_id = Some(id.into());
+        self
+    }
+    /// Shows (default) or hides the marker at the line's tip.
+    #[must_use]
+    pub fn marker(mut self, on: bool) -> Self {
+        self.extra.marker = on;
+        self
+    }
+    /// Draws the marker on every point instead of only the last.
+    #[must_use]
+    pub fn all_points(mut self, on: bool) -> Self {
+        self.extra.all_points = on;
+        self
+    }
+    /// Colour (default: the theme's primary).
+    #[must_use]
+    pub fn color(mut self, c: dodai_core::Color) -> Self {
+        self.color = Some(c);
+        self
+    }
+    /// Rounds the line with `n` interpolated points per segment (`0` = straight).
+    #[must_use]
+    pub fn smooth(mut self, n: usize) -> Self {
+        self.extra.smooth = n;
+        self
+    }
+    /// Fills (default) or leaves out the area under the line.
+    #[must_use]
+    pub fn area(mut self, on: bool) -> Self {
+        self.extra.area = on;
         self
     }
     /// One thin vertical line per value instead of the line.
@@ -455,14 +525,29 @@ impl Sparkline {
 
 impl Render for Sparkline {
     fn html(&self, _: &Cx) -> String {
-        html::sparkline(
+        let color = self
+            .color
+            .map_or_else(|| "var(--dodai-primary)".to_string(), |c| c.to_css());
+        let out = html::sparkline_with(
             &self.values,
             &self.labels,
             self.width,
             self.height,
-            "var(--dodai-primary)",
+            &color,
             self.needles,
-        )
+            &self.extra,
+        );
+        match &self.hover_id {
+            Some(id) => out.replacen(
+                "<span class=\"dodai-spark\"",
+                &format!(
+                    "<span class=\"dodai-spark\" data-hover-id=\"{}\"",
+                    html::esc(id)
+                ),
+                1,
+            ),
+            None => out,
+        }
     }
 }
 
@@ -476,6 +561,7 @@ pub struct PieChart {
     popup: bool,
     selected: Option<usize>,
     on_select: Option<String>,
+    extra: html::PieExtra,
 }
 
 impl PieChart {
@@ -489,7 +575,58 @@ impl PieChart {
             popup: true,
             selected: None,
             on_select: None,
+            extra: html::PieExtra::default(),
         }
+    }
+    /// Look of the slices: `"solid"` (default), `"donut"`, `"half"` (a half donut) or `"exploded"`.
+    #[must_use]
+    pub fn style(mut self, style: impl AsRef<str>) -> Self {
+        match style.as_ref().to_lowercase().as_str() {
+            "donut" | "segmented" | "hud" => self.hole = self.hole.max(0.6),
+            "half" => {
+                self.hole = self.hole.max(0.6);
+                self.extra.arc = (0.75, 0.5);
+            }
+            "exploded" => self.extra.explode = 6.0,
+            _ => {}
+        }
+        self
+    }
+    /// Straight gap between slices in px.
+    #[must_use]
+    pub fn gap(mut self, px: f32) -> Self {
+        self.extra.gap = px;
+        self
+    }
+    /// Pushes every slice outward by `px`, up to 10.
+    #[must_use]
+    pub fn explode(mut self, px: f32) -> Self {
+        self.extra.explode = px;
+        self
+    }
+    /// Slice colours, cycled, instead of the theme's series colours.
+    #[must_use]
+    pub fn colors(mut self, colors: impl IntoIterator<Item = dodai_core::Color>) -> Self {
+        self.extra.colors = colors.into_iter().collect();
+        self
+    }
+    /// Draws only `sweep` of a full turn (`0.5` = half), beginning at `start` turns clockwise from the top.
+    #[must_use]
+    pub fn arc(mut self, start: f32, sweep: f32) -> Self {
+        self.extra.arc = (start, sweep.clamp(0.0, 1.0));
+        self
+    }
+    /// Outline colour of the selected slice (default: the accent).
+    #[must_use]
+    pub fn selected_color(mut self, c: dodai_core::Color) -> Self {
+        self.extra.selected_color = Some(c);
+        self
+    }
+    /// Text in the centre: the first line is the headline, further lines are smaller.
+    #[must_use]
+    pub fn center(mut self, text: impl Into<String>) -> Self {
+        self.extra.center = Some(text.into());
+        self
     }
     /// A donut with a hole of this fraction (0 to 0.95) of the radius.
     #[must_use]
@@ -531,7 +668,7 @@ impl PieChart {
 
 impl Render for PieChart {
     fn html(&self, cx: &Cx) -> String {
-        html::pie(
+        html::pie_with(
             cx,
             &self.slices,
             self.size,
@@ -540,6 +677,7 @@ impl Render for PieChart {
             self.popup,
             self.selected,
             self.on_select.as_deref(),
+            &self.extra,
         )
     }
 }
@@ -6885,5 +7023,66 @@ mod tests {
             .html(&cx)
             .contains("<polyline"));
         assert_eq!(Chart::new("No such chart").html(&cx), "");
+    }
+
+    #[test]
+    fn sparkline_options_change_the_markup() {
+        let t = dodai_core::themes::all().remove(0);
+        let cx = Cx {
+            theme: &t,
+            surface: Surface::INHERIT,
+        };
+        let base = Sparkline::new([1.0, 3.0, 2.0, 5.0]).html(&cx);
+        assert!(base.contains("dodai-spark-area") && !base.contains("dodai-spark-guide"));
+        let s = Sparkline::new([1.0, 3.0, 2.0, 5.0])
+            .area(false)
+            .guide(true)
+            .fluid(true)
+            .glow(4.0)
+            .smooth(3)
+            .color(dodai_core::Color::hex(0xff0000))
+            .hover_id("a")
+            .html(&cx);
+        assert!(!s.contains("dodai-spark-area") && s.contains("dodai-spark-guide"));
+        assert!(
+            s.contains("width:100%") && s.contains("drop-shadow") && s.contains("rgb(255")
+                || s.contains("#ff0000")
+        );
+        assert!(s.contains("data-hover-id=\"a\""));
+        assert!(s.len() > base.len());
+        assert_eq!(
+            Sparkline::new([1.0, 3.0, 2.0])
+                .all_points(true)
+                .html(&cx)
+                .matches("dodai-spark-tip")
+                .count(),
+            3
+        );
+    }
+
+    #[test]
+    fn pie_options_change_the_markup() {
+        let t = dodai_core::themes::all().remove(0);
+        let cx = Cx {
+            theme: &t,
+            surface: Surface::INHERIT,
+        };
+        let p = || PieChart::new([("a", 1.0), ("b", 2.0)]);
+        let plain = p().html(&cx);
+        assert!(!plain.contains("dodai-pie-center") && !plain.contains("stroke-width"));
+        let s = p()
+            .gap(3.0)
+            .explode(5.0)
+            .center("42\nsales")
+            .colors([dodai_core::Color::hex(0x00ff00)])
+            .html(&cx);
+        assert!(
+            s.contains("stroke-width=\"3\"")
+                && s.contains("translate(")
+                && s.contains("<small>sales</small>")
+        );
+        assert!(s.contains("<b>42</b>"));
+        let half = p().style("half").html(&cx);
+        assert_ne!(half, plain);
     }
 }

@@ -1305,6 +1305,59 @@ pub fn gizmo(theme: &Theme, size: f32, yaw: f32, pitch: f32, attrs: &str) -> Str
     )
 }
 
+/// Options of a [`sparkline`] beyond its values.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SparkExtra {
+    /// Fills the area under the line.
+    pub area: bool,
+    /// Glow radius px under the line (`0` = none).
+    pub glow: f32,
+    /// A dashed reference line at the mean.
+    pub guide: bool,
+    /// Stretches to the available width.
+    pub fluid: bool,
+    /// Draws the tip marker (`false` hides it).
+    pub marker: bool,
+    /// Draws the marker on every point.
+    pub all_points: bool,
+    /// Interpolated points per segment (`0` = straight).
+    pub smooth: usize,
+}
+
+impl Default for SparkExtra {
+    fn default() -> Self {
+        Self {
+            area: true,
+            glow: 0.0,
+            guide: false,
+            fluid: false,
+            marker: true,
+            all_points: false,
+            smooth: 0,
+        }
+    }
+}
+
+/// `pts` with `n` eased points between each pair (a smooth curve through the points). Pure.
+pub fn smooth_points(pts: &[(f32, f32)], n: usize) -> Vec<(f32, f32)> {
+    if n == 0 || pts.len() < 2 {
+        return pts.to_vec();
+    }
+    let mut out = Vec::with_capacity(pts.len() * (n + 1));
+    for pair in pts.windows(2) {
+        for k in 0..=n {
+            let t = k as f32 / (n + 1) as f32;
+            let e = (1.0 - (t * std::f32::consts::PI).cos()) / 2.0;
+            out.push((
+                pair[0].0 + (pair[1].0 - pair[0].0) * t,
+                pair[0].1 + (pair[1].1 - pair[0].1) * e,
+            ));
+        }
+    }
+    out.push(pts[pts.len() - 1]);
+    out
+}
+
 /// A sparkline: the values as a line over a faint area, in `w`×`h` px. With one label per value
 /// each point gets a hover area showing its label, its value and the change from the point
 /// before it (see [`spark_tip`](dodai_core::math::spark_tip)).
@@ -1316,23 +1369,33 @@ pub fn sparkline(
     color: &str,
     needles: bool,
 ) -> String {
+    sparkline_with(vals, labels, w, h, color, needles, &SparkExtra::default())
+}
+
+/// [`sparkline`] with the options of [`SparkExtra`].
+pub fn sparkline_with(
+    vals: &[f32],
+    labels: &[String],
+    w: f32,
+    h: f32,
+    color: &str,
+    needles: bool,
+    x: &SparkExtra,
+) -> String {
     if vals.len() < 2 {
         return String::new();
     }
     let pad = 2.0;
     let (lo, hi) = dodai_core::math::extent(vals.iter().copied()).unwrap_or((0.0, 0.0));
     let m = vals.len();
+    let at = |v: f32| pad + (1.0 - dodai_core::math::norm(v, lo, hi)) * (h - 2.0 * pad);
     let pts: Vec<(f32, f32)> = vals
         .iter()
         .enumerate()
-        .map(|(i, v)| {
-            (
-                i as f32 / (m - 1) as f32 * w,
-                pad + (1.0 - dodai_core::math::norm(*v, lo, hi)) * (h - 2.0 * pad),
-            )
-        })
+        .map(|(i, v)| (i as f32 / (m - 1) as f32 * w, at(*v)))
         .collect();
-    let line = svg_path(&pts, 0.0, 0.0);
+    let curve = smooth_points(&pts, x.smooth);
+    let line = svg_path(&curve, 0.0, 0.0);
     let area = format!("{line}L{w:.2} {h:.2} L0 {h:.2} Z");
     let (lx, ly) = pts[m - 1];
     // Needles: one 1px vertical line per value, centred in its column, as tall as a bar.
@@ -1348,10 +1411,50 @@ pub fn sparkline(
             .collect();
         lines
     } else {
-        format!("<path class=\"dodai-spark-area\" d=\"{area}\"/><path class=\"dodai-spark-line\" d=\"{line}\"/><circle class=\"dodai-spark-tip\" cx=\"{lx:.2}\" cy=\"{ly:.2}\" r=\"2.6\"/>")
+        let guide = if x.guide {
+            let mean = at(vals.iter().sum::<f32>() / m as f32);
+            format!("<line class=\"dodai-spark-guide\" x1=\"0\" y1=\"{mean:.2}\" x2=\"{w:.2}\" y2=\"{mean:.2}\"/>")
+        } else {
+            String::new()
+        };
+        let area = if x.area {
+            format!("<path class=\"dodai-spark-area\" d=\"{area}\"/>")
+        } else {
+            String::new()
+        };
+        let dots: String = if x.all_points {
+            pts.iter()
+                .map(|(px, py)| format!("<circle class=\"dodai-spark-tip\" cx=\"{px:.2}\" cy=\"{py:.2}\" r=\"2.2\"/>"))
+                .collect()
+        } else if x.marker {
+            format!("<circle class=\"dodai-spark-tip\" cx=\"{lx:.2}\" cy=\"{ly:.2}\" r=\"2.6\"/>")
+        } else {
+            String::new()
+        };
+        format!("{guide}{area}<path class=\"dodai-spark-line\" d=\"{line}\"/>{dots}")
+    };
+    let width = if x.fluid {
+        "100%".to_string()
+    } else {
+        format!("{w}px")
+    };
+    let glow = if x.glow > 0.0 {
+        format!(";filter:drop-shadow(0 0 {}px {color})", x.glow)
+    } else {
+        String::new()
+    };
+    let svg_w = if x.fluid {
+        "100%".to_string()
+    } else {
+        w.to_string()
+    };
+    let aspect = if x.fluid {
+        " preserveAspectRatio=\"none\""
+    } else {
+        ""
     };
     let mut out = format!(
-        "<span class=\"dodai-spark\" style=\"width:{w}px;height:{h}px;--spark:{color}\"><svg width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\" aria-hidden=\"true\">{body}</svg>"
+        "<span class=\"dodai-spark\" style=\"width:{width};height:{h}px;--spark:{color}{glow}\"><svg width=\"{svg_w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\"{aspect} aria-hidden=\"true\">{body}</svg>"
     );
     if labels.len() == m {
         out.push_str("<span class=\"dodai-spark-hits\">");
@@ -1405,6 +1508,62 @@ pub fn pie(
     selected: Option<usize>,
     on_select: Option<&str>,
 ) -> String {
+    pie_with(
+        cx,
+        slices,
+        size,
+        hole,
+        legend,
+        popup,
+        selected,
+        on_select,
+        &PieExtra::default(),
+    )
+}
+
+/// Options of a [`pie`] beyond its slices.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PieExtra {
+    /// Slice colours, cycled (empty: the theme's series colours).
+    pub colors: Vec<dodai_core::Color>,
+    /// Straight gap between slices px.
+    pub gap: f32,
+    /// Pushes every slice outward by this many px.
+    pub explode: f32,
+    /// Text in the centre (the first line is the headline).
+    pub center: Option<String>,
+    /// Outline of the selected slice (default: the accent).
+    pub selected_color: Option<dodai_core::Color>,
+    /// `(start, sweep)` in turns: draws only `sweep` of a full turn, from `start`.
+    pub arc: (f32, f32),
+}
+
+impl Default for PieExtra {
+    fn default() -> Self {
+        Self {
+            colors: Vec::new(),
+            gap: 0.0,
+            explode: 0.0,
+            center: None,
+            selected_color: None,
+            arc: (0.0, 1.0),
+        }
+    }
+}
+
+/// [`pie`] with the options of [`PieExtra`].
+#[allow(clippy::too_many_arguments)] // one markup function; the builder is the friendly entry
+pub fn pie_with(
+    cx: &Cx,
+    slices: &[(String, f32)],
+    size: f32,
+    hole: f32,
+    legend: bool,
+    popup: bool,
+    selected: Option<usize>,
+    on_select: Option<&str>,
+    x: &PieExtra,
+) -> String {
     let total: f32 = slices.iter().map(|(_, v)| v.max(0.0)).sum();
     let r = size / 2.0 - 2.0;
     let mut acc = 0.0;
@@ -1414,7 +1573,10 @@ pub fn pie(
     for (i, (name, v)) in slices.iter().enumerate() {
         let v = v.max(0.0);
         let (a0, a1) = if total > 0.0 {
-            (acc / total, (acc + v) / total)
+            (
+                x.arc.0 + acc / total * x.arc.1,
+                x.arc.0 + (acc + v) / total * x.arc.1,
+            )
         } else {
             (0.0, 0.0)
         };
@@ -1422,7 +1584,12 @@ pub fn pie(
         if a1 <= a0 {
             continue;
         }
-        let col = cx.theme.palette.series_at(i).to_css();
+        let ink = if x.colors.is_empty() {
+            cx.theme.palette.series_at(i)
+        } else {
+            x.colors[i % x.colors.len()]
+        };
+        let col = ink.to_css();
         let tip = if popup {
             format!(
                 " data-tip=\"{}\"",
@@ -1443,8 +1610,34 @@ pub fn pie(
         };
         let attrs = on_select.map_or_else(String::new, |t| t.replace("{i}", &i.to_string()));
         let d = slice_path(size / 2.0, r, r * hole.clamp(0.0, 0.95), a0, a1);
+        let mid = (a0 + a1) / 2.0 * std::f32::consts::TAU;
+        let shift = format!(
+            "transform:translate({:.2}px,{:.2}px)",
+            x.explode.clamp(0.0, 10.0) * mid.sin(),
+            -x.explode.clamp(0.0, 10.0) * mid.cos()
+        );
+        let edge = if x.gap > 0.0 {
+            format!(
+                " stroke=\"var(--dodai-surface,#000)\" stroke-width=\"{}\"",
+                x.gap
+            )
+        } else if let (Some(c), true) = (x.selected_color, selected == Some(i)) {
+            format!(" stroke=\"{}\" stroke-width=\"2\"", c.to_css())
+        } else {
+            String::new()
+        };
         out.push_str(&format!(
-            "<span class=\"dodai-tip dodai-pie-slice{state}\"{tip}><svg width=\"{size}\" height=\"{size}\" viewBox=\"0 0 {size} {size}\"><path d=\"{d}\" fill=\"{col}\" {attrs}/></svg></span>"
+            "<span class=\"dodai-tip dodai-pie-slice{state}\"{tip}><svg width=\"{size}\" height=\"{size}\" viewBox=\"0 0 {size} {size}\" style=\"{shift}\"><path d=\"{d}\" fill=\"{col}\"{edge} {attrs}/></svg></span>"
+        ));
+    }
+    if let Some(text) = &x.center {
+        let mut lines = text.lines();
+        let head = esc(lines.next().unwrap_or_default());
+        let rest: String = lines
+            .map(|l| format!("<small>{}</small>", esc(l)))
+            .collect();
+        out.push_str(&format!(
+            "<span class=\"dodai-pie-center\"><b>{head}</b>{rest}</span>"
         ));
     }
     out.push_str("</span>");
