@@ -635,7 +635,10 @@ function buildSystem(sys, label) {
   put('IconButton', outlined
     ? box({ w: num('shape/control-height'), h: num('shape/control-height'), main: 'CENTER', fill: 'button/outline-idle-bg', stroke: 'button/outline-idle-border', sw: num('shape/border-width') }, ico('heart', 18))
     : box({ w: sz('touch-target'), h: sz('touch-target'), main: 'CENTER', round: 999, stroke: 'color/outline' }, ico('heart', 18)));
-  put('Fab', box({ w: 56, h: 56, main: 'CENTER', fill: 'kit/fab-bg', round: true, cut: 'fab' }, ico('plus', 26, 'kit/fab-fg')));
+  // gpui: 56 px for the tonal look, else 1.2 control heights; the plus is 24 px (tonal) or 0.42 of the side.
+  const tonal = (() => { try { return !!num('look/tonal'); } catch (e) { return false; } })();
+  const fabSide = tonal ? 56 : ctrl * 1.2;
+  put('Fab', box({ w: fabSide, h: fabSide, main: 'CENTER', fill: 'kit/fab-bg', stroke: outlined ? 'color/border' : null, sw: outlined ? num('shape/border-width') : undefined, round: true, cut: 'fab' }, ico('plus', tonal ? 24 : fabSide * 0.42, 'kit/fab-fg')));
   put('ExtendedFab', box({ h: 56, pad: [20, 0], fill: 'color/primary-container', round: 16, gap: 8 }, ico('plus', 22, 'color/on-primary-container'), T('Create', 15, 'color/on-primary-container')));
   put('SplitButton', box({ gap: 1 }, box({ h: ctrl, pad: [16, 0], fill: 'color/primary', round: 8 }, T('Save', 15, 'color/on-primary')), box({ h: ctrl, pad: [10, 0], fill: 'color/primary', round: 8 }, ico('chevron_down', 14, 'color/on-primary'))));
   put('Segmented', outlined
@@ -673,7 +676,7 @@ function buildSystem(sys, label) {
   put('Banner', box({ w: 360, h: 2 * (num('space/sm') + 2) + 19, pad: [num('space/md'), num('space/sm') + 2], fill: 'kit/alert-info-banner-bg', gap: num('space/md') },
     ico('info', 18, 'kit/alert-info-banner-fg'), T('Update available', 14, 'kit/alert-info-banner-fg')));
   put('Spinner', (() => { const e = figma.createEllipse(); e.resize(32, 32); e.fills = []; bindStroke(e, 'color/primary'); e.strokeWeight = 3; e.arcData = { startingAngle: 0, endingAngle: 4.7, innerRadius: 0.8 }; return e; })());
-  put('CircularProgress', (() => { const g = box({ w: 40, h: 40, main: 'CENTER' }); g.layoutMode = 'NONE'; const e = figma.createEllipse(); e.resize(40, 40); e.fills = []; bindStroke(e, outlined ? 'color/surface' : 'color/surface-container-highest'); e.strokeWeight = 4; g.appendChild(e); const a = figma.createEllipse(); a.resize(40, 40); a.fills = []; bindStroke(a, 'color/primary'); a.strokeWeight = 4; a.arcData = { startingAngle: -1.57, endingAngle: 2.2, innerRadius: 0.88 }; g.appendChild(a); const t = T('60%', 12); g.appendChild(t); t.x = 20 - t.width / 2; t.y = 20 - t.height / 2; return g; })());
+  put('CircularProgress', (() => { const R = tonal ? 48 : 56, W = tonal ? 4 : 5; const g = box({ w: R, h: R, main: 'CENTER' }); g.layoutMode = 'NONE'; const e = figma.createEllipse(); e.resize(R, R); e.fills = []; bindStroke(e, outlined ? 'color/surface' : 'color/surface-container-highest'); e.strokeWeight = W; g.appendChild(e); const a = figma.createEllipse(); a.resize(R, R); a.fills = []; bindStroke(a, 'color/primary'); a.strokeWeight = W; a.arcData = { startingAngle: -1.57, endingAngle: 2.2, innerRadius: 0.88 }; g.appendChild(a); const t = T('60%', R * 0.26); g.appendChild(t); t.x = R / 2 - t.width / 2; t.y = R / 2 - t.height / 2; return g; })());
   put('IndeterminateBar', progressTrack(200, 70));
   put('Skeleton', box({ dir: 'V', align: 'MIN', gap: 8 }, bar(200, 14, 'color/surface-container-highest', 4), bar(140, 14, 'color/surface-container-highest', 4), bar(200, 64, 'color/surface-container-highest', 8)));
   put('Divider', bar(200, sz('hairline'), 'color/border', 0));
