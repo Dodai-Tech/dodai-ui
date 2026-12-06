@@ -301,6 +301,12 @@ pub struct MenuRow<'a> {
     pub checked: bool,
     /// A horizontal rule between groups (the other fields are ignored).
     pub separator: bool,
+    /// The current row.
+    pub active: bool,
+    /// A leading icon (replaces the check column).
+    pub icon: Option<IconId>,
+    /// Markup of a sub-menu shown to the right while the row is hovered.
+    pub submenu: Option<&'a str>,
 }
 
 /// Popup action list. `attrs(i)` is the attribute string of row `i` (an index into `rows`).
@@ -319,13 +325,25 @@ pub fn menu(cx: &Cx, rows: &[MenuRow], attrs: &dyn Fn(usize) -> String) -> Strin
         if r.danger {
             class.push_str(" dodai-menu__item--danger");
         }
-        let check = if r.checked {
-            icon(cx, IconId::Check, 14, false)
-        } else {
-            String::new()
+        if r.active {
+            class.push_str(" dodai-menu__item--active");
+        }
+        if r.submenu.is_some() {
+            class.push_str(" dodai-menu__item--sub");
+        }
+        let check = match (r.icon, r.checked) {
+            (Some(i), _) => icon(cx, i, 14, false),
+            (None, true) => icon(cx, IconId::Check, 14, false),
+            _ => String::new(),
         };
+        let sub = r.submenu.map_or(String::new(), |m| {
+            format!(
+                "<span class=\"dodai-menu__chev\">{}</span><div class=\"dodai-menu__subpop\">{m}</div>",
+                icon(cx, IconId::ChevronRight, 14, false)
+            )
+        });
         o.push_str(&format!(
-            "<div class=\"{class}\" role=\"menuitem\" tabindex=\"{}\" aria-disabled=\"{}\" {}><span class=\"dodai-menu__check\">{check}</span><span class=\"dodai-menu__label\">{}</span>{}</div>",
+            "<div class=\"{class}\" role=\"menuitem\" tabindex=\"{}\" aria-disabled=\"{}\" {}><span class=\"dodai-menu__check\">{check}</span><span class=\"dodai-menu__label\">{}</span>{}{sub}</div>",
             if i == 0 { 0 } else { -1 },
             r.disabled,
             attrs(i),
@@ -818,6 +836,8 @@ pub struct TreeItem {
     pub open: bool,
     /// Drawn as the picked row.
     pub selected: bool,
+    /// Cannot be chosen.
+    pub disabled: bool,
 }
 
 fn tree_branch(cx: &Cx, it: &TreeItem) -> String {
@@ -838,7 +858,11 @@ fn tree_branch(cx: &Cx, it: &TreeItem) -> String {
         "",
         &Surface::default(),
         false,
-        "",
+        if it.disabled {
+            "aria-disabled=\"true\""
+        } else {
+            ""
+        },
         &format!("{lead}{ic}<span>{}</span>", esc(&it.label)),
     );
     if it.children.is_empty() {
@@ -900,6 +924,28 @@ pub fn timeline(cx: &Cx, events: &[TimelineItem]) -> String {
 pub fn star_fills(value: f32, max: u8) -> Vec<bool> {
     let full = value.round().max(0.0) as u8;
     (0..max).map(|i| i < full).collect()
+}
+
+/// A star rating that shows half stars: the value rounds to the nearest half.
+pub fn rating_half(cx: &Cx, value: f32, max: u8) -> String {
+    let v = (value * 2.0).round() / 2.0;
+    let stars: String = (0..max)
+        .map(|i| {
+            let at = f32::from(i);
+            if v >= at + 1.0 {
+                icon(cx, IconId::Star, 20, true)
+            } else if v >= at + 0.5 {
+                format!(
+                    "<span class=\"dodai-star-half\">{}<span>{}</span></span>",
+                    icon(cx, IconId::Star, 20, false),
+                    icon(cx, IconId::Star, 20, true)
+                )
+            } else {
+                icon(cx, IconId::Star, 20, false)
+            }
+        })
+        .collect();
+    format!("<span class=\"dodai-rating\" role=\"img\" aria-label=\"{v} of {max}\">{stars}</span>")
 }
 
 /// A star rating.

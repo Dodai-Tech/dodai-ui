@@ -262,6 +262,7 @@ macro_rules! choice {
         $(#[$doc])*
         #[derive(Clone, Debug, Default)]
         pub struct $name {
+            ex: crate::props::Extras,
             label: String,
             checked: bool,
             disabled: bool,
@@ -294,11 +295,34 @@ macro_rules! choice {
                 self.change = attrs.into();
                 self
             }
+            /// Pace, easing and travel (eased or spring); defaults to the design's motion.
+            #[must_use]
+            pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+                self.ex.motion(m);
+                self
+            }
+            /// How the thumb travels and the tick or dot appears (`None`: the design's own).
+            #[must_use]
+            pub fn animation(
+                mut self,
+                a: impl Into<Option<dodai_core::motion::SelectionMotion>>,
+            ) -> Self {
+                if let Some(a) = a.into() {
+                    self.ex.data("animation", format!("{a:?}").to_lowercase());
+                }
+                self
+            }
+            /// Size under Material themes; other designs ignore it.
+            #[must_use]
+            pub fn variant(mut self, v: dodai_core::CheckboxVariant) -> Self {
+                self.ex.data("variant", format!("{v:?}").to_lowercase());
+                self
+            }
         }
         impl Render for $name {
-            fn html(&self, _: &Cx) -> String {
+            fn html(&self, cx: &Cx) -> String {
                 let $s = self;
-                $draw
+                $s.ex.apply(cx, $draw)
             }
         }
     };
@@ -338,9 +362,74 @@ impl Radio {
     }
 }
 
+/// The validation state of a form field.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum FieldState {
+    /// No validation message.
+    #[default]
+    Default,
+    /// Invalid, with a message.
+    Error(String),
+    /// Valid but worth a look, with a message.
+    Warning(String),
+    /// Valid, with a message.
+    Success(String),
+}
+
+/// A busy spinner, in the design's own style unless one is set.
+#[derive(Clone, Debug, Default)]
+pub struct Spinner {
+    ex: crate::props::Extras,
+    style: Option<dodai_core::SpinnerStyle>,
+    size: Option<u32>,
+}
+
+impl Spinner {
+    /// The design's spinner at 24 px.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// Draws this spinner instead of the design's own (to show them side by side).
+    #[must_use]
+    pub fn style(mut self, s: dodai_core::SpinnerStyle) -> Self {
+        self.style = Some(s);
+        self
+    }
+    /// Side of the spinner in px (default 24).
+    #[must_use]
+    pub fn size(mut self, px: u32) -> Self {
+        self.size = Some(px);
+        self
+    }
+    /// Cycle duration and easing (default 900 ms, linear).
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.ex.motion(m);
+        self
+    }
+    /// Play once, loop (default) or hold still.
+    #[must_use]
+    pub fn playback(mut self, p: dodai_core::motion::Playback) -> Self {
+        self.ex.playback(p);
+        self
+    }
+}
+
+impl Render for Spinner {
+    fn html(&self, cx: &Cx) -> String {
+        let size = self.size.unwrap_or(24);
+        let body = match self.style {
+            Some(st) => html::spinner_of(st, size),
+            None => html::spinner(cx, size),
+        };
+        self.ex.apply(cx, body)
+    }
+}
+
 /// A placeholder block while content loads.
 #[derive(Clone, Debug, Default)]
 pub struct Skeleton {
+    ex: crate::props::Extras,
     width: u32,
     height: u32,
     circle: bool,
@@ -350,6 +439,7 @@ impl Skeleton {
     /// A block 16 px high that fills its parent.
     pub fn new() -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             height: 16,
             ..Self::default()
         }
@@ -372,10 +462,28 @@ impl Skeleton {
         self.circle = true;
         self
     }
+    /// Pace, easing and travel of the component's transitions and animations.
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.ex.motion(m);
+        self
+    }
+    /// Play once, loop (default) or hold still.
+    #[must_use]
+    pub fn playback(mut self, p: dodai_core::motion::Playback) -> Self {
+        self.ex.playback(p);
+        self
+    }
 }
 
 impl Render for Skeleton {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Skeleton {
+    fn markup(&self, _: &Cx) -> String {
         let block = html::skeleton(self.width, self.height);
         if self.circle {
             block.replacen(
@@ -392,6 +500,7 @@ impl Render for Skeleton {
 /// The path to the current page.
 #[derive(Clone, Debug)]
 pub struct Breadcrumb {
+    ex: crate::props::Extras,
     items: Vec<String>,
 }
 
@@ -399,13 +508,26 @@ impl Breadcrumb {
     /// With these items, the last one being the current page.
     pub fn new<I: Into<String>>(items: impl IntoIterator<Item = I>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             items: items.into_iter().map(Into::into).collect(),
         }
+    }
+    /// Attributes for the page's script to handle `select`, put on the root element.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("select", attrs);
+        self
     }
 }
 
 impl Render for Breadcrumb {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Breadcrumb {
+    fn markup(&self, cx: &Cx) -> String {
         html::breadcrumb(cx, &self.items)
     }
 }
@@ -772,14 +894,21 @@ impl Render for KpiTile {
 /// Stars showing a value.
 #[derive(Clone, Debug)]
 pub struct Rating {
+    ex: crate::props::Extras,
     value: f32,
     max: u8,
+    half: bool,
 }
 
 impl Rating {
     /// Showing this many stars.
     pub fn new(value: f32) -> Self {
-        Self { value, max: 5 }
+        Self {
+            value,
+            max: 5,
+            half: false,
+            ex: crate::props::Extras::default(),
+        }
     }
     /// Maximum value.
     #[must_use]
@@ -787,17 +916,40 @@ impl Rating {
         self.max = max;
         self
     }
+    /// Attributes for the page's script to handle `change`, put on the root element.
+    #[must_use]
+    pub fn on_change(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("change", attrs);
+        self
+    }
+    /// Allows half stars (the value rounds to the nearest half).
+    #[must_use]
+    pub fn half(mut self, on: bool) -> Self {
+        self.half = on;
+        self
+    }
 }
 
 impl Render for Rating {
     fn html(&self, cx: &Cx) -> String {
-        html::rating(cx, self.value, self.max)
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Rating {
+    fn markup(&self, cx: &Cx) -> String {
+        if self.half {
+            html::rating_half(cx, self.value, self.max)
+        } else {
+            html::rating(cx, self.value, self.max)
+        }
     }
 }
 
 /// A pressable button.
 #[derive(Clone)]
 pub struct Button {
+    ex: crate::props::Extras,
     label: String,
     look: html::Btn,
     click: String,
@@ -807,6 +959,7 @@ impl Button {
     /// A button with this label.
     pub fn new(label: impl Into<String>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             label: label.into(),
             look: html::Btn::default(),
             click: String::new(),
@@ -854,10 +1007,45 @@ impl Button {
         self.click = attrs.into();
         self
     }
+    /// Cut these corners instead of the theme's.
+    #[must_use]
+    pub fn corners(mut self, c: dodai_core::Corners) -> Self {
+        self.ex.corners(c);
+        self
+    }
+    /// Per-corner radii `[top-left, top-right, bottom-right, bottom-left]` in px on rounded themes.
+    #[must_use]
+    pub fn radii(mut self, r: [f32; 4]) -> Self {
+        self.ex.var(
+            "border-radius",
+            format!("{}px {}px {}px {}px", r[0], r[1], r[2], r[3]),
+        );
+        self
+    }
+    /// Material elevated button: a tonal surface lifted by a shadow. Other designs draw their normal fill.
+    #[must_use]
+    pub fn elevated(mut self, on: bool) -> Self {
+        if on {
+            self.ex.class_if_tonal("dodai-btn--elevated");
+        }
+        self
+    }
+    /// Space in px between the two bars of a cropped button's edge tick.
+    #[must_use]
+    pub fn cut_gap(mut self, px: f32) -> Self {
+        self.ex.var("--dodai-tick-gap", format!("{px}px"));
+        self
+    }
 }
 
 impl Render for Button {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Button {
+    fn markup(&self, cx: &Cx) -> String {
         html::button(
             cx,
             &self.look,
@@ -871,24 +1059,32 @@ impl Render for Button {
 /// A row of tabs.
 #[derive(Clone)]
 pub struct Tabs {
+    ex: crate::props::Extras,
     labels: Vec<String>,
     selected: usize,
     secondary: bool,
     disabled: Vec<usize>,
     icons: Vec<IconId>,
     select: ItemAttrs,
+    closable: bool,
+    close: Option<ItemAttrs>,
+    add: Option<String>,
 }
 
 impl Tabs {
     /// Tabs with these labels, the first selected.
     pub fn new<I: Into<String>>(labels: impl IntoIterator<Item = I>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             labels: labels.into_iter().map(Into::into).collect(),
             selected: 0,
             secondary: false,
             disabled: Vec::new(),
             icons: Vec::new(),
             select: Rc::new(|_| String::new()),
+            closable: false,
+            close: None,
+            add: None,
         }
     }
     /// The selected tab.
@@ -921,11 +1117,68 @@ impl Tabs {
         self.select = Rc::new(attrs);
         self
     }
+    /// Attributes of the "+" button that adds a tab (the page adds it itself).
+    #[must_use]
+    pub fn on_add(mut self, attrs: impl Into<String>) -> Self {
+        self.add = Some(attrs.into());
+        self
+    }
+    /// Pace, easing and travel of the component's transitions and animations.
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.ex.motion(m);
+        self
+    }
+    /// Attributes of the close cross of tab `i` (the page removes the tab itself).
+    #[must_use]
+    pub fn on_close(mut self, attrs: impl Fn(usize) -> String + 'static) -> Self {
+        self.closable = true;
+        self.close = Some(Rc::new(attrs));
+        self
+    }
+    /// Gives every tab a close button (a cross after the label).
+    #[must_use]
+    pub fn closable(mut self, on: bool) -> Self {
+        self.closable = on;
+        self
+    }
+    /// Keeps every tab at its natural width and scrolls the strip sideways when it overflows.
+    #[must_use]
+    pub fn scrollable(mut self, on: bool) -> Self {
+        self.ex.flag("scrollable", on);
+        self
+    }
+    /// How the selection moves between tabs (`None`: the design's own).
+    #[must_use]
+    pub fn animation(mut self, a: impl Into<Option<dodai_core::motion::SelectionMotion>>) -> Self {
+        if let Some(a) = a.into() {
+            self.ex.data("animation", format!("{a:?}").to_lowercase());
+        }
+        self
+    }
+    /// Tab labels in order.
+    #[must_use]
+    pub fn labels<I: Into<String>>(mut self, labels: impl IntoIterator<Item = I>) -> Self {
+        self.labels = labels.into_iter().map(Into::into).collect();
+        self
+    }
 }
 
 impl Render for Tabs {
     fn html(&self, cx: &Cx) -> String {
-        html::tabs(
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Tabs {
+    fn markup(&self, cx: &Cx) -> String {
+        let none: ItemAttrs = Rc::new(|_| String::new());
+        let close = if self.closable {
+            Some(self.close.as_ref().unwrap_or(&none))
+        } else {
+            None
+        };
+        html::tabs_editable(
             cx,
             &self.labels,
             self.selected,
@@ -933,6 +1186,8 @@ impl Render for Tabs {
             &self.disabled,
             &self.icons,
             &*self.select,
+            close.map(|c| &**c as &dyn Fn(usize) -> String),
+            self.add.as_deref(),
         )
     }
 }
@@ -940,6 +1195,7 @@ impl Render for Tabs {
 /// Exclusive choices side by side.
 #[derive(Clone)]
 pub struct Segmented {
+    ex: crate::props::Extras,
     labels: Vec<String>,
     selected: usize,
     select: ItemAttrs,
@@ -949,6 +1205,7 @@ impl Segmented {
     /// Segments with these labels, the first selected.
     pub fn new<I: Into<String>>(labels: impl IntoIterator<Item = I>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             labels: labels.into_iter().map(Into::into).collect(),
             selected: 0,
             select: Rc::new(|_| String::new()),
@@ -966,10 +1223,39 @@ impl Segmented {
         self.select = Rc::new(attrs);
         self
     }
+    /// Pace, easing and travel of the component's transitions and animations.
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.ex.motion(m);
+        self
+    }
+    /// How the selection moves between segments (`None`: the design's own).
+    #[must_use]
+    pub fn animation(mut self, a: impl Into<Option<dodai_core::motion::SelectionMotion>>) -> Self {
+        if let Some(a) = a.into() {
+            self.ex.data("animation", format!("{a:?}").to_lowercase());
+        }
+        self
+    }
+    /// Disables the control.
+    #[must_use]
+    pub fn disabled(mut self, d: bool) -> Self {
+        self.ex.flag("disabled", d);
+        if d {
+            self.ex.attr("aria-disabled", "true");
+        }
+        self
+    }
 }
 
 impl Render for Segmented {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Segmented {
+    fn markup(&self, cx: &Cx) -> String {
         html::segmented(cx, &self.labels, self.selected, &*self.select)
     }
 }
@@ -977,6 +1263,7 @@ impl Render for Segmented {
 /// A dropdown of options.
 #[derive(Clone)]
 pub struct Select {
+    ex: crate::props::Extras,
     options: Vec<String>,
     selected: Option<usize>,
     placeholder: String,
@@ -988,6 +1275,7 @@ impl Select {
     /// A dropdown with these options, none chosen.
     pub fn new<I: Into<String>>(options: impl IntoIterator<Item = I>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             options: options.into_iter().map(Into::into).collect(),
             selected: None,
             placeholder: String::new(),
@@ -1019,10 +1307,35 @@ impl Select {
         self.select = attrs.into();
         self
     }
+    /// The options to offer.
+    #[must_use]
+    pub fn options<I: Into<String>>(mut self, o: impl IntoIterator<Item = I>) -> Self {
+        self.options = o.into_iter().map(Into::into).collect();
+        self
+    }
+    /// Lets the open list grow to `factor` times its usual height before it scrolls.
+    #[must_use]
+    pub fn list_height(mut self, factor: f32) -> Self {
+        self.ex.var("--list-height", factor.to_string());
+        self
+    }
+    /// Frost and opacity of the open list (follows the app-wide surface by default).
+    #[must_use]
+    pub fn popup_surface(mut self, s: Surface) -> Self {
+        self.ex
+            .data("popup-surface", format!("{s:?}").to_lowercase());
+        self
+    }
 }
 
 impl Render for Select {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Select {
+    fn markup(&self, cx: &Cx) -> String {
         let attrs = if self.disabled {
             format!("disabled {}", self.select)
         } else {
@@ -1035,6 +1348,8 @@ impl Render for Select {
 /// A text field.
 #[derive(Clone, Default)]
 pub struct TextInput {
+    ex: crate::props::Extras,
+    label: Option<String>,
     value: String,
     placeholder: String,
     password: bool,
@@ -1084,29 +1399,91 @@ impl TextInput {
         self.change = attrs.into();
         self
     }
+    /// Cut these corners instead of the theme's.
+    #[must_use]
+    pub fn corners(mut self, c: dodai_core::Corners) -> Self {
+        self.ex.corners(c);
+        self
+    }
+    /// Attributes for the page's script to handle `submit`, put on the root element.
+    #[must_use]
+    pub fn on_submit(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("submit", attrs);
+        self
+    }
+    /// Floating label: sits in the field while it is empty, then moves up.
+    #[must_use]
+    pub fn label(mut self, l: impl Into<String>) -> Self {
+        self.label = Some(l.into());
+        self
+    }
+    /// Material filled text field (tonal container, bottom indicator). Other designs ignore it.
+    #[must_use]
+    pub fn filled(mut self, f: bool) -> Self {
+        if f {
+            self.ex.class_if_tonal("dodai-field--filled");
+        }
+        self
+    }
+    /// No container: no fill, border, glow or height, for embedding in another surface.
+    #[must_use]
+    pub fn bare(mut self, b: bool) -> Self {
+        if b {
+            self.ex.class("dodai-input--bare");
+        }
+        self
+    }
+    /// Attributes for the page's script to read the text as it changes.
+    #[must_use]
+    pub fn on_text(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("text", attrs);
+        self
+    }
 }
 
 impl Render for TextInput {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl TextInput {
+    fn markup(&self, cx: &Cx) -> String {
         let attrs = if self.disabled {
             format!("disabled {}", self.change)
         } else {
             self.change.clone()
         };
-        html::text_input(
+        let input = html::text_input(
             cx,
             &self.value,
             &self.placeholder,
             self.password,
             if self.multiline { 4 } else { 1 },
             &attrs,
-        )
+        );
+        match &self.label {
+            Some(l) => format!(
+                "<label class=\"dodai-float\"{}><span>{}</span>{input}</label>",
+                if self.value.is_empty() {
+                    ""
+                } else {
+                    " data-filled"
+                },
+                html::esc(l)
+            ),
+            None => input,
+        }
     }
 }
 
 /// A draggable value over a range.
 #[derive(Clone)]
 pub struct Slider {
+    ex: crate::props::Extras,
+    icon: Option<IconId>,
+    value_label: bool,
+    format: Option<std::sync::Arc<dyn Fn(f32) -> String + Send + Sync>>,
     value: f32,
     opts: html::SliderOpts,
     change: String,
@@ -1116,6 +1493,10 @@ impl Slider {
     /// At this value, over `0..=1`.
     pub fn new(value: f32) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
+            icon: None,
+            value_label: false,
+            format: None,
             value,
             opts: html::SliderOpts {
                 max: 1.0,
@@ -1182,17 +1563,59 @@ impl Slider {
         self.change = attrs.into();
         self
     }
+    /// Material 3 Expressive slider with an icon inset at the start of the track.
+    #[must_use]
+    pub fn icon(mut self, i: IconId) -> Self {
+        self.icon = Some(i);
+        self
+    }
+    /// Shows the current value next to the slider.
+    #[must_use]
+    pub fn value_label(mut self, on: bool) -> Self {
+        self.value_label = on;
+        self
+    }
+    /// Custom value formatter for the readout (e.g. `|v| format!("{v:.0} dB")`).
+    #[must_use]
+    pub fn format(mut self, f: impl Fn(f32) -> String + Send + Sync + 'static) -> Self {
+        self.format = Some(std::sync::Arc::new(f));
+        self
+    }
 }
 
 impl Render for Slider {
-    fn html(&self, _: &Cx) -> String {
-        html::slider(self.value, &self.opts, &self.change)
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Slider {
+    fn markup(&self, cx: &Cx) -> String {
+        let body = html::slider(self.value, &self.opts, &self.change);
+        let lead = self
+            .icon
+            .map_or(String::new(), |i| html::icon(cx, i, 18, false));
+        let read = if self.value_label {
+            let t = self
+                .format
+                .as_ref()
+                .map_or_else(|| dodai_core::math::fmt_num(self.value), |f| f(self.value));
+            format!("<output>{}</output>", html::esc(&t))
+        } else {
+            String::new()
+        };
+        if lead.is_empty() && read.is_empty() {
+            body
+        } else {
+            format!("<span class=\"dodai-slider-wrap\">{lead}{body}{read}</span>")
+        }
     }
 }
 
 /// A progress bar over `0..=1`.
 #[derive(Clone, Debug)]
 pub struct ProgressBar {
+    ex: crate::props::Extras,
     value: f32,
     tone: Option<Tone>,
 }
@@ -1200,7 +1623,11 @@ pub struct ProgressBar {
 impl ProgressBar {
     /// At this fraction.
     pub fn new(value: f32) -> Self {
-        Self { value, tone: None }
+        Self {
+            ex: crate::props::Extras::default(),
+            value,
+            tone: None,
+        }
     }
     /// The tone.
     #[must_use]
@@ -1208,10 +1635,28 @@ impl ProgressBar {
         self.tone = Some(tone);
         self
     }
+    /// Draws the bar the way a design does (see `dodai_core::ProgressStyle`).
+    #[must_use]
+    pub fn style(mut self, s: dodai_core::ProgressStyle) -> Self {
+        self.ex.data("style", format!("{s:?}").to_lowercase());
+        self
+    }
+    /// Material 3 Expressive wavy indicator. Other designs draw their own.
+    #[must_use]
+    pub fn wavy(mut self, on: bool) -> Self {
+        self.ex.flag("wavy", on);
+        self
+    }
 }
 
 impl Render for ProgressBar {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl ProgressBar {
+    fn markup(&self, _: &Cx) -> String {
         html::progress(self.value, self.tone)
     }
 }
@@ -1256,8 +1701,10 @@ impl Render for Pagination {
 /// A round progress ring.
 #[derive(Clone, Debug, Default)]
 pub struct CircularProgress {
+    ex: crate::props::Extras,
     value: Option<f32>,
     wavy: bool,
+    label_off: bool,
 }
 
 impl CircularProgress {
@@ -1277,17 +1724,64 @@ impl CircularProgress {
         self.wavy = true;
         self
     }
+    /// Shows the indeterminate state (no value).
+    #[must_use]
+    pub fn indeterminate(mut self) -> Self {
+        self.value = None;
+        self
+    }
+    /// Size in px.
+    #[must_use]
+    pub fn size(mut self, px: f32) -> Self {
+        self.ex.var("--size", format!("{px}px"));
+        self
+    }
+    /// Stroke thickness in px.
+    #[must_use]
+    pub fn thickness(mut self, px: f32) -> Self {
+        self.ex.var("--thickness", px.to_string());
+        self
+    }
+    /// Semantic tone (colour).
+    #[must_use]
+    pub fn tone(mut self, t: Tone) -> Self {
+        self.ex.var(
+            "--ring",
+            format!("var(--dodai-{})", format!("{t:?}").to_lowercase()),
+        );
+        self
+    }
+    /// Shows the percentage in the middle (determinate only; default on).
+    #[must_use]
+    pub fn label(mut self, on: bool) -> Self {
+        self.label_off = !on;
+        self
+    }
 }
 
 impl Render for CircularProgress {
-    fn html(&self, _: &Cx) -> String {
-        html::circular_progress(self.value, self.wavy)
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl CircularProgress {
+    fn markup(&self, _: &Cx) -> String {
+        let ring = html::circular_progress(self.value, self.wavy);
+        match (!self.label_off, self.value) {
+            (true, Some(v)) => format!(
+                "<span class=\"dodai-cp-wrap\">{ring}<b>{:.0}%</b></span>",
+                v.clamp(0.0, 1.0) * 100.0
+            ),
+            _ => ring,
+        }
     }
 }
 
 /// A rotary control over a range.
 #[derive(Clone)]
 pub struct Knob {
+    ex: crate::props::Extras,
     value: f32,
     min: f32,
     max: f32,
@@ -1300,6 +1794,7 @@ impl Knob {
     /// At this value, over `0..=1`.
     pub fn new(value: f32) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             value,
             min: 0.0,
             max: 1.0,
@@ -1333,10 +1828,22 @@ impl Knob {
         self.change = attrs.into();
         self
     }
+    /// Snaps to multiples of `step` from `min`.
+    #[must_use]
+    pub fn step(mut self, v: f32) -> Self {
+        self.ex.data("step", v.to_string());
+        self
+    }
 }
 
 impl Render for Knob {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Knob {
+    fn markup(&self, cx: &Cx) -> String {
         html::knob(
             cx.theme,
             self.value,
@@ -1352,6 +1859,10 @@ impl Render for Knob {
 /// A slider with two thumbs.
 #[derive(Clone)]
 pub struct RangeSlider {
+    ex: crate::props::Extras,
+    vertical_on: bool,
+    length: u32,
+    value_label: bool,
     lo: f32,
     hi: f32,
     min: f32,
@@ -1366,6 +1877,10 @@ impl RangeSlider {
     /// Selecting `lo..=hi` of `0..=1`.
     pub fn new(lo: f32, hi: f32) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
+            vertical_on: false,
+            length: 160,
+            value_label: false,
             lo,
             hi,
             min: 0.0,
@@ -1402,22 +1917,63 @@ impl RangeSlider {
         self.hi_attrs = hi.into();
         self
     }
+    /// Horizontal (default) or vertical (fixed `length`).
+    #[must_use]
+    pub fn orientation(mut self, o: Orientation) -> Self {
+        self.vertical_on = o == Orientation::Vertical;
+        self
+    }
+    /// Height in px of a vertical slider (default 160).
+    #[must_use]
+    pub fn length(mut self, px: u32) -> Self {
+        self.length = px;
+        self
+    }
+    /// Tick mark at every `step`.
+    #[must_use]
+    pub fn ticks(mut self, on: bool) -> Self {
+        self.ex.flag("ticks", on);
+        self
+    }
+    /// Shows the `lo – hi` readout.
+    #[must_use]
+    pub fn value_label(mut self, on: bool) -> Self {
+        self.value_label = on;
+        self
+    }
 }
 
 impl Render for RangeSlider {
-    fn html(&self, _: &Cx) -> String {
-        html::range_slider(
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl RangeSlider {
+    fn markup(&self, _: &Cx) -> String {
+        let body = html::range_slider(
             [self.lo, self.hi, self.min, self.max, self.step],
-            self.vertical,
+            self.vertical.or(self.vertical_on.then_some(self.length)),
             &self.lo_attrs,
             &self.hi_attrs,
-        )
+        );
+        if self.value_label {
+            format!(
+                "<span class=\"dodai-slider-wrap\">{body}<output>{} – {}</output></span>",
+                dodai_core::math::fmt_num(self.lo),
+                dodai_core::math::fmt_num(self.hi)
+            )
+        } else {
+            body
+        }
     }
 }
 
 /// One row of a [`Menu`].
 #[derive(Clone, Debug, Default)]
 pub struct MenuItem {
+    icon: Option<IconId>,
+    submenu: Vec<MenuItem>,
     label: String,
     shortcut: Option<String>,
     disabled: bool,
@@ -1465,6 +2021,18 @@ impl MenuItem {
         self.checked = true;
         self
     }
+    /// Leading icon (replaces the check column).
+    #[must_use]
+    pub fn icon(mut self, icon: IconId) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+    /// Nested items: shown in a sub-menu to the right while this row is hovered.
+    #[must_use]
+    pub fn submenu<I: Into<MenuItem>>(mut self, items: impl IntoIterator<Item = I>) -> Self {
+        self.submenu = items.into_iter().map(Into::into).collect();
+        self
+    }
 }
 
 impl From<&str> for MenuItem {
@@ -1476,6 +2044,8 @@ impl From<&str> for MenuItem {
 /// A popup list of actions.
 #[derive(Clone)]
 pub struct Menu {
+    ex: crate::props::Extras,
+    active: Option<usize>,
     items: Vec<MenuItem>,
     select: ItemAttrs,
 }
@@ -1484,6 +2054,8 @@ impl Menu {
     /// An empty menu.
     pub fn new() -> Self {
         Self {
+            ex: crate::props::Extras::default(),
+            active: None,
             items: Vec::new(),
             select: Rc::new(|_| String::new()),
         }
@@ -1500,6 +2072,24 @@ impl Menu {
         self.select = Rc::new(attrs);
         self
     }
+    /// Attributes for the page's script to handle `select_sub`, put on the root element.
+    #[must_use]
+    pub fn on_select_sub(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("select_sub", attrs);
+        self
+    }
+    /// Width in px.
+    #[must_use]
+    pub fn width(mut self, px: u32) -> Self {
+        self.ex.var("width", format!("{px}px"));
+        self
+    }
+    /// Highlights the item at `i` as the current one.
+    #[must_use]
+    pub fn active(mut self, i: usize) -> Self {
+        self.active = Some(i);
+        self
+    }
 }
 
 impl Default for Menu {
@@ -1510,10 +2100,25 @@ impl Default for Menu {
 
 impl Render for Menu {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Menu {
+    fn markup(&self, cx: &Cx) -> String {
+        let subs: Vec<Option<String>> = self
+            .items
+            .iter()
+            .map(|r| (!r.submenu.is_empty()).then(|| Menu::new().items(r.submenu.clone()).html(cx)))
+            .collect();
         let rows: Vec<html::MenuRow> = self
             .items
             .iter()
-            .map(|r| html::MenuRow {
+            .enumerate()
+            .map(|(i, r)| html::MenuRow {
+                active: self.active == Some(i),
+                icon: r.icon,
+                submenu: subs[i].as_deref(),
                 label: &r.label,
                 shortcut: r.shortcut.as_deref(),
                 disabled: r.disabled,
@@ -1527,8 +2132,9 @@ impl Render for Menu {
 }
 
 /// A drawn symbol.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Icon {
+    ex: crate::props::Extras,
     id: IconId,
     size: u32,
     filled: bool,
@@ -1538,6 +2144,7 @@ impl Icon {
     /// This symbol, 24 px.
     pub fn new(id: IconId) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             id,
             size: 24,
             filled: false,
@@ -1555,10 +2162,54 @@ impl Icon {
         self.filled = true;
         self
     }
+    /// Colour (default: the theme's).
+    #[must_use]
+    pub fn color(mut self, c: dodai_core::Color) -> Self {
+        self.ex.var("color", c.to_css());
+        self
+    }
+    /// What the symbol reports, as a theme colour (an explicit colour wins).
+    #[must_use]
+    pub fn state(mut self, state: dodai_core::SymbolState) -> Self {
+        use dodai_core::SymbolState as S;
+        let v = match state {
+            S::Off => "text-disabled",
+            S::On => "success",
+            S::Info => "info",
+            S::Warning => "warning",
+            S::Danger => "danger",
+        };
+        self.ex.var("--icon-state", format!("var(--dodai-{v})"));
+        self
+    }
+    /// Stroke width in px at 24 px size (scales with `size`; stroked drawings only).
+    #[must_use]
+    pub fn weight(mut self, w: f32) -> Self {
+        self.ex.var("--icon-weight", w.to_string());
+        self
+    }
+    /// Forces an icon pack instead of following the theme (its name).
+    #[must_use]
+    pub fn pack(mut self, pack: impl Into<String>) -> Self {
+        self.ex.data("pack", pack);
+        self
+    }
+    /// A derived variant of a hand-drawn icon, e.g. "add" on a heart (its name).
+    #[must_use]
+    pub fn modifier(mut self, m: impl Into<String>) -> Self {
+        self.ex.data("modifier", m);
+        self
+    }
 }
 
 impl Render for Icon {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Icon {
+    fn markup(&self, cx: &Cx) -> String {
         html::icon(cx, self.id, self.size, self.filled)
     }
 }
@@ -1566,6 +2217,8 @@ impl Render for Icon {
 /// A surface that groups content. Children are markup from other builders.
 #[derive(Clone, Default)]
 pub struct Panel {
+    ex: crate::props::Extras,
+    subheader: Option<String>,
     title: Option<String>,
     focused: bool,
     children: Vec<String>,
@@ -1594,10 +2247,54 @@ impl Panel {
         self.children.push(markup.into());
         self
     }
+    /// Cut these corners instead of the theme's.
+    #[must_use]
+    pub fn corners(mut self, c: dodai_core::Corners) -> Self {
+        self.ex.corners(c);
+        self
+    }
+    /// Fills the whole panel with the accent colour (primary); text switches to the on-accent colour.
+    #[must_use]
+    pub fn accent(mut self, on: bool) -> Self {
+        if on {
+            self.ex.class("dodai-accent");
+        }
+        self
+    }
+    /// Border thickness in px for this panel.
+    #[must_use]
+    pub fn border(mut self, px: f32) -> Self {
+        self.ex.var("--dodai-border-width", format!("{px}px"));
+        self
+    }
+    /// Entry effects for the components inside the panel.
+    #[must_use]
+    pub fn scope(mut self, set: dodai_core::motion::EntrySet) -> Self {
+        self.ex.data("scope", format!("{set:?}"));
+        self
+    }
+    /// Changing this restarts the inner components' entry animations.
+    #[must_use]
+    pub fn scope_key(mut self, k: impl Into<String>) -> Self {
+        self.ex.data("scope-key", k);
+        self
+    }
+    /// Markup shown directly below the title (a toolbar or chips).
+    #[must_use]
+    pub fn subheader(mut self, el: impl Into<String>) -> Self {
+        self.subheader = Some(el.into());
+        self
+    }
 }
 
 impl Render for Panel {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Panel {
+    fn markup(&self, cx: &Cx) -> String {
         html::panel(
             cx,
             self.title.as_deref(),
@@ -1605,7 +2302,11 @@ impl Render for Panel {
             false,
             &Surface::default(),
             "",
-            &self.children.concat(),
+            &format!(
+                "{}{}",
+                self.subheader.as_deref().unwrap_or_default(),
+                self.children.concat()
+            ),
         )
     }
 }
@@ -1650,6 +2351,7 @@ impl Render for Stepper {
 /// A `-` value `+` control.
 #[derive(Clone)]
 pub struct NumberStepper {
+    ex: crate::props::Extras,
     value: i32,
     min: i32,
     max: i32,
@@ -1661,6 +2363,7 @@ impl NumberStepper {
     /// At this value, over `0..=100`.
     pub fn new(value: i32) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             value,
             min: 0,
             max: 100,
@@ -1682,10 +2385,22 @@ impl NumberStepper {
         self.plus = plus.into();
         self
     }
+    /// Step between values.
+    #[must_use]
+    pub fn step(mut self, v: i32) -> Self {
+        self.ex.data("step", v.to_string());
+        self
+    }
 }
 
 impl Render for NumberStepper {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl NumberStepper {
+    fn markup(&self, _: &Cx) -> String {
         html::stepper(self.value, self.min, self.max, &self.minus, &self.plus)
     }
 }
@@ -1773,6 +2488,7 @@ impl TreeItem {
             children: Vec::new(),
             open: false,
             selected: false,
+            disabled: false,
         })
     }
     /// An icon before the label.
@@ -1799,11 +2515,18 @@ impl TreeItem {
         self.0.children = items.into_iter().map(|i| i.0).collect();
         self
     }
+    /// Makes the item unchoosable.
+    #[must_use]
+    pub fn disabled(mut self, d: bool) -> Self {
+        self.0.disabled = d;
+        self
+    }
 }
 
 /// A tree of nodes.
 #[derive(Clone, Debug)]
 pub struct TreeView {
+    ex: crate::props::Extras,
     items: Vec<html::TreeItem>,
 }
 
@@ -1811,13 +2534,51 @@ impl TreeView {
     /// With these top-level nodes.
     pub fn new(items: impl IntoIterator<Item = TreeItem>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             items: items.into_iter().map(|i| i.0).collect(),
         }
+    }
+    /// Attributes for the page's script to handle `toggle`, put on the root element.
+    #[must_use]
+    pub fn on_toggle(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("toggle", attrs);
+        self
+    }
+    /// Attributes for the page's script to handle `select`, put on the root element.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("select", attrs);
+        self
+    }
+    /// The selected item, by its path of child indices (controlled).
+    #[must_use]
+    pub fn selected(mut self, path: &[usize]) -> Self {
+        fn mark(items: &mut [html::TreeItem], path: &[usize]) {
+            let Some((&i, rest)) = path.split_first() else {
+                return;
+            };
+            if let Some(n) = items.get_mut(i) {
+                if rest.is_empty() {
+                    n.selected = true;
+                } else {
+                    n.open = true;
+                    mark(&mut n.children, rest);
+                }
+            }
+        }
+        mark(&mut self.items, path);
+        self
     }
 }
 
 impl Render for TreeView {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl TreeView {
+    fn markup(&self, cx: &Cx) -> String {
         html::tree(cx, &self.items)
     }
 }
@@ -1910,6 +2671,7 @@ impl Render for Alert {
 /// A full-width message with an optional action and dismiss button.
 #[derive(Clone, Debug)]
 pub struct Banner {
+    ex: crate::props::Extras,
     tone: Tone,
     message: String,
     action: Option<String>,
@@ -1920,6 +2682,7 @@ impl Banner {
     /// A banner of this tone and message.
     pub fn new(tone: Tone, message: impl Into<String>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             tone,
             message: message.into(),
             action: None,
@@ -1938,10 +2701,22 @@ impl Banner {
         self.dismissible = true;
         self
     }
+    /// Attributes for the page's script to handle `dismiss`, put on the root element.
+    #[must_use]
+    pub fn on_dismiss(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("dismiss", attrs);
+        self
+    }
 }
 
 impl Render for Banner {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Banner {
+    fn markup(&self, cx: &Cx) -> String {
         message_bar(
             cx,
             self.tone,
@@ -2000,6 +2775,7 @@ impl Render for Snackbar {
 /// A grouped surface. Children are markup from other builders.
 #[derive(Clone)]
 pub struct Card {
+    ex: crate::props::Extras,
     variant: CardVariant,
     headline: Option<String>,
     supporting: Option<String>,
@@ -2011,6 +2787,7 @@ impl Card {
     /// A card of this variant.
     pub fn new(variant: CardVariant) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             variant,
             headline: None,
             supporting: None,
@@ -2042,10 +2819,30 @@ impl Card {
         self.children.push(markup.into());
         self
     }
+    /// Cut these corners instead of the theme's.
+    #[must_use]
+    pub fn corners(mut self, c: dodai_core::Corners) -> Self {
+        self.ex.corners(c);
+        self
+    }
+    /// Fills the card with the accent colour (primary) and switches text to the on-accent colour.
+    #[must_use]
+    pub fn accent(mut self, on: bool) -> Self {
+        if on {
+            self.ex.class("dodai-accent");
+        }
+        self
+    }
 }
 
 impl Render for Card {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Card {
+    fn markup(&self, cx: &Cx) -> String {
         let mut inner = String::new();
         if let Some(h) = &self.headline {
             inner.push_str(&format!("<strong>{}</strong>", html::esc(h)));
@@ -2075,18 +2872,34 @@ impl Render for Card {
 /// A key cap.
 #[derive(Clone, Debug)]
 pub struct Kbd {
+    ex: crate::props::Extras,
     key: String,
 }
 
 impl Kbd {
     /// Showing this key.
     pub fn new(key: impl Into<String>) -> Self {
-        Self { key: key.into() }
+        Self {
+            key: key.into(),
+            ex: crate::props::Extras::default(),
+        }
+    }
+    /// Cut these corners instead of the theme's.
+    #[must_use]
+    pub fn corners(mut self, c: dodai_core::Corners) -> Self {
+        self.ex.corners(c);
+        self
     }
 }
 
 impl Render for Kbd {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Kbd {
+    fn markup(&self, _: &Cx) -> String {
         format!("<kbd class=\"dodai-kbd\">{}</kbd>", html::esc(&self.key))
     }
 }
@@ -2201,6 +3014,7 @@ impl Render for Chip {
 /// A floating action button.
 #[derive(Clone)]
 pub struct Fab {
+    ex: crate::props::Extras,
     icon: IconId,
     extended: Option<String>,
     click: String,
@@ -2210,6 +3024,7 @@ impl Fab {
     /// Showing this icon.
     pub fn new(icon: IconId) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             icon,
             extended: None,
             click: String::new(),
@@ -2227,10 +3042,34 @@ impl Fab {
         self.click = attrs.into();
         self
     }
+    /// Draws a vector icon instead of the text glyph.
+    #[must_use]
+    pub fn icon(mut self, i: IconId) -> Self {
+        self.icon = i;
+        self
+    }
+    /// Size step.
+    #[must_use]
+    pub fn size(mut self, s: dodai_core::FabSize) -> Self {
+        self.ex.data("size", format!("{s:?}").to_lowercase());
+        self
+    }
+    /// Visual variant.
+    #[must_use]
+    pub fn variant(mut self, v: ButtonVariant) -> Self {
+        self.ex.data("variant", format!("{v:?}").to_lowercase());
+        self
+    }
 }
 
 impl Render for Fab {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Fab {
+    fn markup(&self, cx: &Cx) -> String {
         let label = self
             .extended
             .as_ref()
@@ -2252,6 +3091,8 @@ impl Render for Fab {
 /// A bar of icon actions.
 #[derive(Clone, Debug, Default)]
 pub struct Toolbar {
+    ex: crate::props::Extras,
+    trailing: Option<String>,
     floating: bool,
     vibrant: bool,
     icons: Vec<IconId>,
@@ -2280,10 +3121,22 @@ impl Toolbar {
         self.icons.push(icon);
         self
     }
+    /// Markup pinned to the right end (a Fab).
+    #[must_use]
+    pub fn trailing(mut self, e: impl Into<String>) -> Self {
+        self.trailing = Some(e.into());
+        self
+    }
 }
 
 impl Render for Toolbar {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Toolbar {
+    fn markup(&self, cx: &Cx) -> String {
         let btn = html::Btn {
             variant: Some(ButtonVariant::Ghost),
             icon_only: true,
@@ -2313,7 +3166,12 @@ impl Render for Toolbar {
             &Surface::default(),
             false,
             "role=\"toolbar\"",
-            &inner,
+            &format!(
+                "{inner}{}",
+                self.trailing.as_deref().map_or(String::new(), |t| format!(
+                    "<span class=\"dodai-grow\"></span>{t}"
+                ))
+            ),
         )
     }
 }
@@ -2321,6 +3179,8 @@ impl Render for Toolbar {
 /// One destination of a navigation bar, rail or drawer.
 #[derive(Clone)]
 pub struct NavigationItem {
+    depth: usize,
+    expanded: Option<bool>,
     label: String,
     icon: Option<IconId>,
     badge: Option<String>,
@@ -2332,6 +3192,8 @@ impl NavigationItem {
     /// A destination with this label.
     pub fn new(label: impl Into<String>) -> Self {
         Self {
+            depth: 0,
+            expanded: None,
             label: label.into(),
             icon: None,
             badge: None,
@@ -2365,21 +3227,46 @@ impl NavigationItem {
     }
 
     fn html(&self, cx: &Cx, stacked: bool) -> String {
-        let mut inner = self
-            .icon
-            .map_or(String::new(), |i| html::icon(cx, i, 22, self.selected));
+        let mut inner = if self.depth > 0 {
+            String::new()
+        } else {
+            self.icon
+                .map_or(String::new(), |i| html::icon(cx, i, 22, self.selected))
+        };
         inner.push_str(&format!("<span>{}</span>", html::esc(&self.label)));
+        if let Some(open) = self.expanded {
+            let chev = if open {
+                IconId::ChevronDown
+            } else {
+                IconId::ChevronRight
+            };
+            inner.push_str(&format!(
+                "<span class=\"dodai-grow\"></span>{}",
+                html::icon(cx, chev, 16, false)
+            ));
+        }
         if let Some(b) = &self.badge {
             inner.push_str(&format!(
                 "<span class=\"dodai-caption\">{}</span>",
                 html::esc(b)
             ));
         }
-        let dir = if stacked {
-            "flex-direction:column;gap:2px;"
+        let indent = if self.depth > 0 {
+            format!(
+                "padding-left:calc(var(--dodai-space-lg) * {});",
+                self.depth + 1
+            )
         } else {
-            "gap:var(--dodai-space-md);width:100%;"
+            String::new()
         };
+        let dir = &format!(
+            "{}{indent}",
+            if stacked {
+                "flex-direction:column;gap:2px;"
+            } else {
+                "gap:var(--dodai-space-md);width:100%;"
+            }
+        );
         let attrs = if self.selected {
             format!("aria-current=\"page\" {}", self.click)
         } else {
@@ -2396,6 +3283,18 @@ impl NavigationItem {
             &attrs,
             &inner,
         )
+    }
+    /// Nests the row `levels` deep (drawer only): indented, shorter, no icon.
+    #[must_use]
+    pub fn depth(mut self, levels: usize) -> Self {
+        self.depth = levels;
+        self
+    }
+    /// Makes the row a branch of a tree (drawer only): a chevron points down while it is open.
+    #[must_use]
+    pub fn expanded(mut self, open: bool) -> Self {
+        self.expanded = Some(open);
+        self
     }
 }
 
@@ -2464,6 +3363,7 @@ impl Render for NavigationRail {
 /// A bar across the top with a title.
 #[derive(Clone)]
 pub struct TopAppBar {
+    ex: crate::props::Extras,
     title: String,
     leading: Option<IconId>,
     scrolled: bool,
@@ -2473,6 +3373,7 @@ impl TopAppBar {
     /// With this title.
     pub fn new(title: impl Into<String>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             title: title.into(),
             leading: None,
             scrolled: false,
@@ -2490,10 +3391,29 @@ impl TopAppBar {
         self.scrolled = true;
         self
     }
+    /// Size step (centre-aligned, small, medium or large).
+    #[must_use]
+    pub fn size(mut self, s: dodai_core::AppBarSize) -> Self {
+        self.ex.data("size", format!("{s:?}").to_lowercase());
+        self
+    }
+    /// Collapse progress of a medium or large bar, `0.0` expanded to `1.0` one row.
+    #[must_use]
+    pub fn collapse(mut self, progress: f32) -> Self {
+        self.ex
+            .var("--collapse", progress.clamp(0.0, 1.0).to_string());
+        self
+    }
 }
 
 impl Render for TopAppBar {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl TopAppBar {
+    fn markup(&self, cx: &Cx) -> String {
         let lead = self
             .leading
             .map_or(String::new(), |i| html::icon(cx, i, 24, false));
@@ -2512,6 +3432,7 @@ impl Render for TopAppBar {
 /// A search field.
 #[derive(Clone, Debug, Default)]
 pub struct SearchBar {
+    ex: crate::props::Extras,
     placeholder: String,
     value: String,
 }
@@ -2533,10 +3454,22 @@ impl SearchBar {
         self.value = text.into();
         self
     }
+    /// Attributes for the page's script to handle `click`, put on the root element.
+    #[must_use]
+    pub fn on_click(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("click", attrs);
+        self
+    }
 }
 
 impl Render for SearchBar {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl SearchBar {
+    fn markup(&self, cx: &Cx) -> String {
         format!(
             "<label class=\"dodai-search\">{}<input type=\"search\" value=\"{}\" placeholder=\"{}\"></label>",
             html::icon(cx, IconId::Search, 20, false),
@@ -2549,6 +3482,7 @@ impl Render for SearchBar {
 /// Sections that open and close.
 #[derive(Clone, Debug, Default)]
 pub struct Accordion {
+    ex: crate::props::Extras,
     items: Vec<(String, String)>,
     expanded: Vec<usize>,
 }
@@ -2570,10 +3504,22 @@ impl Accordion {
         self.expanded = open.into_iter().collect();
         self
     }
+    /// Pace, easing and travel of the component's transitions and animations.
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.ex.motion(m);
+        self
+    }
 }
 
 impl Render for Accordion {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Accordion {
+    fn markup(&self, cx: &Cx) -> String {
         let mut o = String::from("<div class=\"dodai-accordion\">");
         for (i, (t, b)) in self.items.iter().enumerate() {
             let open = if self.expanded.contains(&i) {
@@ -2772,6 +3718,7 @@ impl Render for BottomSheet {
 /// A panel docked to a side edge.
 #[derive(Clone)]
 pub struct SideSheet {
+    ex: crate::props::Extras,
     title: String,
     edge: SheetEdge,
     width: Option<u32>,
@@ -2784,6 +3731,7 @@ impl SideSheet {
     /// With this title, sliding from the right.
     pub fn new(title: impl Into<String>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             title: title.into(),
             edge: SheetEdge::Right,
             width: None,
@@ -2822,10 +3770,22 @@ impl SideSheet {
         self.dismiss = attrs.into();
         self
     }
+    /// Non-modal sheets draw no scrim.
+    #[must_use]
+    pub fn modal(mut self, m: bool) -> Self {
+        self.modal = m;
+        self
+    }
 }
 
 impl Render for SideSheet {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl SideSheet {
+    fn markup(&self, cx: &Cx) -> String {
         let side = match self.edge {
             SheetEdge::Left => "left:0;",
             SheetEdge::Right => "right:0;",
@@ -2847,22 +3807,26 @@ impl Render for SideSheet {
 /// A popup next to a trigger, opened by clicking it.
 #[derive(Clone)]
 pub struct Popover {
+    ex: crate::props::Extras,
     trigger: String,
     content: String,
     placement: PopoverPlacement,
     width: Option<u32>,
     bare: bool,
+    close_on_click: bool,
 }
 
 impl Popover {
     /// Toggled by this trigger markup, showing this content markup.
     pub fn new(trigger: impl Into<String>, content: impl Into<String>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             trigger: trigger.into(),
             content: content.into(),
             placement: PopoverPlacement::Below,
             width: None,
             bare: false,
+            close_on_click: false,
         }
     }
     /// Where the popup sits relative to its trigger.
@@ -2883,10 +3847,34 @@ impl Popover {
         self.bare = true;
         self
     }
+    /// The element that toggles the popover (markup).
+    #[must_use]
+    pub fn trigger(mut self, t: impl Into<String>) -> Self {
+        self.trigger = t.into();
+        self
+    }
+    /// What the popover shows (markup).
+    #[must_use]
+    pub fn content(mut self, c: impl Into<String>) -> Self {
+        self.content = c.into();
+        self
+    }
+    /// Closes after any click inside the content (menus).
+    #[must_use]
+    pub fn close_on_click(mut self, on: bool) -> Self {
+        self.close_on_click = on;
+        self
+    }
 }
 
 impl Render for Popover {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Popover {
+    fn markup(&self, cx: &Cx) -> String {
         let at = match self.placement {
             PopoverPlacement::Below => "top:100%;left:0;",
             PopoverPlacement::Above => "bottom:100%;left:0;",
@@ -2909,8 +3897,13 @@ impl Render for Popover {
                 &self.content,
             )
         };
+        let close = if self.close_on_click {
+            " onclick=\"this.closest('details').removeAttribute('open')\""
+        } else {
+            ""
+        };
         format!(
-            "<details class=\"dodai-popover\"><summary>{}</summary><div class=\"dodai-popover__pop\" style=\"{at}{w}\">{body}</div></details>",
+            "<details class=\"dodai-popover\"><summary>{}</summary><div class=\"dodai-popover__pop\" style=\"{at}{w}\"{close}>{body}</div></details>",
             self.trigger
         )
     }
@@ -2919,6 +3912,11 @@ impl Render for Popover {
 /// One row of a [`List`].
 #[derive(Clone)]
 pub struct ListItem {
+    ex: crate::props::Extras,
+    collapsed: bool,
+    depth: usize,
+    badge: Option<String>,
+    leading: Option<String>,
     label: String,
     overline: Option<String>,
     supporting: Option<String>,
@@ -2933,6 +3931,11 @@ impl ListItem {
     /// A row with this headline.
     pub fn new(label: impl Into<String>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
+            collapsed: false,
+            depth: 0,
+            badge: None,
+            leading: None,
             label: label.into(),
             overline: None,
             supporting: None,
@@ -2987,9 +3990,40 @@ impl ListItem {
     }
 
     fn html(&self, cx: &Cx) -> String {
-        let lead = self
-            .icon
-            .map_or(String::new(), |i| html::icon(cx, i, 20, false));
+        let mut ex = self.ex.clone();
+        if self.depth > 0 {
+            ex.var(
+                "padding-left",
+                format!("calc(var(--dodai-space-lg) * {})", self.depth + 1),
+            );
+            ex.data("depth", self.depth.to_string());
+        }
+        ex.apply(cx, self.markup(cx))
+    }
+
+    fn markup(&self, cx: &Cx) -> String {
+        let lead = self.leading.clone().unwrap_or_else(|| {
+            self.icon
+                .map_or(String::new(), |i| html::icon(cx, i, 20, false))
+        });
+        if self.collapsed {
+            let glyph = if lead.is_empty() {
+                html::esc(&self.label.chars().take(1).collect::<String>())
+            } else {
+                lead
+            };
+            return html::kit_box(
+                cx,
+                Kit::Row {
+                    selected: self.selected,
+                },
+                "justify-content:center",
+                &Surface::default(),
+                true,
+                &self.click,
+                &glyph,
+            );
+        }
         let mut text = String::new();
         if let Some(o) = &self.overline {
             text.push_str(&format!(
@@ -3021,34 +4055,93 @@ impl ListItem {
             &Surface::default(),
             true,
             &attrs,
-            &format!("{lead}<div class=\"dodai-grow dodai-col-text\">{text}</div>{trail}"),
+            &format!(
+                "{lead}<div class=\"dodai-grow dodai-col-text\">{text}</div>{trail}{}",
+                self.badge.as_deref().unwrap_or_default()
+            ),
         )
+    }
+    /// Rail form: only the icon, or the label's first letter when there is no icon.
+    #[must_use]
+    pub fn collapsed(mut self, c: bool) -> Self {
+        self.collapsed = c;
+        self
+    }
+    /// Nests the row `levels` deep: indented, smaller, muted until selected.
+    #[must_use]
+    pub fn depth(mut self, levels: usize) -> Self {
+        self.depth = levels;
+        self
+    }
+    /// Cut these corners instead of the theme's.
+    #[must_use]
+    pub fn corners(mut self, c: dodai_core::Corners) -> Self {
+        self.ex.corners(c);
+        self
+    }
+    /// Markup shown at the row end (a badge).
+    #[must_use]
+    pub fn badge(mut self, e: impl Into<String>) -> Self {
+        self.badge = Some(e.into());
+        self
+    }
+    /// Leading markup (an avatar, image or checkbox) in place of the icon.
+    #[must_use]
+    pub fn leading(mut self, e: impl Into<String>) -> Self {
+        self.leading = Some(e.into());
+        self
     }
 }
 
 /// Rows in a column.
 #[derive(Clone, Default)]
 pub struct List {
+    ex: crate::props::Extras,
     items: Vec<ListItem>,
+    selected: Option<usize>,
 }
 
 impl List {
     /// With these rows.
     pub fn new(items: impl IntoIterator<Item = ListItem>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             items: items.into_iter().collect(),
+            selected: None,
         }
+    }
+    /// Attributes for the page's script to handle `select`, put on the root element.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("select", attrs);
+        self
+    }
+    /// The selected row (default the first).
+    #[must_use]
+    pub fn selected(mut self, i: usize) -> Self {
+        self.selected = Some(i);
+        self
     }
 }
 
 impl Render for List {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl List {
+    fn markup(&self, cx: &Cx) -> String {
         let mut o = String::from("<div class=\"dodai-list dodai-list--plain\">");
         for (n, row) in self.items.iter().enumerate() {
             if n > 0 {
                 o.push_str("<hr class=\"dodai-divider\" style=\"margin:0\">");
             }
-            o.push_str(&row.html(cx));
+            if self.selected == Some(n) {
+                o.push_str(&row.clone().selected(true).html(cx));
+            } else {
+                o.push_str(&row.html(cx));
+            }
         }
         o.push_str("</div>");
         o
@@ -3119,6 +4212,12 @@ impl Table {
         self.sort = Rc::new(attrs);
         self
     }
+    /// The column headers.
+    #[must_use]
+    pub fn columns<I: Into<String>>(mut self, c: impl IntoIterator<Item = I>) -> Self {
+        self.columns = c.into_iter().map(Into::into).collect();
+        self
+    }
 }
 
 impl Render for Table {
@@ -3174,20 +4273,24 @@ impl Render for Table {
 /// A block of code.
 #[derive(Clone, Debug)]
 pub struct CodeBlock {
+    ex: crate::props::Extras,
     code: String,
     language: String,
     line_numbers: bool,
     max_height: Option<u32>,
+    copy: bool,
 }
 
 impl CodeBlock {
     /// Showing this code.
     pub fn new(code: impl Into<String>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             code: code.into(),
             language: String::new(),
             line_numbers: false,
             max_height: None,
+            copy: false,
         }
     }
     /// Language, as a caption.
@@ -3208,10 +4311,28 @@ impl CodeBlock {
         self.max_height = Some(px);
         self
     }
+    /// Shows a copy button.
+    #[must_use]
+    pub fn copy_button(mut self, on: bool) -> Self {
+        self.copy = on;
+        self
+    }
+    /// Draws scrollbars (off by default; wheel and trackpad scrolling always work).
+    #[must_use]
+    pub fn scrollbar(mut self, on: bool) -> Self {
+        self.ex.flag("scrollbar", on);
+        self
+    }
 }
 
 impl Render for CodeBlock {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl CodeBlock {
+    fn markup(&self, cx: &Cx) -> String {
         use dodai_core::syntax::{highlight_lines, CodeToken as K};
         let p = &cx.theme.palette;
         let colour = |k: K| match k {
@@ -3253,7 +4374,15 @@ impl Render for CodeBlock {
         } else {
             format!(" data-lang=\"{}\"", html::esc(&self.language))
         };
-        format!("<pre class=\"dodai-code\" style=\"{h}\"{lang}><code>{lines}</code></pre>")
+        let pre =
+            format!("<pre class=\"dodai-code\" style=\"{h}\"{lang}><code>{lines}</code></pre>");
+        if self.copy {
+            format!(
+                "<div class=\"dodai-code-wrap\">{pre}<button class=\"dodai-btn dodai-btn--ghost dodai-btn--xs dodai-code-copy\" data-copy aria-label=\"Copy\">Copy</button></div>"
+            )
+        } else {
+            pre
+        }
     }
 }
 
@@ -3282,20 +4411,24 @@ impl Render for Label {
 /// A picture from a URL.
 #[derive(Clone, Debug)]
 pub struct Image {
+    ex: crate::props::Extras,
     url: String,
     size: Option<(u32, u32)>,
     fit: ImageFit,
     caption: Option<String>,
+    video: bool,
 }
 
 impl Image {
     /// Loading this URL.
     pub fn new(url: impl Into<String>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             url: url.into(),
             size: None,
             fit: ImageFit::Cover,
             caption: None,
+            video: false,
         }
     }
     /// Width and height in px.
@@ -3316,10 +4449,40 @@ impl Image {
         self.caption = Some(text.into());
         self
     }
+    /// Loads the picture from a file path.
+    #[must_use]
+    pub fn path(mut self, p: impl Into<String>) -> Self {
+        self.url = format!("file://{}", p.into());
+        self
+    }
+    /// Loads the picture from a URL.
+    #[must_use]
+    pub fn url(mut self, u: impl Into<String>) -> Self {
+        self.url = u.into();
+        self
+    }
+    /// Lays the caption over the picture on a dark fade instead of below it.
+    #[must_use]
+    pub fn caption_on_image(mut self, on: bool) -> Self {
+        self.ex.flag("caption-on-image", on);
+        self
+    }
+    /// Overlays a play badge (a video poster).
+    #[must_use]
+    pub fn video(mut self, on: bool) -> Self {
+        self.video = on;
+        self
+    }
 }
 
 impl Render for Image {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Image {
+    fn markup(&self, _: &Cx) -> String {
         let fit = match self.fit {
             ImageFit::Cover => "cover",
             ImageFit::Contain => "contain",
@@ -3335,9 +4498,14 @@ impl Render for Image {
             )
         });
         format!(
-            "<figure style=\"margin:0\"><img src=\"{}\" alt=\"{}\" style=\"{w}{h}object-fit:{fit}\">{cap}</figure>",
+            "<figure style=\"margin:0\"><img src=\"{}\" alt=\"{}\" style=\"{w}{h}object-fit:{fit}\">{}{cap}</figure>",
             html::esc(&self.url),
-            html::esc(self.caption.as_deref().unwrap_or(""))
+            html::esc(self.caption.as_deref().unwrap_or("")),
+            if self.video {
+                "<span class=\"dodai-play\" aria-hidden=\"true\">\u{25B6}</span>"
+            } else {
+                ""
+            }
         )
     }
 }
@@ -3345,6 +4513,7 @@ impl Render for Image {
 /// A row of single-character cells for a one-time code.
 #[derive(Clone, Debug)]
 pub struct OtpInput {
+    ex: crate::props::Extras,
     len: usize,
     value: String,
     masked: bool,
@@ -3356,6 +4525,7 @@ impl OtpInput {
     /// With `len` cells.
     pub fn new(len: usize) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             len,
             value: String::new(),
             masked: false,
@@ -3387,10 +4557,28 @@ impl OtpInput {
         self.alphanumeric = true;
         self
     }
+    /// Attributes for the page's script to handle `change`, put on the root element.
+    #[must_use]
+    pub fn on_change(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("change", attrs);
+        self
+    }
+    /// Attributes for the page's script to handle `complete`, put on the root element.
+    #[must_use]
+    pub fn on_complete(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("complete", attrs);
+        self
+    }
 }
 
 impl Render for OtpInput {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl OtpInput {
+    fn markup(&self, _: &Cx) -> String {
         let chars: Vec<char> = self.value.chars().collect();
         let kind = if self.masked { "password" } else { "text" };
         let mode = if self.alphanumeric { "text" } else { "numeric" };
@@ -3432,20 +4620,24 @@ fn first_weekday(year: i32, month: u32) -> u32 {
 /// A month grid for picking a day.
 #[derive(Clone)]
 pub struct DatePicker {
+    ex: crate::props::Extras,
     year: i32,
     month: u32,
     selected: Option<u32>,
     day: ItemAttrs,
+    range: Option<(u32, u32)>,
 }
 
 impl DatePicker {
     /// Showing this month (1-12).
     pub fn new(year: i32, month: u32) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             year,
             month: month.clamp(1, 12),
             selected: None,
             day: Rc::new(|_| String::new()),
+            range: None,
         }
     }
     /// The selected day of the month.
@@ -3460,10 +4652,28 @@ impl DatePicker {
         self.day = Rc::new(attrs);
         self
     }
+    /// Attributes for the page's script to handle `month`, put on the root element.
+    #[must_use]
+    pub fn on_month(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("month", attrs);
+        self
+    }
+    /// Highlights the days `from..=to` instead of one.
+    #[must_use]
+    pub fn range(mut self, r: (u32, u32)) -> Self {
+        self.range = Some((r.0.min(r.1), r.0.max(r.1)));
+        self
+    }
 }
 
 impl Render for DatePicker {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl DatePicker {
+    fn markup(&self, _: &Cx) -> String {
         const NAMES: [&str; 12] = [
             "January",
             "February",
@@ -3495,8 +4705,13 @@ impl Render for DatePicker {
             } else {
                 ""
             };
+            let span = if self.range.is_some_and(|(a, b)| (a..=b).contains(&d)) {
+                " data-in-range"
+            } else {
+                ""
+            };
             o.push_str(&format!(
-                "<button{cur} {}>{d}</button>",
+                "<button{cur}{span} {}>{d}</button>",
                 (self.day)(d as usize)
             ));
         }
@@ -3508,6 +4723,7 @@ impl Render for DatePicker {
 /// Hour and minute fields.
 #[derive(Clone, Debug)]
 pub struct TimePicker {
+    ex: crate::props::Extras,
     hour: u32,
     minute: u32,
     twelve_hour: bool,
@@ -3518,6 +4734,7 @@ impl TimePicker {
     /// At this time (24-hour clock).
     pub fn new(hour: u32, minute: u32) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             hour: hour.min(23),
             minute: minute.min(59),
             twelve_hour: false,
@@ -3536,10 +4753,22 @@ impl TimePicker {
         self.minute_step = step.max(1);
         self
     }
+    /// Attributes for the page's script to handle `change`, put on the root element.
+    #[must_use]
+    pub fn on_change(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("change", attrs);
+        self
+    }
 }
 
 impl Render for TimePicker {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl TimePicker {
+    fn markup(&self, _: &Cx) -> String {
         let (max, min, hour, suffix) = if self.twelve_hour {
             let h = if self.hour % 12 == 0 {
                 12
@@ -3691,6 +4920,7 @@ impl Render for Link {
 /// A button showing only an icon.
 #[derive(Clone)]
 pub struct IconButton {
+    ex: crate::props::Extras,
     icon: IconId,
     look: html::Btn,
     selected: bool,
@@ -3702,6 +4932,7 @@ impl IconButton {
     /// Showing this icon; `label` is its accessible name.
     pub fn new(icon: IconId, label: impl Into<String>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             icon,
             look: html::Btn {
                 variant: Some(ButtonVariant::Ghost),
@@ -3749,10 +4980,33 @@ impl IconButton {
         self.click = attrs.into();
         self
     }
+    /// Draws a vector icon instead of the text glyph.
+    #[must_use]
+    pub fn icon(mut self, i: IconId) -> Self {
+        self.icon = i;
+        self
+    }
+    /// Narrow, default or wide (0.8 / 1 / 1.3 times the height).
+    #[must_use]
+    pub fn icon_width(mut self, w: dodai_core::IconWidth) -> Self {
+        let k = match w {
+            dodai_core::IconWidth::Narrow => 0.8,
+            dodai_core::IconWidth::Default => 1.0,
+            dodai_core::IconWidth::Wide => 1.3,
+        };
+        self.ex.var("aspect-ratio", k.to_string());
+        self
+    }
 }
 
 impl Render for IconButton {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl IconButton {
+    fn markup(&self, cx: &Cx) -> String {
         let attrs = format!(
             "aria-label=\"{}\" aria-pressed=\"{}\" {}",
             html::esc(&self.label),
@@ -3891,6 +5145,7 @@ impl Render for SplitButton {
 /// A control with a label, hint and validation message.
 #[derive(Clone)]
 pub struct FormField {
+    ex: crate::props::Extras,
     label: String,
     required: bool,
     help: Option<String>,
@@ -3902,6 +5157,7 @@ impl FormField {
     /// Labelled `label`, around this control markup.
     pub fn new(label: impl Into<String>, control: impl Into<String>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             label: label.into(),
             required: false,
             help: None,
@@ -3939,10 +5195,27 @@ impl FormField {
         self.message = Some((Tone::Success, text.into()));
         self
     }
+    /// Validation state.
+    #[must_use]
+    pub fn state(mut self, s: FieldState) -> Self {
+        self.message = match s {
+            FieldState::Default => None,
+            FieldState::Error(m) => Some((Tone::Danger, m)),
+            FieldState::Warning(m) => Some((Tone::Warning, m)),
+            FieldState::Success(m) => Some((Tone::Success, m)),
+        };
+        self
+    }
 }
 
 impl Render for FormField {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl FormField {
+    fn markup(&self, _: &Cx) -> String {
         let star = if self.required {
             " <span class=\"dodai-required\">*</span>"
         } else {
@@ -3971,6 +5244,7 @@ impl Render for FormField {
 /// A menu that opens from a labelled button.
 #[derive(Clone)]
 pub struct DropdownMenu {
+    ex: crate::props::Extras,
     label: String,
     menu: Menu,
     width: Option<u32>,
@@ -3980,6 +5254,7 @@ impl DropdownMenu {
     /// A button labelled `label` opening `menu`.
     pub fn new(label: impl Into<String>, menu: Menu) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             label: label.into(),
             menu,
             width: None,
@@ -3991,10 +5266,28 @@ impl DropdownMenu {
         self.width = Some(px);
         self
     }
+    /// Attributes for the page's script to handle `select`, put on the root element.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("select", attrs);
+        self
+    }
+    /// The items.
+    #[must_use]
+    pub fn items<I: Into<MenuItem>>(mut self, items: impl IntoIterator<Item = I>) -> Self {
+        self.menu = self.menu.items(items);
+        self
+    }
 }
 
 impl Render for DropdownMenu {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl DropdownMenu {
+    fn markup(&self, cx: &Cx) -> String {
         let trigger = html::button(
             cx,
             &html::Btn::default(),
@@ -4013,6 +5306,7 @@ impl Render for DropdownMenu {
 /// A menu shown at a point, for a right-click.
 #[derive(Clone)]
 pub struct ContextMenu {
+    ex: crate::props::Extras,
     menu: Menu,
     width: Option<u32>,
 }
@@ -4020,7 +5314,11 @@ pub struct ContextMenu {
 impl ContextMenu {
     /// Showing `menu`.
     pub fn new(menu: Menu) -> Self {
-        Self { menu, width: None }
+        Self {
+            menu,
+            width: None,
+            ex: crate::props::Extras::default(),
+        }
     }
     /// Width in px.
     #[must_use]
@@ -4028,10 +5326,28 @@ impl ContextMenu {
         self.width = Some(px);
         self
     }
+    /// Attributes for the page's script to handle `select`, put on the root element.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("select", attrs);
+        self
+    }
+    /// The items.
+    #[must_use]
+    pub fn items<I: Into<MenuItem>>(mut self, items: impl IntoIterator<Item = I>) -> Self {
+        self.menu = self.menu.items(items);
+        self
+    }
 }
 
 impl Render for ContextMenu {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl ContextMenu {
+    fn markup(&self, cx: &Cx) -> String {
         let w = self
             .width
             .map_or(String::new(), |w| format!("width:{w}px;"));
@@ -4045,6 +5361,7 @@ impl Render for ContextMenu {
 /// A popup that opens while the pointer is over its trigger.
 #[derive(Clone)]
 pub struct HoverCard {
+    ex: crate::props::Extras,
     trigger: String,
     content: String,
     placement: PopoverPlacement,
@@ -4055,6 +5372,7 @@ impl HoverCard {
     /// Opened by this trigger markup, showing this content markup.
     pub fn new(trigger: impl Into<String>, content: impl Into<String>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             trigger: trigger.into(),
             content: content.into(),
             placement: PopoverPlacement::Below,
@@ -4073,10 +5391,28 @@ impl HoverCard {
         self.width = Some(px);
         self
     }
+    /// The element that opens the popup (markup).
+    #[must_use]
+    pub fn trigger(mut self, t: impl Into<String>) -> Self {
+        self.trigger = t.into();
+        self
+    }
+    /// The popup content (markup).
+    #[must_use]
+    pub fn content(mut self, c: impl Into<String>) -> Self {
+        self.content = c.into();
+        self
+    }
 }
 
 impl Render for HoverCard {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl HoverCard {
+    fn markup(&self, cx: &Cx) -> String {
         let mut p = Popover::new(&self.trigger, &self.content).placement(self.placement);
         if let Some(w) = self.width {
             p = p.width(w);
@@ -4127,30 +5463,81 @@ impl Render for BottomAppBar {
 }
 
 /// A bar that runs while the length of the wait is unknown.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct IndeterminateBar;
+#[derive(Clone, Debug, Default)]
+pub struct IndeterminateBar {
+    ex: crate::props::Extras,
+}
+
+impl IndeterminateBar {
+    /// A bar that runs.
+    pub fn new() -> Self {
+        Self::default()
+    }
+    /// Draws the bar the way a design does (see `dodai_core::ProgressStyle`).
+    #[must_use]
+    pub fn style(mut self, s: dodai_core::ProgressStyle) -> Self {
+        self.ex.data("style", format!("{s:?}").to_lowercase());
+        self
+    }
+    /// Material 3 Expressive wavy indeterminate bar. Ignored by other designs.
+    #[must_use]
+    pub fn wavy(mut self, on: bool) -> Self {
+        self.ex.flag("wavy", on);
+        self
+    }
+    /// Cycle duration and easing (default 1400 ms, linear).
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.ex.motion(m);
+        self
+    }
+    /// Play once, loop (default) or hold still.
+    #[must_use]
+    pub fn playback(mut self, p: dodai_core::motion::Playback) -> Self {
+        self.ex.playback(p);
+        self
+    }
+}
 
 impl Render for IndeterminateBar {
-    fn html(&self, _: &Cx) -> String {
-        html::indeterminate()
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, html::indeterminate())
     }
 }
 
 /// A spinner for loading.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct LoadingIndicator {
+    ex: crate::props::Extras,
     size: u32,
 }
 
 impl LoadingIndicator {
     /// 40 px.
     pub fn new() -> Self {
-        Self { size: 40 }
+        Self {
+            size: 40,
+            ex: crate::props::Extras::default(),
+        }
     }
     /// Size in px.
     #[must_use]
     pub fn size(mut self, px: u32) -> Self {
         self.size = px;
+        self
+    }
+    /// Pace, easing and travel of the component's transitions and animations.
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.ex.motion(m);
+        self
+    }
+    /// Draws inside a filled container.
+    #[must_use]
+    pub fn contained(mut self, c: bool) -> Self {
+        if c {
+            self.ex.class("dodai-contained");
+        }
         self
     }
 }
@@ -4163,6 +5550,12 @@ impl Default for LoadingIndicator {
 
 impl Render for LoadingIndicator {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl LoadingIndicator {
+    fn markup(&self, cx: &Cx) -> String {
         html::spinner(cx, self.size)
     }
 }
@@ -4170,6 +5563,7 @@ impl Render for LoadingIndicator {
 /// A scrolling viewport.
 #[derive(Clone, Default)]
 pub struct ScrollArea {
+    ex: crate::props::Extras,
     height: Option<u32>,
     max_height: Option<u32>,
     horizontal: bool,
@@ -4205,10 +5599,22 @@ impl ScrollArea {
         self.children.push(markup.into());
         self
     }
+    /// Draws the scrollbars (default on). Off keeps wheel and trackpad scrolling.
+    #[must_use]
+    pub fn scrollbar(mut self, on: bool) -> Self {
+        self.ex.flag("no-scrollbar", !on);
+        self
+    }
 }
 
 impl Render for ScrollArea {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl ScrollArea {
+    fn markup(&self, _: &Cx) -> String {
         let h = self
             .height
             .map_or(String::new(), |h| format!("height:{h}px;"));
@@ -4230,6 +5636,7 @@ impl Render for ScrollArea {
 /// A column of destinations and section headings.
 #[derive(Clone, Default)]
 pub struct NavigationDrawer {
+    ex: crate::props::Extras,
     parts: Vec<String>,
     items: Vec<NavigationItem>,
     width: Option<u32>,
@@ -4275,10 +5682,22 @@ impl NavigationDrawer {
         self.dismiss = Some(dismiss_attrs.into());
         self
     }
+    /// Width cap; the drawer fills its parent up to it.
+    #[must_use]
+    pub fn max_width(mut self, px: u32) -> Self {
+        self.ex.var("--max-width", format!("{px}px"));
+        self
+    }
 }
 
 impl Render for NavigationDrawer {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl NavigationDrawer {
+    fn markup(&self, cx: &Cx) -> String {
         let body: String = self
             .parts
             .iter()
@@ -4299,6 +5718,7 @@ impl Render for NavigationDrawer {
 /// Two panes with a draggable divider.
 #[derive(Clone)]
 pub struct SplitPane {
+    ex: crate::props::Extras,
     ratio: f32,
     height: Option<u32>,
     first: String,
@@ -4309,6 +5729,7 @@ impl SplitPane {
     /// Split at `ratio` (0-1) of the width.
     pub fn new(ratio: f32) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             ratio: ratio.clamp(0.05, 0.95),
             height: None,
             first: String::new(),
@@ -4333,10 +5754,22 @@ impl SplitPane {
         self.second = markup.into();
         self
     }
+    /// Attributes for the page's script to handle `change`, put on the root element.
+    #[must_use]
+    pub fn on_change(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("change", attrs);
+        self
+    }
 }
 
 impl Render for SplitPane {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl SplitPane {
+    fn markup(&self, _: &Cx) -> String {
         let h = self
             .height
             .map_or(String::new(), |h| format!("height:{h}px;"));
@@ -4353,6 +5786,7 @@ impl Render for SplitPane {
 /// A search field with a list of matches under it.
 #[derive(Clone)]
 pub struct SearchView {
+    ex: crate::props::Extras,
     input: String,
     items: Vec<String>,
     open: bool,
@@ -4365,6 +5799,7 @@ impl SearchView {
     /// With this text in the input.
     pub fn new(input: impl Into<String>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             input: input.into(),
             items: Vec::new(),
             open: false,
@@ -4403,10 +5838,28 @@ impl SearchView {
         self.select = Rc::new(attrs);
         self
     }
+    /// Attributes for the page's script to handle `clear`, put on the root element.
+    #[must_use]
+    pub fn on_clear(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("clear", attrs);
+        self
+    }
+    /// Docked or full-screen; Material themes only (others always drop down).
+    #[must_use]
+    pub fn mode(mut self, m: dodai_core::SearchMode) -> Self {
+        self.ex.data("mode", format!("{m:?}").to_lowercase());
+        self
+    }
 }
 
 impl Render for SearchView {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl SearchView {
+    fn markup(&self, cx: &Cx) -> String {
         let bar = SearchBar::new().value(&self.input).html(cx);
         if !self.open {
             return bar;
@@ -4444,10 +5897,14 @@ impl Render for SearchView {
 /// A horizontal strip of items with arrows.
 #[derive(Clone, Default)]
 pub struct Carousel {
+    ex: crate::props::Extras,
     items: Vec<String>,
     selected: usize,
     item_width: Option<u32>,
     disabled: bool,
+    layout: dodai_core::paging::CarouselLayout,
+    width: Option<u32>,
+    item_height: Option<u32>,
 }
 
 impl Carousel {
@@ -4479,10 +5936,64 @@ impl Carousel {
         self.disabled = true;
         self
     }
+    /// Pace, easing and travel of the component's transitions and animations.
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.ex.motion(m);
+        self
+    }
+    /// Attributes for the page's script to handle `select`, put on the root element.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("select", attrs);
+        self
+    }
+    /// Items shown at once (default 3).
+    #[must_use]
+    pub fn visible(mut self, n: usize) -> Self {
+        self.ex.var("--visible", n.max(1).to_string());
+        self.ex.data("visible", n.max(1).to_string());
+        self
+    }
+    /// Item arrangement; the contained layouts ignore `visible` and `item_width`.
+    #[must_use]
+    pub fn layout(mut self, l: dodai_core::paging::CarouselLayout) -> Self {
+        self.layout = l;
+        self
+    }
+    /// Total width of the item row for the contained layouts.
+    #[must_use]
+    pub fn width(mut self, px: u32) -> Self {
+        self.width = Some(px);
+        self
+    }
+    /// Fill the parent's width.
+    #[must_use]
+    pub fn fill(mut self, on: bool) -> Self {
+        self.ex.flag("fill", on);
+        self
+    }
+    /// Item height for the contained layouts.
+    #[must_use]
+    pub fn item_height(mut self, px: u32) -> Self {
+        self.item_height = Some(px);
+        self
+    }
 }
 
 impl Render for Carousel {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Carousel {
+    fn markup(&self, _: &Cx) -> String {
+        let contained =
+            dodai_core::paging::layout_widths(self.layout, self.width.unwrap_or(480) as f32, 8.0);
+        let h = self
+            .item_height
+            .map_or(String::new(), |h| format!("height:{h}px;"));
         let w = self
             .item_width
             .map_or(String::new(), |w| format!("width:{w}px;"));
@@ -4491,6 +6002,9 @@ impl Render for Carousel {
             .iter()
             .enumerate()
             .map(|(i, it)| {
+                let w = contained
+                    .get(i)
+                    .map_or_else(|| w.clone(), |cw| format!("width:{cw}px;{h}"));
                 let cur = if i == self.selected {
                     " aria-current=\"true\""
                 } else {
@@ -4511,6 +6025,7 @@ impl Render for Carousel {
 /// A number shown with a prefix, suffix and fixed decimals.
 #[derive(Clone, Debug)]
 pub struct CountUp {
+    ex: crate::props::Extras,
     value: f64,
     prefix: String,
     suffix: String,
@@ -4521,6 +6036,7 @@ impl CountUp {
     /// Showing this value.
     pub fn new(value: f64) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             value,
             prefix: String::new(),
             suffix: String::new(),
@@ -4545,10 +6061,22 @@ impl CountUp {
         self.decimals = n;
         self
     }
+    /// Font size in px (default: the theme's large size).
+    #[must_use]
+    pub fn size(mut self, v: f32) -> Self {
+        self.ex.var("font-size", format!("{v}px"));
+        self
+    }
 }
 
 impl Render for CountUp {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl CountUp {
+    fn markup(&self, _: &Cx) -> String {
         format!(
             "<span class=\"dodai-countup\">{}{:.*}{}</span>",
             html::esc(&self.prefix),
@@ -4693,8 +6221,9 @@ impl Render for Markdown {
 }
 
 /// A clock showing the time as of rendering.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Clock {
+    ex: crate::props::Extras,
     size: u32,
     face: dodai_core::clock_math::ClockFace,
     seconds: bool,
@@ -4705,6 +6234,7 @@ pub struct Clock {
 impl Default for Clock {
     fn default() -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             size: 160,
             face: dodai_core::clock_math::ClockFace::Auto,
             seconds: true,
@@ -4784,10 +6314,22 @@ impl Clock {
             hand(m, 38, "")
         )
     }
+    /// Uses this machine's time zone (the page's script reads `data-local`).
+    #[must_use]
+    pub fn local(mut self) -> Self {
+        self.ex.flag("local", true);
+        self
+    }
 }
 
 impl Render for Clock {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Clock {
+    fn markup(&self, cx: &Cx) -> String {
         let now = dodai_core::clock_math::day_secs(
             dodai_core::clock_math::unix_now(),
             self.utc_offset_minutes,
@@ -4797,8 +6339,9 @@ impl Render for Clock {
 }
 
 /// A countdown showing its remaining time.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Timer {
+    ex: crate::props::Extras,
     total_ms: u64,
     remaining_ms: u64,
 }
@@ -4811,6 +6354,7 @@ impl Timer {
     /// Counting down from `seconds`.
     pub fn seconds(seconds: u64) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             total_ms: seconds * 1000,
             remaining_ms: seconds * 1000,
         }
@@ -4821,10 +6365,28 @@ impl Timer {
         self.remaining_ms = ms.min(self.total_ms);
         self
     }
+    /// Attributes for the page's script to handle `finish`, put on the root element.
+    #[must_use]
+    pub fn on_finish(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("finish", attrs);
+        self
+    }
+    /// Size in px.
+    #[must_use]
+    pub fn size(mut self, v: f32) -> Self {
+        self.ex.var("--size", format!("{v}px"));
+        self
+    }
 }
 
 impl Render for Timer {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl Timer {
+    fn markup(&self, _: &Cx) -> String {
         let pct = if self.total_ms == 0 {
             100.0
         } else {
@@ -4906,8 +6468,9 @@ impl Render for Stopwatch {
 }
 
 /// A BPM readout with metronome lights.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct TapTempo {
+    ex: crate::props::Extras,
     bpm: f32,
     beats: usize,
 }
@@ -4915,7 +6478,11 @@ pub struct TapTempo {
 impl TapTempo {
     /// Showing this tempo, 4 beats to the bar.
     pub fn new(bpm: f32) -> Self {
-        Self { bpm, beats: 4 }
+        Self {
+            bpm,
+            beats: 4,
+            ex: crate::props::Extras::default(),
+        }
     }
     /// Beats per bar in the metronome lights.
     #[must_use]
@@ -4923,10 +6490,22 @@ impl TapTempo {
         self.beats = n.max(1);
         self
     }
+    /// Attributes for the page's script to handle `change`, put on the root element.
+    #[must_use]
+    pub fn on_change(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("change", attrs);
+        self
+    }
 }
 
 impl Render for TapTempo {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl TapTempo {
+    fn markup(&self, _: &Cx) -> String {
         let lights: String = (0..self.beats)
             .map(|_| "<span class=\"dodai-tempo__light\"></span>")
             .collect();
@@ -5177,6 +6756,7 @@ impl Render for FileDropZone {
 /// A table with a filter, selectable rows and a scrolling body.
 #[derive(Clone)]
 pub struct DataTable {
+    ex: crate::props::Extras,
     columns: Vec<String>,
     rows: Vec<Vec<String>>,
     filter: String,
@@ -5190,6 +6770,7 @@ impl DataTable {
     /// With these column headers.
     pub fn new<I: Into<String>>(columns: impl IntoIterator<Item = I>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             columns: columns.into_iter().map(Into::into).collect(),
             rows: Vec::new(),
             filter: String::new(),
@@ -5238,10 +6819,34 @@ impl DataTable {
         self.change = Rc::new(attrs);
         self
     }
+    /// Cut these corners instead of the theme's.
+    #[must_use]
+    pub fn corners(mut self, c: dodai_core::Corners) -> Self {
+        self.ex.corners(c);
+        self
+    }
+    /// The column headers.
+    #[must_use]
+    pub fn columns<I: Into<String>>(mut self, c: impl IntoIterator<Item = I>) -> Self {
+        self.columns = c.into_iter().map(Into::into).collect();
+        self
+    }
+    /// Shares an existing row buffer.
+    #[must_use]
+    pub fn rows_shared(mut self, rows: Rc<Vec<Vec<String>>>) -> Self {
+        self.rows = (*rows).clone();
+        self
+    }
 }
 
 impl Render for DataTable {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl DataTable {
+    fn markup(&self, _: &Cx) -> String {
         let needle = self.filter.to_lowercase();
         let shown: Vec<(usize, &Vec<String>)> = self
             .rows
@@ -5761,20 +7366,24 @@ impl Render for PageGrid {
 /// Full-height pages that snap into place as you scroll.
 #[derive(Clone, Debug)]
 pub struct SnapStack {
+    ex: crate::props::Extras,
     pages: Vec<String>,
     selected: usize,
     height: u32,
     dots: bool,
+    arrows: bool,
 }
 
 impl SnapStack {
     /// An empty stack.
     pub fn new() -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             pages: Vec::new(),
             selected: 0,
             height: 200,
             dots: true,
+            arrows: false,
         }
     }
     /// Add an item.
@@ -5807,6 +7416,30 @@ impl SnapStack {
         self.dots = on;
         self
     }
+    /// Pace, easing and travel of the component's transitions and animations.
+    #[must_use]
+    pub fn motion(mut self, m: dodai_core::motion::Motion) -> Self {
+        self.ex.motion(m);
+        self
+    }
+    /// Attributes for the page's script to handle `select`, put on the root element.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("select", attrs);
+        self
+    }
+    /// Shows chevron buttons at the top and bottom edges that turn a page (default off).
+    #[must_use]
+    pub fn arrows(mut self, on: bool) -> Self {
+        self.arrows = on;
+        self
+    }
+    /// Turns a page by itself every `secs` seconds, back and forth, until the user turns one.
+    #[must_use]
+    pub fn autoplay(mut self, secs: f32) -> Self {
+        self.ex.data("autoplay", secs.to_string());
+        self
+    }
 }
 
 impl Default for SnapStack {
@@ -5816,7 +7449,13 @@ impl Default for SnapStack {
 }
 
 impl Render for SnapStack {
-    fn html(&self, _: &Cx) -> String {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl SnapStack {
+    fn markup(&self, cx: &Cx) -> String {
         let pages: String = self
             .pages
             .iter()
@@ -5839,13 +7478,23 @@ impl Render for SnapStack {
         } else {
             String::new()
         };
-        format!("<div class=\"dodai-snap\"><div class=\"dodai-snap__pages\" style=\"height:{}px\">{pages}</div>{dots}</div>", self.height)
+        let arrows = if self.arrows {
+            format!(
+                "<button class=\"dodai-snap__arrow dodai-snap__arrow--up\" data-snap=\"-1\" aria-label=\"Previous\">{}</button><button class=\"dodai-snap__arrow dodai-snap__arrow--down\" data-snap=\"1\" aria-label=\"Next\">{}</button>",
+                html::icon(cx, IconId::ChevronUp, 16, false),
+                html::icon(cx, IconId::ChevronDown, 16, false)
+            )
+        } else {
+            String::new()
+        };
+        format!("<div class=\"dodai-snap\"><div class=\"dodai-snap__pages\" style=\"height:{}px\">{pages}</div>{dots}{arrows}</div>", self.height)
     }
 }
 
 /// A tree whose leaf at a path is selected.
 #[derive(Clone, Debug)]
 pub struct TreeNavigation {
+    ex: crate::props::Extras,
     items: Vec<html::TreeItem>,
 }
 
@@ -5853,6 +7502,7 @@ impl TreeNavigation {
     /// With these top-level nodes.
     pub fn new(items: impl IntoIterator<Item = TreeItem>) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             items: items.into_iter().map(|i| i.0).collect(),
         }
     }
@@ -5875,10 +7525,22 @@ impl TreeNavigation {
         mark(&mut self.items, path);
         self
     }
+    /// Attributes for the page's script to handle `select`, put on the root element.
+    #[must_use]
+    pub fn on_select(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("select", attrs);
+        self
+    }
 }
 
 impl Render for TreeNavigation {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl TreeNavigation {
+    fn markup(&self, cx: &Cx) -> String {
         html::tree(cx, &self.items)
     }
 }
@@ -5886,6 +7548,7 @@ impl Render for TreeNavigation {
 /// A month calendar over a time-of-day picker.
 #[derive(Clone)]
 pub struct DateTimePicker {
+    ex: crate::props::Extras,
     year: i32,
     month: u32,
     selected: Option<u32>,
@@ -5899,6 +7562,7 @@ impl DateTimePicker {
     /// Showing this month (1-12), at midnight.
     pub fn new(year: i32, month: u32) -> Self {
         Self {
+            ex: crate::props::Extras::default(),
             year,
             month,
             selected: None,
@@ -5938,10 +7602,22 @@ impl DateTimePicker {
         self.day = Rc::new(attrs);
         self
     }
+    /// Attributes for the page's script to handle `month`, put on the root element.
+    #[must_use]
+    pub fn on_month(mut self, attrs: impl Into<String>) -> Self {
+        self.ex.on("month", attrs);
+        self
+    }
 }
 
 impl Render for DateTimePicker {
     fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl DateTimePicker {
+    fn markup(&self, cx: &Cx) -> String {
         let mut d = DatePicker::new(self.year, self.month);
         if let Some(s) = self.selected {
             d = d.selected(s);
@@ -6619,7 +8295,7 @@ mod tests {
                 .html(c)
         });
         assert!(bb.contains("dodai-bottombar") && bb.contains("<i>F</i>"));
-        assert!(page(|c| IndeterminateBar.html(c)).contains("dodai-indeterminate"));
+        assert!(page(|c| IndeterminateBar::new().html(c)).contains("dodai-indeterminate"));
         assert!(page(|c| LoadingIndicator::new().size(24).html(c)).contains("24"));
         let sa = page(|c| {
             ScrollArea::new()
@@ -7115,5 +8791,414 @@ mod tests {
             .format(|v| format!("${v}k"))
             .html(&cx)
             .contains("$4k"));
+    }
+
+    /// Every row: a component built plainly and with one more property; the markup must differ.
+    #[test]
+    fn spec_properties_change_the_markup() {
+        use dodai_core::motion::{Easing, Motion, Playback};
+        let t = dodai_core::themes::all().remove(0);
+        let cx = Cx {
+            theme: &t,
+            surface: Surface::INHERIT,
+        };
+        let motion = Motion::new(std::time::Duration::from_millis(90), Easing::Linear);
+        let menu = || Menu::new().items(["Open", "Save"]);
+        let rows: Vec<(&str, String, String)> = vec![
+            (
+                "Button.radii",
+                Button::new("a").html(&cx),
+                Button::new("a").radii([1.0; 4]).html(&cx),
+            ),
+            (
+                "Button.cut_gap",
+                Button::new("a")
+                    .crop(ButtonCrop::CutTicked {
+                        corners: dodai_core::Corners::TOP_LEFT,
+                        tick: dodai_core::CropEdge::Left,
+                    })
+                    .html(&cx),
+                Button::new("a")
+                    .crop(ButtonCrop::CutTicked {
+                        corners: dodai_core::Corners::TOP_LEFT,
+                        tick: dodai_core::CropEdge::Left,
+                    })
+                    .cut_gap(5.0)
+                    .html(&cx),
+            ),
+            (
+                "Card.accent",
+                Card::new(CardVariant::Filled).html(&cx),
+                Card::new(CardVariant::Filled).accent(true).html(&cx),
+            ),
+            (
+                "Panel.subheader",
+                Panel::new().html(&cx),
+                Panel::new().subheader("<i>sub</i>").html(&cx),
+            ),
+            (
+                "Panel.border",
+                Panel::new().html(&cx),
+                Panel::new().border(3.0).html(&cx),
+            ),
+            (
+                "Carousel.visible",
+                Carousel::new().item("a").html(&cx),
+                Carousel::new().item("a").visible(2).html(&cx),
+            ),
+            (
+                "Carousel.layout",
+                Carousel::new().item("a").item("b").html(&cx),
+                Carousel::new()
+                    .item("a")
+                    .item("b")
+                    .layout(dodai_core::paging::CarouselLayout::Hero)
+                    .width(300)
+                    .html(&cx),
+            ),
+            (
+                "Checkbox.variant",
+                Checkbox::new("c").html(&cx),
+                Checkbox::new("c")
+                    .variant(dodai_core::CheckboxVariant::Compact)
+                    .html(&cx),
+            ),
+            (
+                "Checkbox.motion",
+                Checkbox::new("c").html(&cx),
+                Checkbox::new("c").motion(motion).html(&cx),
+            ),
+            (
+                "CircularProgress.label",
+                CircularProgress::new().value(0.4).label(false).html(&cx),
+                CircularProgress::new().value(0.4).html(&cx),
+            ),
+            (
+                "CircularProgress.size",
+                CircularProgress::new().html(&cx),
+                CircularProgress::new().size(80.0).html(&cx),
+            ),
+            (
+                "Clock.local",
+                Clock::new().html(&cx),
+                Clock::new().local().html(&cx),
+            ),
+            (
+                "CodeBlock.copy_button",
+                CodeBlock::new("x").html(&cx),
+                CodeBlock::new("x").copy_button(true).html(&cx),
+            ),
+            (
+                "CodeBlock.scrollbar",
+                CodeBlock::new("x").html(&cx),
+                CodeBlock::new("x").scrollbar(true).html(&cx),
+            ),
+            (
+                "ContextMenu.items",
+                ContextMenu::new(Menu::new()).html(&cx),
+                ContextMenu::new(Menu::new()).items(["a"]).html(&cx),
+            ),
+            (
+                "CountUp.size",
+                CountUp::new(3.0).html(&cx),
+                CountUp::new(3.0).size(40.0).html(&cx),
+            ),
+            (
+                "DataTable.columns",
+                DataTable::new(["a"]).html(&cx),
+                DataTable::new(["a"]).columns(["b", "c"]).html(&cx),
+            ),
+            (
+                "DatePicker.range",
+                DatePicker::new(2026, 5).html(&cx),
+                DatePicker::new(2026, 5).range((3, 6)).html(&cx),
+            ),
+            (
+                "DropdownMenu.items",
+                DropdownMenu::new("m", Menu::new()).html(&cx),
+                DropdownMenu::new("m", Menu::new()).items(["a"]).html(&cx),
+            ),
+            (
+                "Fab.size",
+                Fab::new(IconId::Plus).html(&cx),
+                Fab::new(IconId::Plus)
+                    .size(dodai_core::FabSize::Large)
+                    .html(&cx),
+            ),
+            (
+                "FormField.state",
+                FormField::new("a", "").html(&cx),
+                FormField::new("a", "")
+                    .state(FieldState::Error("bad".into()))
+                    .html(&cx),
+            ),
+            (
+                "HoverCard.content",
+                HoverCard::new("t", "c").html(&cx),
+                HoverCard::new("t", "c").content("other").html(&cx),
+            ),
+            (
+                "Icon.color",
+                Icon::new(IconId::Plus).html(&cx),
+                Icon::new(IconId::Plus)
+                    .color(dodai_core::Color::hex(0xff0000))
+                    .html(&cx),
+            ),
+            (
+                "IconButton.icon_width",
+                IconButton::new(IconId::Plus, "a").html(&cx),
+                IconButton::new(IconId::Plus, "a")
+                    .icon_width(dodai_core::IconWidth::Wide)
+                    .html(&cx),
+            ),
+            (
+                "Image.video",
+                Image::new("u").html(&cx),
+                Image::new("u").video(true).html(&cx),
+            ),
+            (
+                "Image.url",
+                Image::new("u").html(&cx),
+                Image::new("u").url("v").html(&cx),
+            ),
+            (
+                "IndeterminateBar.wavy",
+                IndeterminateBar::new().html(&cx),
+                IndeterminateBar::new().wavy(true).html(&cx),
+            ),
+            (
+                "IndeterminateBar.playback",
+                IndeterminateBar::new().html(&cx),
+                IndeterminateBar::new().playback(Playback::Once).html(&cx),
+            ),
+            (
+                "Knob.step",
+                Knob::new(0.5).html(&cx),
+                Knob::new(0.5).step(0.1).html(&cx),
+            ),
+            (
+                "List.selected",
+                List::new([ListItem::new("a")]).html(&cx),
+                List::new([ListItem::new("a")]).selected(0).html(&cx),
+            ),
+            (
+                "ListItem.depth",
+                ListItem::new("a").html(&cx),
+                ListItem::new("a").depth(2).html(&cx),
+            ),
+            (
+                "ListItem.collapsed",
+                ListItem::new("abc").html(&cx),
+                ListItem::new("abc").collapsed(true).html(&cx),
+            ),
+            (
+                "ListItem.badge",
+                ListItem::new("a").html(&cx),
+                ListItem::new("a").badge("<b>3</b>").html(&cx),
+            ),
+            (
+                "LoadingIndicator.contained",
+                LoadingIndicator::new().html(&cx),
+                LoadingIndicator::new().contained(true).html(&cx),
+            ),
+            ("Menu.active", menu().html(&cx), menu().active(1).html(&cx)),
+            ("Menu.width", menu().html(&cx), menu().width(200).html(&cx)),
+            (
+                "MenuItem.submenu",
+                Menu::new().items([MenuItem::new("a")]).html(&cx),
+                Menu::new()
+                    .items([MenuItem::new("a").submenu(["x"])])
+                    .html(&cx),
+            ),
+            (
+                "MenuItem.icon",
+                Menu::new().items([MenuItem::new("a")]).html(&cx),
+                Menu::new()
+                    .items([MenuItem::new("a").icon(IconId::Plus)])
+                    .html(&cx),
+            ),
+            (
+                "NavigationItem.expanded",
+                NavigationDrawer::new()
+                    .item(NavigationItem::new("a"))
+                    .html(&cx),
+                NavigationDrawer::new()
+                    .item(NavigationItem::new("a").expanded(true))
+                    .html(&cx),
+            ),
+            (
+                "NavigationItem.depth",
+                NavigationDrawer::new()
+                    .item(NavigationItem::new("a"))
+                    .html(&cx),
+                NavigationDrawer::new()
+                    .item(NavigationItem::new("a").depth(1))
+                    .html(&cx),
+            ),
+            (
+                "NumberStepper.step",
+                NumberStepper::new(1).html(&cx),
+                NumberStepper::new(1).step(5).html(&cx),
+            ),
+            (
+                "Popover.close_on_click",
+                Popover::new("t", "c").html(&cx),
+                Popover::new("t", "c").close_on_click(true).html(&cx),
+            ),
+            (
+                "ProgressBar.wavy",
+                ProgressBar::new(0.5).html(&cx),
+                ProgressBar::new(0.5).wavy(true).html(&cx),
+            ),
+            (
+                "RangeSlider.value_label",
+                RangeSlider::new(0.2, 0.6).html(&cx),
+                RangeSlider::new(0.2, 0.6).value_label(true).html(&cx),
+            ),
+            (
+                "RangeSlider.orientation",
+                RangeSlider::new(0.2, 0.6).html(&cx),
+                RangeSlider::new(0.2, 0.6)
+                    .orientation(Orientation::Vertical)
+                    .length(90)
+                    .html(&cx),
+            ),
+            (
+                "Rating.half",
+                Rating::new(2.5).html(&cx),
+                Rating::new(2.5).half(true).html(&cx),
+            ),
+            (
+                "ScrollArea.scrollbar",
+                ScrollArea::new().html(&cx),
+                ScrollArea::new().scrollbar(false).html(&cx),
+            ),
+            (
+                "Segmented.disabled",
+                Segmented::new(["a", "b"]).html(&cx),
+                Segmented::new(["a", "b"]).disabled(true).html(&cx),
+            ),
+            (
+                "Select.options",
+                Select::new(["a"]).html(&cx),
+                Select::new(["a"]).options(["a", "b"]).html(&cx),
+            ),
+            (
+                "Select.list_height",
+                Select::new(["a"]).html(&cx),
+                Select::new(["a"]).list_height(2.0).html(&cx),
+            ),
+            (
+                "Slider.value_label",
+                Slider::new(0.5).html(&cx),
+                Slider::new(0.5)
+                    .value_label(true)
+                    .format(|v| format!("{v} dB"))
+                    .html(&cx),
+            ),
+            (
+                "Slider.icon",
+                Slider::new(0.5).html(&cx),
+                Slider::new(0.5).icon(IconId::Plus).html(&cx),
+            ),
+            (
+                "SnapStack.arrows",
+                SnapStack::new().item("a").html(&cx),
+                SnapStack::new().item("a").arrows(true).html(&cx),
+            ),
+            (
+                "SnapStack.autoplay",
+                SnapStack::new().item("a").html(&cx),
+                SnapStack::new().item("a").autoplay(3.0).html(&cx),
+            ),
+            (
+                "Spinner.size",
+                Spinner::new().html(&cx),
+                Spinner::new().size(48).html(&cx),
+            ),
+            (
+                "Spinner.playback",
+                Spinner::new().html(&cx),
+                Spinner::new().playback(Playback::Stopped).html(&cx),
+            ),
+            (
+                "Table.columns",
+                Table::new(["a"]).html(&cx),
+                Table::new(["a"]).columns(["b"]).html(&cx),
+            ),
+            (
+                "Tabs.closable",
+                Tabs::new(["a"]).html(&cx),
+                Tabs::new(["a"]).closable(true).html(&cx),
+            ),
+            (
+                "Tabs.labels",
+                Tabs::new(["a"]).html(&cx),
+                Tabs::new(["a"]).labels(["b", "c"]).html(&cx),
+            ),
+            (
+                "Tabs.scrollable",
+                Tabs::new(["a"]).html(&cx),
+                Tabs::new(["a"]).scrollable(true).html(&cx),
+            ),
+            (
+                "TextInput.label",
+                TextInput::new().html(&cx),
+                TextInput::new().label("Name").html(&cx),
+            ),
+            (
+                "TextInput.bare",
+                TextInput::new().html(&cx),
+                TextInput::new().bare(true).html(&cx),
+            ),
+            (
+                "Timer.size",
+                Timer::seconds(9).html(&cx),
+                Timer::seconds(9).size(120.0).html(&cx),
+            ),
+            (
+                "Toolbar.trailing",
+                Toolbar::new().html(&cx),
+                Toolbar::new().trailing("<i>fab</i>").html(&cx),
+            ),
+            (
+                "TopAppBar.collapse",
+                TopAppBar::new("t").html(&cx),
+                TopAppBar::new("t").collapse(0.5).html(&cx),
+            ),
+            (
+                "TreeItem.disabled",
+                TreeView::new([TreeItem::new("a")]).html(&cx),
+                TreeView::new([TreeItem::new("a").disabled(true)]).html(&cx),
+            ),
+            (
+                "TreeView.selected",
+                TreeView::new([TreeItem::new("a")]).html(&cx),
+                TreeView::new([TreeItem::new("a")]).selected(&[0]).html(&cx),
+            ),
+            (
+                "Accordion.motion",
+                Accordion::new().html(&cx),
+                Accordion::new().motion(motion).html(&cx),
+            ),
+            (
+                "Button.corners",
+                Button::new("a").html(&cx),
+                Button::new("a")
+                    .corners(dodai_core::Corners::TOP_LEFT)
+                    .html(&cx),
+            ),
+            (
+                "Banner.on_dismiss",
+                Banner::new(Tone::Info, "m").html(&cx),
+                Banner::new(Tone::Info, "m").on_dismiss("x").html(&cx),
+            ),
+        ];
+        let same: Vec<&str> = rows
+            .iter()
+            .filter(|(_, a, b)| a == b)
+            .map(|(n, _, _)| *n)
+            .collect();
+        assert!(same.is_empty(), "no effect on the markup: {same:?}");
     }
 }

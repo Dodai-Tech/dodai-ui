@@ -1052,6 +1052,7 @@ pub fn tree_item(n: &dodai_showcase_model::node::TreeNode) -> html::TreeItem {
         children: n.children.iter().map(tree_item).collect(),
         open: n.open,
         selected: n.selected,
+        disabled: false,
     }
 }
 
