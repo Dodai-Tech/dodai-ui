@@ -25,6 +25,21 @@ pub struct Poly {
     pub points: Vec<(f32, f32)>,
 }
 
+impl Plot {
+    /// The plot resized to `w`×`h` px: every point scales with its axis, strokes keep their width.
+    #[must_use]
+    pub fn scaled(mut self, w: f32, h: f32) -> Self {
+        let (sx, sy) = (w / self.w.max(f32::EPSILON), h / self.h.max(f32::EPSILON));
+        let map =
+            |pts: &mut Vec<(f32, f32)>| pts.iter_mut().for_each(|p| *p = (p.0 * sx, p.1 * sy));
+        self.fills.iter_mut().for_each(|f| map(&mut f.points));
+        self.lines.iter_mut().for_each(|l| map(&mut l.points));
+        self.w = w;
+        self.h = h;
+        self
+    }
+}
+
 /// A plot: a `w`×`h` px box and the lines drawn in it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Plot {
@@ -42,6 +57,7 @@ pub mod basic;
 pub mod flow;
 pub mod gallery;
 pub mod market;
+pub mod opts;
 pub mod status;
 
 /// The colours of the series: the theme's, in order.
