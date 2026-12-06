@@ -112,3 +112,15 @@ pub enum ImageFit {
     /// Stretch to the frame.
     Fill,
 }
+
+/// Where an item's popup sits.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PopupPlacement {
+    /// On the item itself, at its top centre.
+    Over,
+    /// Above the item.
+    Above,
+    /// To the right of the item; flips to its left when the window has no room (default).
+    #[default]
+    Beside,
+}

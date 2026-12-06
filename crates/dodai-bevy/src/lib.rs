@@ -37,6 +37,7 @@ pub mod data;
 pub mod deferred;
 pub mod disabled;
 pub mod effects;
+pub mod follow;
 pub mod form;
 pub mod gizmo;
 pub mod glass;

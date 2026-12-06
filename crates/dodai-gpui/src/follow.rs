@@ -123,17 +123,7 @@ pub type FocusFn = Rc<dyn Fn(Option<usize>, &mut Window, &mut App)>;
 /// Text for item `i` of a chart (a popup's heading or body).
 pub type ItemTextFn = Rc<dyn Fn(usize) -> String>;
 
-/// Where an item's popup sits.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum PopupPlacement {
-    /// On the item itself, at its top centre.
-    Over,
-    /// Above the item.
-    Above,
-    /// To the right of the item; flips to its left when the window has no room (default).
-    #[default]
-    Beside,
-}
+pub use dodai_core::PopupPlacement;
 
 /// Animation identity and feel of one instrument.
 #[derive(Clone)]

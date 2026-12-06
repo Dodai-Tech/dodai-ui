@@ -1313,6 +1313,14 @@ pub struct Live {
     /// The window.
     pub window: RingBuffer,
     feed: Option<Feed>,
+    /// When the last sample came in, seconds.
+    last: f32,
+    /// Smoothed seconds between samples.
+    interval: f32,
+    /// When the next sample of [`Live::advance`] is due (`0` = not started).
+    next_due: f32,
+    /// Samples pushed so far.
+    pushed: u64,
 }
 
 impl Live {
@@ -1321,7 +1329,39 @@ impl Live {
         Self {
             window: RingBuffer::new(capacity),
             feed: None,
+            last: 0.0,
+            interval: 1.0,
+            next_due: 0.0,
+            pushed: 0,
         }
+    }
+
+    /// Calls `sample(index)` and pushes the result once every `every` seconds of `now` (up to
+    /// three catch-up samples after a stall). Call it every frame; returns how many it pushed.
+    pub fn advance(&mut self, every: f32, now: f32, mut sample: impl FnMut(u64) -> f32) -> u64 {
+        let every = every.max(0.01);
+        let mut due = self.next_due;
+        if due == 0.0 || now - due > 3.0 * every {
+            due = now;
+        }
+        let mut n = 0;
+        while now >= due && n < 3 {
+            let v = sample(self.pushed);
+            let dt = (now - self.last).clamp(0.02, 10.0);
+            self.interval = 0.8 * self.interval + 0.2 * dt;
+            self.last = now;
+            self.push(v);
+            due += every;
+            n += 1;
+        }
+        self.next_due = due;
+        n
+    }
+
+    /// How far through the current sample interval the window is at `now`, in 0..1: how much a
+    /// chart slides left.
+    pub fn scroll(&self, now: f32) -> f32 {
+        ((now - self.last) / self.interval.max(0.02)).clamp(0.0, 1.0)
     }
 
     /// Reads from `feed` from now on.
@@ -1343,6 +1383,7 @@ impl Live {
 
     /// Adds a sample now.
     pub fn push(&mut self, v: f32) {
+        self.pushed += 1;
         self.window.push(v);
     }
 

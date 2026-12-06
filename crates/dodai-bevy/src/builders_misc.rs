@@ -155,6 +155,12 @@ impl Image {
             video: false,
         }
     }
+    /// Loads the picture from a URL (an asset path; web sources need the app's asset plugin).
+    #[must_use]
+    pub fn url(mut self, u: impl Into<String>) -> Self {
+        self.path = Some(u.into());
+        self
+    }
     /// Width and height in px.
     #[must_use]
     pub fn size(mut self, width: f32, height: f32) -> Self {
@@ -345,6 +351,8 @@ pub struct CodeBlock {
     line_numbers: bool,
     max_height: Option<f32>,
     language: Option<String>,
+    copy_button: bool,
+    scrollbar: bool,
 }
 
 impl CodeBlock {
@@ -355,7 +363,21 @@ impl CodeBlock {
             line_numbers: false,
             max_height: None,
             language: None,
+            copy_button: false,
+            scrollbar: false,
         }
+    }
+    /// Show a copy button; the button carries the text in `UiCopyText` and the app copies it.
+    #[must_use]
+    pub fn copy_button(mut self, on: bool) -> Self {
+        self.copy_button = on;
+        self
+    }
+    /// Draw scrollbars (off by default; wheel and trackpad scrolling always work).
+    #[must_use]
+    pub fn scrollbar(mut self, on: bool) -> Self {
+        self.scrollbar = on;
+        self
     }
     /// Highlight the code as this language (`rust`, `js`, `json`, ...).
     #[must_use]
@@ -450,10 +472,36 @@ impl CodeBlock {
                 });
             });
         }
+        let bar = self.scrollbar;
+        let copy = self.copy_button.then(|| self.code.clone());
+        if let Some(text) = copy {
+            later.then(move |e| {
+                let me = e.id();
+                e.world_scope(|w| {
+                    let b = w
+                        .spawn((
+                            Node {
+                                position_type: PositionType::Absolute,
+                                top: Val::Px(4.0),
+                                right: Val::Px(4.0),
+                                ..default()
+                            },
+                            UiCopyText(text),
+                            widgets::ControlPointer::default(),
+                            children![widgets::text("Copy", TextRole::Control)],
+                        ))
+                        .id();
+                    w.entity_mut(me).add_child(b);
+                });
+            });
+        }
         if let Some(h) = self.max_height {
             later.node(move |n| {
                 n.max_height = Val::Px(h);
                 n.overflow = Overflow::scroll_y();
+                if !bar {
+                    n.scrollbar_width = 0.0;
+                }
             });
             later.then(|e| {
                 e.insert(crate::data::UiScrollArea);
@@ -466,6 +514,10 @@ impl CodeBlock {
 /// A coloured stretch of a highlighted code block; `None` is plain code.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UiCodeSpan(pub Option<dodai_core::syntax::CodeToken>);
+
+/// The text a code block's copy button puts on the clipboard (the app does the copying).
+#[derive(Component, Debug, Clone, PartialEq, Eq)]
+pub struct UiCopyText(pub String);
 
 /// Colours the spans of highlighted code blocks from the theme.
 pub(crate) fn style_code_spans(
@@ -759,6 +811,8 @@ pub struct Icon {
     state: Option<dodai_core::SymbolState>,
     filled: bool,
     modifier: Option<dodai_icons::Modifier>,
+    weight: Option<f32>,
+    pack: Option<dodai_icons::Pack>,
 }
 
 impl Icon {
@@ -771,7 +825,21 @@ impl Icon {
             state: None,
             filled: false,
             modifier: None,
+            weight: None,
+            pack: None,
         }
+    }
+    /// Stroke width in px at 24 px size (scales with `size`; stroked drawings only).
+    #[must_use]
+    pub fn weight(mut self, w: f32) -> Self {
+        self.weight = Some(w);
+        self
+    }
+    /// Forces an icon pack instead of following the theme.
+    #[must_use]
+    pub fn pack(mut self, pack: dodai_icons::Pack) -> Self {
+        self.pack = Some(pack);
+        self
     }
     /// Size in px.
     #[must_use]
@@ -806,12 +874,15 @@ impl Icon {
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         let (filled, modifier, color, state) = (self.filled, self.modifier, self.color, self.state);
+        let (weight, pack) = (self.weight, self.pack);
         (
             widgets::icon(self.icon, self.size),
             crate::deferred::Deferred::new(move |e| {
                 if let Some(mut i) = e.get_mut::<widgets::UiIcon>() {
                     i.filled = filled;
                     i.modifier = modifier;
+                    i.weight = weight;
+                    i.pack = pack;
                 }
                 if let Some(c) = color {
                     e.insert(widgets::Foreground(c));
@@ -875,6 +946,7 @@ pub struct ScrollArea {
     height: f32,
     max_height: Option<f32>,
     horizontal: bool,
+    scrollbar: bool,
 }
 
 impl ScrollArea {
@@ -884,6 +956,7 @@ impl ScrollArea {
             height: 240.0,
             max_height: None,
             horizontal: false,
+            scrollbar: true,
         }
     }
     /// Viewport height in px.
@@ -904,12 +977,21 @@ impl ScrollArea {
         self.horizontal = on;
         self
     }
+    /// Draw the scrollbars (default on). Off keeps wheel and trackpad scrolling.
+    #[must_use]
+    pub fn scrollbar(mut self, on: bool) -> Self {
+        self.scrollbar = on;
+        self
+    }
     /// Spawn it.
     pub fn spawn<'a>(self, commands: &'a mut Commands) -> bevy::ecs::system::EntityCommands<'a> {
         let mut e = commands.spawn(crate::data::scroll_area(self.height));
-        let (max, horizontal) = (self.max_height, self.horizontal);
+        let (max, horizontal, bar) = (self.max_height, self.horizontal, self.scrollbar);
         e.queue(move |mut w: EntityWorldMut| {
             if let Some(mut n) = w.get_mut::<Node>() {
+                if !bar {
+                    n.scrollbar_width = 0.0;
+                }
                 if let Some(m) = max {
                     n.max_height = Val::Px(m);
                 }
@@ -1352,5 +1434,63 @@ mod shell_tests {
         assert!(got
             .iter()
             .any(|m| m.entity == id && m.kind == ControlKind::Toggle(true)));
+    }
+}
+
+#[cfg(test)]
+mod gap_tests {
+    use super::*;
+
+    #[test]
+    fn a_code_block_gets_a_copy_button_carrying_its_text() {
+        let mut app = crate::testing::component_app();
+        app.world_mut()
+            .spawn(CodeBlock::new("let x = 1;").copy_button(true).bundle());
+        app.update();
+        app.update();
+        let w = app.world_mut();
+        let found: Vec<String> = w
+            .query::<&UiCopyText>()
+            .iter(w)
+            .map(|c| c.0.clone())
+            .collect();
+        assert_eq!(found, vec!["let x = 1;".to_string()]);
+    }
+
+    #[test]
+    fn a_scroll_area_without_scrollbar_has_none() {
+        let mut app = crate::testing::component_app();
+        let mut commands = app.world_mut().commands();
+        let e = ScrollArea::new().scrollbar(false).spawn(&mut commands).id();
+        app.update();
+        app.update();
+        let n = app.world().entity(e).get::<Node>().unwrap();
+        assert_eq!(n.scrollbar_width, 0.0);
+    }
+
+    #[cfg(feature = "icons")]
+    #[test]
+    fn a_weight_thickens_stroked_icons_and_a_pack_is_remembered() {
+        use dodai_icons::{Glyph, StrokeStyle};
+        let g = Glyph::Stroked(vec![(vec![(0.0, 0.0), (10.0, 10.0)], false)]);
+        match crate::systems::with_weight(g.clone(), Some(3.5)) {
+            Glyph::Lines(_, st) => assert_eq!(st.weight, 3.5),
+            other => panic!("not lines: {other:?}"),
+        }
+        assert!(matches!(
+            crate::systems::with_weight(g, None),
+            Glyph::Stroked(_)
+        ));
+        let lines = Glyph::Lines(vec![], StrokeStyle::ROUND);
+        assert!(
+            matches!(crate::systems::with_weight(lines, Some(2.0)), Glyph::Lines(_, s) if s.weight == 2.0)
+        );
+        let i = Icon::new(IconId::Check)
+            .weight(2.5)
+            .pack(dodai_icons::Pack::Bold);
+        assert_eq!(
+            (i.weight, i.pack),
+            (Some(2.5), Some(dodai_icons::Pack::Bold))
+        );
     }
 }

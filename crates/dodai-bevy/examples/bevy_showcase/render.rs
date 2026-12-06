@@ -1164,6 +1164,8 @@ pub fn spawn(p: &mut ChildSpawnerCommands, node: &Demo, cx: &Cx) {
                             size: 20,
                             filled: i < full,
                             modifier: None,
+                            weight: None,
+                            pack: None,
                         },
                         Node {
                             width: Val::Px(20.0),
@@ -1658,6 +1660,8 @@ fn tree_node(
                     size: 14,
                     filled: false,
                     modifier: None,
+                    weight: None,
+                    pack: None,
                 },
                 Node {
                     width: Val::Px(14.0),
@@ -2146,6 +2150,8 @@ fn glyph_node(
                     size: size as u32,
                     filled,
                     modifier,
+                    weight: None,
+                    pack: None,
                 },
                 Node {
                     width: Val::Px(size),

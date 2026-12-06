@@ -1216,6 +1216,8 @@ pub struct IconCache(
             bool,
             bool,
             Option<dodai_icons::Modifier>,
+            Option<u32>,
+            Option<dodai_icons::Pack>,
         ),
         Handle<Image>,
     >,
@@ -1247,6 +1249,24 @@ pub(crate) fn size_icons(
     }
 }
 
+/// `glyph` stroked `weight` wide on the 24 grid (filled glyphs keep their drawing). Pure.
+#[cfg(feature = "icons")]
+pub fn with_weight(glyph: dodai_icons::Glyph, weight: Option<f32>) -> dodai_icons::Glyph {
+    use dodai_icons::{Glyph, StrokeStyle};
+    let Some(w) = weight else { return glyph };
+    match glyph {
+        Glyph::Lines(l, st) => Glyph::Lines(l, StrokeStyle { weight: w, ..st }),
+        Glyph::Stroked(l) => Glyph::Lines(
+            l,
+            StrokeStyle {
+                weight: w,
+                ..StrokeStyle::SQUARE
+            },
+        ),
+        other => other,
+    }
+}
+
 #[cfg(feature = "icons")]
 pub(crate) fn style_icons(
     mut commands: Commands,
@@ -1271,7 +1291,15 @@ pub(crate) fn style_icons(
                 .or_else(|| parent.and_then(|p| fgs.get(p.parent()).ok()).map(|f| f.0))
                 .unwrap_or(theme.palette.text),
         );
-        let key = (u.icon, u.size, u.filled, rounded, u.modifier);
+        let key = (
+            u.icon,
+            u.size,
+            u.filled,
+            rounded,
+            u.modifier,
+            u.weight.map(f32::to_bits),
+            u.pack,
+        );
         let needs_image = node.is_none() || u.is_changed() || theme.is_changed();
         if needs_image {
             let handle = match cache.0.get(&key) {
@@ -1280,8 +1308,12 @@ pub(crate) fn style_icons(
                     let drawn = match u.modifier {
                         Some(m) => dodai_icons::cyber_shapes(u.icon, Some(m))
                             .map(dodai_icons::Glyph::Stroked),
-                        None => dodai_icons::glyph_for_theme(u.icon, &theme, u.filled),
-                    };
+                        None => match u.pack {
+                            Some(p) => dodai_icons::glyph(u.icon, p, u.filled),
+                            None => dodai_icons::glyph_for_theme(u.icon, &theme, u.filled),
+                        },
+                    }
+                    .map(|g| with_weight(g, u.weight));
                     let Some(g) = drawn else {
                         continue;
                     };

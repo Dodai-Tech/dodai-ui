@@ -525,6 +525,10 @@ pub struct UiIcon {
     pub filled: bool,
     /// A derived Cyberpunk variant (`wifi-off`, `heart-add`) of the hand-drawn icon.
     pub modifier: Option<dodai_icons::Modifier>,
+    /// Stroke width on the 24 grid (stroked packs only); `None`: the pack's own.
+    pub weight: Option<f32>,
+    /// Forces this pack instead of following the theme.
+    pub pack: Option<dodai_icons::Pack>,
 }
 
 /// Icon `icon` at `size` px.
@@ -536,6 +540,8 @@ pub fn icon(icon: dodai_icons::IconId, size: u32) -> impl Bundle {
             size,
             filled: false,
             modifier: None,
+            weight: None,
+            pack: None,
         },
         Node {
             width: Val::Px(size as f32),

@@ -395,20 +395,132 @@ impl TapTempo {
     }
 }
 
-/// A scene to frost behind.
+/// A scene to frost behind: a picture with glass panels over it.
 pub struct FrostedScene {
+    id: String,
     width: f32,
     height: f32,
+    pixels: Option<(u32, u32, Vec<u8>)>,
+    radius: Option<f32>,
+    panels: Vec<(f32, f32, f32, f32, String)>,
 }
 
 impl FrostedScene {
     /// A new one. Content: width, height.
     pub fn new(width: f32, height: f32) -> Self {
-        Self { width, height }
+        Self {
+            id: String::new(),
+            width,
+            height,
+            pixels: None,
+            radius: None,
+            panels: Vec::new(),
+        }
+    }
+    /// A scene over a generated picture in the theme's colours. `id` keys the cache.
+    pub fn mesh(id: impl Into<String>, width: f32, height: f32) -> Self {
+        Self {
+            id: id.into(),
+            ..Self::new(width, height)
+        }
+    }
+    /// A scene over a picture of 4-byte pixels of exactly `width`×`height` pixels.
+    pub fn pixels(id: impl Into<String>, width: u32, height: u32, rgba: Vec<u8>) -> Self {
+        Self {
+            id: id.into(),
+            pixels: Some((width, height, rgba)),
+            ..Self::new(width as f32, height as f32)
+        }
+    }
+    /// Corner radius of the panels (default: the theme's).
+    #[must_use]
+    pub fn radius(mut self, r: f32) -> Self {
+        self.radius = Some(r);
+        self
+    }
+    /// A glass panel at `(x, y)` of `(w, h)` px over the picture, holding `content`.
+    #[must_use]
+    pub fn panel(mut self, x: f32, y: f32, w: f32, h: f32, content: impl Into<String>) -> Self {
+        self.panels.push((x, y, w, h, content.into()));
+        self
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::effects::frosted_scene(self.width, self.height)
+        let (w, h, pixels, radius, panels) = (
+            self.width,
+            self.height,
+            self.pixels,
+            self.radius,
+            self.panels,
+        );
+        let mesh = pixels.is_none() && !self.id.is_empty();
+        (
+            crate::effects::frosted_scene(w, h),
+            crate::deferred::Deferred::new(move |e| {
+                use bevy::asset::RenderAssetUsages;
+                use bevy::prelude::{Assets, BorderRadius, Image, ImageNode, Node, Val};
+                use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+                let theme = e
+                    .world()
+                    .resource::<crate::theme::DodaiTheme>()
+                    .palette
+                    .clone();
+                let (pw, ph, data) = match pixels {
+                    Some(p) => p,
+                    None if mesh => {
+                        // A diagonal blend of the theme's primary and secondary colours.
+                        let (pw, ph) = (96u32, 64u32);
+                        let (a, b) = (theme.primary, theme.secondary);
+                        let mut d = Vec::with_capacity((pw * ph * 4) as usize);
+                        for y in 0..ph {
+                            for x in 0..pw {
+                                let t = (x as f32 / pw as f32 + y as f32 / ph as f32) / 2.0;
+                                let mix = |p: u8, q: u8| {
+                                    (f32::from(p) * (1.0 - t) + f32::from(q) * t) as u8
+                                };
+                                d.extend([mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b), 255]);
+                            }
+                        }
+                        (pw, ph, d)
+                    }
+                    None => (0, 0, Vec::new()),
+                };
+                if pw > 0 && data.len() == (pw * ph * 4) as usize {
+                    let handle = e.world_scope(|world| {
+                        world.resource_mut::<Assets<Image>>().add(Image::new(
+                            Extent3d {
+                                width: pw,
+                                height: ph,
+                                depth_or_array_layers: 1,
+                            },
+                            TextureDimension::D2,
+                            data,
+                            TextureFormat::Rgba8UnormSrgb,
+                            RenderAssetUsages::default(),
+                        ))
+                    });
+                    e.insert(ImageNode::new(handle));
+                }
+                let me = e.id();
+                e.world_scope(|world| {
+                    for (x, y, pw, ph, content) in panels {
+                        let panel = world
+                            .spawn((
+                                crate::effects::frosted_panel(x, y, pw, ph),
+                                bevy::prelude::children![crate::widgets::text(
+                                    content,
+                                    crate::widgets::TextRole::Body
+                                )],
+                            ))
+                            .id();
+                        if let (Some(r), Some(mut n)) = (radius, world.get_mut::<Node>(panel)) {
+                            n.border_radius = BorderRadius::all(Val::Px(r));
+                        }
+                        world.entity_mut(me).add_child(panel);
+                    }
+                });
+            }),
+        )
     }
 }
 
@@ -761,6 +873,12 @@ impl DodaiTooltip {
     pub fn new(text: impl Into<String>) -> Self {
         Self { text: text.into() }
     }
+    /// The text shown on hover.
+    #[must_use]
+    pub fn text(mut self, text: impl Into<String>) -> Self {
+        self.text = text.into();
+        self
+    }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         crate::overlay::dodai_tooltip(self.text)
@@ -770,6 +888,7 @@ impl DodaiTooltip {
 /// A list that follows the scroll position.
 pub struct ScrollSpy {
     sections: Vec<String>,
+    pinned: Option<String>,
 }
 
 impl ScrollSpy {
@@ -777,7 +896,30 @@ impl ScrollSpy {
     pub fn new(sections: impl IntoIterator<Item = impl Into<String>>) -> Self {
         Self {
             sections: sections.into_iter().map(Into::into).collect(),
+            pinned: None,
         }
+    }
+    /// Forces `key` current (call on click) until [`release`](Self::release).
+    pub fn pin(&mut self, key: impl Into<String>) {
+        self.pinned = Some(key.into());
+    }
+    /// Goes back to following the scroll position (call on user scroll or when the page changes).
+    pub fn release(&mut self) {
+        self.pinned = None;
+    }
+    /// The current section: the pinned one, else the last whose top (`tops`, px in document
+    /// order) is at or above `offset + slack`; the first before any has been reached.
+    pub fn current(&self, tops: &[f32], offset: f32, slack: f32) -> Option<usize> {
+        if let Some(k) = &self.pinned {
+            if let Some(i) = self.sections.iter().position(|s| s == k) {
+                return Some(i);
+            }
+        }
+        let n = tops.len().min(self.sections.len());
+        (0..n)
+            .rev()
+            .find(|&i| tops[i] <= offset + slack)
+            .or((n > 0).then_some(0))
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
@@ -1088,16 +1230,34 @@ impl Table {
 /// Pick a design system.
 pub struct DesignSystemSelector {
     theme: crate::DodaiTheme,
+    popup_surface: Option<dodai_core::Surface>,
 }
 
 impl DesignSystemSelector {
     /// A new one. Content: theme.
     pub fn new(theme: crate::DodaiTheme) -> Self {
-        Self { theme }
+        Self {
+            theme,
+            popup_surface: None,
+        }
+    }
+    /// Frost and opacity of the chip row.
+    #[must_use]
+    pub fn popup_surface(mut self, s: dodai_core::Surface) -> Self {
+        self.popup_surface = Some(s);
+        self
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        crate::themes::design_system_selector(&self.theme)
+        let surface = self.popup_surface;
+        (
+            crate::themes::design_system_selector(&self.theme),
+            crate::deferred::Deferred::new(move |e| {
+                if let Some(s) = surface {
+                    e.insert(crate::glass::UiGlass::of(dodai_core::SurfaceClass::Panel).with(s));
+                }
+            }),
+        )
     }
 }
 
@@ -1128,6 +1288,14 @@ impl SelectionTrack {
     pub fn marker(mut self, marker: crate::effects::SelectionMarker) -> Self {
         self.marker = marker;
         self
+    }
+    /// The row itself, for a track you fill yourself: it records where the row sits.
+    pub fn container(&self) -> impl Bundle {
+        crate::effects::selection_container(self.marker, self.selected)
+    }
+    /// Item `i` of such a row: the pointer's target.
+    pub fn item(&self, i: usize) -> impl Bundle {
+        crate::effects::selection_item(i)
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
@@ -1406,5 +1574,103 @@ mod behaviour_tests {
                 .offset_min,
             None
         );
+    }
+}
+
+#[cfg(test)]
+mod gap_tests {
+    use super::*;
+    use bevy::prelude::*;
+
+    #[test]
+    fn a_scroll_spy_follows_the_scroll_unless_pinned() {
+        let mut s = ScrollSpy::new(["a", "b", "c"]);
+        let tops = [0.0, 100.0, 220.0];
+        assert_eq!(s.current(&tops, 0.0, 10.0), Some(0));
+        assert_eq!(
+            s.current(&tops, 95.0, 10.0),
+            Some(1),
+            "slack pulls the next one in"
+        );
+        assert_eq!(s.current(&tops, 500.0, 10.0), Some(2));
+        s.pin("a");
+        assert_eq!(s.current(&tops, 500.0, 10.0), Some(0), "pinned wins");
+        s.release();
+        assert_eq!(s.current(&tops, 500.0, 10.0), Some(2));
+        assert_eq!(s.current(&[], 0.0, 0.0), None);
+    }
+
+    #[test]
+    fn live_pushes_on_the_interval_and_reports_how_far_it_has_slid() {
+        let mut l = crate::data::Live::new(8);
+        let mut n = 0;
+        assert_eq!(
+            l.advance(0.5, 1.0, |i| {
+                n += 1;
+                i as f32
+            }),
+            1,
+            "first call samples once"
+        );
+        assert_eq!(l.advance(0.5, 1.2, |_| 9.0), 0, "not due yet");
+        assert_eq!(l.advance(0.5, 1.6, |_| 9.0), 1);
+        assert_eq!(
+            l.advance(0.5, 20.0, |_| 7.0),
+            1,
+            "a stall resumes from now, not from the past"
+        );
+        assert_eq!(l.advance(0.5, 20.6, |_| 7.0), 1);
+        assert!(l.values().len() >= 4);
+        let s = l.scroll(20.7);
+        assert!(s > 0.0 && s <= 1.0);
+        assert_eq!(n, 1);
+    }
+
+    #[test]
+    fn a_frosted_scene_spawns_its_panels_and_a_tooltip_changes_text() {
+        let mut app = crate::testing::component_app();
+        app.add_plugins(bevy::asset::AssetPlugin::default());
+        app.init_asset::<bevy::prelude::Image>();
+        let id = app
+            .world_mut()
+            .spawn(
+                FrostedScene::mesh("m", 120.0, 80.0)
+                    .radius(6.0)
+                    .panel(10.0, 10.0, 50.0, 30.0, "hi")
+                    .bundle(),
+            )
+            .id();
+        app.update();
+        app.update();
+        let w = app.world();
+        assert_eq!(w.entity(id).get::<Children>().map_or(0, |c| c.len()), 1);
+        assert!(
+            w.entity(id).get::<ImageNode>().is_some(),
+            "the generated picture"
+        );
+        let a = DodaiTooltip::new("a").text("b");
+        assert_eq!(a.text, "b");
+    }
+
+    #[test]
+    fn selection_pieces_and_markers_have_their_constructors() {
+        use crate::effects::SelectionMarker;
+        assert_eq!(SelectionMarker::fill(), SelectionMarker::Fill);
+        assert_eq!(SelectionMarker::underline(), SelectionMarker::Underline);
+        let t = SelectionTrack::new(["a", "b"]).selected(1);
+        let mut app = crate::testing::component_app();
+        let row = app.world_mut().spawn(t.container()).id();
+        let item = app.world_mut().spawn(t.item(1)).id();
+        app.update();
+        assert!(app
+            .world()
+            .entity(row)
+            .get::<crate::interact::UiSelectGroup>()
+            .is_some());
+        assert!(app
+            .world()
+            .entity(item)
+            .get::<crate::interact::UiSelectable>()
+            .is_some());
     }
 }

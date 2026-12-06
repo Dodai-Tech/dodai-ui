@@ -121,6 +121,49 @@ pub enum SelectionMarker {
     Underline,
 }
 
+impl SelectionMarker {
+    /// A filled block behind the chosen item.
+    pub fn fill() -> Self {
+        Self::Fill
+    }
+    /// The design's underline band at the foot of the chosen item.
+    pub fn underline() -> Self {
+        Self::Underline
+    }
+}
+
+/// The row of a selection track: records where it sits and glides the marker. Put the items
+/// ([`selection_item`]) and a marker child in it.
+pub fn selection_container(marker: SelectionMarker, selected: usize) -> impl Bundle {
+    (
+        UiSelectionTrack {
+            marker,
+            glide: None,
+            target: Some(selected),
+        },
+        UiSelectGroup {
+            selected: Some(selected),
+        },
+        Node {
+            column_gap: Val::Px(4.0),
+            align_items: AlignItems::Center,
+            ..default()
+        },
+    )
+}
+
+/// Item `i` of a selection track: the pointer's target, padded for its label.
+pub fn selection_item(i: usize) -> impl Bundle {
+    (
+        UiSelectable(i),
+        ControlPointer::default(),
+        Node {
+            padding: UiRect::axes(Val::Px(12.0), Val::Px(6.0)),
+            ..default()
+        },
+    )
+}
+
 /// A row of choices with an indicator that glides to the chosen item (and follows the pointer
 /// while it is over one). The items are children with [`UiSelectable`]; the marker is the first
 /// child.
@@ -139,7 +182,7 @@ pub(crate) struct TrackMarker;
 /// The item a [`UiSelectionTrack`]'s indicator heads for changed: the hovered one, else the
 /// selected one; `None` when nothing is.
 #[derive(Message, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Follow {
+pub struct TrackFollow {
     /// The track.
     pub entity: Entity,
     /// The item index.
@@ -228,7 +271,7 @@ pub(crate) fn track_follow(
         Without<TrackMarker>,
     >,
     mut markers: Query<(&mut Node, &mut BackgroundColor), With<TrackMarker>>,
-    mut out: MessageWriter<Follow>,
+    mut out: MessageWriter<TrackFollow>,
 ) {
     let now = time.elapsed_secs();
     for (e, mut track, group, kids, tn, tg) in &mut tracks {
@@ -240,7 +283,7 @@ pub(crate) fn track_follow(
         let target = follow_target(hovered, group.selected);
         if track.target != target {
             track.target = target;
-            out.write(Follow {
+            out.write(TrackFollow {
                 entity: e,
                 index: target,
             });
@@ -452,7 +495,7 @@ pub(crate) fn lazy_cull(
 
 /// Registers the systems above.
 pub(crate) fn add(app: &mut App) {
-    app.add_message::<Follow>()
+    app.add_message::<TrackFollow>()
         .add_message::<MouseWheel>()
         .add_systems(
             Update,
@@ -512,11 +555,11 @@ mod tests {
         assert_eq!(kids.len(), 4, "marker and three items");
         *app.world_mut().get_mut::<ControlPointer>(kids[3]).unwrap() = ControlPointer::Hovered;
         app.update();
-        let msgs = app.world().resource::<Messages<Follow>>();
+        let msgs = app.world().resource::<Messages<TrackFollow>>();
         let got: Vec<_> = msgs.get_cursor().read(msgs).copied().collect();
         assert_eq!(
             got,
-            vec![Follow {
+            vec![TrackFollow {
                 entity: t,
                 index: Some(2)
             }]

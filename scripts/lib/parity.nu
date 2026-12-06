@@ -70,6 +70,9 @@ def crate-src [crate: string, kind: string]: nothing -> string {
     | each { |e| glob $"crates/($crate)/{src,ui}/**/*.($e)" }
     | flatten
     | sort
+    # `charts.rs` holds the generated chart builders: charts are not catalog components, and
+    # its size makes the component regexes give up.
+    | where { ($in | path basename) != "charts.rs" }
     | each { open --raw $in }
     | str join "\n"
 }

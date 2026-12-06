@@ -32,6 +32,10 @@ pub struct TextInput {
 }
 
 impl TextInput {
+    /// The text the field starts with.
+    pub fn text(&self) -> &str {
+        &self.value
+    }
     /// An empty single-line field.
     pub fn new() -> Self {
         Self {
