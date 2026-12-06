@@ -1063,7 +1063,10 @@ fn table(r: &R, tb: &dodai_showcase_model::node::Table) -> String {
     let tracks = tb
         .columns
         .iter()
-        .map(|c| c.width.map_or("1fr".to_string(), |w| format!("{w}px")))
+        .map(|c| {
+            c.width
+                .map_or("1fr".to_string(), |w| format!("minmax({w}px, {w}fr)"))
+        })
         .collect::<Vec<_>>()
         .join(" ");
     let align = |a: Align| match a {
