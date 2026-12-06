@@ -337,9 +337,9 @@ Themes (modes): `neobrutalism-dark`, `neobrutalism-green-dark`, `neobrutalism-gr
 
 `primary-idle`, `primary-hovered`, `primary-pressed`, `primary-focused`, `primary-disabled`, `secondary-idle`, `secondary-hovered`, `secondary-pressed`, `secondary-focused`, `secondary-disabled`, `outline-idle`, `outline-hovered`, `outline-pressed`, `outline-focused`, `outline-disabled`, `outlinesecondary-idle`, `outlinesecondary-hovered`, `outlinesecondary-pressed`, `outlinesecondary-focused`, `outlinesecondary-disabled`, `danger-idle`, `danger-hovered`, `danger-pressed`, `danger-focused`, `danger-disabled`, `scrim-idle`, `scrim-hovered`, `scrim-pressed`, `scrim-focused`, `scrim-disabled`, `ghost-idle`, `ghost-hovered`, `ghost-pressed`, `ghost-focused`, `ghost-disabled`
 
-## Surface families (Kit, 21)
+## Surface families (Kit, 22)
 
-`card`, `snackbar`, `avatar`, `code`, `tooltip`, `step`, `dot`, `skeleton`, `popup`, `select`, `table`, `fab`, `elevated`, `segmented`, `toolbar`, `chip`, `row`, `page`, `segment`, `alert`, `count`
+`card`, `snackbar`, `avatar`, `code`, `tooltip`, `step`, `dot`, `skeleton`, `popup`, `select`, `table`, `fab`, `elevated`, `segmented`, `toolbar`, `chip`, `row`, `page`, `segment`, `alert`, `count`, `progress`
 
 ## Charts (63 )
 
