@@ -920,7 +920,7 @@ pub fn view(node: &Node, r: &R) -> String {
                     )
                 })
                 .collect();
-            format!("<div style=\"display:flex;flex-direction:column;width:100%\">{rows}</div>")
+            format!("<div role=\"listbox\" style=\"display:flex;flex-direction:column;width:100%\">{rows}</div>")
         }
         Node::Rich { spans, role } => rich(spans, *role, theme),
         Node::Quote(body) => format!(

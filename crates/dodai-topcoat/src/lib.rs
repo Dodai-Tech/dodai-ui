@@ -571,6 +571,32 @@ else if(k==='Home'){for(i=0;i<n;i++)if(on(i)){to=i;break}}\
 else if(k==='End'){for(i=n-1;i>=0;i--)if(on(i)){to=i;break}}\
 if(to<0)return;e.preventDefault();r[to].focus()})})();";
 
+/// Inline script: keyboard for every `.dodai-list` and `[role=listbox]`. Up and Down move to the next row that is not
+/// `:disabled`, Home and End jump to the ends; the row is focused and clicked so its own
+/// attributes select it (as the gpui `List` does). Load once per page.
+pub const LIST_SCRIPT: &str = "(function(){document.addEventListener('keydown',function(e){\
+var l=e.target.closest&&e.target.closest('.dodai-list,[role=listbox]');if(!l)return;\
+var r=[].slice.call(l.querySelectorAll('button.dodai-kit--press')),\
+on=function(i){return !r[i].disabled},at=r.indexOf(e.target.closest('button.dodai-kit--press')),\
+k=e.key,n=r.length,to=-1,i;if(at<0)return;\
+if(k==='ArrowDown'){for(i=at+1;i<n;i++)if(on(i)){to=i;break}}\
+else if(k==='ArrowUp'){for(i=at-1;i>=0;i--)if(on(i)){to=i;break}}\
+else if(k==='Home'){for(i=0;i<n;i++)if(on(i)){to=i;break}}\
+else if(k==='End'){for(i=n-1;i>=0;i--)if(on(i)){to=i;break}}\
+if(to<0||to===at)return;e.preventDefault();r[to].focus();r[to].click()})})();";
+
+/// Inline script: keyboard for every `.dodai-pager`. Left and Right turn to the previous and next
+/// page (mirrored for right-to-left), Home and End go to the first and last page, by clicking
+/// the matching button. Load once per page.
+pub const PAGER_SCRIPT: &str = "(function(){document.addEventListener('keydown',function(e){\
+var p=e.target.closest&&e.target.closest('.dodai-pager');if(!p)return;\
+var b=[].slice.call(p.querySelectorAll('button')),k=e.key,\
+rtl=getComputedStyle(p).direction==='rtl',t=null;\
+if(rtl&&(k==='ArrowLeft'||k==='ArrowRight'))k=k==='ArrowLeft'?'ArrowRight':'ArrowLeft';\
+if(k==='ArrowLeft')t=b[0];else if(k==='ArrowRight')t=b[b.length-1];\
+else if(k==='Home')t=b[1];else if(k==='End')t=b[b.length-2];\
+if(!t||t.disabled||b.length<3)return;e.preventDefault();t.click();t.focus()})})();";
+
 /// Inline script: exposes `dodaiTheme.next()/prev()/set(id)`, persists the
 /// choice in `localStorage` and applies `data-theme` on `<html>` before paint.
 /// Wire buttons with `data-dodai-theme-next` / `data-dodai-theme-prev`.
