@@ -421,7 +421,6 @@ pub struct Sparkline {
     needles: bool,
     color: Option<dodai_core::Color>,
     extra: html::SparkExtra,
-    style: Option<String>,
     hover_id: Option<String>,
 }
 
@@ -436,7 +435,6 @@ impl Sparkline {
             needles: false,
             color: None,
             extra: html::SparkExtra::default(),
-            style: None,
             hover_id: None,
         }
     }
@@ -452,18 +450,17 @@ impl Sparkline {
         self.extra.glow = radius;
         self
     }
-    /// Drawing style: `"line"` (default) or `"needles"`.
+    /// Drawing style (default `SparkStyle::Line`).
     #[must_use]
-    pub fn style(mut self, style: impl Into<String>) -> Self {
-        let s: String = style.into();
-        self.needles = s.eq_ignore_ascii_case("needles");
-        self.style = Some(s);
+    pub fn style(mut self, style: dodai_core::math::SparkStyle) -> Self {
+        self.extra.style = style;
+        self.needles = style == dodai_core::math::SparkStyle::Needles;
         self
     }
-    /// A faint dashed reference line at the mean.
+    /// A faint dashed reference line at the mean, the peak or a fixed value.
     #[must_use]
-    pub fn guide(mut self, on: bool) -> Self {
-        self.extra.guide = on;
+    pub fn guide(mut self, g: dodai_core::math::SparkGuide) -> Self {
+        self.extra.guide = Some(g);
         self
     }
     /// Stretches to the available width instead of the fixed width.
@@ -478,10 +475,10 @@ impl Sparkline {
         self.hover_id = Some(id.into());
         self
     }
-    /// Shows (default) or hides the marker at the line's tip.
+    /// Shape at the line's tip (default `Dot`; `Marker::None` to hide).
     #[must_use]
-    pub fn marker(mut self, on: bool) -> Self {
-        self.extra.marker = on;
+    pub fn marker(mut self, m: dodai_core::math::Marker) -> Self {
+        self.extra.marker = m;
         self
     }
     /// Draws the marker on every point instead of only the last.
@@ -578,17 +575,18 @@ impl PieChart {
             extra: html::PieExtra::default(),
         }
     }
-    /// Look of the slices: `"solid"` (default), `"donut"`, `"half"` (a half donut) or `"exploded"`.
+    /// Look of the slices (default `PieStyle::Solid`). `Segmented` and `Hud` are rings; `Rose`
+    /// scales each radius by its value.
     #[must_use]
-    pub fn style(mut self, style: impl AsRef<str>) -> Self {
-        match style.as_ref().to_lowercase().as_str() {
-            "donut" | "segmented" | "hud" => self.hole = self.hole.max(0.6),
-            "half" => {
+    pub fn style(mut self, style: dodai_core::math::PieStyle) -> Self {
+        use dodai_core::math::PieStyle;
+        match style {
+            PieStyle::Segmented | PieStyle::Hud => {
                 self.hole = self.hole.max(0.6);
-                self.extra.arc = (0.75, 0.5);
+                self.extra.gap = self.extra.gap.max(3.0);
             }
-            "exploded" => self.extra.explode = 6.0,
-            _ => {}
+            PieStyle::Rose => self.extra.rose = true,
+            PieStyle::Solid => {}
         }
         self
     }
@@ -683,7 +681,7 @@ impl Render for PieChart {
 }
 
 /// One headline number, its change since last time and its recent trend.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct KpiTile {
     label: String,
     value: f32,
@@ -691,6 +689,16 @@ pub struct KpiTile {
     trend: Vec<f32>,
     trend_labels: Vec<String>,
     lower_is_better: bool,
+    format: Option<std::sync::Arc<dyn Fn(f32) -> String + Send + Sync>>,
+}
+
+impl std::fmt::Debug for KpiTile {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("KpiTile")
+            .field("label", &self.label)
+            .field("value", &self.value)
+            .finish_non_exhaustive()
+    }
 }
 
 impl KpiTile {
@@ -703,7 +711,14 @@ impl KpiTile {
             trend: Vec::new(),
             trend_labels: Vec::new(),
             lower_is_better: false,
+            format: None,
         }
+    }
+    /// Custom number formatter for the value.
+    #[must_use]
+    pub fn format(mut self, f: impl Fn(f32) -> String + Send + Sync + 'static) -> Self {
+        self.format = Some(std::sync::Arc::new(f));
+        self
     }
     /// The value last period; the tile shows the change from it.
     #[must_use]
@@ -744,7 +759,10 @@ impl Render for KpiTile {
         );
         html::kpi_tile(
             &self.label,
-            &dodai_core::math::fmt_num(self.value),
+            &self
+                .format
+                .as_ref()
+                .map_or_else(|| dodai_core::math::fmt_num(self.value), |f| f(self.value)),
             change,
             &spark,
         )
@@ -7036,7 +7054,7 @@ mod tests {
         assert!(base.contains("dodai-spark-area") && !base.contains("dodai-spark-guide"));
         let s = Sparkline::new([1.0, 3.0, 2.0, 5.0])
             .area(false)
-            .guide(true)
+            .guide(dodai_core::math::SparkGuide::Mean)
             .fluid(true)
             .glow(4.0)
             .smooth(3)
@@ -7082,7 +7100,20 @@ mod tests {
                 && s.contains("<small>sales</small>")
         );
         assert!(s.contains("<b>42</b>"));
-        let half = p().style("half").html(&cx);
+        let half = p().style(dodai_core::math::PieStyle::Rose).html(&cx);
         assert_ne!(half, plain);
+    }
+
+    #[test]
+    fn kpi_tile_uses_its_formatter() {
+        let t = dodai_core::themes::all().remove(0);
+        let cx = Cx {
+            theme: &t,
+            surface: Surface::INHERIT,
+        };
+        assert!(KpiTile::new("Rev", 4.0)
+            .format(|v| format!("${v}k"))
+            .html(&cx)
+            .contains("$4k"));
     }
 }

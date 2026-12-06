@@ -500,6 +500,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .dodai-spark-line{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 .dodai-spark-area{fill:currentColor;opacity:.16;stroke:none}
 .dodai-spark-tip{fill:currentColor}
+.dodai-spark-bar{fill:currentColor;opacity:.85}
 .dodai-spark-guide{stroke:currentColor;stroke-width:1;stroke-dasharray:3 3;opacity:.4}
 .dodai-spark-hits{position:absolute;inset:0;display:flex}
 .dodai-spark-hit{flex:1;height:100%;display:block}

@@ -31,6 +31,7 @@ pub mod builders_misc;
 pub mod builders_more;
 pub mod builders_nav;
 pub mod builders_props;
+pub mod charts;
 pub mod components;
 pub mod data;
 pub mod deferred;

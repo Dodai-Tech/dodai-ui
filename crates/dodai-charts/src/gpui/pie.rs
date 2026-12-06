@@ -44,19 +44,7 @@ pub fn pie_hit(dx: f32, dy: f32, r: f32, hole: f32, fr: &[(f32, f32)]) -> Option
         .position(|(a, z)| (turn >= *a && turn < *z) || (turn + 1.0 >= *a && turn + 1.0 < *z))
 }
 
-/// How a [`PieChart`] draws its slices.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum PieStyle {
-    /// Solid wedges / rings (default).
-    #[default]
-    Solid,
-    /// Ring built from separate cells, like a segmented readout.
-    Segmented,
-    /// Thin glowing band between an outer tick scale and a dashed inner ring.
-    Hud,
-    /// Radius follows the value (a rose / polar-area chart) over guide rings.
-    Rose,
-}
+pub use dodai_core::math::PieStyle;
 
 /// Pie or donut chart; `center` is shown in the donut hole.
 #[derive(IntoElement)]

@@ -1312,12 +1312,14 @@ pub struct SparkExtra {
     pub area: bool,
     /// Glow radius px under the line (`0` = none).
     pub glow: f32,
-    /// A dashed reference line at the mean.
-    pub guide: bool,
+    /// A dashed reference line (mean, peak or a fixed value).
+    pub guide: Option<dodai_core::math::SparkGuide>,
+    /// How the values are drawn.
+    pub style: dodai_core::math::SparkStyle,
     /// Stretches to the available width.
     pub fluid: bool,
-    /// Draws the tip marker (`false` hides it).
-    pub marker: bool,
+    /// The shape at the line's tip (`Marker::None` hides it).
+    pub marker: dodai_core::math::Marker,
     /// Draws the marker on every point.
     pub all_points: bool,
     /// Interpolated points per segment (`0` = straight).
@@ -1329,9 +1331,10 @@ impl Default for SparkExtra {
         Self {
             area: true,
             glow: 0.0,
-            guide: false,
+            guide: None,
+            style: dodai_core::math::SparkStyle::Line,
             fluid: false,
-            marker: true,
+            marker: dodai_core::math::Marker::Dot,
             all_points: false,
             smooth: 0,
         }
@@ -1395,43 +1398,88 @@ pub fn sparkline_with(
         .map(|(i, v)| (i as f32 / (m - 1) as f32 * w, at(*v)))
         .collect();
     let curve = smooth_points(&pts, x.smooth);
-    let line = svg_path(&curve, 0.0, 0.0);
-    let area = format!("{line}L{w:.2} {h:.2} L0 {h:.2} Z");
     let (lx, ly) = pts[m - 1];
     // Needles: one 1px vertical line per value, centred in its column, as tall as a bar.
-    let body = if needles {
-        let col = w / m as f32;
-        let lines: String = pts
-            .iter()
-            .enumerate()
-            .map(|(i, (_, y))| {
-                let x = (i as f32 + 0.5) * col;
-                format!("<line class=\"dodai-spark-needle\" x1=\"{x:.2}\" y1=\"{y:.2}\" x2=\"{x:.2}\" y2=\"{h:.2}\"/>")
-            })
-            .collect();
-        lines
+    use dodai_core::math::{Marker, SparkStyle};
+    let style = if needles {
+        SparkStyle::Needles
     } else {
-        let guide = if x.guide {
-            let mean = at(vals.iter().sum::<f32>() / m as f32);
-            format!("<line class=\"dodai-spark-guide\" x1=\"0\" y1=\"{mean:.2}\" x2=\"{w:.2}\" y2=\"{mean:.2}\"/>")
-        } else {
-            String::new()
-        };
-        let area = if x.area {
-            format!("<path class=\"dodai-spark-area\" d=\"{area}\"/>")
-        } else {
-            String::new()
-        };
-        let dots: String = if x.all_points {
+        x.style
+    };
+    let body = match style {
+        SparkStyle::Needles => {
+            // One 1px vertical line per value, centred in its column, as tall as a bar.
+            let col = w / m as f32;
             pts.iter()
-                .map(|(px, py)| format!("<circle class=\"dodai-spark-tip\" cx=\"{px:.2}\" cy=\"{py:.2}\" r=\"2.2\"/>"))
-                .collect()
-        } else if x.marker {
-            format!("<circle class=\"dodai-spark-tip\" cx=\"{lx:.2}\" cy=\"{ly:.2}\" r=\"2.6\"/>")
-        } else {
-            String::new()
-        };
-        format!("{guide}{area}<path class=\"dodai-spark-line\" d=\"{line}\"/>{dots}")
+                .enumerate()
+                .map(|(i, (_, y))| {
+                    let x = (i as f32 + 0.5) * col;
+                    format!("<line class=\"dodai-spark-needle\" x1=\"{x:.2}\" y1=\"{y:.2}\" x2=\"{x:.2}\" y2=\"{h:.2}\"/>")
+                })
+                .collect::<String>()
+        }
+        SparkStyle::Bars | SparkStyle::WinLoss => {
+            dodai_core::math::spark_columns(vals, w, h, style == SparkStyle::WinLoss)
+                .iter()
+                .map(|(x0, y0, x1, y1)| {
+                    format!("<rect class=\"dodai-spark-bar\" x=\"{x0:.2}\" y=\"{y0:.2}\" width=\"{:.2}\" height=\"{:.2}\"/>", x1 - x0, y1 - y0)
+                })
+                .collect::<String>()
+        }
+        _ => {
+            let guide = x
+                .guide
+                .and_then(|g| g.level(vals))
+                .map(|v| {
+                    let y = at(v.clamp(lo, hi));
+                    format!("<line class=\"dodai-spark-guide\" x1=\"0\" y1=\"{y:.2}\" x2=\"{w:.2}\" y2=\"{y:.2}\"/>")
+                })
+                .unwrap_or_default();
+            let stepped = if style == SparkStyle::Step {
+                dodai_core::math::step_points(&curve)
+            } else {
+                curve.clone()
+            };
+            let line = svg_path(&stepped, 0.0, 0.0);
+            let fill = if x.area && style != SparkStyle::Dots {
+                format!(
+                    "<path class=\"dodai-spark-area\" d=\"{line}L{w:.2} {h:.2} L0 {h:.2} Z\"/>"
+                )
+            } else {
+                String::new()
+            };
+            let stroke = if style == SparkStyle::Dots {
+                String::new()
+            } else {
+                format!("<path class=\"dodai-spark-line\" d=\"{line}\"/>")
+            };
+            let marks: Vec<(f32, f32)> = if x.marker == Marker::None && style != SparkStyle::Dots {
+                Vec::new()
+            } else if x.all_points || style == SparkStyle::Dots {
+                pts.clone()
+            } else {
+                vec![(lx, ly)]
+            };
+            let dots: String = marks
+                .iter()
+                .map(|(px, py)| {
+                    let shape = if x.marker == Marker::Dot || x.marker == Marker::None {
+                        format!("<circle class=\"dodai-spark-tip\" cx=\"{px:.2}\" cy=\"{py:.2}\" r=\"2.6\"/>")
+                    } else {
+                        format!(
+                            "<polygon class=\"dodai-spark-tip\" points=\"{}\"/>",
+                            dodai_core::math::marker_points(x.marker, *px, *py, 3.0)
+                                .iter()
+                                .map(|(a, b)| format!("{a:.2},{b:.2}"))
+                                .collect::<Vec<_>>()
+                                .join(" ")
+                        )
+                    };
+                    shape
+                })
+                .collect();
+            format!("{guide}{fill}{stroke}{dots}")
+        }
     };
     let width = if x.fluid {
         "100%".to_string()
@@ -1534,6 +1582,8 @@ pub struct PieExtra {
     pub center: Option<String>,
     /// Outline of the selected slice (default: the accent).
     pub selected_color: Option<dodai_core::Color>,
+    /// Radius follows the value (a rose / polar-area chart).
+    pub rose: bool,
     /// `(start, sweep)` in turns: draws only `sweep` of a full turn, from `start`.
     pub arc: (f32, f32),
 }
@@ -1546,6 +1596,7 @@ impl Default for PieExtra {
             explode: 0.0,
             center: None,
             selected_color: None,
+            rose: false,
             arc: (0.0, 1.0),
         }
     }
@@ -1609,7 +1660,17 @@ pub fn pie_with(
             None => "",
         };
         let attrs = on_select.map_or_else(String::new, |t| t.replace("{i}", &i.to_string()));
-        let d = slice_path(size / 2.0, r, r * hole.clamp(0.0, 0.95), a0, a1);
+        let ro = if x.rose {
+            r * (v / slices
+                .iter()
+                .map(|s| s.1)
+                .fold(f32::MIN, f32::max)
+                .max(f32::EPSILON))
+            .sqrt()
+        } else {
+            r
+        };
+        let d = slice_path(size / 2.0, ro, ro * hole.clamp(0.0, 0.95), a0, a1);
         let mid = (a0 + a1) / 2.0 * std::f32::consts::TAU;
         let shift = format!(
             "transform:translate({:.2}px,{:.2}px)",

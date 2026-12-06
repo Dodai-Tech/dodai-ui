@@ -307,6 +307,102 @@ pub fn area_radius(v: f32, vmax: f32, rmin: f32, rmax: f32) -> f32 {
     }
 }
 
+/// How a sparkline draws its values.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SparkStyle {
+    /// Polyline (default).
+    #[default]
+    Line,
+    /// Staircase: the value holds until the next sample.
+    Step,
+    /// One column per value.
+    Bars,
+    /// One thin vertical line per value, as tall as a bar would be.
+    Needles,
+    /// Points only, no connecting line.
+    Dots,
+    /// Up / down ticks around the mean: above it wins, below it loses.
+    WinLoss,
+}
+
+/// A faint dashed reference line across a sparkline.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SparkGuide {
+    /// At the mean of the values shown.
+    Mean,
+    /// At the highest value shown (a live peak).
+    Peak,
+    /// At a fixed value, e.g. a target or limit (kept inside the box).
+    At(f32),
+}
+
+impl SparkGuide {
+    /// The value the line marks for `vals`, if it can be placed.
+    pub fn level(self, vals: &[f32]) -> Option<f32> {
+        let v = match self {
+            Self::Mean if !vals.is_empty() => vals.iter().sum::<f32>() / vals.len() as f32,
+            Self::Peak => vals.iter().copied().fold(f32::NAN, f32::max),
+            Self::At(v) => v,
+            Self::Mean => return None,
+        };
+        v.is_finite().then_some(v)
+    }
+}
+
+/// How a [`PieChart`] draws its slices.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PieStyle {
+    /// Solid wedges / rings (default).
+    #[default]
+    Solid,
+    /// Ring built from separate cells, like a segmented readout.
+    Segmented,
+    /// Thin glowing band between an outer tick scale and a dashed inner ring.
+    Hud,
+    /// Radius follows the value (a rose / polar-area chart) over guide rings.
+    Rose,
+}
+
+/// Height fraction (0 = bottom, 1 = top) of `v` in a `SparkStyle::Bars` column scaled over
+/// `lo..hi`: every column keeps a sliver so the smallest still shows. Pure.
+pub fn column_frac(v: f32, lo: f32, hi: f32) -> f32 {
+    0.12 + 0.88 * norm(v, lo, hi)
+}
+
+/// Column rectangles `(x0, y0, x1, y1)` for `SparkStyle::Bars` /
+/// `SparkStyle::WinLoss` in a `w`×`h` box (y down). Pure.
+pub fn spark_columns(vals: &[f32], w: f32, h: f32, win_loss: bool) -> Vec<(f32, f32, f32, f32)> {
+    let n = vals.len();
+    if n == 0 {
+        return Vec::new();
+    }
+    let gap = if n > 1 {
+        (w / n as f32 * 0.25).min(3.0)
+    } else {
+        0.0
+    };
+    let bw = ((w - gap * (n - 1) as f32) / n as f32).max(1.0);
+    let (lo, hi) = extent(vals.iter().copied()).unwrap_or((0.0, 0.0));
+    let mean = vals.iter().sum::<f32>() / n as f32;
+    vals.iter()
+        .enumerate()
+        .map(|(i, v)| {
+            let x0 = i as f32 * (bw + gap);
+            if win_loss {
+                let half = h / 2.0;
+                if *v >= mean {
+                    (x0, 1.0, x0 + bw, half - 0.5)
+                } else {
+                    (x0, half + 0.5, x0 + bw, h - 1.0)
+                }
+            } else {
+                let frac = column_frac(*v, lo, hi);
+                (x0, h - frac * h, x0 + bw, h)
+            }
+        })
+        .collect()
+}
+
 /// Shape drawn at sparkline points.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Marker {

@@ -28,6 +28,8 @@ system-fonts = ["bevy/system_font_discovery"]
 
 [dependencies]
 dodai-core = { workspace = true }
+# `charts` draws the charts of the library (their renderer-agnostic scenes).
+dodai-charts = { workspace = true }
 dodai-icons = { workspace = true, optional = true }
 dodai-fx = { workspace = true }
 dodai-frost = { workspace = true }

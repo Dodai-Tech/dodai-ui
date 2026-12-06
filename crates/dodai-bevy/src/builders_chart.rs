@@ -98,6 +98,11 @@ pub struct Sparkline {
     area: bool,
     marker: dodai_core::math::Marker,
     all_points: bool,
+    glow: Option<f32>,
+    style: dodai_core::math::SparkStyle,
+    guide: Option<dodai_core::math::SparkGuide>,
+    fluid: bool,
+    hover_id: Option<String>,
 }
 
 impl Sparkline {
@@ -114,7 +119,42 @@ impl Sparkline {
             area: false,
             marker: dodai_core::math::Marker::Dot,
             all_points: false,
+            glow: None,
+            style: dodai_core::math::SparkStyle::Line,
+            guide: None,
+            fluid: false,
+            hover_id: None,
         }
+    }
+    /// The glow under the line: a radius in px (the theme's own glow when not set).
+    #[must_use]
+    pub fn glow(mut self, radius: f32) -> Self {
+        self.glow = Some(radius);
+        self
+    }
+    /// Drawing style (default `SparkStyle::Line`).
+    #[must_use]
+    pub fn style(mut self, s: dodai_core::math::SparkStyle) -> Self {
+        self.style = s;
+        self
+    }
+    /// A faint dashed reference line at the mean, the peak or a fixed value.
+    #[must_use]
+    pub fn guide(mut self, g: dodai_core::math::SparkGuide) -> Self {
+        self.guide = Some(g);
+        self
+    }
+    /// Stretch to the available width instead of the fixed width.
+    #[must_use]
+    pub fn fluid(mut self, f: bool) -> Self {
+        self.fluid = f;
+        self
+    }
+    /// Identity of the hover areas (the entity's `Name`).
+    #[must_use]
+    pub fn hover_id(mut self, id: impl Into<String>) -> Self {
+        self.hover_id = Some(id.into());
+        self
     }
     /// One label per value (a date): enables the hover details.
     #[must_use]
@@ -169,8 +209,10 @@ impl Sparkline {
     /// The bundle to spawn, drawn in the theme's primary colour unless set.
     pub fn bundle(self, theme: &dodai_core::Theme) -> impl Bundle {
         let colour = crate::theme::color(self.color.unwrap_or(theme.palette.primary));
-        let raw = spark_points(&self.values, self.width, self.height, self.needles);
-        let pts = if self.smooth > 0 && !self.needles {
+        use dodai_core::math::SparkStyle;
+        let needles = self.needles || self.style == SparkStyle::Needles;
+        let raw = spark_points(&self.values, self.width, self.height, needles);
+        let pts = if self.smooth > 0 && !needles {
             let t: Vec<(f32, f32)> = raw.iter().map(|p| (p.x, p.y)).collect();
             dodai_core::math::smooth_points(&t, self.smooth)
                 .into_iter()
@@ -179,32 +221,78 @@ impl Sparkline {
         } else {
             raw.clone()
         };
-        let fill: Vec<(f32, f32)> = if self.area && !self.needles {
+        let pts = if self.style == SparkStyle::Step && !needles {
+            let t: Vec<(f32, f32)> = pts.iter().map(|p| (p.x, p.y)).collect();
+            dodai_core::math::step_points(&t)
+                .into_iter()
+                .map(|(x, y)| Vec2::new(x, y))
+                .collect()
+        } else {
+            pts
+        };
+        let fill: Vec<(f32, f32)> = if self.area && !needles {
             area_columns(&pts, self.height, 2.0)
         } else {
             Vec::new()
         };
         let marks: Vec<Vec2> = match self.marker {
-            dodai_core::math::Marker::None => Vec::new(),
-            _ if self.all_points => raw.clone(),
+            dodai_core::math::Marker::None if self.style != SparkStyle::Dots => Vec::new(),
+            _ if self.all_points || self.style == SparkStyle::Dots => raw.clone(),
             _ => raw.last().copied().into_iter().collect(),
         };
         let (marker, mark_col, height) = (self.marker, colour, self.height);
-        let lines: Vec<PlotLine> = if self.needles {
-            pts.iter()
-                .map(|p| PlotLine {
-                    color: colour,
+        let columns: Vec<(f32, f32, f32, f32)> =
+            if matches!(self.style, SparkStyle::Bars | SparkStyle::WinLoss) {
+                dodai_core::math::spark_columns(
+                    &self.values,
+                    self.width,
+                    self.height,
+                    self.style == SparkStyle::WinLoss,
+                )
+            } else {
+                Vec::new()
+            };
+        let (lo, hi) = dodai_core::math::extent(self.values.iter().copied()).unwrap_or((0.0, 0.0));
+        let mut lines: Vec<PlotLine> = Vec::new();
+        if let Some(level) = self.guide.and_then(|g| g.level(&self.values)) {
+            let y = 2.0
+                + (1.0 - dodai_core::math::norm(level.clamp(lo, hi), lo, hi)) * (self.height - 4.0);
+            let mut x = 0.0;
+            while x < self.width {
+                lines.push(PlotLine {
+                    color: colour.with_alpha(0.4),
                     width: 1.0,
-                    points: vec![*p, Vec2::new(p.x, self.height)],
-                })
-                .collect()
-        } else {
-            vec![PlotLine {
+                    points: vec![Vec2::new(x, y), Vec2::new((x + 3.0).min(self.width), y)],
+                });
+                x += 6.0;
+            }
+        }
+        if needles {
+            lines.extend(pts.iter().map(|p| PlotLine {
+                color: colour,
+                width: 1.0,
+                points: vec![*p, Vec2::new(p.x, self.height)],
+            }));
+        } else if columns.is_empty() && self.style != SparkStyle::Dots {
+            let glow = self.glow.or_else(|| {
+                theme
+                    .effects
+                    .glow_enabled()
+                    .then(|| theme.effects.glow_radius())
+            });
+            if let Some(r) = glow.filter(|r| *r > 0.0) {
+                lines.push(PlotLine {
+                    color: colour.with_alpha(0.2),
+                    width: 1.5 + r.min(6.0),
+                    points: pts.clone(),
+                });
+            }
+            lines.push(PlotLine {
                 color: colour,
                 width: 1.5,
                 points: pts,
-            }]
-        };
+            });
+        }
         let hover = self.labels.len() == self.values.len() && self.values.len() > 1;
         let tips: Vec<String> = if hover {
             (0..self.values.len())
@@ -213,13 +301,19 @@ impl Sparkline {
         } else {
             Vec::new()
         };
+        let name = self.hover_id.clone().map(Name::new);
         (
             Node {
-                width: Val::Px(self.width),
+                width: if self.fluid {
+                    Val::Percent(100.0)
+                } else {
+                    Val::Px(self.width)
+                },
                 height: Val::Px(self.height),
                 flex_shrink: 0.0,
                 ..default()
             },
+            name.unwrap_or_default(),
             Children::spawn((
                 Spawn(plot(self.width, self.height, lines)),
                 Spawn((
@@ -241,6 +335,19 @@ impl Sparkline {
                                     ..default()
                                 },
                                 BackgroundColor(mark_col.with_alpha(0.18)),
+                            ));
+                        }
+                        for (x0, y0, x1, y1) in columns {
+                            layer.spawn((
+                                Node {
+                                    position_type: PositionType::Absolute,
+                                    left: Val::Px(x0),
+                                    top: Val::Px(y0),
+                                    width: Val::Px(x1 - x0),
+                                    height: Val::Px(y1 - y0),
+                                    ..default()
+                                },
+                                BackgroundColor(mark_col.with_alpha(0.85)),
                             ));
                         }
                         for p in marks {
@@ -453,6 +560,7 @@ pub struct PieChart {
     sweep: f32,
     selected_color: Option<dodai_core::Color>,
     center: Option<String>,
+    rose: bool,
 }
 
 impl PieChart {
@@ -472,6 +580,7 @@ impl PieChart {
             sweep: 1.0,
             selected_color: None,
             center: None,
+            rose: false,
         }
     }
     /// A donut with a hole of this fraction (0 to 0.95) of the radius.
@@ -502,6 +611,21 @@ impl PieChart {
     #[must_use]
     pub fn selected(mut self, i: Option<usize>) -> Self {
         self.selected = i;
+        self
+    }
+    /// Look of the slices (default `PieStyle::Solid`). `Segmented` and `Hud` are rings; `Rose`
+    /// scales each radius by its value.
+    #[must_use]
+    pub fn style(mut self, style: dodai_core::math::PieStyle) -> Self {
+        use dodai_core::math::PieStyle;
+        match style {
+            PieStyle::Segmented | PieStyle::Hud => {
+                self.hole = self.hole.max(0.6);
+                self.gap = self.gap.max(3.0);
+            }
+            PieStyle::Rose => self.rose = true,
+            PieStyle::Solid => {}
+        }
         self
     }
     /// Straight gap between slices in px (default 2, `0` = flush).
@@ -574,6 +698,16 @@ impl PieChart {
             });
             let mid = (a0 + a1) / 2.0 * std::f32::consts::TAU;
             let shift = Vec2::new(mid.sin(), -mid.cos()) * self.explode;
+            let r = if self.rose {
+                let top = values
+                    .iter()
+                    .copied()
+                    .fold(f32::MIN, f32::max)
+                    .max(f32::EPSILON);
+                r * (v.max(0.0) / top).sqrt()
+            } else {
+                r
+            };
             for (at, dims, rot) in pie_spokes(c + shift, r, r * self.hole, a0, a1) {
                 spokes.push((i, col, at, dims, rot, tip.clone()));
             }
@@ -719,6 +853,61 @@ mod tests {
         assert_eq!(n[0].x, 15.0);
         assert!(n[2].y < n[0].y, "higher values sit higher");
         assert!(spark_points(&[], 90.0, 20.0, false).is_empty());
+    }
+
+    fn count<B: Bundle>(b: B) -> usize {
+        let mut app = crate::testing::component_app();
+        app.world_mut().spawn(b);
+        app.update();
+        let w = app.world_mut();
+        w.query::<&BackgroundColor>().iter(w).count()
+    }
+
+    fn area<B: Bundle>(b: B) -> f32 {
+        let mut app = crate::testing::component_app();
+        app.world_mut().spawn(b);
+        app.update();
+        let w = app.world_mut();
+        w.query::<(&Node, &BackgroundColor)>()
+            .iter(w)
+            .map(|(n, _)| match (n.width, n.height) {
+                (Val::Px(a), Val::Px(b)) => a * b,
+                _ => 0.0,
+            })
+            .sum()
+    }
+
+    #[test]
+    fn sparkline_styles_guide_and_glow_change_what_is_spawned() {
+        use dodai_core::math::{SparkGuide, SparkStyle};
+        let t = dodai_core::themes::all().remove(0);
+        let v = [1.0, 4.0, 2.0, 6.0];
+        let line = count(Sparkline::new(v).glow(0.0).bundle(&t));
+        let bars = count(Sparkline::new(v).style(SparkStyle::Bars).bundle(&t));
+        let guided = count(
+            Sparkline::new(v)
+                .glow(0.0)
+                .guide(SparkGuide::Mean)
+                .bundle(&t),
+        );
+        assert!(bars > line, "one column per value: {bars} vs {line}");
+        assert!(guided > line, "dashes of the guide: {guided} vs {line}");
+        let named = Sparkline::new(v).hover_id("a").bundle(&t);
+        let mut app = crate::testing::component_app();
+        let id = app.world_mut().spawn(named).id();
+        app.update();
+        assert_eq!(
+            app.world().entity(id).get::<Name>().map(Name::as_str),
+            Some("a")
+        );
+    }
+
+    #[test]
+    fn a_rose_pie_covers_less_than_a_flat_one() {
+        use dodai_core::math::PieStyle;
+        let t = dodai_core::themes::all().remove(0);
+        let p = || PieChart::new([("A", 9.0), ("B", 1.0)]);
+        assert!(area(p().style(PieStyle::Rose).bundle(&t)) < area(p().bundle(&t)));
     }
 
     #[test]
