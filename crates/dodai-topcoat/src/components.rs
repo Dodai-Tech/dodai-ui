@@ -6019,7 +6019,7 @@ impl Carousel {
         } else {
             ""
         };
-        format!("<div class=\"dodai-carousel\"{dis}>{cells}</div>")
+        format!("<div class=\"dodai-carousel\" tabindex=\"0\"{dis}>{cells}</div>")
     }
 }
 

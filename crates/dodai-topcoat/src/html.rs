@@ -860,6 +860,8 @@ fn tree_branch(cx: &Cx, it: &TreeItem) -> String {
         false,
         if it.disabled {
             "aria-disabled=\"true\""
+        } else if it.children.is_empty() {
+            "tabindex=\"0\""
         } else {
             ""
         },

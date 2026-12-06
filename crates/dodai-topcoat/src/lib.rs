@@ -597,6 +597,44 @@ if(k==='ArrowLeft')t=b[0];else if(k==='ArrowRight')t=b[b.length-1];\
 else if(k==='Home')t=b[1];else if(k==='End')t=b[b.length-2];\
 if(!t||t.disabled||b.length<3)return;e.preventDefault();t.click();t.focus()})})();";
 
+/// Inline script: keyboard for every `.dodai-tree`. Up and Down move to the next visible row that
+/// is not disabled, Home and End jump to the ends, Right opens a closed branch and Left closes an
+/// open one (mirrored for right-to-left). Load once per page.
+pub const TREE_SCRIPT: &str = "(function(){document.addEventListener('keydown',function(e){\
+var t=e.target.closest&&e.target.closest('.dodai-tree');if(!t)return;\
+var q='summary,.dodai-kit[tabindex]',\
+r=[].slice.call(t.querySelectorAll(q)).filter(function(b){return b.offsetParent!==null&&b.getAttribute('aria-disabled')!=='true'}),\
+at=r.indexOf(e.target.closest(q)),k=e.key,rtl=getComputedStyle(t).direction==='rtl',to=-1;if(at<0)return;\
+if(rtl&&(k==='ArrowLeft'||k==='ArrowRight'))k=k==='ArrowLeft'?'ArrowRight':'ArrowLeft';\
+var d=r[at].tagName==='SUMMARY'?r[at].parentNode:null;\
+if(k==='Enter'||k===' '){if(!d){e.preventDefault();r[at].click()}return}\
+if(k==='ArrowDown')to=Math.min(at+1,r.length-1);else if(k==='ArrowUp')to=Math.max(at-1,0);\
+else if(k==='Home')to=0;else if(k==='End')to=r.length-1;\
+else if(k==='ArrowRight'&&d&&!d.open){e.preventDefault();d.open=true;return}\
+else if(k==='ArrowLeft'&&d&&d.open){e.preventDefault();d.open=false;return}\
+if(to<0||to===at)return;e.preventDefault();r[to].focus()})})();";
+
+/// Inline script: keyboard for every `.dodai-carousel`. Left and Right bring the previous and next
+/// item into view (mirrored for right-to-left), Home and End the first and last; the strip takes
+/// focus with Tab. Load once per page.
+pub const CAROUSEL_SCRIPT: &str = "(function(){document.addEventListener('keydown',function(e){\
+var c=e.target.closest&&e.target.closest('.dodai-carousel');if(!c||c.getAttribute('aria-disabled')==='true')return;\
+var r=[].slice.call(c.querySelectorAll('.dodai-carousel__item')),k=e.key,n=r.length,\
+rtl=getComputedStyle(c).direction==='rtl',at=0,i;if(!n)return;\
+if(rtl&&(k==='ArrowLeft'||k==='ArrowRight'))k=k==='ArrowLeft'?'ArrowRight':'ArrowLeft';\
+for(i=0;i<n;i++)if(r[i].getBoundingClientRect().left<=c.getBoundingClientRect().left+4)at=i;\
+var to=k==='ArrowRight'?Math.min(at+1,n-1):k==='ArrowLeft'?Math.max(at-1,0):k==='Home'?0:k==='End'?n-1:-1;\
+if(to<0)return;e.preventDefault();r[to].scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'})})})();";
+
+/// Inline script: keyboard for every `.dodai-stepper` once a button has focus. Up and Right press
+/// the plus button, Down and Left the minus button (mirrored for right-to-left). Load once per page.
+pub const STEPPER_SCRIPT: &str = "(function(){document.addEventListener('keydown',function(e){\
+var s=e.target.closest&&e.target.closest('.dodai-stepper');if(!s)return;\
+var b=s.querySelectorAll('button'),k=e.key,rtl=getComputedStyle(s).direction==='rtl';\
+if(rtl&&(k==='ArrowLeft'||k==='ArrowRight'))k=k==='ArrowLeft'?'ArrowRight':'ArrowLeft';\
+var t=(k==='ArrowUp'||k==='ArrowRight')?b[1]:(k==='ArrowDown'||k==='ArrowLeft')?b[0]:null;\
+if(!t||t.disabled)return;e.preventDefault();t.click()})})();";
+
 /// Inline script: exposes `dodaiTheme.next()/prev()/set(id)`, persists the
 /// choice in `localStorage` and applies `data-theme` on `<html>` before paint.
 /// Wire buttons with `data-dodai-theme-next` / `data-dodai-theme-prev`.
