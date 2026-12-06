@@ -321,8 +321,8 @@ def "main conform" [toolkit: string, --list] {
     let src = (glob $"crates/dodai-($toolkit)/src/**/*.rs" | sort | each { |f| open --raw $f } | str join "\n")
     let have = (api-of $src | do { |a| let m = ($a | get -o '$name' | default []); $a | upsert Toggle (($a | get -o Toggle | default []) | append $m) | upsert Checkbox (($a | get -o Checkbox | default []) | append $m) | upsert Radio (($a | get -o Radio | default []) | append $m) | reject -o '$name' } $in)
     let comps = (open dist/design/components.json | get components | where { |c| $toolkit in $c.toolkits })
-    # Charts are not in the catalog: a toolkit is held to the charts it defines (`pub struct <Name>`).
-    let charts = if $toolkit == "gpui" { [] } else { gpui-charts | get name | where { |n| ($src | str contains $"pub struct ($n) ") or ($src | str contains $"pub struct ($n)\n") or ($src | str contains $"pub struct ($n)<") } | each { |n| { name: $n } } }
+    # Charts are not in the catalog: every toolkit is held to every chart of the gpui set.
+    let charts = if $toolkit == "gpui" { [] } else { gpui-charts | get name | each { |n| { name: $n } } }
     let rows = ($comps | append $charts | each { |c|
         let want = (canon-names ($ref | get -o $c.name | default [] | where { |f| not (internal-fn $f) }))
         let got = (canon-names ($have | get -o $c.name | default []))
