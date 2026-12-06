@@ -309,6 +309,7 @@ Themes (modes): `material-amber-dark`, `material-amber-light`, `material-dark`, 
 | `cut-corners` | `false` |
 | `accent-border` | `false` |
 | `segmented-tabs` | `false` |
+| `progress-segments` | `0` |
 | `icons` | `symbols` |
 
 ## Navigation

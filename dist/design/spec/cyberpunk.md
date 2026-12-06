@@ -309,6 +309,7 @@ Themes (modes): `cyberpunk-acid-light`, `cyberpunk-acid`, `cyberpunk-cyan-light`
 | `cut-corners` | `true` |
 | `accent-border` | `true` |
 | `segmented-tabs` | `false` |
+| `progress-segments` | `10` |
 | `icons` | `stroked` |
 
 ## Navigation

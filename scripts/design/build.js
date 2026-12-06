@@ -600,12 +600,19 @@ function buildSystem(sys, label) {
     const track = box({ w, h: th, pad: [bw, bw], gap: 0, align: 'MIN', fill: 'kit/progress-track', stroke: 'kit/progress-border', sw: bw || 1, round: 999 });
     if (bw === 0) track.strokes = [];
     track.appendChild(bar(filled - 2 * bw, th - 2 * bw, 'kit/progress-fill'));
+    // A HUD design (Cyberpunk) cuts the bar into segments with thin gaps in the track colour.
+    const segs = (() => { try { return num('look/progress-segments'); } catch (e) { return 0; } })();
+    for (let i = 1; i < segs; i++) {
+      const gap = bar(3, th - 2 * bw, 'kit/progress-track', 0);
+      track.appendChild(gap); gap.layoutPositioning = 'ABSOLUTE'; gap.x = bw + (w - 2 * bw) * i / segs - 1.5; gap.y = bw;
+    }
     return track;
   };
   const bar = (w, h, fill, r = h / 2) => { const e = figma.createRectangle(); e.resize(w, h); e.cornerRadius = r; bindFill(e, fill); return e; };
   const field = (s, w = 200, muted = true, o = {}) => box({ w, h: num('shape/control-height'), pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, gap: 8, ...o }, T(s, 14, muted ? 'color/text-muted' : 'color/text'));
   const ch = (s = 'v') => ico(s === '^' ? 'chevron_up' : 'chevron_down', 16, 'color/text-muted');
   const ctrl = num('shape/control-height');
+  const tonalLook = (() => { try { return !!num('look/tonal'); } catch (e) { return false; } })();
   // Inter has no ▾ ⌕ ⋮ ☰ ⌂ ≡, so the icons the spec needs are drawn or spelled with glyphs it has.
   const ring = (d = 14, fill = 'color/text-muted') => { const e = figma.createEllipse(); e.resize(d, d); e.fills = []; bindStroke(e, fill); e.strokeWeight = 2; return e; };
   const burger = (fill = 'color/text') => ico('menu', 20, fill);
@@ -622,7 +629,7 @@ function buildSystem(sys, label) {
     : box({ gap: 0, fill: 'color/surface', stroke: 'color/outline', round: true }, box({ w: ctrl, h: ctrl, main: 'CENTER' }, ico('minus', 18)), box({ w: 56, h: ctrl, main: 'CENTER' }, T('3')), box({ w: ctrl, h: ctrl, main: 'CENTER' }, ico('plus', 18))));
   put('OtpInput', box({ gap: 8 }, ...[0, 1, 2, 3].map((i) => box({ w: 40, h: 48, main: 'CENTER', fill: 'color/surface', stroke: i === 2 ? 'color/primary' : 'color/outline', sw: i === 2 ? 2 : 1, round: true }, T(i < 2 ? String(i + 4) : '', 18)))));
   put('Rating', box({ gap: 4 }, ...[1, 1, 1, 0, 0].map((on) => ico('star', 24, on ? 'color/warning' : 'color/outline-variant'))));
-  put('SearchBar', box({ w: 280, h: ctrl, pad: [16, 0], fill: 'color/surface-container-high', round: 999, cut: 'searchbar', gap: 12 }, ico('search', 18, 'color/text-muted'), T('Search', 14, 'color/text-muted')));
+  put('SearchBar', box({ w: 280, h: ctrl, pad: [16, 0], fill: tonalLook ? 'color/surface-container-high' : 'color/background', stroke: tonalLook ? null : 'color/outline', sw: num('shape/border-width'), round: 999, cut: 'searchbar', gap: 8 }, ico('search', 18, 'color/text-muted'), T('Search', 14, 'color/text-muted')));
   put('DateInput', field('dd / mm / yyyy', 180));
   put('TimeInput', field('hh : mm', 120));
   put('TagField', box({ w: 260, pad: [8, 8], fill: 'color/surface', stroke: 'color/outline', round: true, gap: 6 }, ...['alpha', 'beta'].map((s) => box({ pad: [8, 2], fill: 'color/selection', stroke: 'color/primary', round: true, gap: 4 }, T(s, 12), ico('close', 14, 'color/text-muted'))), T('add…', 13, 'color/text-muted')));
@@ -658,10 +665,12 @@ function buildSystem(sys, label) {
   put('NavigationDrawer', box({ dir: 'V', align: 'MIN', w: 240, pad: [12, 16], gap: 4, fill: 'color/surface', stroke: 'color/border', round: true }, ...['Inbox', 'Sent', 'Drafts'].map((s, i) => box({ w: 216, h: 48, pad: [16, 0], round: 999, fill: i === 0 ? 'color/secondary-container' : null }, T(s, 14, i === 0 ? 'color/on-secondary-container' : 'color/text')))));
   put('Breadcrumb', (() => { const f = num('font/size/sm'); return box({ gap: num('space/sm') }, T('Home', f, 'color/link'), T('/', f, 'color/text-disabled'), T('Library', f, 'color/link'), T('/', f, 'color/text-disabled'), T('Data', f)); })());
   // Page 2 of 10, as gpui lays it out: previous, the first pages, a gap, the last page, next.
+  const cutLook = (() => { try { return !!num('look/cut-corners'); } catch (e) { return false; } })();
   put('Pagination', box({ gap: 4 }, ...['‹', '1', '2', '3', '4', '5', '…', '10', '›'].map((s) => {
     const sel = s === '2';
     if (s === '…') return box({ w: 20, h: 36, main: 'CENTER' }, T(s, 14, 'color/text-muted'));
-    return box({ w: 36, h: 36, main: 'CENTER', round: 8, fill: sel ? 'color/primary' : (outlined ? 'color/background' : null), stroke: (sel && !outlined) ? null : 'color/border', sw: outlined ? num('shape/border-width') : undefined }, s === '‹' ? ico('chevron_left', 18) : s === '›' ? ico('chevron_right', 18) : T(s, 14, sel ? 'color/on-primary' : 'color/text'));
+    const edge = s === '‹' || s === '›';
+    return box({ w: cutLook ? (edge ? ctrl : 40) : 36, h: cutLook ? ctrl : 36, main: 'CENTER', round: 8, fill: sel ? 'color/primary' : (outlined ? 'color/background' : null), stroke: (sel && !outlined) ? null : 'color/border', sw: outlined ? num('shape/border-width') : undefined }, s === '‹' ? ico('chevron_left', 18) : s === '›' ? ico('chevron_right', 18) : T(s, 14, sel ? 'color/on-primary' : 'color/text'));
   })));
   // gpui: Account, Profile, Done with the second current; a circle, its label, then a line to the next.
   put('Stepper', box({ gap: 6 }, ...['Cart', 'Ship', 'Pay'].flatMap((label, i) => [

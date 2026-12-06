@@ -309,6 +309,7 @@ Themes (modes): `neobrutalism-dark`, `neobrutalism-green-dark`, `neobrutalism-gr
 | `cut-corners` | `false` |
 | `accent-border` | `false` |
 | `segmented-tabs` | `false` |
+| `progress-segments` | `0` |
 | `icons` | `bold` |
 
 ## Navigation

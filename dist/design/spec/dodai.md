@@ -309,6 +309,7 @@ Themes (modes): `dodai-dark`, `dodai-forest-dark`, `dodai-forest`, `dodai-ocean-
 | `cut-corners` | `false` |
 | `accent-border` | `false` |
 | `segmented-tabs` | `true` |
+| `progress-segments` | `0` |
 | `icons` | `symbols` |
 
 ## Navigation

@@ -321,6 +321,10 @@ fn look_tokens(t: &Theme) -> Vec<(String, String)> {
         ("accent-border".into(), flag(l.accent_border)),
         ("segmented-tabs".into(), flag(l.segmented_tabs)),
         (
+            "progress-segments".into(),
+            tok("number", t.progress(None).segments.to_string()),
+        ),
+        (
             "icons".into(),
             tok("string", js(&format!("{:?}", l.icons).to_lowercase())),
         ),
