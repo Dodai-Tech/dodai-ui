@@ -649,18 +649,6 @@ impl Knob {
             step: None,
         }
     }
-    /// Lowest value.
-    #[must_use]
-    pub fn min(mut self, min: f32) -> Self {
-        self.min = min;
-        self
-    }
-    /// Highest value.
-    #[must_use]
-    pub fn max(mut self, max: f32) -> Self {
-        self.max = max;
-        self
-    }
     /// Value range.
     #[must_use]
     pub fn range(mut self, min: f32, max: f32) -> Self {
@@ -718,18 +706,6 @@ impl NumberStepper {
             max: 100.0,
             step: 1.0,
         }
-    }
-    /// Lowest value.
-    #[must_use]
-    pub fn min(mut self, min: f32) -> Self {
-        self.min = min;
-        self
-    }
-    /// Highest value.
-    #[must_use]
-    pub fn max(mut self, max: f32) -> Self {
-        self.max = max;
-        self
     }
     /// Value range.
     #[must_use]

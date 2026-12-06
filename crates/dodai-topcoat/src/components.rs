@@ -1877,7 +1877,6 @@ pub struct RangeSlider {
     min: f32,
     max: f32,
     step: f32,
-    vertical: Option<u32>,
     lo_attrs: String,
     hi_attrs: String,
 }
@@ -1895,7 +1894,6 @@ impl RangeSlider {
             min: 0.0,
             max: 1.0,
             step: 0.01,
-            vertical: None,
             lo_attrs: String::new(),
             hi_attrs: String::new(),
         }
@@ -1911,12 +1909,6 @@ impl RangeSlider {
     #[must_use]
     pub fn step(mut self, step: f32) -> Self {
         self.step = step;
-        self
-    }
-    /// Stand up, `length` px high.
-    #[must_use]
-    pub fn vertical(mut self, length: u32) -> Self {
-        self.vertical = Some(length);
         self
     }
     /// Attributes of the low and high inputs.
@@ -1962,7 +1954,7 @@ impl RangeSlider {
     fn markup(&self, _: &Cx) -> String {
         let body = html::range_slider(
             [self.lo, self.hi, self.min, self.max, self.step],
-            self.vertical.or(self.vertical_on.then_some(self.length)),
+            self.vertical_on.then_some(self.length),
             &self.lo_attrs,
             &self.hi_attrs,
         );

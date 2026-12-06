@@ -168,18 +168,6 @@ impl Image {
         self.height = height;
         self
     }
-    /// Width in px.
-    #[must_use]
-    pub fn width(mut self, width: f32) -> Self {
-        self.width = width;
-        self
-    }
-    /// Height in px.
-    #[must_use]
-    pub fn height(mut self, height: f32) -> Self {
-        self.height = height;
-        self
-    }
     /// An already loaded picture.
     #[must_use]
     pub fn source(mut self, source: Handle<bevy::prelude::Image>) -> Self {
