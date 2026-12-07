@@ -77,7 +77,63 @@ pub fn accordion(items: Vec<(String, String)>, open: Option<usize>) -> impl Bund
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct CloseOnSelect;
 
+/// An entry of a dropdown or popup list that leaves the list open when it is picked (a stepper
+/// or a toggle inside a menu), where the others close it.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct KeepOpen;
+
+/// One entry of a [`dropdown_items`] list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DropdownItem {
+    /// What it says.
+    pub label: String,
+    /// Picking it reports [`ControlKind::Select`] but leaves the list open.
+    pub keep_open: bool,
+}
+
+impl DropdownItem {
+    /// An entry that closes the list when picked.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            keep_open: false,
+        }
+    }
+
+    /// Leave the list open when this entry is picked.
+    #[must_use]
+    pub fn keep_open(mut self) -> Self {
+        self.keep_open = true;
+        self
+    }
+}
+
+impl From<&str> for DropdownItem {
+    fn from(label: &str) -> Self {
+        Self::new(label)
+    }
+}
+
+impl From<String> for DropdownItem {
+    fn from(label: String) -> Self {
+        Self::new(label)
+    }
+}
+
 fn popup_list(labels: Vec<String>, tweak: impl FnOnce(&mut Node)) -> impl Bundle {
+    popup_list_with(
+        labels.into_iter().map(DropdownItem::new).collect(),
+        None,
+        tweak,
+    )
+}
+
+/// A popup list of `items` with entry `selected` shown as the chosen one.
+fn popup_list_with(
+    items: Vec<DropdownItem>,
+    selected: Option<usize>,
+    tweak: impl FnOnce(&mut Node),
+) -> impl Bundle {
     let mut node = Node {
         position_type: PositionType::Absolute,
         min_width: Val::Px(160.0),
@@ -89,14 +145,20 @@ fn popup_list(labels: Vec<String>, tweak: impl FnOnce(&mut Node)) -> impl Bundle
     tweak(&mut node);
     (
         kit(Kit::Popup),
-        UiSelectGroup::default(),
+        UiSelectGroup { selected },
         CloseOnSelect,
         DisclosureBody,
         node,
         ZIndex(50),
         Children::spawn(SpawnWith(move |c: &mut Spawner| {
-            for (i, l) in labels.into_iter().enumerate() {
-                c.spawn((navigation_item(l, false), UiSelectable(i)));
+            for (i, item) in items.into_iter().enumerate() {
+                let mut e = c.spawn((
+                    navigation_item(item.label, selected == Some(i)),
+                    UiSelectable(i),
+                ));
+                if item.keep_open {
+                    e.insert(KeepOpen);
+                }
             }
         })),
     )
@@ -112,8 +174,33 @@ pub fn dropdown_menu(label: impl Into<String>, items: &[&str]) -> impl Bundle {
     dropdown_with(label.into(), owned(items), ())
 }
 
+/// A dropdown of `items`, with entry `selected` shown as the chosen one and entries that may
+/// keep the list open ([`DropdownItem::keep_open`]). Picking an entry reports
+/// [`ControlKind::Select`] from it.
+pub fn dropdown_items(
+    label: impl Into<String>,
+    items: Vec<DropdownItem>,
+    selected: Option<usize>,
+) -> impl Bundle {
+    dropdown_core(label.into(), items, selected, ())
+}
+
 /// [`dropdown_menu`] whose list also carries `extra` (a marker a system reacts to).
 pub(crate) fn dropdown_with(label: String, items: Vec<String>, extra: impl Bundle) -> impl Bundle {
+    dropdown_core(
+        label,
+        items.into_iter().map(DropdownItem::new).collect(),
+        None,
+        extra,
+    )
+}
+
+fn dropdown_core(
+    label: String,
+    items: Vec<DropdownItem>,
+    selected: Option<usize>,
+    extra: impl Bundle,
+) -> impl Bundle {
     (
         Node {
             align_self: AlignSelf::FlexStart,
@@ -136,7 +223,10 @@ pub(crate) fn dropdown_with(label: String, items: Vec<String>, extra: impl Bundl
                     h.spawn(glyph_slot(Glyph::ChevronDown, 16));
                 })),
             ));
-            c.spawn((popup_list(items, |n| n.top = Val::Percent(100.0)), extra));
+            c.spawn((
+                popup_list_with(items, selected, |n| n.top = Val::Percent(100.0)),
+                extra,
+            ));
         })),
     )
 }
@@ -230,12 +320,27 @@ pub(crate) fn context_menus(
 }
 
 pub(crate) fn close_on_select(
-    groups: Query<(Entity, &ChildOf), (With<CloseOnSelect>, Changed<UiSelectGroup>)>,
+    groups: Query<
+        (Entity, &ChildOf, &UiSelectGroup),
+        (With<CloseOnSelect>, Changed<UiSelectGroup>),
+    >,
     mut nodes: Query<&mut Node>,
     kids: Query<&Children>,
+    entries: Query<(&UiSelectable, Has<KeepOpen>)>,
     mut headers: Query<&mut UiDisclosure>,
 ) {
-    for (e, parent) in &groups {
+    for (e, parent, group) in &groups {
+        // The entry just picked may ask to leave the list open.
+        let keeps = group.selected.is_some_and(|at| {
+            kids.get(e).is_ok_and(|k| {
+                k.iter()
+                    .filter_map(|c| entries.get(c).ok())
+                    .any(|(s, keep)| s.0 == at && keep)
+            })
+        });
+        if keeps {
+            continue;
+        }
         if let Ok(mut n) = nodes.get_mut(e) {
             if n.display != Display::None {
                 n.display = Display::None;
@@ -872,6 +977,60 @@ mod tests {
             app.world().get::<UiSelectGroup>(list).unwrap().selected,
             Some(1)
         );
+    }
+
+    #[test]
+    fn a_dropdown_shows_its_selected_entry_and_keeps_open_for_entries_that_ask() {
+        let mut app = app();
+        let d = app
+            .world_mut()
+            .spawn(dropdown_items(
+                "Pick",
+                vec![
+                    DropdownItem::new("a"),
+                    DropdownItem::new("b"),
+                    DropdownItem::new("step").keep_open(),
+                ],
+                Some(1),
+            ))
+            .id();
+        app.update();
+        let parts: Vec<Entity> = app.world().get::<Children>(d).unwrap().iter().collect();
+        let (trigger, list) = (parts[0], parts[1]);
+        let entries: Vec<Entity> = app.world().get::<Children>(list).unwrap().iter().collect();
+        assert_eq!(
+            app.world().get::<UiSelectGroup>(list).unwrap().selected,
+            Some(1)
+        );
+        let kit_of = |app: &App, e: Entity| app.world().get::<UiKit>(e).unwrap().0;
+        assert_eq!(kit_of(&app, entries[0]), Kit::Row { selected: false });
+        assert_eq!(kit_of(&app, entries[1]), Kit::Row { selected: true });
+        assert!(app.world().get::<KeepOpen>(entries[2]).is_some());
+        assert!(app.world().get::<KeepOpen>(entries[0]).is_none());
+        // An entry that asks to stay open leaves the list showing, and is the chosen one.
+        press(&mut app, trigger);
+        app.update();
+        press(&mut app, entries[2]);
+        app.update();
+        app.update();
+        assert_eq!(
+            app.world().get::<Node>(list).unwrap().display,
+            Display::Flex
+        );
+        assert!(app.world().get::<UiDisclosure>(trigger).unwrap().open);
+        assert_eq!(
+            app.world().get::<UiSelectGroup>(list).unwrap().selected,
+            Some(2)
+        );
+        // A plain entry still closes it.
+        press(&mut app, entries[0]);
+        app.update();
+        app.update();
+        assert_eq!(
+            app.world().get::<Node>(list).unwrap().display,
+            Display::None
+        );
+        assert!(!app.world().get::<UiDisclosure>(trigger).unwrap().open);
     }
 
     #[test]
