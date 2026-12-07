@@ -63,6 +63,7 @@ pub mod scene;
 pub mod shards;
 pub mod share;
 pub mod stack;
+pub mod treemap;
 pub use dodai_core::stream;
 pub mod swarm;
 pub mod timeaxis;

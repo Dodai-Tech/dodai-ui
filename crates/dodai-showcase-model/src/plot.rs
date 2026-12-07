@@ -31,6 +31,7 @@ impl Frame {
             color,
             width,
             points: pts.iter().map(|p| self.at(*p)).collect(),
+            dash: 0.0,
         }
     }
 }
@@ -74,6 +75,7 @@ fn dot(f: &Frame, color: Color, at: (f32, f32)) -> Line {
         color,
         width: 11.0,
         points: vec![(x - 0.3, y), (x + 0.3, y)],
+        dash: 0.0,
     }
 }
 
@@ -120,6 +122,7 @@ pub fn easing_at(theme: &Theme, e: Easing, side: f32, progress: Option<f32>) -> 
         w: side,
         h: side,
         lines,
+        ..Plot::default()
     }
 }
 
@@ -141,6 +144,7 @@ pub fn track(theme: &Theme, w: f32, h: f32, value: f32) -> Plot {
             f.line(theme.palette.border, 2.0, &[(0.0, 0.5), (1.0, 0.5)]),
             dot(&f, theme.palette.primary, (value.clamp(-0.2, 1.4), 0.5)),
         ],
+        ..Plot::default()
     }
 }
 
@@ -198,6 +202,7 @@ pub fn pose_chip(theme: &Theme, w: f32, h: f32, pose: Pose) -> Plot {
                 color: p.primary.with_alpha(alpha),
                 width: 2.0,
                 points: vec![(l, y), (r, y)],
+                dash: 0.0,
             }
         })
         .collect();
@@ -205,6 +210,7 @@ pub fn pose_chip(theme: &Theme, w: f32, h: f32, pose: Pose) -> Plot {
         color: p.border.with_alpha(alpha),
         width: 1.0,
         points: outline.clone(),
+        dash: 0.0,
     });
     let glow = pose.glow.clamp(0.0, 1.0);
     if glow > 0.0 {
@@ -212,6 +218,7 @@ pub fn pose_chip(theme: &Theme, w: f32, h: f32, pose: Pose) -> Plot {
             color: p.primary.with_alpha(glow * alpha),
             width: 4.0,
             points: outline,
+            dash: 0.0,
         });
     }
     Plot {
@@ -219,6 +226,7 @@ pub fn pose_chip(theme: &Theme, w: f32, h: f32, pose: Pose) -> Plot {
         h,
         fills: Vec::new(),
         lines,
+        ..Plot::default()
     }
 }
 
@@ -239,6 +247,7 @@ pub fn lane(theme: &Theme, w: f32, h: f32, lo: f32, hi: f32, f: impl Fn(f32) -> 
             fr.line(theme.palette.border, 2.0, &[(0.0, 0.0), (1.0, 0.0)]),
             fr.line(theme.palette.primary, 2.0, &sample(80, f)),
         ],
+        ..Plot::default()
     }
 }
 

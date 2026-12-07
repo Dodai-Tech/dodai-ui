@@ -71,8 +71,59 @@ pub struct PlotCanvas {
 #[derive(Resource, Default)]
 pub struct PlotImages(std::collections::HashMap<u64, Handle<Image>>);
 
+/// Text of a chart: its font follows the theme's caption font ([`style_plot_text`]).
+#[derive(Component)]
+pub struct PlotText;
+
+/// A line of chart text: a box wide enough to hold it, anchored by its `x` and centred on `y`.
+fn plot_text(l: &dodai_charts::scene::Label) -> impl Bundle {
+    use dodai_charts::scene::Anchor;
+    const BOX: f32 = 640.0;
+    let (left, justify) = match l.anchor {
+        Anchor::Start => (l.x, JustifyContent::FlexStart),
+        Anchor::Middle => (l.x - BOX / 2.0, JustifyContent::Center),
+        Anchor::End => (l.x - BOX, JustifyContent::FlexEnd),
+    };
+    (
+        Node {
+            position_type: PositionType::Absolute,
+            left: Val::Px(left),
+            top: Val::Px(l.y - l.size * 0.75),
+            width: Val::Px(BOX),
+            height: Val::Px(l.size * 1.5),
+            justify_content: justify,
+            align_items: AlignItems::Center,
+            ..default()
+        },
+        children![(
+            Text::new(l.text.clone()),
+            TextFont {
+                font_size: bevy::text::FontSize::Px(l.size),
+                ..default()
+            },
+            TextColor(Color::srgba_u8(l.color.r, l.color.g, l.color.b, l.color.a)),
+            TextLayout::new(Justify::Left, LineBreak::NoWrap),
+            PlotText,
+        )],
+    )
+}
+
+/// Gives chart text the theme's caption font.
+pub fn style_plot_text(
+    theme: Res<crate::DodaiTheme>,
+    mut q: Query<&mut TextFont, (With<PlotText>, Added<PlotText>)>,
+) {
+    let fonts = crate::style::FontSources::of(&theme);
+    if let Some(f) = fonts.for_role(crate::widgets::TextRole::Caption) {
+        for mut font in &mut q {
+            font.font = f.clone();
+        }
+    }
+}
+
 /// A [`PlotCanvas`] of `plot`, `key`ed (see there).
 pub fn canvas(plot: &dodai_charts::scene::Plot, key: u64) -> impl Bundle {
+    let texts = plot.texts.clone();
     (
         Node {
             width: Val::Px(plot.w),
@@ -84,6 +135,11 @@ pub fn canvas(plot: &dodai_charts::scene::Plot, key: u64) -> impl Bundle {
             plot: plot.clone(),
             key,
         },
+        Children::spawn(SpawnWith(move |parent: &mut ChildSpawner| {
+            for l in &texts {
+                parent.spawn(plot_text(l));
+            }
+        })),
     )
 }
 
@@ -130,14 +186,20 @@ pub fn rasterize(p: &dodai_charts::scene::Plot, scale: f32) -> Option<(u32, u32,
         }
     }
     for l in &p.lines {
-        if let Some(pa) = path(&l.points, false) {
-            let stroke = Stroke {
-                width: l.width,
-                line_cap: LineCap::Round,
-                line_join: LineJoin::Round,
-                ..Stroke::default()
-            };
-            pm.stroke_path(&pa, &paint(l.color), &stroke, at, None);
+        let stroke = Stroke {
+            width: l.width,
+            line_cap: if l.dash > 0.0 {
+                LineCap::Butt
+            } else {
+                LineCap::Round
+            },
+            line_join: LineJoin::Round,
+            ..Stroke::default()
+        };
+        for run in dodai_charts::scene::dashes(&l.points, l.dash) {
+            if let Some(pa) = path(&run, false) {
+                pm.stroke_path(&pa, &paint(l.color), &stroke, at, None);
+            }
         }
     }
     let mut data = pm.take();
@@ -256,7 +318,9 @@ mod tests {
                 color: dodai_core::Color::rgba(0, 0, 255, 255),
                 width: 2.0,
                 points: vec![(0.0, 5.0), (10.0, 5.0)],
+                dash: 0.0,
             }],
+            texts: vec![],
         };
         let (w, h, d) = rasterize(&p, 2.0).unwrap();
         assert_eq!((w, h, d.len()), (20, 20, 20 * 20 * 4));
@@ -276,6 +340,7 @@ mod tests {
                 points: vec![(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)],
             }],
             lines: vec![],
+            texts: vec![],
         };
         let (_, _, d) = rasterize(&p, 1.0).unwrap();
         assert!((i32::from(d[0]) - 100).abs() <= 2 && (i32::from(d[2]) - 250).abs() <= 2);

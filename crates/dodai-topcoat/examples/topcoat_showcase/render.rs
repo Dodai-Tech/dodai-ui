@@ -540,16 +540,40 @@ pub fn view(node: &Node, r: &R) -> String {
                 .lines
                 .iter()
                 .map(|l| {
+                    let dash = if l.dash > 0.0 {
+                        format!(" stroke-dasharray=\"{0} {0}\" stroke-linecap=\"butt\"", l.dash)
+                    } else {
+                        " stroke-linecap=\"round\"".to_string()
+                    };
                     format!(
-                        "<polyline fill=\"none\" stroke=\"{}\" stroke-width=\"{}\" stroke-linejoin=\"round\" stroke-linecap=\"round\" points=\"{}\"/>",
+                        "<polyline fill=\"none\" stroke=\"{}\" stroke-width=\"{}\" stroke-linejoin=\"round\"{dash} points=\"{}\"/>",
                         l.color.to_css(),
                         l.width,
                         svg_points(&l.points)
                     )
                 })
                 .collect();
+            let texts: String = p
+                .texts
+                .iter()
+                .map(|l| {
+                    let anchor = match l.anchor {
+                        dodai_charts::scene::Anchor::Start => "start",
+                        dodai_charts::scene::Anchor::Middle => "middle",
+                        dodai_charts::scene::Anchor::End => "end",
+                    };
+                    format!(
+                        "<text x=\"{:.1}\" y=\"{:.1}\" font-size=\"{}\" fill=\"{}\" text-anchor=\"{anchor}\" dominant-baseline=\"central\" style=\"font-family:inherit\">{}</text>",
+                        l.x,
+                        l.y,
+                        l.size,
+                        l.color.to_css(),
+                        esc(&l.text)
+                    )
+                })
+                .collect();
             format!(
-                "<svg width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\" style=\"flex:none\">{fills}{lines}</svg>",
+                "<svg width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\" style=\"flex:none\">{fills}{lines}{texts}</svg>",
                 p.w, p.h, p.w, p.h
             )
         }

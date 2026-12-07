@@ -1,0 +1,593 @@
+//! Bars, comparisons, rank charts, radar, pie and donut.
+
+use std::f32::consts::TAU;
+
+use dodai_core::math::fmt_num;
+use dodai_core::{Color, Theme};
+
+use super::trends::{wave, GUTTER};
+use super::Block;
+use crate::scene::kit::{arc, Area, Canvas};
+use crate::scene::{Anchor, Plot};
+
+const MONTHS: [&str; 6] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+
+/// Grouped bars.
+pub(super) fn bar(t: &Theme, w: f32) -> Plot {
+    let mut c = Canvas::new(t, w, 262.0);
+    let a = Area::new(GUTTER, 6.0, w - GUTTER - 6.0, 200.0);
+    let rev = [12.0, 18.0, 14.0, 26.0, 22.0, 30.0];
+    let cost = [8.0, 11.0, 13.0, 15.0, 17.0, 16.0];
+    let (lo, hi) = c.nice_y(a, 0.0, 30.0, &fmt_num);
+    let slot = a.w / 6.0;
+    for i in 0..6 {
+        for (k, v) in [rev[i], cost[i]].iter().enumerate() {
+            let bw = slot * 0.32;
+            let x = a.x + slot * i as f32 + slot * 0.18 + k as f32 * (bw + 2.0);
+            let y = a.vy(*v, lo, hi);
+            c.bar(c.series(k), x, y, bw, a.bottom() - y, 5.0);
+        }
+    }
+    c.x_labels(a, &MONTHS);
+    c.legend(
+        &[("Revenue", c.series(0)), ("Cost", c.series(1))],
+        GUTTER - 8.0,
+        a.bottom() + 40.0,
+    );
+    c.finish()
+}
+
+/// Revenue, profit and orders against their targets.
+pub(super) fn bullet(t: &Theme, w: f32) -> Plot {
+    let mut c = Canvas::new(t, w, 130.0);
+    let a = Area::new(100.0, 8.0, w - 100.0 - 70.0, 104.0);
+    // name, value, target, max, label
+    let rows = [
+        ("Revenue", 255.0, 270.0, 300.0, "270"),
+        ("Profit", 19.0, 22.0, 30.0, "22"),
+        ("Orders", 1.45, 1.5, 2.0, "1.5k"),
+    ];
+    let rh = a.h / 3.0;
+    for (i, (name, v, tg, mx, l)) in rows.iter().enumerate() {
+        let y = a.y + rh * i as f32 + rh / 2.0;
+        c.note(*name, 2.0, y, Anchor::Start);
+        for (k, f) in [1.0f32, 0.75, 0.5].iter().enumerate() {
+            c.rect(
+                t.palette.text.with_alpha(0.06 + 0.05 * k as f32),
+                a.x,
+                y - 14.0,
+                a.w * f,
+                28.0,
+            );
+        }
+        c.rect(t.palette.text, a.x, y - 4.5, a.w * v / mx, 9.0);
+        let tx = a.x + a.w * tg / mx;
+        c.line(t.palette.text, 2.0, vec![(tx, y - 12.0), (tx, y + 12.0)]);
+        c.note(*l, a.right() + 14.0, y, Anchor::Start);
+    }
+    c.finish()
+}
+
+/// Two quarters side by side, with the change.
+pub(super) fn paired(t: &Theme, w: f32) -> Plot {
+    let mut c = Canvas::new(t, w, 170.0);
+    let a = Area::new(110.0, 6.0, w - 110.0 - 60.0, 120.0);
+    let rows = [
+        ("Latency ms", 180.0, 126.0, "-30%", false),
+        ("Errors", 38.0, 46.0, "+21%", true),
+        ("Users k", 48.0, 69.0, "+44%", true),
+    ];
+    let rh = a.h / 3.0;
+    for (i, (name, q1, q2, d, up)) in rows.iter().enumerate() {
+        let y = a.y + rh * i as f32;
+        c.note(*name, 2.0, y + rh / 2.0, Anchor::Start);
+        let mx = 180.0;
+        c.rect(c.series(0), a.x, y + 6.0, a.w * q1 / mx, 11.0);
+        c.rect(c.series(1), a.x, y + 18.0, a.w * q2 / mx, 11.0);
+        c.text(
+            *d,
+            a.right() + 12.0,
+            y + rh / 2.0,
+            c.fs(),
+            if *up {
+                t.palette.success
+            } else {
+                t.palette.danger
+            },
+            Anchor::Start,
+        );
+    }
+    c.legend(
+        &[("Q1", c.series(0)), ("Q2", c.series(1))],
+        2.0,
+        a.bottom() + 28.0,
+    );
+    c.finish()
+}
+
+/// Stems and dots.
+pub(super) fn lollipop(t: &Theme, w: f32) -> Plot {
+    let mut c = Canvas::new(t, w, 236.0);
+    let a = Area::new(GUTTER, 8.0, w - GUTTER - 6.0, 190.0);
+    let (lo, hi) = c.nice_y(a, 0.0, 30.0, &fmt_num);
+    let vals = [12.0, 18.0, 10.0, 24.5, 15.5];
+    for (i, v) in vals.iter().enumerate() {
+        let (x, y) = (a.slot(i, 5), a.vy(*v, lo, hi));
+        c.line(c.series(0), 1.6, vec![(x, a.bottom()), (x, y)]);
+        c.dot(c.series(0), (x, y), 12.0);
+    }
+    c.x_labels(a, &["Mon", "Tue", "Wed", "Thu", "Fri"]);
+    c.finish()
+}
+
+/// Two dots joined by a bar.
+pub(super) fn dumbbell(t: &Theme, w: f32) -> Plot {
+    let mut c = Canvas::new(t, w, 258.0);
+    let a = Area::new(GUTTER, 8.0, w - GUTTER - 6.0, 190.0);
+    let (lo, hi) = c.nice_y(a, 0.0, 30.0, &fmt_num);
+    let rows = [(18.0, 12.5), (18.5, 15.0), (17.0, 10.0), (23.5, 22.0)];
+    for (i, (a1, b1)) in rows.iter().enumerate() {
+        let x = a.slot(i, 4);
+        c.line(
+            c.series(0),
+            3.0,
+            vec![(x, a.vy(*a1, lo, hi)), (x, a.vy(*b1, lo, hi))],
+        );
+        c.dot(c.series(1), (x, a.vy(*a1, lo, hi)), 12.0);
+        c.dot(c.series(0), (x, a.vy(*b1, lo, hi)), 12.0);
+    }
+    c.x_labels(a, &["North", "South", "East", "West"]);
+    c.legend(
+        &[("2023", c.series(0)), ("2024", c.series(1))],
+        GUTTER - 8.0,
+        a.bottom() + 40.0,
+    );
+    c.finish()
+}
+
+/// Five items from 2023 to 2024.
+pub(super) fn slope(t: &Theme, w: f32) -> Plot {
+    let mut c = Canvas::new(t, w, 300.0);
+    let (x0, x1) = (w * 0.2, w * 0.8);
+    c.note("2023", 2.0, 14.0, Anchor::Start);
+    c.note("2024", w - 2.0, 14.0, Anchor::End);
+    let items = [
+        ("Alpha", 12.0, 18.0),
+        ("Beta", 20.0, 15.0),
+        ("Gamma", 9.0, 9.0),
+        ("Delta", 14.0, 22.0),
+    ];
+    let y = |v: f32| 270.0 - v / 24.0 * 240.0;
+    for (name, a0, a1) in items {
+        let col = if a1 > a0 {
+            t.palette.success
+        } else if a1 < a0 {
+            t.palette.danger
+        } else {
+            t.palette.text_muted
+        };
+        c.line(col, 2.0, vec![(x0, y(a0)), (x1, y(a1))]);
+        c.text(
+            format!("{name} {a0:.0}"),
+            x0 - 6.0,
+            y(a0),
+            c.fs(),
+            t.palette.text,
+            Anchor::End,
+        );
+        c.text(
+            format!("{a1:.0} {name}"),
+            x1 + 6.0,
+            y(a1),
+            c.fs(),
+            t.palette.text,
+            Anchor::Start,
+        );
+    }
+    c.finish()
+}
+
+fn wk(k: usize, i: usize) -> f32 {
+    wave(k * 2, i * 5)
+}
+
+/// Standings by week.
+pub(super) fn bump(t: &Theme, w: f32) -> Plot {
+    let weeks = ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"];
+    let teams = ["Otters", "Herons", "Lynx", "Moths", "Crows"];
+    let mut c = Canvas::new(t, w, 230.0);
+    let a = Area::new(90.0, 14.0, w - 180.0, 160.0);
+    let mut totals = [0.0f32; 5];
+    let mut ranks = vec![[0usize; 5]; weeks.len()];
+    for (i, row) in ranks.iter_mut().enumerate() {
+        for (k, tot) in totals.iter_mut().enumerate() {
+            *tot += 10.0 + 4.0 * wk(k, i);
+        }
+        let mut order: Vec<usize> = (0..5).collect();
+        order.sort_by(|x, y| totals[*y].total_cmp(&totals[*x]));
+        for (r, k) in order.into_iter().enumerate() {
+            row[k] = r;
+        }
+    }
+    let y = |r: usize| a.y + a.h * r as f32 / 4.0;
+    let x = |i: usize| a.x + a.w * i as f32 / (weeks.len() - 1) as f32;
+    for k in 0..5 {
+        let p: Vec<(f32, f32)> = (0..weeks.len()).map(|i| (x(i), y(ranks[i][k]))).collect();
+        c.line(c.series(k), 2.5, crate::scene::kit::smooth(&p));
+        for q in &p {
+            c.dot(c.series(k), *q, 9.0);
+            c.dot(t.palette.background, *q, 3.5);
+        }
+        c.text(
+            teams[k],
+            a.x - 18.0,
+            y(ranks[0][k]),
+            c.fs(),
+            t.palette.text,
+            Anchor::End,
+        );
+        c.text(
+            teams[k],
+            a.right() + 18.0,
+            y(ranks[weeks.len() - 1][k]),
+            c.fs(),
+            t.palette.text,
+            Anchor::Start,
+        );
+    }
+    for (i, l) in weeks.iter().enumerate() {
+        c.note(*l, x(i), a.bottom() + 24.0, Anchor::Middle);
+    }
+    c.finish()
+}
+
+/// Two units on five axes.
+pub(super) fn radar(t: &Theme, w: f32) -> Plot {
+    let h = 330.0;
+    let mut c = Canvas::new(t, w, h);
+    let ctr = (w / 2.0, h / 2.0 - 8.0);
+    let r = 118.0;
+    let axes = ["Speed", "Power", "Range", "Armor", "Stealth"];
+    let at = |i: usize, k: f32| {
+        let ang = -TAU / 4.0 + i as f32 * TAU / 5.0;
+        (ctr.0 + r * k * ang.cos(), ctr.1 + r * k * ang.sin())
+    };
+    let g = c.grid_color();
+    for ring in [0.25, 0.5, 0.75, 1.0] {
+        let p: Vec<(f32, f32)> = (0..5).map(|i| at(i, ring)).collect();
+        c.outline(g, 1.0, p);
+    }
+    for i in 0..5 {
+        c.line(g, 1.0, vec![ctr, at(i, 1.0)]);
+        let p = at(i, 1.12);
+        c.text(axes[i], p.0, p.1, c.fs(), t.palette.text, Anchor::Middle);
+    }
+    for (k, vals) in [[0.92, 0.62, 0.45, 0.35, 0.6], [0.7, 0.95, 0.28, 0.9, 0.3]]
+        .iter()
+        .enumerate()
+    {
+        let p: Vec<(f32, f32)> = vals.iter().enumerate().map(|(i, v)| at(i, *v)).collect();
+        c.fill(c.series(k).with_alpha(0.25), p.clone());
+        c.outline(c.series(k), 1.8, p);
+    }
+    c.legend(
+        &[("Unit A", c.series(0)), ("Unit B", c.series(1))],
+        w / 2.0 - 60.0,
+        h - 12.0,
+    );
+    c.finish()
+}
+
+/// Support tickets by cause.
+pub(super) fn pareto(t: &Theme, w: f32) -> Plot {
+    let mut c = Canvas::new(t, w, 252.0);
+    let a = Area::new(GUTTER, 8.0, w - GUTTER - 54.0, 190.0);
+    let causes = [
+        "Sync", "Login", "Billing", "Crash", "Other", "Export", "Search",
+    ];
+    let vals = [220.0, 120.0, 70.0, 35.0, 20.0, 18.0, 10.0];
+    c.y_axis(a, 0.0, 300.0, &[0.0, 100.0, 200.0, 300.0], &fmt_num);
+    let total: f32 = vals.iter().sum();
+    let slot = a.w / 7.0;
+    let mut acc = 0.0;
+    let mut line = Vec::new();
+    for (i, v) in vals.iter().enumerate() {
+        let h = v / 300.0 * a.h;
+        c.bar(
+            c.series(0).with_alpha(1.0 - 0.1 * i as f32),
+            a.x + slot * i as f32 + 8.0,
+            a.bottom() - h,
+            slot - 16.0,
+            h,
+            4.0,
+        );
+        acc += v;
+        line.push((a.slot(i, 7), a.bottom() - acc / total * a.h));
+    }
+    let y80 = a.bottom() - 0.8 * a.h;
+    c.line(
+        t.palette.text_muted,
+        1.0,
+        vec![(a.x, y80), (a.right(), y80)],
+    );
+    c.line(c.series(1), 1.8, line.clone());
+    for p in line {
+        c.dot(c.series(1), p, 6.0);
+    }
+    for (k, l) in ["0%", "25%", "50%", "75%", "100%"].iter().enumerate() {
+        c.note(
+            *l,
+            a.right() + 10.0,
+            a.bottom() - a.h * k as f32 / 4.0,
+            Anchor::Start,
+        );
+    }
+    c.x_labels(a, &causes);
+    c.finish()
+}
+
+/// Survey answers around a neutral centre.
+pub(super) fn diverging(t: &Theme, w: f32) -> Vec<Block> {
+    let mut c = Canvas::new(t, w, 236.0);
+    let a = Area::new(120.0, 4.0, w - 130.0, 140.0);
+    let rows = [
+        ("Easy to start", [4.0, 9.0, 18.0, 41.0, 28.0]),
+        ("Fast enough", [12.0, 15.0, 22.0, 33.0, 18.0]),
+        ("Fair price", [26.0, 22.0, 16.0, 22.0, 14.0]),
+        ("Would recommend", [3.0, 5.0, 14.0, 44.0, 34.0]),
+    ];
+    let cx = a.fx(0.5);
+    let unit = a.w / 2.0 / 100.0;
+    let rh = a.h / 4.0;
+    for (i, (name, row)) in rows.iter().enumerate() {
+        let y = a.y + rh * i as f32;
+        c.note(*name, a.x - 12.0, y + rh / 2.0, Anchor::End);
+        for (k, (s, e)) in crate::layers::diverging(row, 2.5).into_iter().enumerate() {
+            let col = [
+                c.series(0),
+                c.series(0).mix(t.palette.text, 0.0).with_alpha(0.55),
+                t.palette.text_muted,
+                c.series(1).with_alpha(0.6),
+                c.series(1),
+            ][k];
+            c.rect(col, cx + s * unit, y + 5.0, (e - s) * unit, rh - 10.0);
+        }
+    }
+    for (k, v) in [-100.0_f32, -50.0, 0.0, 50.0, 100.0].iter().enumerate() {
+        c.note(
+            format!("{:.0}%", v.abs()),
+            a.fx(k as f32 / 4.0),
+            a.bottom() + 14.0,
+            Anchor::Middle,
+        );
+    }
+    let names = [
+        "Strongly disagree",
+        "Disagree",
+        "Neutral",
+        "Agree",
+        "Strongly agree",
+    ];
+    let cols = [
+        c.series(0),
+        c.series(0).with_alpha(0.55),
+        t.palette.text_muted,
+        c.series(1).with_alpha(0.6),
+        c.series(1),
+    ];
+    let items: Vec<(&str, Color)> = names.iter().copied().zip(cols).collect();
+    c.legend(&items, 2.0, a.bottom() + 44.0);
+    let survey = c.finish();
+
+    let mut c = Canvas::new(t, w, 262.0);
+    let a = Area::new(54.0, 4.0, w - 64.0, 200.0);
+    let groups = ["0–19", "20–29", "30–39", "40–49", "50–59", "60–69", "70+"];
+    let men = [14.0, 13.0, 12.0, 11.0, 10.0, 8.8, 6.0];
+    let women = [13.5, 13.7, 12.8, 11.5, 10.8, 9.8, 7.2];
+    let cx = a.fx(0.5);
+    let unit = a.w / 2.0 / 15.0;
+    let rh = a.h / 7.0;
+    c.line(t.palette.text_muted, 1.0, vec![(cx, a.y), (cx, a.bottom())]);
+    for i in 0..7 {
+        let y = a.y + rh * (6 - i) as f32;
+        c.note(groups[i], a.x - 12.0, y + rh / 2.0, Anchor::End);
+        c.rect(
+            c.series(0),
+            cx - men[i] * unit,
+            y + 3.0,
+            men[i] * unit,
+            rh - 6.0,
+        );
+        c.rect(c.series(1), cx, y + 3.0, women[i] * unit, rh - 6.0);
+    }
+    for (k, v) in [15.0, 10.0, 5.0, 0.0, 5.0, 10.0, 15.0].iter().enumerate() {
+        c.note(
+            format!("{v:.1}M"),
+            a.fx(k as f32 / 6.0),
+            a.bottom() + 14.0,
+            Anchor::Middle,
+        );
+    }
+    c.legend(
+        &[("Men", c.series(0)), ("Women", c.series(1))],
+        2.0,
+        a.bottom() + 40.0,
+    );
+    vec![
+        Block {
+            heading: "",
+            plot: survey,
+        },
+        Block {
+            heading: "",
+            plot: c.finish(),
+        },
+    ]
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Style {
+    Classic,
+    Flush,
+    Gaps,
+    Exploded,
+    Mono,
+    Rose,
+}
+
+fn tile_pie(c: &mut Canvas<'_>, st: Style, cx: f32, cy: f32, r: f32) {
+    let t = c.t;
+    let vals = [56.5, 25.5, 18.0];
+    let total: f32 = vals.iter().sum();
+    let mut a0 = -TAU / 4.0;
+    let sep = t.palette.background;
+    for (i, v) in vals.iter().enumerate() {
+        let sweep = v / total * TAU;
+        let a1 = a0 + sweep;
+        let mid = (a0 + a1) / 2.0;
+        let (mut ctr, mut rr) = ((cx, cy), r);
+        let gap = if st == Style::Gaps { 0.06 } else { 0.0 };
+        if st == Style::Exploded {
+            ctr = (cx + 7.0 * mid.cos(), cy + 7.0 * mid.sin());
+        }
+        if st == Style::Rose {
+            rr = r * (0.55 + 0.45 * v / 56.5);
+        }
+        let col = if st == Style::Mono {
+            t.palette.text.with_alpha(0.95 - 0.3 * i as f32)
+        } else {
+            c.series(i)
+        };
+        c.wedge(col, ctr, 0.0, rr, a0 + gap, a1 - gap);
+        if st != Style::Flush {
+            let mut e = vec![ctr];
+            e.extend(arc(ctr, rr, a0 + gap, a1 - gap));
+            c.outline(sep, 1.5, e);
+        }
+        a0 = a1;
+    }
+}
+
+/// Pie variants.
+pub(super) fn pies(t: &Theme, w: f32) -> Plot {
+    let mut c = Canvas::new(t, w, 470.0);
+    let items = [
+        ("Classic", Style::Classic, true),
+        ("Flush slices", Style::Flush, true),
+        ("Wide gaps", Style::Gaps, false),
+        ("Exploded", Style::Exploded, false),
+        ("Monochrome", Style::Mono, false),
+        ("Rose", Style::Rose, false),
+    ];
+    let cell = w / 3.0;
+    for (n, (name, st, legend)) in items.iter().enumerate() {
+        let (col, row) = (n % 3, n / 3);
+        let cx = cell * col as f32 + cell * 0.36;
+        let cy = 100.0 + row as f32 * 230.0;
+        tile_pie(&mut c, *st, cx, cy, 72.0);
+        c.text(
+            *name,
+            cx,
+            cy + 96.0,
+            c.fs() + 1.0,
+            t.palette.text_muted,
+            Anchor::Middle,
+        );
+        if *legend && n < 2 {
+            for (i, (l, v)) in [("Rust", 56.5), ("Kotlin", 25.5), ("Other", 18.0)]
+                .iter()
+                .enumerate()
+            {
+                let y = cy - 24.0 + i as f32 * 20.0;
+                c.rect(c.series(i), cx + 84.0, y - 4.5, 9.0, 9.0);
+                c.note(format!("{l} · {v}%"), cx + 100.0, y, Anchor::Start);
+            }
+        }
+    }
+    c.finish()
+}
+
+/// Donut variants.
+pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
+    let mut c = Canvas::new(t, w, 470.0);
+    let cell = w / 3.0;
+    let vals = [47.2, 36.7, 16.0];
+    let items = [
+        ("Centre value", 0.30, false, "6"),
+        ("Thin ring", 0.09, false, "100"),
+        ("Thick ring", 0.5, false, ""),
+        ("Segmented", 0.28, true, "100"),
+        ("HUD ring", 0.1, false, "4"),
+        ("Half donut", 0.3, false, "68%"),
+    ];
+    for (n, (name, thick, seg, center)) in items.iter().enumerate() {
+        let (col, row) = (n % 3, n / 3);
+        let cx = cell * col as f32 + cell * 0.36;
+        let cy = 100.0 + row as f32 * 230.0;
+        let r = 72.0;
+        let half = *name == "Half donut";
+        let (start, span) = if half {
+            (-TAU / 2.0, TAU / 2.0)
+        } else {
+            (-TAU / 4.0, TAU)
+        };
+        let total: f32 = vals.iter().sum();
+        let mut a0 = start;
+        for (i, v) in vals.iter().enumerate() {
+            let a1 = a0 + v / total * span;
+            if *seg {
+                let n = 24;
+                let (s0, s1) = (a0, a1);
+                let k0 = ((s0 - start) / span * n as f32).round() as usize;
+                let k1 = ((s1 - start) / span * n as f32).round() as usize;
+                for k in k0..k1 {
+                    let b0 = start + span * k as f32 / n as f32;
+                    c.wedge(
+                        c.series(i),
+                        (cx, cy),
+                        r * (1.0 - thick),
+                        r,
+                        b0 + 0.03,
+                        b0 + span / n as f32 - 0.03,
+                    );
+                }
+            } else {
+                c.wedge(
+                    c.series(i),
+                    (cx, cy),
+                    r * (1.0 - thick),
+                    r,
+                    a0 + 0.02,
+                    a1 - 0.02,
+                );
+            }
+            a0 = a1;
+        }
+        if !center.is_empty() {
+            c.text(
+                *center,
+                cx,
+                cy + if half { -12.0 } else { 0.0 },
+                c.fs() * 1.6,
+                t.palette.text,
+                Anchor::Middle,
+            );
+        }
+        if n == 0 {
+            for (i, (l, v)) in [("A", 47.2), ("B", 36.7), ("C", 16.0)].iter().enumerate() {
+                let y = cy - 24.0 + i as f32 * 20.0;
+                c.rect(c.series(i), cx + 84.0, y - 4.5, 9.0, 9.0);
+                c.note(format!("{l} · {v}%"), cx + 100.0, y, Anchor::Start);
+            }
+        }
+        c.text(
+            *name,
+            cx,
+            cy + 96.0,
+            c.fs() + 1.0,
+            t.palette.text_muted,
+            Anchor::Middle,
+        );
+    }
+    c.finish()
+}

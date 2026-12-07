@@ -89,7 +89,10 @@ impl Plugin for DodaiUiPlugin {
         )
         .init_resource::<FocusedInput>()
         .init_resource::<crate::plot::PlotImages>()
-        .add_systems(Update, crate::plot::paint_canvases)
+        .add_systems(
+            Update,
+            (crate::plot::paint_canvases, crate::plot::style_plot_text),
+        )
         .init_resource::<crate::glass::DodaiGlass>()
         .add_systems(
             PostUpdate,

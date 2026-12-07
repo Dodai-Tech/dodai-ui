@@ -14,6 +14,36 @@ pub struct Line {
     pub width: f32,
     /// Points px.
     pub points: Vec<(f32, f32)>,
+    /// Dash length px (gap = dash), `0` for a solid line.
+    pub dash: f32,
+}
+
+/// Where a [`Label`]'s `x` sits on its text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Anchor {
+    /// `x` is the left edge.
+    Start,
+    /// `x` is the centre.
+    Middle,
+    /// `x` is the right edge.
+    End,
+}
+
+/// A line of text in the plot's pixel space; `y` is the vertical centre of the line.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Label {
+    /// The text.
+    pub text: String,
+    /// Anchor x px.
+    pub x: f32,
+    /// Vertical centre px.
+    pub y: f32,
+    /// Font size px.
+    pub size: f32,
+    /// Text colour.
+    pub color: Color,
+    /// Which part of the text `x` is.
+    pub anchor: Anchor,
 }
 
 /// A filled polygon in the plot's pixel space.
@@ -34,14 +64,62 @@ impl Plot {
             |pts: &mut Vec<(f32, f32)>| pts.iter_mut().for_each(|p| *p = (p.0 * sx, p.1 * sy));
         self.fills.iter_mut().for_each(|f| map(&mut f.points));
         self.lines.iter_mut().for_each(|l| map(&mut l.points));
+        self.texts.iter_mut().for_each(|l| {
+            l.x *= sx;
+            l.y *= sy;
+        });
         self.w = w;
         self.h = h;
         self
     }
 }
 
+/// A polyline cut into dashes `on` px long with `on` px gaps, for toolkits whose strokes cannot
+/// dash. A solid line (`on <= 0`) comes back whole. Pure.
+pub fn dashes(p: &[(f32, f32)], on: f32) -> Vec<Vec<(f32, f32)>> {
+    if on <= 0.0 {
+        return vec![p.to_vec()];
+    }
+    let mut out = Vec::new();
+    let mut cur: Vec<(f32, f32)> = Vec::new();
+    let (mut drawing, mut left) = (true, on);
+    for pair in p.windows(2) {
+        let (a, b) = (pair[0], pair[1]);
+        let len = ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt();
+        if len <= f32::EPSILON {
+            continue;
+        }
+        let mut at = 0.0;
+        if drawing && cur.is_empty() {
+            cur.push(a);
+        }
+        while at < len {
+            let step = (len - at).min(left);
+            at += step;
+            left -= step;
+            let q = (a.0 + (b.0 - a.0) * at / len, a.1 + (b.1 - a.1) * at / len);
+            if drawing {
+                cur.push(q);
+            }
+            if left <= f32::EPSILON {
+                if drawing {
+                    out.push(std::mem::take(&mut cur));
+                } else {
+                    cur.push(q);
+                }
+                drawing = !drawing;
+                left = on;
+            }
+        }
+    }
+    if cur.len() > 1 {
+        out.push(cur);
+    }
+    out
+}
+
 /// A plot: a `w`×`h` px box and the lines drawn in it.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Plot {
     /// Width px.
     pub w: f32,
@@ -51,11 +129,15 @@ pub struct Plot {
     pub fills: Vec<Poly>,
     /// Lines, back to front.
     pub lines: Vec<Line>,
+    /// Text, over everything else.
+    pub texts: Vec<Label>,
 }
 
 pub mod basic;
+pub mod demo;
 pub mod flow;
 pub mod gallery;
+pub mod kit;
 pub mod market;
 pub mod opts;
 pub mod status;
@@ -81,6 +163,7 @@ fn stroke(color: Color, width: f32, points: Vec<(f32, f32)>) -> Line {
         color,
         width,
         points,
+        dash: 0.0,
     }
 }
 
@@ -123,7 +206,13 @@ fn grid(t: &Theme, w: f32, h: f32, pad: f32) -> Vec<Line> {
 }
 
 fn plot(w: f32, h: f32, fills: Vec<Poly>, lines: Vec<Line>) -> Plot {
-    Plot { w, h, fills, lines }
+    Plot {
+        w,
+        h,
+        fills,
+        lines,
+        texts: Vec::new(),
+    }
 }
 
 /// Two lines over a grid; `area` fills under the first.
@@ -413,7 +502,7 @@ pub fn spark(t: &Theme, w: f32, h: f32, now: f32) -> Plot {
 }
 
 /// A repeatable pseudo-random number in `0..1` for sample `i` of stream `k`.
-fn rnd(i: usize, k: f32) -> f32 {
+pub(crate) fn rnd(i: usize, k: f32) -> f32 {
     let mut x =
         (i as u32).wrapping_mul(0x9E37_79B1) ^ ((k * 1000.0) as u32).wrapping_mul(0x85EB_CA6B);
     x ^= x >> 15;
@@ -425,6 +514,6 @@ fn rnd(i: usize, k: f32) -> f32 {
 }
 
 /// A repeatable bell-shaped sample (Box–Muller) for sample `i` of stream `k`.
-fn gauss(i: usize, k: f32) -> f32 {
+pub(crate) fn gauss(i: usize, k: f32) -> f32 {
     (-2.0 * rnd(i, k).max(1e-4).ln()).sqrt() * (TAU * rnd(i, k + 17.0)).cos()
 }

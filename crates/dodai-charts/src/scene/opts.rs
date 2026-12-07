@@ -193,6 +193,7 @@ pub fn shape(mut p: Plot, opts: &Opts) -> Plot {
                 color: l.color.with_alpha(f32::from(l.color.a) / 255.0 * 0.22),
                 width: l.width * 3.0,
                 points: l.points.clone(),
+                dash: 0.0,
             })
             .collect();
         let at = 0;

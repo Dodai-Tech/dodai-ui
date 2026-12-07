@@ -116,6 +116,7 @@ impl Ring {
             color,
             width: th,
             points,
+            dash: 0.0,
         };
         let mut lines = Vec::new();
         let start = -FRAC_PI_2;
@@ -157,6 +158,7 @@ impl Ring {
             w: size,
             h: size,
             lines,
+            texts: Vec::new(),
         });
         match (self.label, self.value) {
             (true, Some(v)) => Node::Overlay(vec![
@@ -189,6 +191,7 @@ pub fn clock(t: &Theme, size: f32, offset_min: i32) -> Node {
         color,
         width,
         points: vec![pt(a, from), pt(a, to)],
+        dash: 0.0,
     };
     let mut lines: Vec<Line> = (0..60)
         .map(|i| {
@@ -208,6 +211,7 @@ pub fn clock(t: &Theme, size: f32, offset_min: i32) -> Node {
         color: p.primary,
         width: 3.5,
         points: arc_points(c, 1.75, 0.0, TAU),
+        dash: 0.0,
     });
     dial(vec![
         Node::Plot(Plot {
@@ -215,6 +219,7 @@ pub fn clock(t: &Theme, size: f32, offset_min: i32) -> Node {
             w: size,
             h: size,
             lines,
+            texts: Vec::new(),
         }),
         styled(
             hms(now as u64),
