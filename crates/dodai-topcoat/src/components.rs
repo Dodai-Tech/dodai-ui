@@ -4838,7 +4838,7 @@ impl Render for Combobox {
             .options
             .iter()
             .enumerate()
-            .filter(|(_, o)| o.to_lowercase().contains(&needle))
+            .filter(|(_, o)| !self.open || o.to_lowercase().contains(&needle))
             .map(|(i, o)| {
                 html::kit_box(
                     cx,
@@ -4846,13 +4846,19 @@ impl Render for Combobox {
                     "",
                     &Surface::default(),
                     true,
-                    &(self.select)(i),
+                    &format!(
+                        "{} role=\"option\" data-opt=\"{}\"",
+                        (self.select)(i),
+                        html::esc(o)
+                    ),
                     &format!("<span>{}</span>", html::esc(o)),
                 )
             })
             .collect();
-        let pop = if self.open {
-            html::kit_box(cx, Kit::Popup, "flex-direction:column;align-items:stretch;position:absolute;top:100%;left:0;right:0;z-index:40;", &Surface::default(), false, "role=\"listbox\"", &rows)
+        // Always there, so the page's script can open and filter it; shut until opened.
+        let pop = if !self.options.is_empty() {
+            let show = if self.open { "flex" } else { "none" };
+            html::kit_box(cx, Kit::Popup, &format!("display:{show};flex-direction:column;align-items:stretch;position:absolute;top:100%;left:0;right:0;z-index:40;max-height:240px;overflow:auto;"), &Surface::default(), false, "role=\"listbox\"", &rows)
         } else {
             String::new()
         };
@@ -8213,7 +8219,9 @@ mod tests {
                 && !cb.contains("Pear")
                 && cb.contains("data-o=2")
         );
-        assert!(!page(|c| Combobox::new("").options(["x"]).html(c)).contains("listbox"));
+        let shut = page(|c| Combobox::new("").options(["x"]).html(c));
+        assert!(shut.contains("display:none") && shut.contains("data-opt=\"x\""));
+        assert!(!page(|c| Combobox::new("").html(c)).contains("listbox"));
         assert!(page(|c| Stat::new("9", "L").html(c)).contains("<strong>9</strong>"));
         assert!(page(|c| Link::new("a", "/b?x=\"").html(c)).contains("&quot;"));
     }

@@ -848,6 +848,75 @@ if(t.matches&&t.matches('input.dodai-input[type=date]')&&(k==='Enter'||k===' '||
 window.addEventListener('resize',close);document.addEventListener('scroll',function(e){if(m&&!m.contains(e.target))close()},true)\
 })();";
 
+/// Inline script: filtering and keyboard for `input[role=combobox]` followed by a `[role=listbox]`
+/// of `[role=option][data-opt]` rows (what [`Combobox`](crate::Combobox) renders). Focus or typing
+/// opens the list and hides the rows that do not contain the text (case-insensitive); Arrow
+/// Down/Up move the highlight, Enter or a click puts the option in the field (bubbling `input`
+/// and `change`), Escape and leaving the field close it. Same rules as gpui's `Combobox`.
+/// Load once per page.
+pub const COMBOBOX_SCRIPT: &str = "(function(){\
+function C(e){return e&&e.matches&&e.matches('input[role=combobox]')?e:null}\
+function pop(i){return i.parentNode.querySelector('[role=listbox]')}\
+function rows(p){return [].slice.call(p.querySelectorAll('[data-opt]'))}\
+function vis(p){return rows(p).filter(function(r){return r.style.display!=='none'})}\
+function hl(p,r){rows(p).forEach(function(x){x.removeAttribute('aria-selected');x.classList.remove('dodai-opt--on')});\
+if(r){r.setAttribute('aria-selected','true');r.classList.add('dodai-opt--on');r.scrollIntoView({block:'nearest'})}}\
+function show(i){var p=pop(i);if(!p)return;var n=i.value.toLowerCase();\
+rows(p).forEach(function(r){r.style.display=r.dataset.opt.toLowerCase().indexOf(n)<0?'none':''});\
+hl(p,null);p.style.display='flex';i.setAttribute('aria-expanded','true')}\
+function hide(i){var p=pop(i);if(p){p.style.display='none';hl(p,null)}i.setAttribute('aria-expanded','false')}\
+function pick(i,r){i.value=r.dataset.opt;\
+i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));hide(i)}\
+document.addEventListener('focusin',function(e){var i=C(e.target);if(i)show(i)});\
+document.addEventListener('input',function(e){var i=C(e.target);if(i)show(i)});\
+document.addEventListener('focusout',function(e){var i=C(e.target);if(i)hide(i)});\
+document.addEventListener('mousedown',function(e){if(e.target.closest&&e.target.closest('[role=listbox] [data-opt]'))e.preventDefault()});\
+document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('[role=listbox] [data-opt]');\
+if(!r)return;var i=r.closest('[role=listbox]').parentNode.querySelector('input[role=combobox]');if(i)pick(i,r)});\
+document.addEventListener('keydown',function(e){var i=C(e.target);if(!i)return;var p=pop(i),k=e.key;if(!p)return;\
+var v=vis(p),c=v.indexOf(p.querySelector('.dodai-opt--on'));\
+if(k==='ArrowDown'||k==='ArrowUp'){if(p.style.display!=='flex')show(i);v=vis(p);if(!v.length)return;\
+c=k==='ArrowDown'?(c+1)%v.length:(c<=0?v.length-1:c-1);hl(p,v[c])}\
+else if(k==='Enter'&&c>=0){pick(i,v[c])}else if(k==='Escape'&&p.style.display==='flex'){hide(i)}else return;\
+e.preventDefault();e.stopPropagation()},true)\
+})();";
+
+/// Inline script: a clock popup for every `input.dodai-input[type=time]`, in place of the
+/// browser's: an hour column and a minute column (stepped by the input's `step`, 1 minute by
+/// default). A click picks a value; Arrow Up/Down change the column in focus, Left/Right swap
+/// columns, Enter or Escape close it. The input gets `HH:MM` and a bubbling `input` and `change`.
+/// Load once per page.
+pub const TIME_SCRIPT: &str = "(function(){\
+var m=null,inp=null,col=0;\
+function pad(n){return (n<10?'0':'')+n}\
+function val(){var p=(inp.value||'').split(':').map(Number);return [p[0]||0,p[1]||0]}\
+function stepm(){var s=Math.round((+inp.step||60)/60);return s>0?s:1}\
+function close(){if(m){m.remove();m=null;inp=null}}\
+function set(h,mi){inp.value=pad(h)+':'+pad(mi);\
+inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));draw()}\
+function draw(){var v=val(),s=stepm(),h='';\
+h+='<div class=\\'dodai-timepop__col\\' data-col=\\'0\\'>';for(var a=0;a<24;a++)h+='<button type=\\'button\\' data-h=\\''+a+'\\''+(a===v[0]?' aria-current=\\'true\\'':'')+'>'+pad(a)+'</button>';\
+h+='</div><div class=\\'dodai-timepop__col\\' data-col=\\'1\\'>';for(var b=0;b<60;b+=s)h+='<button type=\\'button\\' data-m=\\''+b+'\\''+(b===v[1]-v[1]%s?' aria-current=\\'true\\'':'')+'>'+pad(b)+'</button>';\
+m.innerHTML=h+'</div>';[].forEach.call(m.querySelectorAll('[aria-current]'),function(x){x.parentNode.scrollTop=x.offsetTop-x.parentNode.clientHeight/2+12})}\
+function open(i){close();inp=i;col=0;m=document.createElement('div');m.className='dodai-menu dodai-menu--select dodai-timepop';\
+m.setAttribute('role','dialog');m.setAttribute('aria-label','Choose time');document.body.appendChild(m);draw();\
+var r=i.getBoundingClientRect(),h=m.offsetHeight,below=innerHeight-r.bottom;\
+m.style.left=Math.min(r.left,innerWidth-m.offsetWidth-8)+'px';m.style.top=(below<h+8&&r.top>below?r.top-h-4:r.bottom+4)+'px'}\
+document.addEventListener('mousedown',function(e){var i=e.target.closest&&e.target.closest('input.dodai-input[type=time]');\
+if(i&&!i.disabled){e.preventDefault();i.focus();m&&inp===i?close():open(i);return}\
+if(m&&!m.contains(e.target))close();else if(m&&e.target.closest('button'))e.preventDefault()},true);\
+document.addEventListener('click',function(e){if(!m||!m.contains(e.target))return;var b=e.target.closest('button');if(!b)return;\
+var v=val();if(b.dataset.h!==undefined)set(+b.dataset.h,v[1]);else set(v[0],+b.dataset.m)});\
+document.addEventListener('keydown',function(e){var t=e.target,k=e.key;\
+if(m){var v=val(),s=stepm();\
+if(k==='ArrowUp'||k==='ArrowDown'){var d=k==='ArrowDown'?1:-1;if(col===0)set((v[0]+d+24)%24,v[1]);else set(v[0],(v[1]+d*s+60)%60)}\
+else if(k==='ArrowLeft')col=0;else if(k==='ArrowRight')col=1;\
+else if(k==='Enter'||k==='Escape'){close()}else if(k==='Tab'){close();return}else return;\
+e.preventDefault();e.stopImmediatePropagation();return}\
+if(t.matches&&t.matches('input.dodai-input[type=time]')&&(k==='Enter'||k===' '||(k==='ArrowDown'&&e.altKey))){e.preventDefault();open(t)}},true);\
+window.addEventListener('resize',close);document.addEventListener('scroll',function(e){if(m&&!m.contains(e.target))close()},true)\
+})();";
+
 /// Inline script: the data-table rules of gpui's `DataTable` for `.dodai-datatable` markup (a head
 /// row first, rows marked `data-trow`, `--tracks` on the table, a select-all `input[data-selall]`
 /// in the head). A click on a row selects it (`aria-selected`) and the select-all box follows
@@ -983,6 +1052,8 @@ pub fn keyboard_scripts() -> String {
         TABLE_SCRIPT,
         DATE_SCRIPT,
         SELECT_SCRIPT,
+        COMBOBOX_SCRIPT,
+        TIME_SCRIPT,
         RATING_SCRIPT,
         OVERLAY_SCRIPT,
     ]
@@ -1464,6 +1535,29 @@ mod tests {
             "'change'",
         ] {
             assert!(DATE_SCRIPT.contains(k), "date misses {k}");
+        }
+    }
+
+    #[test]
+    fn combobox_and_time_scripts_cover_their_keys() {
+        for k in [
+            "role=combobox",
+            "ArrowDown",
+            "Enter",
+            "Escape",
+            "'change'",
+            "data-opt",
+        ] {
+            assert!(COMBOBOX_SCRIPT.contains(k), "combobox misses {k}");
+        }
+        for k in [
+            "ArrowUp",
+            "ArrowLeft",
+            "Choose time",
+            "'change'",
+            "type=time",
+        ] {
+            assert!(TIME_SCRIPT.contains(k), "time misses {k}");
         }
     }
 
