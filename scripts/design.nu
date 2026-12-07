@@ -225,6 +225,13 @@ def icon-pack [system: string]: nothing -> string {
     }
 }
 
+# The Material 3 pages the Material design follows (docs/m3/refs.toml, kept current by scripts/m3.nu).
+def m3-section [system: string]: nothing -> list<string> {
+    if $system != "material" { return [] }
+    let table = (nu scripts/m3.nu spec)
+    ["## Material 3 reference" "" "Where this design follows the Material 3 spec (m3.material.io). `nu scripts/m3.nu check` tells when a page changed." "" $table ""]
+}
+
 def spec-md [system: string, base: record, themes: list<string>]: nothing -> string {
     let comps = (open dist/design/components.json)
     let src = (gpui-sources)
@@ -248,6 +255,7 @@ def spec-md [system: string, base: record, themes: list<string>]: nothing -> str
         $"Themes \(modes): ($themes | each { |t| $'`($t)`' } | str join ', ')."
         ""
         ...$sections
+        ...(m3-section $system)
         $"## Button \(($btn | length) variant/state looks\)\n\n($btn | each { |b| $'`($b)`' } | str join ', ')\n"
         $"## Surface families \(Kit, ($kits | length)\)\n\n($kits | each { |b| $'`($b)`' } | str join ', ')\n"
         $"## Charts \(($charts | length) \)\n"

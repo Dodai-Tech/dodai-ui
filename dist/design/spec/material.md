@@ -334,6 +334,47 @@ Themes (modes): `material-amber-dark`, `material-amber-light`, `material-dark`, 
 | `bar-indicator-width` | `64px` |
 | `pill` | `true` |
 
+## Material 3 reference
+
+Where this design follows the Material 3 spec (m3.material.io). `nu scripts/m3.nu check` tells when a page changed.
+
+| Material 3 page | Types | Status | Notes |
+|---|---|---|---|
+| [Progress indicators (linear, circular, wavy)](https://m3.material.io/components/progress-indicators/specs) | `ProgressBar`, `CircularProgress`, `IndeterminateBar` | partial | Flat and wavy, determinate and indeterminate. Missing: stop indicator and track gap, thickness steps beyond 4 dp on the linear bar, spec wavelength and amplitude per size. |
+| [Loading indicator](https://m3.material.io/components/loading-indicator/specs) | `LoadingIndicator` | partial | Default and contained, seven morphing shapes in gpui. The shared model shows a plain spinner, so bevy, topcoat and the other toolkits do not morph. |
+| [App bars](https://m3.material.io/components/app-bars/specs) | `TopAppBar`, `BottomAppBar`, `SearchBar` | done |  |
+| [Badges](https://m3.material.io/components/badges/specs) | `Badge`, `IconBadge` | done |  |
+| [Buttons](https://m3.material.io/components/buttons/specs) | `Button` | done |  |
+| [Button groups](https://m3.material.io/components/button-groups/specs) | `ButtonGroup` | done |  |
+| [Split button](https://m3.material.io/components/split-button/specs) | `SplitButton` | done |  |
+| [Floating action button](https://m3.material.io/components/floating-action-button/specs) | `Fab` | done |  |
+| [FAB menu](https://m3.material.io/components/fab-menu/specs) | `FabMenu` | done |  |
+| [Icon buttons](https://m3.material.io/components/icon-buttons/specs) | `IconButton` | done |  |
+| [Cards](https://m3.material.io/components/cards/specs) | `Card` | done |  |
+| [Carousel](https://m3.material.io/components/carousel/specs) | `Carousel` | done |  |
+| [Checkbox](https://m3.material.io/components/checkbox/specs) | `Checkbox` | done |  |
+| [Radio button](https://m3.material.io/components/radio-button/specs) | `Radio` | done |  |
+| [Chips](https://m3.material.io/components/chips/specs) | `Chip` | done |  |
+| [Date pickers](https://m3.material.io/components/date-pickers/specs) | `DatePicker`, `DateInput` | done |  |
+| [Dialogs](https://m3.material.io/components/dialogs/specs) | `DialogCard` | done |  |
+| [Divider](https://m3.material.io/components/divider/specs) | `Divider` | done |  |
+| [Lists](https://m3.material.io/components/lists/specs) | `ListItem` | done |  |
+| [Menus](https://m3.material.io/components/menus/specs) | `MenuItem` | done |  |
+| [Navigation bar](https://m3.material.io/components/navigation-bar/specs) | `Navigation` | done |  |
+| [Navigation rail](https://m3.material.io/components/navigation-rail/specs) | `Navigation` | done |  |
+| [Navigation drawer](https://m3.material.io/components/navigation-drawer/specs) | `ModalDrawer` | done |  |
+| [Search](https://m3.material.io/components/search/specs) | `SearchBar`, `SearchView` | done |  |
+| [Bottom sheets](https://m3.material.io/components/bottom-sheets/specs) | `Sheet` | done |  |
+| [Side sheets](https://m3.material.io/components/side-sheets/specs) | `Sheet` | done |  |
+| [Sliders](https://m3.material.io/components/sliders/specs) | `Slider` | done |  |
+| [Snackbar](https://m3.material.io/components/snackbar/specs) | `Snackbar` | done |  |
+| [Switch](https://m3.material.io/components/switch/specs) | `Switch` | done |  |
+| [Tabs](https://m3.material.io/components/tabs/specs) | `Tabs` | done |  |
+| [Text fields](https://m3.material.io/components/text-fields/specs) | `TextField` | done |  |
+| [Time pickers](https://m3.material.io/components/time-pickers/specs) | `TimeInput` | partial | Keyboard mode only; the analogue dial is missing. |
+| [Tooltips](https://m3.material.io/components/tooltips/specs) | `Tooltip` | done |  |
+| [Toolbars](https://m3.material.io/components/toolbars/specs) | `Toolbar` | done |  |
+
 ## Button (35 variant/state looks)
 
 `primary-idle`, `primary-hovered`, `primary-pressed`, `primary-focused`, `primary-disabled`, `secondary-idle`, `secondary-hovered`, `secondary-pressed`, `secondary-focused`, `secondary-disabled`, `outline-idle`, `outline-hovered`, `outline-pressed`, `outline-focused`, `outline-disabled`, `outlinesecondary-idle`, `outlinesecondary-hovered`, `outlinesecondary-pressed`, `outlinesecondary-focused`, `outlinesecondary-disabled`, `danger-idle`, `danger-hovered`, `danger-pressed`, `danger-focused`, `danger-disabled`, `scrim-idle`, `scrim-hovered`, `scrim-pressed`, `scrim-focused`, `scrim-disabled`, `ghost-idle`, `ghost-hovered`, `ghost-pressed`, `ghost-focused`, `ghost-disabled`

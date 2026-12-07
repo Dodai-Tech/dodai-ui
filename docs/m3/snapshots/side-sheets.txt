@@ -1,0 +1,164 @@
+Overview
+style
+Specs
+design_services
+Guidelines
+accessibility_new
+Accessibility
+On this page
+Tokens & specs
+Standard side sheet
+Modal side sheet
+link
+Copy link
+Link copied
+Tokens & specs
+Browse the component elements, attributes, tokens, and their values.
+Learn more about design tokens
+link
+Copy link
+Link copied
+Sheets - Side
+arrow_drop_down
+search
+expand_all
+Light, Default
+arrow_drop_down
+folder
+Enabled
+keyboard_arrow_down
+folder
+Hovered
+keyboard_arrow_down
+folder
+Focused
+keyboard_arrow_down
+folder
+Pressed (ripple)
+keyboard_arrow_down
+Close
+link
+Copy link
+Link copied
+Standard side sheet
+link
+Copy link
+Link copied
+Divider (optional)
+Headline
+Container
+Close icon button
+link
+Copy link
+Link copied
+Standard side sheet color
+Color values are implemented through
+design tokens
+Design tokens are the building blocks of all UI elements. The same tokens are used in designs, tools, and code.
+More on tokens
+. For design, this means working with color values that correspond with tokens. For implementation, a color value will be a token that references a value.
+Learn more about design tokens
+link
+Copy link
+Link copied
+Side sheet color roles used for light and dark themes:
+Outline variant
+On surface variant
+Surface
+On surface variant
+link
+Copy link
+Link copied
+Standard side sheet measurements
+link
+Copy link
+Link copied
+Side sheet padding and size measurements
+link
+Copy link
+Link copied
+Attribute
+Value
+Start/end padding
+24dp
+Padding between top elements
+12dp
+Bottom actions height
+72dp
+Bottom actions top padding
+16dp
+Bottom actions bottom padding
+24dp
+Bottom actions alignment (horizontal)
+Left
+Max-width
+400dp
+Margins (when detached)
+16dp
+link
+Copy link
+Link copied
+Modal side sheet
+link
+Copy link
+Link copied
+Back icon button (optional)
+Headline
+Container
+Close icon button
+Divider (optional)
+Action buttons (optional)
+Scrim
+link
+Copy link
+Link copied
+Modal side sheet color
+Color values are implemented through
+design tokens
+Design tokens are the building blocks of all UI elements. The same tokens are used in designs, tools, and code.
+More on tokens
+. For design, this means working with color values that correspond with tokens. For implementation, a color value will be a token that references a value.
+Learn more about design tokens
+.
+link
+Copy link
+Link copied
+Side sheet color roles used for light and dark themes:
+On surface variant
+On surface variant
+Surface container low
+On surface variant
+link
+Copy link
+Link copied
+Modal side sheet measurements
+link
+Copy link
+Link copied
+Modal side sheet padding and size measurements
+link
+Copy link
+Link copied
+Attribute
+Value
+Start/end padding
+24dp
+Start padding with icon
+16dp
+Padding between top elements
+12dp
+Bottom actions height
+72dp
+Bottom actions top padding
+16dp
+Bottom actions bottom padding
+24dp
+Bottom actions alignment (horizontal)
+Left
+Max-width
+400dp
+Margins (when detached)
+16dp
+arrow_left_alt
+Previous
+Side sheets: Overview

@@ -1,0 +1,133 @@
+Overview
+style
+Specs
+design_services
+Guidelines
+accessibility_new
+Accessibility
+arrow_forward
+On this page
+Variants
+Configurations
+Tokens & specs
+Anatomy
+Color
+Measurements
+link
+Copy link
+Link copied
+Variants
+link
+Copy link
+Link copied
+Loading indicator
+link
+Copy link
+Link copied
+Variant
+M3
+M3 Expressive
+Loading indicator
+--
+Available
+link
+Copy link
+Link copied
+Configurations
+link
+Copy link
+Link copied
+Default
+Contained
+link
+Copy link
+Link copied
+Category
+Configuration
+M3
+M3 Expressive
+Containment
+Default
+--
+Available
+Contained
+--
+Available
+link
+Copy link
+Link copied
+Tokens & specs
+link
+Copy link
+Link copied
+Loading indicators have a single token set.
+link
+Copy link
+Link copied
+Loading indicator
+arrow_drop_down
+search
+expand_all
+Light, Default
+arrow_drop_down
+folder
+Color
+keyboard_arrow_down
+folder
+Size
+keyboard_arrow_down
+folder
+Shape
+keyboard_arrow_down
+Close
+link
+Copy link
+Link copied
+Anatomy
+link
+Copy link
+Link copied
+Active indicator
+Container
+link
+Copy link
+Link copied
+Color
+link
+Copy link
+Link copied
+Default
+link
+Copy link
+Link copied
+Color values are implemented through
+design tokens
+Design tokens are the building blocks of all UI elements. The same tokens are used in designs, tools, and code.
+More on tokens
+. For designers, this means working with color values that correspond with tokens; in implementation, a color value will be a token that references a value.
+link
+Copy link
+Link copied
+Loading indicator color roles used for light and dark schemes:
+Primary
+link
+Copy link
+Link copied
+Contained
+link
+Copy link
+Link copied
+Contained loading indicator color roles used for light and dark schemes:
+On primary container
+Primary container
+link
+Copy link
+Link copied
+Measurements
+link
+Copy link
+Link copied
+To ensure sufficient margins, the size is 48dp while the shape container is 38dp
+arrow_left_alt
+Previous
+Loading indicator: Overview

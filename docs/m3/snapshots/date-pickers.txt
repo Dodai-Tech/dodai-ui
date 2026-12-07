@@ -1,0 +1,325 @@
+Overview
+style
+Specs
+design_services
+Guidelines
+accessibility_new
+Accessibility
+On this page
+Tokens & specs
+Docked date picker
+Modal date picker
+Modal date input
+Element states
+link
+Copy link
+Link copied
+Tokens & specs
+Select a component variant below to see its elements, attributes,
+tokens
+Design tokens are the building blocks of all UI elements. The same tokens are used in designs, tools, and code.
+More on tokens
+, and their values.
+link
+Copy link
+Link copied
+Date picker - Docked
+arrow_drop_down
+search
+expand_all
+Light, Default
+arrow_drop_down
+folder
+Enabled
+keyboard_arrow_down
+folder
+Disabled
+keyboard_arrow_down
+folder
+Hovered
+keyboard_arrow_down
+folder
+Focused
+keyboard_arrow_down
+folder
+Pressed (ripple)
+keyboard_arrow_down
+Close
+link
+Copy link
+Link copied
+Docked date picker
+link
+Copy link
+Link copied
+Outlined text field
+Menu button: Month selection
+Menu button: Year selection
+Icon button
+Weekdays label text
+Unselected date
+Today’s date
+Outside month date
+Text buttons
+Selected date
+Container
+link
+Copy link
+Link copied
+Outlined text field
+Menu button: Month selection (pressed)
+Menu button: Year selection (disabled)
+Header
+Menu
+Selected list item
+Unselected menu list item
+Container
+link
+Copy link
+Link copied
+Docked date picker color
+Color values are implemented through design tokens. For design, this means working with color values that correspond with tokens. For implementation, a color value will be a token that references a value.
+Learn more about design tokens
+link
+Copy link
+Link copied
+Docked date picker color roles used for light and dark themes:
+Primary
+On surface variant
+On surface variant
+On surface
+On surface
+Primary
+On surface variant
+Primary
+Surface container high
+Primary
+On primary
+link
+Copy link
+Link copied
+Docked date picker menu color roles used for light and dark themes:
+Primary
+On surface variant
+On surface
+Outline variant
+Surface container high
+Surface variant
+On surface
+link
+Copy link
+Link copied
+Docked date picker measurements
+link
+Copy link
+Link copied
+Docked date picker padding and size measurements
+link
+Copy link
+Link copied
+Docked date picker month menu padding and size measurements
+link
+Copy link
+Link copied
+Docked date picker configurations
+link
+Copy link
+Link copied
+Day selection
+Month selection
+Year selection
+link
+Copy link
+Link copied
+Modal date picker
+link
+Copy link
+Link copied
+Headline
+Supporting text
+Header
+Container
+Icon button
+Icon buttons
+Weekdays
+Today’s date
+Unselected date
+Text buttons
+Selected date
+Menu button
+Divider
+link
+Copy link
+Link copied
+Headline
+Supporting text
+Header
+Container
+Icon button
+Unselected year
+Selected year
+Text buttons
+Divider
+Menu button
+link
+Copy link
+Link copied
+Headline
+Supporting text
+Icon button
+Header
+Text button
+Icon button
+Weekdays label text
+Container
+Today’s date
+Unselected date
+In-range active indicator
+In-range date
+Month subhead
+Selected date
+Divider
+link
+Copy link
+Link copied
+Modal date picker color
+Color values are implemented through design tokens. For design, this means working with color values that correspond with tokens. For implementation, a color value will be a token that references a value.
+Learn more about design tokens
+link
+Copy link
+Link copied
+Modal date picker color roles used for light and dark themes in a day selection menu:
+On surface
+On surface variant
+Surface container high
+On surface variant
+On surface variant
+On surface
+Primary
+On surface
+Primary
+Primary
+On surface variant
+Outline variant
+link
+Copy link
+Link copied
+Modal date picker color roles used for light and dark themes in a year selection menu:
+On surface
+On surface variant
+Surface container high
+On surface variant
+On surface variant
+Primary
+Primary
+Outline variant
+On surface variant
+link
+Copy link
+Link copied
+Modal date picker range selector color roles used for light and dark themes:
+On surface
+On surface variant
+On surface variant
+Surface container high
+Primary
+On surface variant
+On surface
+Primary
+On surface
+Secondary container
+On secondary container
+Outline variant
+On surface variant
+Primary
+link
+Copy link
+Link copied
+Modal date picker measurements
+link
+Copy link
+Link copied
+Modal date picker padding and size measurements
+link
+Copy link
+Link copied
+Modal date picker year selector padding and size measurements
+link
+Copy link
+Link copied
+Modal date picker date range selector padding and size measurements
+link
+Copy link
+Link copied
+Modal date picker configurations
+link
+Copy link
+Link copied
+Single date selection
+Date range selection
+Year selection
+link
+Copy link
+Link copied
+Modal date input
+link
+Copy link
+Link copied
+Headline
+Supporting text
+Header
+Container
+Icon button
+Outlined text field
+Text buttons
+Divider
+link
+Copy link
+Link copied
+Modal date input color
+Color values are implemented through design tokens. For design, this means working with color values that correspond with tokens. For implementation, a color value will be a token that references a value.
+Learn more about design tokens
+link
+Copy link
+Link copied
+Modal date input color roles used for light and dark themes:
+On surface
+On surface variant
+Surface container high
+On surface variant
+Primary
+Primary
+Outline variant
+link
+Copy link
+Link copied
+Modal date input measurements
+link
+Copy link
+Link copied
+Modal date input padding and size measurements
+link
+Copy link
+Link copied
+Modal date input configurations
+link
+Copy link
+Link copied
+Single date input
+Date range input
+link
+Copy link
+Link copied
+Element states
+link
+Copy link
+Link copied
+States for date and year selection:
+Default (enabled)
+Disabled
+Hovered
+Focused
+Pressed (ripple)
+arrow_left_alt
+Previous
+Date pickers: Overview

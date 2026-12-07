@@ -1,0 +1,188 @@
+Overview
+style
+Specs
+design_services
+Guidelines
+accessibility_new
+Accessibility
+On this page
+Tokens & specs
+Basic dialogs
+Full-screen dialogs
+link
+Copy link
+Link copied
+Tokens & specs
+Select a component variant below to see its elements, attributes,
+tokens
+Design tokens are the building blocks of all UI elements. The same tokens are used in designs, tools, and code.
+More on tokens
+, and their values.
+link
+Copy link
+Link copied
+Dialog - Basic
+arrow_drop_down
+search
+expand_all
+Light, Default
+arrow_drop_down
+folder
+Enabled
+keyboard_arrow_down
+folder
+Hovered
+keyboard_arrow_down
+folder
+Focused
+keyboard_arrow_down
+folder
+Pressed (ripple)
+keyboard_arrow_down
+Close
+link
+Copy link
+Link copied
+Basic dialogs
+link
+Copy link
+Link copied
+Container
+Icon (optional)
+Headline (optional)
+Supporting text
+Divider (optional)
+Button label text
+Scrim
+link
+Copy link
+Link copied
+Basic dialog color
+Color values are implemented through
+design tokens
+Design tokens are the building blocks of all UI elements. The same tokens are used in designs, tools, and code.
+More on tokens
+. For design, this means working with color values that correspond with tokens. For implementation, a color value will be a token that references a value.
+Learn more about design tokens
+link
+Copy link
+Link copied
+Basic dialog color roles used for light and dark themes:
+Surface container high
+Secondary
+On surface
+On surface variant
+Primary
+Scrim
+link
+Copy link
+Link copied
+Basic dialog measurements
+link
+Copy link
+Link copied
+Basic dialog padding and size measurements
+link
+Copy link
+Link copied
+Attribute
+Value
+Container shape
+28dp corner radius
+Container height
+Dynamic
+Container width
+Min 280dp; Max 560dp
+Divider height
+1dp
+Icon size
+24dp
+Minimum width
+280dp
+Maximum width
+560dp
+Alignment with icon
+Center-aligned
+Alignment without icon
+Start-aligned
+Top/Left/right/bottom padding
+24dp
+Padding between buttons
+8dp
+Padding between title and body
+16dp
+Padding between icon and title
+16dp
+Padding between body and actions
+24dp
+link
+Copy link
+Link copied
+Full-screen dialogs
+link
+Copy link
+Link copied
+Container
+Header
+Icon (close affordance)
+Headline (optional)
+Text button
+Divider (optional)
+link
+Copy link
+Link copied
+Full-screen dialog color
+Color values are implemented through
+design tokens
+Design tokens are the building blocks of all UI elements. The same tokens are used in designs, tools, and code.
+More on tokens
+. For design, this means working with color values that correspond with tokens. For implementation, a color value will be a token that references a value.
+link
+Copy link
+Link copied
+Full-screen dialog color roles used for light and dark themes:
+Surface container high
+On surface
+On surface
+Primary
+On surface variant
+link
+Copy link
+Link copied
+Full-screen dialog measurements
+link
+Copy link
+Link copied
+Full-screen dialog padding and size measurements
+link
+Copy link
+Link copied
+Attribute
+Value
+Container shape
+0dp corner radius
+Container height
+Dynamic
+Container width
+Container width; Max 560dp
+Header height
+56dp
+Header width
+Container width
+Headline text alignment
+Start-aligned
+Divider height
+1dp
+Icon (close affordance) size
+24dp
+Bottom action bar height
+56dp
+Bottom action bar width
+Container width
+Top/left/right padding
+24dp
+Padding between elements
+8dp
+arrow_left_alt
+Previous
+Dialogs: Overview

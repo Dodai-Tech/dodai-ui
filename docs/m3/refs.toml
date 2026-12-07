@@ -1,0 +1,212 @@
+# Material 3 references: each M3 component page we follow, and the dodai types that implement it.
+# `nu scripts/m3.nu sync` fetches the spec pages into docs/m3/snapshots/; `nu scripts/m3.nu check`
+# reports when m3.material.io changed since (read the diff, update the code, then `sync`).
+# `nu scripts/m3.nu spec` prints the table that `scripts/design.nu spec` puts in the Material spec.
+base = "https://m3.material.io/components"
+
+[[component]]
+slug = "progress-indicators"
+name = "Progress indicators (linear, circular, wavy)"
+types = ["ProgressBar", "CircularProgress", "IndeterminateBar"]
+status = "partial"
+notes = "Flat and wavy, determinate and indeterminate. Missing: stop indicator and track gap, thickness steps beyond 4 dp on the linear bar, spec wavelength and amplitude per size."
+
+[[component]]
+slug = "loading-indicator"
+name = "Loading indicator"
+types = ["LoadingIndicator"]
+status = "partial"
+notes = "Default and contained, seven morphing shapes in gpui. The shared model shows a plain spinner, so bevy, topcoat and the other toolkits do not morph."
+
+[[component]]
+slug = "app-bars"
+name = "App bars"
+types = ["TopAppBar", "BottomAppBar", "SearchBar"]
+status = "done"
+
+[[component]]
+slug = "badges"
+name = "Badges"
+types = ["Badge", "IconBadge"]
+status = "done"
+
+[[component]]
+slug = "buttons"
+name = "Buttons"
+types = ["Button"]
+status = "done"
+
+[[component]]
+slug = "button-groups"
+name = "Button groups"
+types = ["ButtonGroup"]
+status = "done"
+
+[[component]]
+slug = "split-button"
+name = "Split button"
+types = ["SplitButton"]
+status = "done"
+
+[[component]]
+slug = "floating-action-button"
+name = "Floating action button"
+types = ["Fab"]
+status = "done"
+
+[[component]]
+slug = "fab-menu"
+name = "FAB menu"
+types = ["FabMenu"]
+status = "done"
+
+[[component]]
+slug = "icon-buttons"
+name = "Icon buttons"
+types = ["IconButton"]
+status = "done"
+
+[[component]]
+slug = "cards"
+name = "Cards"
+types = ["Card"]
+status = "done"
+
+[[component]]
+slug = "carousel"
+name = "Carousel"
+types = ["Carousel"]
+status = "done"
+
+[[component]]
+slug = "checkbox"
+name = "Checkbox"
+types = ["Checkbox"]
+status = "done"
+
+[[component]]
+slug = "radio-button"
+name = "Radio button"
+types = ["Radio"]
+status = "done"
+
+[[component]]
+slug = "chips"
+name = "Chips"
+types = ["Chip"]
+status = "done"
+
+[[component]]
+slug = "date-pickers"
+name = "Date pickers"
+types = ["DatePicker", "DateInput"]
+status = "done"
+
+[[component]]
+slug = "dialogs"
+name = "Dialogs"
+types = ["DialogCard"]
+status = "done"
+
+[[component]]
+slug = "divider"
+name = "Divider"
+types = ["Divider"]
+status = "done"
+
+[[component]]
+slug = "lists"
+name = "Lists"
+types = ["ListItem"]
+status = "done"
+
+[[component]]
+slug = "menus"
+name = "Menus"
+types = ["MenuItem"]
+status = "done"
+
+[[component]]
+slug = "navigation-bar"
+name = "Navigation bar"
+types = ["Navigation"]
+status = "done"
+
+[[component]]
+slug = "navigation-rail"
+name = "Navigation rail"
+types = ["Navigation"]
+status = "done"
+
+[[component]]
+slug = "navigation-drawer"
+name = "Navigation drawer"
+types = ["ModalDrawer"]
+status = "done"
+
+[[component]]
+slug = "search"
+name = "Search"
+types = ["SearchBar", "SearchView"]
+status = "done"
+
+[[component]]
+slug = "bottom-sheets"
+name = "Bottom sheets"
+types = ["Sheet"]
+status = "done"
+
+[[component]]
+slug = "side-sheets"
+name = "Side sheets"
+types = ["Sheet"]
+status = "done"
+
+[[component]]
+slug = "sliders"
+name = "Sliders"
+types = ["Slider"]
+status = "done"
+
+[[component]]
+slug = "snackbar"
+name = "Snackbar"
+types = ["Snackbar"]
+status = "done"
+
+[[component]]
+slug = "switch"
+name = "Switch"
+types = ["Switch"]
+status = "done"
+
+[[component]]
+slug = "tabs"
+name = "Tabs"
+types = ["Tabs"]
+status = "done"
+
+[[component]]
+slug = "text-fields"
+name = "Text fields"
+types = ["TextField"]
+status = "done"
+
+[[component]]
+slug = "time-pickers"
+name = "Time pickers"
+types = ["TimeInput"]
+status = "partial"
+notes = "Keyboard mode only; the analogue dial is missing."
+
+[[component]]
+slug = "tooltips"
+name = "Tooltips"
+types = ["Tooltip"]
+status = "done"
+
+[[component]]
+slug = "toolbars"
+name = "Toolbars"
+types = ["Toolbar"]
+status = "done"

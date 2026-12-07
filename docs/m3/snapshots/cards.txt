@@ -1,0 +1,174 @@
+Overview
+style
+Specs
+design_services
+Guidelines
+accessibility_new
+Accessibility
+On this page
+Tokens & specs
+Elevated card
+Filled card
+Outlined card
+Measurements
+link
+Copy link
+Link copied
+Tokens & specs
+Select a component variant below to see its elements, attributes, tokens, and their values.
+link
+Copy link
+Link copied
+Card - Elevated
+arrow_drop_down
+search
+expand_all
+Light, Default
+arrow_drop_down
+folder
+Enabled
+keyboard_arrow_down
+folder
+Disabled
+keyboard_arrow_down
+folder
+Hovered
+keyboard_arrow_down
+folder
+Focused
+keyboard_arrow_down
+folder
+Pressed (ripple)
+keyboard_arrow_down
+folder
+Dragged
+keyboard_arrow_down
+Close
+link
+Copy link
+Link copied
+Elevated card
+link
+Copy link
+Link copied
+Container
+link
+Copy link
+Link copied
+Elevated card color
+Color values are implemented through design tokens. For design, this means working with color values that correspond with tokens. For implementation, a color value will be a token that references a value.
+Learn more about design tokens
+link
+Copy link
+Link copied
+Elevated card color roles used for light and dark themes:
+Surface container low
+link
+Copy link
+Link copied
+Elevated card states
+States are visual representations used to communicate the status of a component or interactive element.
+Learn more about interaction states
+link
+Copy link
+Link copied
+Elevated card states:
+Hovered
+Focused
+Pressed
+Dragged
+Disabled
+link
+Copy link
+Link copied
+Filled card
+link
+Copy link
+Link copied
+Container
+link
+Copy link
+Link copied
+Filled card color
+Color values are implemented through design tokens. For design, this means working with color values that correspond with tokens. For implementation, a color value will be a token that references a value.
+Learn more about design tokens
+link
+Copy link
+Link copied
+Filled card color roles used for light and dark themes:
+Surface container highest
+link
+Copy link
+Link copied
+Filled card states
+States are visual representations used to communicate the status of a component or interactive element.
+Learn more about interaction states
+link
+Copy link
+Link copied
+Filled card states:
+Hovered
+Focused
+Pressed
+Dragged
+Disabled
+link
+Copy link
+Link copied
+Outlined card
+link
+Copy link
+Link copied
+Container
+Outline
+link
+Copy link
+Link copied
+Outlined card color
+Color values are implemented through design tokens. For design, this means working with color values that correspond with tokens. For implementation, a color value will be a token that references a value.
+Learn more about design tokens
+link
+Copy link
+Link copied
+Outlined card color roles used for light and dark themes:
+Surface
+Outline variant
+link
+Copy link
+Link copied
+Outlined card states
+States are visual representations used to communicate the status of a component or interactive element.
+Learn more about interaction states
+link
+Copy link
+Link copied
+Outlined card states:
+Hovered
+Focused
+Pressed
+Dragged
+Disabled
+link
+Copy link
+Link copied
+Measurements
+link
+Copy link
+Link copied
+Card padding and size measurements
+link
+Copy link
+Link copied
+Attribute
+Value
+Shape
+12dp corner radius
+Left/right padding
+16dp
+Padding between cards
+8dp max
+Label text alignment
+Start-aligned
+arrow_left_alt
+Previous
+Cards: Overview

@@ -1,6 +1,6 @@
 # Material 3 coverage (dodai-gpui)
 
-Checked against the component list at m3.material.io/components. Values come from the
+Checked against the component list at m3.material.io/components. Every page we follow is listed in `docs/m3/refs.toml` (also in the Material spec); `nu scripts/m3.nu check` compares them with the snapshots in `docs/m3/snapshots/`, and a weekly workflow opens an issue on drift. Values come from the
 `material-web` component tokens and from memory (the spec pages are JS-rendered); Expressive
 items are unverified. ✓ = implemented and spec-tested, ◐ = partly, ✗ = missing.
 
@@ -24,10 +24,10 @@ items are unverified. ✓ = implemented and spec-tested, ◐ = partly, ✗ = mis
 | Dialogs: basic, full-screen | ✓ | icon header: `DialogCard::icon` |
 | Divider | ✓ | |
 | Lists: 1/2/3 line, leading, trailing text, overline | ✓ | trailing controls (switch, checkbox) by composition |
-| Loading indicator | ✓ | |
+| Loading indicator | ◐ | gpui morphs 7 shapes, default and contained; other toolkits show a spinner |
 | Menus | ✓ | `MenuItem::icon`, `::submenu` |
 | Navigation bar, rail, drawer | ✓ | `ModalDrawer`, `Navigation::header` |
-| Progress: linear, circular, wavy | ✓ | `ProgressBar::wavy`, `CircularProgress::wavy` |
+| Progress: linear, circular, wavy | ◐ | `ProgressBar::wavy`, `CircularProgress::wavy`; stop indicator, track gap and thickness steps missing |
 | Search (docked, full-screen) | ✓ | `SearchView::recent` |
 | Sheets: bottom, side | ✓ | |
 | Sliders: continuous, discrete, range, centred, inset icon | ✓ | `Slider::centered`, `.icon` |

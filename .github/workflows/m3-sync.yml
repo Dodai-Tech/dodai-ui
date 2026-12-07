@@ -1,0 +1,30 @@
+name: Material 3 spec
+
+# Weekly: fetch the Material 3 pages listed in docs/m3/refs.toml and open an issue when one changed
+# since the snapshot in docs/m3/snapshots/ (see scripts/m3.nu).
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Nushell
+        run: |
+          curl -sSfL https://github.com/nushell/nushell/releases/latest/download/nu-$(curl -sSf https://api.github.com/repos/nushell/nushell/releases/latest | sed -n 's/.*"tag_name": "\(.*\)".*/\1/p')-x86_64-unknown-linux-gnu.tar.gz | tar xz --strip-components=1 -C /usr/local/bin --wildcards '*/nu'
+      - name: Compare with the snapshots
+        id: check
+        continue-on-error: true
+        run: nu scripts/m3.nu check | tee m3.txt
+      - name: Open an issue when a page changed
+        if: steps.check.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --title "Material 3 spec changed" --label documentation --body "$(cat m3.txt)" || gh issue create --title "Material 3 spec changed" --body "$(cat m3.txt)"

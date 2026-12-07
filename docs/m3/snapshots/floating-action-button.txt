@@ -1,0 +1,241 @@
+Overview
+style
+Specs
+design_services
+Guidelines
+accessibility_new
+Accessibility
+On this page
+Variants
+Configurations
+Tokens & specs
+Anatomy
+Color
+States
+Measurements
+Baseline tokens & specs
+link
+Copy link
+Link copied
+Variants
+link
+Copy link
+Link copied
+FAB
+Medium FAB
+Large FAB
+link
+Copy link
+Link copied
+Baseline variants
+The small FAB is still available, but no longer recommended.
+Jump to baseline specs
+link
+Copy link
+Link copied
+1. Small FAB
+link
+Copy link
+Link copied
+Variant
+M3
+M3 Expressive
+FAB
+Available
+Available
+Medium FAB
+--
+Available
+Large FAB
+Available
+Available
+Small FAB
+Available
+Not recommended.
+Use a larger size.
+link
+Copy link
+Link copied
+Configurations
+link
+Copy link
+Link copied
+In the expressive update, the
+primary
+,
+secondary
+, and
+tertiary
+set colors were renamed to
+primary container
+,
+secondary container
+, and
+tertiary container
+to match the actual color roles used. New primary, secondary, and tertiary color styles were created to match the corresponding color roles.
+View details in the color styles section
+link
+Copy link
+Link copied
+Category
+Configuration
+M3
+M3 Expressive
+Color
+Primary container, secondary container, tertiary container
+Available as primary, secondary, tertiary
+Available
+Primary. secondary, tertiary
+--
+Available
+link
+Copy link
+Link copied
+Tokens & specs
+Use the table's menu to select a token set. FAB tokens are organized by size and color.
+Learn more about design tokens
+link
+Copy link
+Link copied
+FAB - Size - Regular
+arrow_drop_down
+search
+56dp
+FAB container height
+56dp
+FAB container width
+24dp
+FAB icon size
+FAB container shape
+Close
+link
+Copy link
+Link copied
+Anatomy
+link
+Copy link
+Link copied
+1. Container
+2. Icon
+link
+Copy link
+Link copied
+Color
+Color values are implemented through design tokens. For design, this means working with color values that correspond with tokens. In implementation, a color value will be a token that references a value.
+Learn more about design tokens
+link
+Copy link
+Link copied
+Color styles
+FABs can use several combinations of
+color
+and
+on-color
+styles, such as
+primary
+and
+on-primary
+. The following color mappings provide the same legibility and functionality, so the color mapping you use depends on style alone.
+link
+Copy link
+Link copied
+Primary container & On primary container (default)
+Secondary container & On secondary container
+Tertiary container & On tertiary container
+Primary & On primary
+Secondary & On secondary
+Tertiary & On tertiary
+link
+Copy link
+Link copied
+Baseline color styles
+link
+Copy link
+Link copied
+Surface FAB color styles are still available, but no longer recommended.
+link
+Copy link
+Link copied
+Surface FABs
+link
+Copy link
+Link copied
+States
+States are visual representations used to communicate the status of a component or interactive element.
+When using a non-default color mapping for FABs, make sure the state layer color is the same as the icon color. For example, the state layer color for the
+primary
+color style should be
+md.sys.color.primary
+.
+link
+Copy link
+Link copied
+Enabled
+Hovered (8% state layer) - elevation 4
+Focused (10% state layer)
+Pressed (10% state layer)
+link
+Copy link
+Link copied
+Measurements
+link
+Copy link
+Link copied
+FAB
+link
+Copy link
+Link copied
+FAB size measurements
+FAB padding measurements
+link
+Copy link
+Link copied
+Medium FAB
+link
+Copy link
+Link copied
+Medium FAB size measurements
+Medium
+FAB padding measurements
+link
+Copy link
+Link copied
+Large FAB
+link
+Copy link
+Link copied
+Large FAB size measurements
+Large FAB padding measurements
+link
+Copy link
+Link copied
+Baseline tokens & specs
+link
+Copy link
+Link copied
+Use the table's menu to select a token set. This only includes tokens for small and surface FABs, which are both no longer recommended. It doesn't include other colors, or large or regular FABs, since those are still currently used.
+link
+Copy link
+Link copied
+FAB - Color - Surface
+arrow_drop_down
+search
+expand_all
+Light, Default
+arrow_drop_down
+folder
+Enabled
+keyboard_arrow_down
+folder
+Hovered
+keyboard_arrow_down
+folder
+Focused
+keyboard_arrow_down
+folder
+Pressed (ripple)
+keyboard_arrow_down
+Close
+arrow_left_alt
+Previous
+FABs: Overview
