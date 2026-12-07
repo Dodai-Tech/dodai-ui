@@ -2,6 +2,71 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.1] - 2026-12-07
+### ♻️  Refactor
+- drop setters the spec names differently (Knob/NumberStepper min,max; Image width,height; RangeSlider.vertical)
+- MenuItem.disabled, Column.numeric, TreeItem.expanded replace enabled/right/open; conform --extra passes with a documented toolkit-only list
+### ✨ Features
+- progress bars in the design file use each design's track, fill and outline
+- Neo-Brutalism IconButton frame is the outlined button, 80% to 14% off
+- Neo-Brutalism Segmented and NumberStepper frames follow gpui (66.7% to 28.1%, 60.0% to 18.3%)
+- Neo-Brutalism Tag text is the ink colour, as in gpui
+- the chart gallery lives in dodai-charts (scene + GALLERY, 92 charts) and topcoat draws it as a Chart component
+- a builder per spec chart over shared scene options (height, size, glow, color, variants, title, legend)
+- Sparkline and PieChart take every spec property
+- Sparkline, PieChart and every chart builder in bevy and topcoat take the spec's properties; shared enums and column maths live in dodai-core
+- every spec property of every component (768/768 by name): shared Extras for events, motion, playback, corners; real markup for the rest
+- every spec property of every component in bevy (839/839) and topcoat (768/768), incl. Follow, Live, ScrollSpy, FrostedScene, icon weight and pack, copy button; catalog ignores generated chart builders
+- the 24 behaviour and state components of the spec (AxisGizmo, Follow, Live, ResponsiveShell, …); catalog sees macro-made components with fields
+- Toggle.icons
+- LIST_SCRIPT and PAGER_SCRIPT, arrow/Home/End keys for lists and pagination like gpui
+- TREE_SCRIPT, CAROUSEL_SCRIPT, STEPPER_SCRIPT; tree leaves and carousel take focus
+- phone layout - sidebar drawer with a menu button, one-row control bar, shrinkable page grid, scrolling tabs
+- phones keep a 56px icon rail; the menu button expands it
+- wasm build loads the keyboard and overlay scripts (keyboard_scripts, one list for server and wasm)
+- custom Select dropdown, interactive Rating, date calendar popup, data-table select-all/sort/resize (SELECT/RATING/DATE/TABLE scripts)
+- every button variant reads Theme::button; hard-shadow designs shadow and sink filled buttons
+- Combobox filtering and keyboard, time picker popup
+### 🐛 Bug Fixes
+- a lifted Segmented segment is outlined and casts the hard shadow, no gap in the strip
+- Pagination frame is page 2 of 10 like gpui, so the compare grid no longer overlaps Breadcrumb
+- CircularProgress frame shows 60% with the Neo-Brutalism light track, as in gpui
+- Fab and CircularProgress frames use gpui's sizes (Fab 42% to 8%, CircularProgress 44% to 14% on Neo-Brutalism)
+- Menu and Stepper frames show gpui's items (Menu 33% to 10%, Stepper 35% to 31% on Neo-Brutalism)
+- Stepper frame uses gpui's labels (Cart, Ship, Pay); widths now match
+- Tag frame padding gives gpui's tag size
+- compare-frames converts the screenshot to sRGB so colours equal the tokens
+- Segmented frame for Dodai, Material 3 and Cyberpunk shows gpui's first chosen segment with a check and dividers
+- Cyberpunk Pagination frame as wide as gpui's (no overlap with Breadcrumb), outlined SearchBar, segmented ProgressBar via look/progress-segments
+- Cyberpunk Pagination frame as wide as gpui's (no overlap with Breadcrumb), outlined SearchBar, segmented ProgressBar via look/progress-segments
+- pagination matches gpui (outlined prev/next; bevy windows long ranges with gaps)
+- tabs draw as a capsule of pills for designs with segmented_tabs, as gpui does
+- solid buttons take the design's own Theme::button, so Dodai's outlined secondary matches gpui
+- table columns share the full width like gpui
+- phone-nav classes no longer reuse dodai-menu and dodai-scrim (they hid Menu and broke Dialog/Sheet scrims)
+- doc links in bevy/topcoat/core, dodai-charts in publish-order; feat(topcoat): OVERLAY_SCRIPT (Escape, focus trap, focus return) + class-clash test
+- Elevated and FAB wear their role's corners; hard button shadow only on sink designs
+- UiTooltip flips and stays inside the window and draws above every overlay (TOOLTIP_Z 1100); dodai_core::tooltip_origin; TooltipPopup public
+### 📚 Documentation
+- rewrite the README around the four designs, with screenshots
+- README screenshots as WebP in Git LFS, Dodai first
+- note Fusuma as the planned toolkit for the Hibari OS Linux desktop
+- add a Hibari OS section
+- Hibari OS desktop offers the Dodai designs as additional design systems
+- plan a dodai-fusuma crate
+- list dodai-fusuma in the toolkits table
+- a page for each design, linked from the README
+- regenerate
+### 🔄 CI
+- mirror the default branch and tags to Codeberg
+- skip the Git LFS pre-push check when mirroring to Codeberg
+### 🔧 Chores
+- regenerate the design specs (CI check was stale)
+- conform holds every toolkit to every gpui chart, not only the ones it defines
+- conform --extra lists public setters a toolkit has that the spec does not
+- codeberg remote is Dodai-Tech/dodai-ui
+- regenerate theme.slint
+**Full Changelog**: https://github.com/Dodai-Tech/dodai-ui/compare/v0.2.0...v0.2.1
 ## [0.2.0] - 2026-12-04
 ### ♻️  Refactor
 - move dodai-instruments to its own private repository
@@ -159,6 +224,7 @@ All notable changes to this project will be documented in this file.
 - SearchBar is control height
 - live preview cards share a top edge
 - topcoat menu divider and sub-menu opener no longer add extra space
+- depend on dodai-topcoat through the workspace so it carries a version
 ### 💄 Style
 - cargo fmt
 - cargo fmt (egui glow buttons)
@@ -172,11 +238,13 @@ All notable changes to this project will be documented in this file.
 - regenerate PARITY.md
 - drop a redundant intra-doc link target
 - bar demos use popup_placement, popup_title and popup_pinned
+- changelog for 0.2.0
 ### 🔄 CI
 - bump softprops/action-gh-release from 2 to 3 (#4)
 - bump actions/upload-artifact from 4 to 7 (#3)
 - bump actions/checkout from 4 to 7 (#1)
 - machete ignores deps used via #[path] in dodai-showcase-web
+- publish only frost, fx, spec, core, icons, gpui, shaders, topcoat and bevy
 ### 🔧 Chores
 - Gitea repo lives in the Dodai-Tech org
 - regenerate spec and parity
