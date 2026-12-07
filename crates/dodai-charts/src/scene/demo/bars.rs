@@ -433,16 +433,22 @@ enum Style {
     Exploded,
     Mono,
     Rose,
+    Half,
 }
 
 fn tile_pie(c: &mut Canvas<'_>, st: Style, cx: f32, cy: f32, r: f32) {
     let t = c.t;
     let vals = [56.5, 25.5, 18.0];
     let total: f32 = vals.iter().sum();
-    let mut a0 = -TAU / 4.0;
+    let half = st == Style::Half;
+    let (mut a0, span) = if half {
+        (-TAU / 2.0, TAU / 2.0)
+    } else {
+        (-TAU / 4.0, TAU)
+    };
     let sep = t.palette.background;
     for (i, v) in vals.iter().enumerate() {
-        let sweep = v / total * TAU;
+        let sweep = v / total * span;
         let a1 = a0 + sweep;
         let mid = (a0 + a1) / 2.0;
         let (mut ctr, mut rr) = ((cx, cy), r);
@@ -470,7 +476,7 @@ fn tile_pie(c: &mut Canvas<'_>, st: Style, cx: f32, cy: f32, r: f32) {
 
 /// Pie variants.
 pub(super) fn pies(t: &Theme, w: f32) -> Plot {
-    let mut c = Canvas::new(t, w, 470.0);
+    let mut c = Canvas::new(t, w, 700.0);
     let items = [
         ("Classic", Style::Classic, true),
         ("Flush slices", Style::Flush, true),
@@ -478,6 +484,7 @@ pub(super) fn pies(t: &Theme, w: f32) -> Plot {
         ("Exploded", Style::Exploded, false),
         ("Monochrome", Style::Mono, false),
         ("Rose", Style::Rose, false),
+        ("Half pie", Style::Half, false),
     ];
     let cell = w / 3.0;
     for (n, (name, st, legend)) in items.iter().enumerate() {
@@ -509,9 +516,9 @@ pub(super) fn pies(t: &Theme, w: f32) -> Plot {
 
 /// Donut variants.
 pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
-    let mut c = Canvas::new(t, w, 470.0);
+    let mut c = Canvas::new(t, w, 700.0);
     let cell = w / 3.0;
-    let vals = [47.2, 36.7, 16.0];
+    let three = [47.2, 36.7, 16.0];
     let items = [
         ("Centre value", 0.30, false, "6"),
         ("Thin ring", 0.09, false, "100"),
@@ -519,6 +526,8 @@ pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
         ("Segmented", 0.28, true, "100"),
         ("HUD ring", 0.1, false, "4"),
         ("Half donut", 0.3, false, "68%"),
+        ("Three-quarter", 0.22, false, "72"),
+        ("Monochrome", 0.4, false, ""),
     ];
     for (n, (name, thick, seg, center)) in items.iter().enumerate() {
         let (col, row) = (n % 3, n / 3);
@@ -526,11 +535,26 @@ pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
         let cy = 100.0 + row as f32 * 230.0;
         let r = 72.0;
         let half = *name == "Half donut";
-        let (start, span) = if half {
-            (-TAU / 2.0, TAU / 2.0)
-        } else {
-            (-TAU / 4.0, TAU)
+        let (start, span) = match *name {
+            "Half donut" => (-TAU / 2.0, TAU / 2.0),
+            "Three-quarter" => (TAU * 0.625, TAU * 0.75),
+            _ => (-TAU / 4.0, TAU),
         };
+        let vals: &[f32] = match *name {
+            "Three-quarter" => &[72.0, 28.0],
+            "Monochrome" => &[40.0, 25.0, 18.0, 11.0, 6.0],
+            _ => &three,
+        };
+        let colour = |i: usize| match *name {
+            "Three-quarter" if i == 0 => t.palette.success,
+            "Three-quarter" => t.palette.border,
+            "Monochrome" => t
+                .palette
+                .secondary
+                .mix(t.palette.background, i as f32 * 0.17),
+            _ => c.series(i),
+        };
+        let cols: Vec<_> = (0..vals.len()).map(colour).collect();
         let total: f32 = vals.iter().sum();
         let mut a0 = start;
         for (i, v) in vals.iter().enumerate() {
@@ -543,7 +567,7 @@ pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
                 for k in k0..k1 {
                     let b0 = start + span * k as f32 / n as f32;
                     c.wedge(
-                        c.series(i),
+                        cols[i],
                         (cx, cy),
                         r * (1.0 - thick),
                         r,
@@ -553,7 +577,7 @@ pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
                 }
             } else {
                 c.wedge(
-                    c.series(i),
+                    cols[i],
                     (cx, cy),
                     r * (1.0 - thick),
                     r,
