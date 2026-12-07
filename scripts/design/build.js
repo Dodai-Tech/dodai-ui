@@ -1268,9 +1268,22 @@ function buildSystem(sys, label) {
       vec.fills = [];
       vec.strokes = [solid(l.color)];
       vec.strokeWeight = l.width;
-      vec.strokeCap = 'ROUND';
+      vec.strokeCap = l.dash > 0 ? 'NONE' : 'ROUND';
       vec.strokeJoin = 'ROUND';
+      if (l.dash > 0) vec.dashPattern = [l.dash, l.dash];
       box.appendChild(vec);
+    }
+    // Chart text, placed by its anchor (the box is the plot's own size: no auto layout).
+    for (const l of plot.texts ?? []) {
+      const tx = figma.createText();
+      tx.fontName = { family: 'Inter', style: 'Regular' };
+      tx.fontSize = l.size;
+      tx.characters = l.text;
+      tx.fills = [solid(l.color)];
+      const x = l.anchor === 'start' ? l.x : l.anchor === 'middle' ? l.x - tx.width / 2 : l.x - tx.width;
+      tx.x = x;
+      tx.y = l.y - tx.height / 2;
+      box.appendChild(tx);
     }
     tile.appendChild(box);
     tile.appendChild(text(plot.title || plot.section, 12, 'color/text-muted'));

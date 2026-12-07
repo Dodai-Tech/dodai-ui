@@ -480,13 +480,33 @@ pub fn view(node: &Demo, cx: Cx) -> Element {
         }
         Demo::Plot(p) => rsx! {
             svg { width: "{p.w}", height: "{p.h}", view_box: "0 0 {p.w} {p.h}", style: "flex:none",
+                for f in p.fills.iter() {
+                    polygon { fill: "{f.color.to_css()}", points: "{svg_points(&f.points)}" }
+                }
                 for l in p.lines.iter() {
                     polyline {
                         fill: "none",
                         stroke: "{l.color.to_css()}",
                         stroke_width: "{l.width}",
                         stroke_linejoin: "round",
+                        stroke_linecap: if l.dash > 0.0 { "butt" } else { "round" },
+                        stroke_dasharray: if l.dash > 0.0 { format!("{0} {0}", l.dash) } else { String::new() },
                         points: "{svg_points(&l.points)}",
+                    }
+                }
+                for l in p.texts.iter() {
+                    text {
+                        x: "{l.x}",
+                        y: "{l.y}",
+                        font_size: "{l.size}",
+                        fill: "{l.color.to_css()}",
+                        text_anchor: match l.anchor {
+                            dodai_showcase_model::plot::Anchor::Start => "start",
+                            dodai_showcase_model::plot::Anchor::Middle => "middle",
+                            dodai_showcase_model::plot::Anchor::End => "end",
+                        },
+                        dominant_baseline: "central",
+                        "{l.text}"
                     }
                 }
             }

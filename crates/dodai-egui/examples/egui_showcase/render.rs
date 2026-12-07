@@ -587,10 +587,28 @@ pub fn view(ui: &mut Ui, node: &Node, cx: &mut Cx) {
             }
             for l in &pl.lines {
                 let pts = l.points.iter().map(at).collect::<Vec<_>>();
-                ui.painter().add(egui::Shape::line(
-                    pts,
-                    Stroke::new(l.width, color32(l.color)),
-                ));
+                let stroke = Stroke::new(l.width, color32(l.color));
+                if l.dash > 0.0 {
+                    ui.painter()
+                        .extend(egui::Shape::dashed_line(&pts, stroke, l.dash, l.dash));
+                } else {
+                    ui.painter().add(egui::Shape::line(pts, stroke));
+                }
+            }
+            for l in &pl.texts {
+                use dodai_showcase_model::plot::Anchor;
+                let align = match l.anchor {
+                    Anchor::Start => egui::Align2::LEFT_CENTER,
+                    Anchor::Middle => egui::Align2::CENTER_CENTER,
+                    Anchor::End => egui::Align2::RIGHT_CENTER,
+                };
+                ui.painter().text(
+                    at(&(l.x, l.y)),
+                    align,
+                    &l.text,
+                    egui::FontId::proportional(l.size),
+                    color32(l.color),
+                );
             }
         }
         Node::Select {

@@ -41,6 +41,16 @@ impl<M> iced::widget::canvas::Program<M> for PlotView {
     ) -> Vec<iced::widget::canvas::Geometry> {
         use iced::widget::canvas::{Frame, Path, Stroke};
         let mut frame = Frame::new(renderer, bounds.size());
+        for f in &self.0.fills {
+            let mut pts = f.points.iter().map(|(x, y)| iced::Point::new(*x, *y));
+            let Some(first) = pts.next() else { continue };
+            let path = Path::new(|b| {
+                b.move_to(first);
+                pts.for_each(|p| b.line_to(p));
+                b.close();
+            });
+            frame.fill(&path, dodai_iced::color(f.color));
+        }
         for l in &self.0.lines {
             let mut pts = l.points.iter().map(|(x, y)| iced::Point::new(*x, *y));
             let Some(first) = pts.next() else { continue };
@@ -54,6 +64,23 @@ impl<M> iced::widget::canvas::Program<M> for PlotView {
                     .with_color(dodai_iced::color(l.color))
                     .with_width(l.width),
             );
+        }
+        for l in &self.0.texts {
+            use dodai_showcase_model::plot::Anchor;
+            frame.fill_text(iced::widget::canvas::Text {
+                content: l.text.clone(),
+                position: iced::Point::new(l.x, l.y),
+                color: dodai_iced::color(l.color),
+                size: iced::Pixels(l.size),
+                align_x: match l.anchor {
+                    Anchor::Start => iced::alignment::Horizontal::Left,
+                    Anchor::Middle => iced::alignment::Horizontal::Center,
+                    Anchor::End => iced::alignment::Horizontal::Right,
+                }
+                .into(),
+                align_y: iced::alignment::Vertical::Center,
+                ..Default::default()
+            });
         }
         vec![frame.into_geometry()]
     }

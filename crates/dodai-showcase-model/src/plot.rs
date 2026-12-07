@@ -6,7 +6,7 @@
 use dodai_core::motion::{Easing, Pose};
 use dodai_core::{Color, Theme};
 
-pub use dodai_charts::scene::{Line, Plot, Poly};
+pub use dodai_charts::scene::{Anchor, Label, Line, Plot, Poly};
 
 /// Maps data coordinates (`x` in `0..=1`, `y` in `lo..=hi`) to a padded pixel box.
 #[derive(Debug, Clone, Copy)]

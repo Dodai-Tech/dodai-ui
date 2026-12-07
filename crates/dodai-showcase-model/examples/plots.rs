@@ -39,19 +39,36 @@ fn plot_json(title: &str, section: &str, p: &Plot) -> String {
         .iter()
         .map(|l| {
             format!(
-                "{{\"color\":{},\"width\":{:.1},\"points\":{}}}",
+                "{{\"color\":{},\"width\":{:.1},\"dash\":{:.1},\"points\":{}}}",
                 rgba(l.color),
                 l.width,
+                l.dash,
                 pts(&l.points)
             )
         })
         .collect();
+    let texts: Vec<String> = p
+        .texts
+        .iter()
+        .map(|l| {
+            let anchor = match l.anchor {
+                dodai_charts::scene::Anchor::Start => "start",
+                dodai_charts::scene::Anchor::Middle => "middle",
+                dodai_charts::scene::Anchor::End => "end",
+            };
+            format!(
+                "{{\"text\":{:?},\"x\":{:.1},\"y\":{:.1},\"size\":{:.1},\"color\":{},\"anchor\":\"{anchor}\"}}",
+                l.text, l.x, l.y, l.size, rgba(l.color)
+            )
+        })
+        .collect();
     format!(
-        "{{\"title\":{title:?},\"section\":{section:?},\"w\":{:.0},\"h\":{:.0},\"fills\":[{}],\"lines\":[{}]}}",
+        "{{\"title\":{title:?},\"section\":{section:?},\"w\":{:.0},\"h\":{:.0},\"fills\":[{}],\"lines\":[{}],\"texts\":[{}]}}",
         p.w,
         p.h,
         fills.join(","),
-        lines.join(",")
+        lines.join(","),
+        texts.join(",")
     )
 }
 
@@ -62,7 +79,8 @@ fn collect(n: &Node, section: &str, out: &mut Vec<String>) {
             let mut i = 0;
             while i < s.items.len() {
                 if let Node::Plot(p) = &s.items[i] {
-                    let title = match s.items.get(i + 1) {
+                    // The heading above the chart, if it has one.
+                    let title = match i.checked_sub(1).and_then(|k| s.items.get(k)) {
                         Some(Node::Text(t, _)) => t.clone(),
                         _ => String::new(),
                     };

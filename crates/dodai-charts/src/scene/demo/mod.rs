@@ -6,10 +6,14 @@ use super::Plot;
 use dodai_core::Theme;
 
 mod bars;
+mod dash;
 mod dist;
 mod fields;
+mod flows;
+mod market;
 mod parts;
 mod series;
+mod status;
 mod trends;
 
 /// One chart of a section, with an optional heading above it.
@@ -127,6 +131,91 @@ pub const SECTIONS: &[Entry] = &[
         note: "Big volcanic eruptions since 1800: bubble area the volume thrown out (km³ of rock and ash, approximate), coloured by region. Click a region to hide it.",
         hint: "Hover a bubble · click a group to hide it",
         build: |t, _, w| one(series::bubble_timeline(t, w)),
+    },
+    Entry {
+        title: "Bar",
+        note: "",
+        hint: "Hover a bar",
+        build: |t, _, w| one(bars::bar(t, w)),
+    },
+    Entry {
+        title: "Bullet",
+        note: "",
+        hint: "",
+        build: |t, _, w| one(bars::bullet(t, w)),
+    },
+    Entry {
+        title: "Paired bars",
+        note: "",
+        hint: "",
+        build: |t, _, w| {
+            vec![Block {
+                heading: "Paired bars",
+                plot: bars::paired(t, w),
+            }]
+        },
+    },
+    Entry {
+        title: "Lollipop · Dumbbell",
+        note: "",
+        hint: "",
+        build: |t, _, w| vec![
+            Block {
+                heading: "Lollipop",
+                plot: bars::lollipop(t, w),
+            },
+            Block {
+                heading: "Dumbbell",
+                plot: bars::dumbbell(t, w),
+            },
+        ],
+    },
+    Entry {
+        title: "Slope",
+        note: "",
+        hint: "Hover a line",
+        build: |t, _, w| {
+            vec![Block {
+                heading: "Slope",
+                plot: bars::slope(t, w),
+            }]
+        },
+    },
+    Entry {
+        title: "Bump",
+        note: "Standings by week: who overtook whom. Hover a week for the table.",
+        hint: "",
+        build: |t, _, w| one(bars::bump(t, w)),
+    },
+    Entry {
+        title: "Radar",
+        note: "",
+        hint: "",
+        build: |t, _, w| one(bars::radar(t, w)),
+    },
+    Entry {
+        title: "Pareto",
+        note: "Support tickets by cause; the first few make 80 % of the work.",
+        hint: "Hover a bar",
+        build: |t, _, w| one(bars::pareto(t, w)),
+    },
+    Entry {
+        title: "Diverging bars",
+        note: "Survey answers around neutral; split 2.5 puts neutral across the centre.",
+        hint: "Hover a segment",
+        build: |t, _, w| bars::diverging(t, w),
+    },
+    Entry {
+        title: "Pie",
+        note: "",
+        hint: "",
+        build: |t, _, w| one(bars::pies(t, w)),
+    },
+    Entry {
+        title: "Donut",
+        note: "",
+        hint: "",
+        build: |t, _, w| one(bars::donuts(t, w)),
     },
     Entry {
         title: "Treemap",
@@ -329,89 +418,124 @@ pub const SECTIONS: &[Entry] = &[
         build: |t, _, w| one(fields::time_scatter(t, w)),
     },
     Entry {
-        title: "Bar",
+        title: "Sankey",
         note: "",
-        hint: "Hover a bar",
-        build: |t, _, w| one(bars::bar(t, w)),
+        hint: "Hover a node or a flow",
+        build: |t, _, w| flows::blocks(flows::sankey(t, w), "Sankey"),
     },
     Entry {
-        title: "Bullet",
-        note: "",
-        hint: "",
-        build: |t, _, w| one(bars::bullet(t, w)),
+        title: "Split flow",
+        note: "Where 100 litres of rain falling on a paved city go (a typical urban water balance, rounded).",
+        hint: "Hover a block",
+        build: |t, _, w| one(flows::split_flow(t, w)),
     },
     Entry {
-        title: "Paired bars",
-        note: "",
-        hint: "",
-        build: |t, _, w| {
-            vec![Block {
-                heading: "Paired bars",
-                plot: bars::paired(t, w),
-            }]
-        },
+        title: "Chord",
+        note: "Customers moving between plans over a year.",
+        hint: "Hover a group",
+        build: |t, _, w| one(flows::chord(t, w)),
     },
     Entry {
-        title: "Lollipop · Dumbbell",
-        note: "",
-        hint: "",
-        build: |t, _, w| vec![
-            Block {
-                heading: "Lollipop",
-                plot: bars::lollipop(t, w),
-            },
-            Block {
-                heading: "Dumbbell",
-                plot: bars::dumbbell(t, w),
-            },
-        ],
+        title: "Arc diagram",
+        note: "The same team links with everyone in a row.",
+        hint: "Hover a node",
+        build: |t, _, w| one(flows::arc_diagram(t, w)),
     },
     Entry {
-        title: "Slope",
-        note: "",
-        hint: "Hover a line",
-        build: |t, _, w| {
-            vec![Block {
-                heading: "Slope",
-                plot: bars::slope(t, w),
-            }]
-        },
-    },
-    Entry {
-        title: "Bump",
-        note: "Standings by week: who overtook whom. Hover a week for the table.",
-        hint: "",
-        build: |t, _, w| one(bars::bump(t, w)),
-    },
-    Entry {
-        title: "Radar",
+        title: "Funnel",
         note: "",
         hint: "",
-        build: |t, _, w| one(bars::radar(t, w)),
+        build: |t, _, w| flows::blocks(flows::funnel(t, w), "Conversion funnel"),
     },
     Entry {
-        title: "Pareto",
-        note: "Support tickets by cause; the first few make 80 % of the work.",
-        hint: "Hover a bar",
-        build: |t, _, w| one(bars::pareto(t, w)),
-    },
-    Entry {
-        title: "Diverging bars",
-        note: "Survey answers around neutral; split 2.5 puts neutral across the centre.",
-        hint: "Hover a segment",
-        build: |t, _, w| bars::diverging(t, w),
-    },
-    Entry {
-        title: "Pie",
+        title: "Waterfall",
         note: "",
         hint: "",
-        build: |t, _, w| one(bars::pies(t, w)),
+        build: |t, _, w| flows::blocks(flows::waterfall(t, w), "Revenue bridge"),
     },
     Entry {
-        title: "Donut",
+        title: "Candlestick",
         note: "",
         hint: "",
-        build: |t, _, w| one(bars::donuts(t, w)),
+        build: |t, _, w| market::candlestick(t, w),
+    },
+    Entry {
+        title: "Renko",
+        note: "",
+        hint: "",
+        build: |t, _, w| flows::blocks(market::renko(t, w), "Renko · 2.0 bricks"),
+    },
+    Entry {
+        title: "Order book depth",
+        note: "",
+        hint: "",
+        build: |t, _, w| flows::blocks(market::depth(t, w), "Order book depth"),
+    },
+    Entry {
+        title: "Secondary axis",
+        note: "",
+        hint: "",
+        build: |t, _, w| flows::blocks(market::secondary(t, w), "Secondary y axis"),
+    },
+    Entry {
+        title: "Chart stack",
+        note: "",
+        hint: "",
+        build: |t, _, w| one(market::stack(t, w)),
+    },
+    Entry {
+        title: "Gantt",
+        note: "",
+        hint: "",
+        build: |t, _, w| flows::blocks(market::gantt(t, w), "Release plan"),
+    },
+    Entry {
+        title: "Slot grid",
+        note: "A radio channel plan: click a channel to exclude it from use (again to bring it back).",
+        hint: "",
+        build: |t, _, w| one(status::slot_grid(t, w)),
+    },
+    Entry {
+        title: "Status strip",
+        note: "A day of health in one strip: a short warning and an outage.",
+        hint: "Hover a span",
+        build: |t, _, w| one(status::status_strip(t, w)),
+    },
+    Entry {
+        title: "Bucket bar",
+        note: "Radios by retry rate, worst left; only the 5–10 % bucket holds one.",
+        hint: "Hover a bucket",
+        build: |t, _, w| one(status::bucket_bar(t, w)),
+    },
+    Entry {
+        title: "Stage bars",
+        note: "Connection success per step: it fades to amber below 95 % and to red at 80 %.",
+        hint: "Hover a stage",
+        build: |t, _, w| one(status::stage_bars(t, w)),
+    },
+    Entry {
+        title: "Gradient scale",
+        note: "Signal strength in dBm: weak on the left, strong on the right.",
+        hint: "Hover the scale",
+        build: |t, _, w| one(status::gradient_scale(t, w)),
+    },
+    Entry {
+        title: "KPI tile",
+        note: "",
+        hint: "",
+        build: |t, _, w| one(status::kpi_tiles(t, w)),
+    },
+    Entry {
+        title: "Live throughput",
+        note: "A network speed test in the netrunner style: each transfer fills its own window during its phase. Stock Sparkline (peak guide), Bullet (clean scale, peak tick), LineChart (axis titles), Stepper and Panel only.",
+        hint: "",
+        build: |t, now, w| one(dash::live_throughput(t, w, now)),
+    },
+    Entry {
+        title: "Network overview",
+        note: "",
+        hint: "",
+        build: |t, _, w| one(dash::network_overview(t, w)),
     },
 ];
 

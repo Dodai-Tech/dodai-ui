@@ -257,10 +257,10 @@ pub(super) fn radar(t: &Theme, w: f32) -> Plot {
         let p: Vec<(f32, f32)> = (0..5).map(|i| at(i, ring)).collect();
         c.outline(g, 1.0, p);
     }
-    for i in 0..5 {
+    for (i, name) in axes.iter().enumerate() {
         c.line(g, 1.0, vec![ctr, at(i, 1.0)]);
         let p = at(i, 1.12);
-        c.text(axes[i], p.0, p.1, c.fs(), t.palette.text, Anchor::Middle);
+        c.text(*name, p.0, p.1, c.fs(), t.palette.text, Anchor::Middle);
     }
     for (k, vals) in [[0.92, 0.62, 0.45, 0.35, 0.6], [0.7, 0.95, 0.28, 0.9, 0.3]]
         .iter()

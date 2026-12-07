@@ -558,9 +558,9 @@ pub fn view(node: &Node, r: &R) -> String {
                 .iter()
                 .map(|l| {
                     let anchor = match l.anchor {
-                        dodai_charts::scene::Anchor::Start => "start",
-                        dodai_charts::scene::Anchor::Middle => "middle",
-                        dodai_charts::scene::Anchor::End => "end",
+                        dodai_showcase_model::plot::Anchor::Start => "start",
+                        dodai_showcase_model::plot::Anchor::Middle => "middle",
+                        dodai_showcase_model::plot::Anchor::End => "end",
                     };
                     format!(
                         "<text x=\"{:.1}\" y=\"{:.1}\" font-size=\"{}\" fill=\"{}\" text-anchor=\"{anchor}\" dominant-baseline=\"central\" style=\"font-family:inherit\">{}</text>",

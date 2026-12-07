@@ -9,6 +9,11 @@ use std::{fs, path::Path};
 /// `(file under a crate's src, text on the line, why a literal is right here)`.
 const ALLOWED: &[(&str, &str, &str)] = &[
     (
+        "dodai-charts/src/scene/kit.rs",
+        "Color::rgba(r, gr, b, 255)",
+        "a named gradient's stop is data, not a design colour",
+    ),
+    (
         "dodai-gpui/src/nav.rs",
         "gpui::transparent_black()",
         "no fill",
