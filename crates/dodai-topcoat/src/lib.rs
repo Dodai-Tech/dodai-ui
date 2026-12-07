@@ -502,8 +502,8 @@ pub fn theme_vars(t: &Theme) -> String {
     v("hard-shadow", format!("{}px", t.effects.hard_shadow));
     // The tune's shadow direction.
     let (hx, hy) = t.hard_offset().unwrap_or((0.0, 0.0));
-    // A design with a hard shadow gives filled buttons one (and sinks them into it on hover).
-    let hard = t.hard_offset().is_some();
+    // A design whose buttons sink into a hard shadow gives filled buttons one (and sinks them into it on hover).
+    let hard = t.look().sink && t.hard_offset().is_some();
     v(
         "btn-hard-filter",
         if hard {
@@ -611,16 +611,23 @@ pub fn kit_vars(t: &Theme) -> String {
             "0 0 0 0 transparent".to_string()
         }
     };
+    let soft = "0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15)".to_string();
     let lift = if let Some((hx, hy)) = t.hard_offset() {
         format!("{hx}px {hy}px 0 {}", t.hard_shadow_color().to_css())
     } else {
-        "0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15)".to_string()
+        soft.clone()
     };
     for kit in Kit::all() {
         let n = kit.name();
         let st = t.kit(kit, false);
+        // Buttons wear the hard shadow only on designs that sink into it.
+        let button_like = matches!(kit, Kit::Fab { .. } | Kit::Elevated);
         let shadow = if st.lift {
-            lift.as_str()
+            if button_like && !t.look().sink {
+                soft.as_str()
+            } else {
+                lift.as_str()
+            }
         } else {
             "0 0 0 0 transparent"
         };
@@ -635,10 +642,17 @@ pub fn kit_vars(t: &Theme) -> String {
             st.padding.0,
             st.padding.1,
             glow(st.glow),
-            if st.pill && t.shape.kind() == ShapeKind::Rounded {
-                "9999px"
+            if let Some(role) = match kit {
+                Kit::Fab { .. } => Some(dodai_core::ShapeRole::Fab),
+                Kit::Elevated => Some(dodai_core::ShapeRole::Button),
+                _ => None,
+            } {
+                // These wear their own role's corners, as the buttons do.
+                format!("{}px", t.role_shape(role).radius.min(9999.0))
+            } else if st.pill && t.shape.kind() == ShapeKind::Rounded {
+                "9999px".to_string()
             } else {
-                "var(--dodai-radius)"
+                "var(--dodai-radius)".to_string()
             },
         );
         if kit_hovers(kit) {
