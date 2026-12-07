@@ -849,7 +849,7 @@ window.addEventListener('resize',close);document.addEventListener('scroll',funct
 })();";
 
 /// Inline script: filtering and keyboard for `input[role=combobox]` followed by a `[role=listbox]`
-/// of `[role=option][data-opt]` rows (what [`Combobox`](crate::Combobox) renders). Focus or typing
+/// of `[role=option][data-opt]` rows (what `Combobox` renders). Focus or typing
 /// opens the list and hides the rows that do not contain the text (case-insensitive); Arrow
 /// Down/Up move the highlight, Enter or a click puts the option in the field (bubbling `input`
 /// and `change`), Escape and leaving the field close it. Same rules as gpui's `Combobox`.

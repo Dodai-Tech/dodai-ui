@@ -692,3 +692,9 @@ figure{position:relative}
 .dodai-selection-marker { position: absolute; inset: 0; pointer-events: none; border-radius: var(--dodai-radius); background: var(--dodai-primary); opacity: 0.16; }
 [data-icons].dodai-switch>.dodai-switch__box::after{content:"\2715";display:grid;place-items:center;font-size:10px;line-height:1;color:var(--dodai-surface)}
 [data-icons].dodai-switch>input:checked+.dodai-switch__box::after{content:"\2713"}
+.dodai-opt--on{background:var(--dodai-selection)}
+.dodai-timepop{display:flex;gap:var(--dodai-space-sm);padding:var(--dodai-space-sm);width:max-content}
+.dodai-timepop__col{display:flex;flex-direction:column;max-height:216px;overflow-y:auto;position:relative}
+.dodai-timepop__col button{width:48px;height:32px;flex:none;border:0;background:none;color:var(--dodai-text);font:inherit;border-radius:var(--dodai-inner-radius);cursor:pointer}
+.dodai-timepop__col button:hover{background:var(--dodai-selection)}
+.dodai-timepop__col button[aria-current]{background:var(--dodai-primary);color:var(--dodai-on-primary)}
