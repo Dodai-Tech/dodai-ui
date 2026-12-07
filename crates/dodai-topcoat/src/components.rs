@@ -7757,7 +7757,7 @@ mod tests {
         );
         assert_eq!(
             page(|c| Rating::new(3.0).max(4).html(c))
-                .matches("<svg")
+                .matches("data-star")
                 .count(),
             4
         );

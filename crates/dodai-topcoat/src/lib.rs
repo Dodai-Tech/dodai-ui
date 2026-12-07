@@ -752,6 +752,147 @@ if(rtl&&(k==='ArrowLeft'||k==='ArrowRight'))k=k==='ArrowLeft'?'ArrowRight':'Arro
 var t=(k==='ArrowUp'||k==='ArrowRight')?b[1]:(k==='ArrowDown'||k==='ArrowLeft')?b[0]:null;\
 if(!t||t.disabled)return;e.preventDefault();t.click()})})();";
 
+/// Inline script: a month calendar for every `input.dodai-input[type=date]`, in place of the
+/// browser's. A press on the field, Enter, Space or Alt+Arrow Down opens it under the field
+/// (Monday first, as `dodai_core::calendar::month_grid`); arrows move a day or a week,
+/// Page Up/Down a month, Home/End the week, Enter or a click picks (the input gets `YYYY-MM-DD`,
+/// a bubbling `input` and `change`), Escape and Tab close. Typing into the field still works.
+/// Load once per page.
+pub const DATE_SCRIPT: &str = "(function(){\
+var m=null,inp=null,cur=null,Mn=['January','February','March','April','May','June','July','August','September','October','November','December'];\
+function pad(n){return (n<10?'0':'')+n}\
+function iso(d){return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}\
+function U(y,mo,d){return new Date(Date.UTC(y,mo,d))}\
+function close(){if(m){m.remove();m=null;inp=null}}\
+function pick(){var i=inp,v=iso(cur);close();i.value=v;\
+i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));i.focus()}\
+function draw(){var y=cur.getUTCFullYear(),mo=cur.getUTCMonth(),sel=inp.value,lead=(U(y,mo,1).getUTCDay()+6)%7,\
+n=U(y,mo+1,0).getUTCDate(),h='<div class=\"dodai-cal\"><div class=\"dodai-datepop__head\"><button type=\"button\" data-cal=\"-1\" aria-label=\"Previous month\">\\u2039</button><strong>'+Mn[mo]+' '+y+'</strong><button type=\"button\" data-cal=\"1\" aria-label=\"Next month\">\\u203a</button></div><div class=\"dodai-cal__grid\">';\
+['Mo','Tu','We','Th','Fr','Sa','Su'].forEach(function(w){h+='<span class=\"dodai-caption\">'+w+'</span>'});\
+for(var i=0;i<lead;i++)h+='<span></span>';\
+for(var d=1;d<=n;d++){var s=y+'-'+pad(mo+1)+'-'+pad(d);\
+h+='<button type=\"button\" data-day=\"'+d+'\"'+(s===sel?' aria-current=\"date\"':'')+(d===cur.getUTCDate()?' class=\"dodai-datepop__cur\"':'')+'>'+d+'</button>'}\
+m.innerHTML=h+'</div></div>'}\
+function move(f){cur=f(cur);draw()}\
+function open(i){close();inp=i;var p=(i.value||'').split('-').map(Number);\
+cur=p.length===3&&p[0]?U(p[0],p[1]-1,p[2]):U(new Date().getFullYear(),new Date().getMonth(),new Date().getDate());\
+m=document.createElement('div');m.className='dodai-menu dodai-menu--select dodai-datepop';m.setAttribute('role','dialog');\
+m.setAttribute('aria-label','Choose date');document.body.appendChild(m);draw();\
+var r=i.getBoundingClientRect(),h=m.offsetHeight,below=innerHeight-r.bottom;\
+m.style.left=Math.min(r.left,innerWidth-m.offsetWidth-8)+'px';m.style.top=(below<h+8&&r.top>below?r.top-h-4:r.bottom+4)+'px'}\
+document.addEventListener('mousedown',function(e){var i=e.target.closest&&e.target.closest('input.dodai-input[type=date]');\
+if(i&&!i.disabled){e.preventDefault();i.focus();m&&inp===i?close():open(i);return}\
+if(m&&!m.contains(e.target))close();else if(m&&e.target.closest('button'))e.preventDefault()},true);\
+document.addEventListener('click',function(e){if(!m||!m.contains(e.target))return;var b=e.target.closest('button');if(!b)return;\
+if(b.dataset.cal){var y=cur.getUTCFullYear(),mo=cur.getUTCMonth()+ +b.dataset.cal,d=cur.getUTCDate();\
+cur=U(y,mo,Math.min(d,U(y,mo+1,0).getUTCDate()));draw()}else if(b.dataset.day){cur=U(cur.getUTCFullYear(),cur.getUTCMonth(),+b.dataset.day);pick()}});\
+document.addEventListener('keydown',function(e){var t=e.target,k=e.key;\
+if(m){var D=function(n){return function(c){return U(c.getUTCFullYear(),c.getUTCMonth(),c.getUTCDate()+n)}},\
+M=function(n){return function(c){var y=c.getUTCFullYear(),mo=c.getUTCMonth()+n;return U(y,mo,Math.min(c.getUTCDate(),U(y,mo+1,0).getUTCDate()))}};\
+if(k==='ArrowLeft')move(D(-1));else if(k==='ArrowRight')move(D(1));else if(k==='ArrowUp')move(D(-7));else if(k==='ArrowDown')move(D(7));\
+else if(k==='PageUp')move(M(-1));else if(k==='PageDown')move(M(1));\
+else if(k==='Home')move(function(c){return D(-((c.getUTCDay()+6)%7))(c)});else if(k==='End')move(function(c){return D(6-(c.getUTCDay()+6)%7)(c)});\
+else if(k==='Enter'||k===' ')pick();else if(k==='Escape')close();else if(k==='Tab'){close();return}else return;\
+e.preventDefault();e.stopImmediatePropagation();return}\
+if(t.matches&&t.matches('input.dodai-input[type=date]')&&(k==='Enter'||k===' '||(k==='ArrowDown'&&e.altKey))){e.preventDefault();open(t)}},true);\
+window.addEventListener('resize',close);document.addEventListener('scroll',function(e){if(m&&!m.contains(e.target))close()},true)\
+})();";
+
+/// Inline script: the data-table rules of gpui's `DataTable` for `.dodai-datatable` markup (a head
+/// row first, rows marked `data-trow`, `--tracks` on the table, a select-all `input[data-selall]`
+/// in the head). A click on a row selects it (`aria-selected`) and the select-all box follows
+/// (mixed when some are); a click on a heading sorts by it (numbers as numbers, again to reverse,
+/// `aria-sort` on the heading); a drag on the grip at a heading's right edge resizes that column.
+/// Load once per page.
+pub const TABLE_SCRIPT: &str = "(function(){\
+function T(e){return e.closest&&e.closest('.dodai-datatable')}\
+function rows(t){return [].slice.call(t.querySelectorAll('[data-trow]'))}\
+function head(t){return t.firstElementChild}\
+function sync(t){var rs=rows(t),n=rs.filter(function(r){return r.getAttribute('aria-selected')==='true'}).length,\
+c=head(t).querySelector('[data-selall]');if(!c)return;c.checked=n>0&&n===rs.length;c.indeterminate=n>0&&n<rs.length}\
+function grips(t){var h=head(t);if(h.querySelector('.dodai-datatable__grip'))return;\
+[].slice.call(h.children).forEach(function(c,i){if(i===0)return;c.setAttribute('data-th',i);\
+var g=document.createElement('i');g.className='dodai-datatable__grip';g.setAttribute('data-grip',i);c.appendChild(g)})}\
+document.addEventListener('pointerover',function(e){var t=T(e.target);if(t)grips(t)});\
+document.addEventListener('change',function(e){var c=e.target;if(!c.matches||!c.matches('[data-selall]'))return;\
+var t=T(c);rows(t).forEach(function(r){r.setAttribute('aria-selected',String(c.checked))})});\
+document.addEventListener('click',function(e){var t=T(e.target);if(!t||e.target.closest('input,label'))return;\
+var g=e.target.closest('[data-grip]');if(g)return;\
+var r=e.target.closest('[data-trow]');\
+if(r){r.setAttribute('aria-selected',String(r.getAttribute('aria-selected')!=='true'));sync(t);return}\
+var th=e.target.closest('[data-th]');if(!th)return;var i=+th.getAttribute('data-th'),\
+asc=th.getAttribute('aria-sort')!=='ascending';[].forEach.call(head(t).children,function(c){c.removeAttribute('aria-sort')});\
+th.setAttribute('aria-sort',asc?'ascending':'descending');\
+var rs=rows(t),box=rs[0]&&rs[0].parentNode,num=rs.every(function(r){return r.children[i]&&!isNaN(parseFloat(r.children[i].textContent))});\
+rs.sort(function(a,b){var x=a.children[i].textContent,y=b.children[i].textContent;\
+var d=num?parseFloat(x)-parseFloat(y):x.localeCompare(y);return asc?d:-d});rs.forEach(function(r){box.appendChild(r)})});\
+var drag=null;\
+document.addEventListener('pointerdown',function(e){var g=e.target.closest&&e.target.closest('[data-grip]');if(!g)return;\
+var t=T(g),cols=getComputedStyle(head(t)).gridTemplateColumns.split(' ').map(parseFloat);\
+drag={t:t,i:+g.getAttribute('data-grip'),x:e.clientX,cols:cols};g.setPointerCapture(e.pointerId);e.preventDefault()});\
+document.addEventListener('pointermove',function(e){if(!drag)return;var c=drag.cols.slice();\
+c[drag.i]=Math.max(48,drag.cols[drag.i]+e.clientX-drag.x);\
+drag.t.style.setProperty('--tracks',c.map(function(w){return w+'px'}).join(' '))});\
+document.addEventListener('pointerup',function(){drag=null})\
+})();";
+
+/// Inline script: a custom dropdown for every `select.dodai-select`, in place of the browser's.
+/// Press, Enter, Space or Arrow Down/Up open a `.dodai-menu` under the field; arrows (Home, End)
+/// move the highlight, Enter or a click picks it (the select gets its value and a bubbling
+/// `change`, so existing handlers run), Escape and Tab close it. Typing a letter jumps to the next
+/// option that starts with it. Same rules as gpui's `Select`. Load once per page.
+pub const SELECT_SCRIPT: &str = "(function(){\
+var m=null,sel=null,hi=0;\
+function items(){return [].filter.call(sel.options,function(o){return !o.disabled})}\
+function paint(){[].forEach.call(m.children,function(c,i){c.classList.toggle('dodai-menu__item--active',i===hi);\
+c.setAttribute('aria-selected',String(c.dataset.v===sel.value));\
+if(i===hi)c.scrollIntoView({block:'nearest'})})}\
+function close(){if(m){m.remove();m=null;sel=null}}\
+function pick(i){var o=items()[i];if(!o)return;var s=sel;close();s.value=o.value;\
+s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));s.focus()}\
+function open(s){close();sel=s;var os=items();m=document.createElement('div');\
+m.className='dodai-menu dodai-menu--select';m.setAttribute('role','listbox');\
+os.forEach(function(o,i){var d=document.createElement('div');d.className='dodai-menu__item';\
+d.setAttribute('role','option');d.dataset.v=o.value;d.textContent=o.textContent;\
+d.addEventListener('mousedown',function(e){e.preventDefault();pick(i)});\
+d.addEventListener('mousemove',function(){hi=i;paint()});m.appendChild(d)});\
+var r=s.getBoundingClientRect();m.style.minWidth=r.width+'px';document.body.appendChild(m);\
+var h=m.offsetHeight,below=innerHeight-r.bottom;\
+m.style.left=r.left+'px';m.style.top=(below<h+8&&r.top>below?r.top-h-4:r.bottom+4)+'px';\
+hi=Math.max(0,os.findIndex(function(o){return o.value===s.value}));paint()}\
+document.addEventListener('mousedown',function(e){var s=e.target.closest&&e.target.closest('select.dodai-select');\
+if(s&&!s.disabled){e.preventDefault();s.focus();m&&sel===s?close():open(s)}else if(m&&!m.contains(e.target))close()},true);\
+document.addEventListener('keydown',function(e){var t=e.target;\
+if(m){var n=m.children.length,k=e.key;\
+if(k==='ArrowDown')hi=(hi+1)%n;else if(k==='ArrowUp')hi=(hi+n-1)%n;else if(k==='Home')hi=0;else if(k==='End')hi=n-1;\
+else if(k==='Enter'||k===' '){pick(hi)}\
+else if(k==='Escape'){close()}\
+else if(k==='Tab'){close();return}\
+else if(k.length===1){var q=k.toLowerCase(),os=items();for(var j=1;j<=n;j++){var x=(hi+j)%n;\
+if(os[x].textContent.toLowerCase().indexOf(q)===0){hi=x;break}}}else return;\
+e.preventDefault();e.stopImmediatePropagation();paint();return}\
+if(t.matches&&t.matches('select.dodai-select')&&['ArrowDown','ArrowUp','Enter',' '].indexOf(e.key)>=0){\
+e.preventDefault();open(t)}},true);\
+window.addEventListener('resize',close);document.addEventListener('scroll',function(e){if(m&&!m.contains(e.target))close()},true)\
+})();";
+
+/// Inline script: makes every `.dodai-rating[data-rate]` a slider. Arrows, Home and End change the
+/// value, a click on a star sets it (clicking the current value clears it), and the stars refill.
+/// Fires a bubbling `change` on the rating with `detail` unset; the value is its `aria-valuenow`.
+pub const RATING_SCRIPT: &str = "(function(){\
+function set(r,v){var max=+r.getAttribute('aria-valuemax');v=Math.max(0,Math.min(max,v));\
+r.setAttribute('aria-valuenow',v);r.setAttribute('aria-valuetext',v+' of '+max);\
+[].forEach.call(r.querySelectorAll('[data-star]'),function(s,i){s.classList.toggle('dodai-rating__star--on',i<v)});\
+r.dispatchEvent(new Event('change',{bubbles:true}))}\
+document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('.dodai-rating[data-rate] [data-star]');\
+if(!s)return;var r=s.parentNode,i=[].indexOf.call(r.querySelectorAll('[data-star]'),s)+1;\
+set(r,i===+r.getAttribute('aria-valuenow')?0:i)});\
+document.addEventListener('keydown',function(e){var r=e.target;\
+if(!r.matches||!r.matches('.dodai-rating[data-rate]'))return;var v=+r.getAttribute('aria-valuenow'),max=+r.getAttribute('aria-valuemax'),k=e.key;\
+if(k==='ArrowRight'||k==='ArrowUp')v++;else if(k==='ArrowLeft'||k==='ArrowDown')v--;else if(k==='Home')v=0;else if(k==='End')v=max;else return;\
+e.preventDefault();set(r,v)})\
+})();";
+
 /// Inline script: the rules every overlay shares with the gpui and bevy ones. Escape closes the top
 /// `.dodai-scrim` (it clicks it, so the `on_dismiss` handler runs) or else the open
 /// `.dodai-popover` and puts focus back on its trigger. Tab stays inside an open
@@ -789,6 +930,10 @@ pub fn keyboard_scripts() -> String {
         TREE_SCRIPT,
         CAROUSEL_SCRIPT,
         STEPPER_SCRIPT,
+        TABLE_SCRIPT,
+        DATE_SCRIPT,
+        SELECT_SCRIPT,
+        RATING_SCRIPT,
         OVERLAY_SCRIPT,
     ]
     .concat()
@@ -1243,6 +1388,51 @@ mod tests {
         assert!(cp.contains("--dodai-glow-shadow:0 0 0 0 transparent;"));
         let off = theme_vars(&dodai_core::themes::cyberpunk::yellow().with_glow_intensity(0.0));
         assert!(off.contains("--dodai-glow-filter:none;"));
+    }
+
+    #[test]
+    fn table_script_covers_select_sort_and_resize() {
+        for k in [
+            "data-selall",
+            "aria-sort",
+            "data-grip",
+            "setPointerCapture",
+            "indeterminate",
+        ] {
+            assert!(TABLE_SCRIPT.contains(k), "table misses {k}");
+        }
+    }
+
+    #[test]
+    fn date_script_covers_its_keys() {
+        for k in [
+            "PageUp",
+            "PageDown",
+            "ArrowLeft",
+            "Escape",
+            "Choose date",
+            "'change'",
+        ] {
+            assert!(DATE_SCRIPT.contains(k), "date misses {k}");
+        }
+    }
+
+    #[test]
+    fn select_and_rating_scripts_cover_their_keys() {
+        for k in [
+            "ArrowDown",
+            "Home",
+            "End",
+            "Enter",
+            "Escape",
+            "Tab",
+            "dispatchEvent(new Event('change'",
+        ] {
+            assert!(SELECT_SCRIPT.contains(k), "select misses {k}");
+        }
+        for k in ["ArrowRight", "ArrowLeft", "Home", "End", "aria-valuenow"] {
+            assert!(RATING_SCRIPT.contains(k), "rating misses {k}");
+        }
     }
 
     #[test]

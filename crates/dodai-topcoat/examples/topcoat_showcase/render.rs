@@ -1069,6 +1069,8 @@ fn table(r: &R, tb: &dodai_showcase_model::node::Table) -> String {
         })
         .collect::<Vec<_>>()
         .join(" ");
+    // A leading 44px column holds the select-all box and each row's mark; TABLE_SCRIPT drives it.
+    let tracks = format!("44px {tracks}");
     let align = |a: Align| match a {
         Align::Left => "left",
         Align::Center => "center",
@@ -1076,12 +1078,23 @@ fn table(r: &R, tb: &dodai_showcase_model::node::Table) -> String {
     };
     let aligns: Vec<&str> = tb.columns.iter().map(|c| align(c.align)).collect();
     let label = text_style(Role::Label, r.cx.theme);
-    let head: String = tb
-        .columns
-        .iter()
-        .enumerate()
-        .map(|(i, c)| span(&format!("{label}text-align:{}", aligns[i]), &c.title))
-        .collect();
+    let select_all = format!(
+        "<span style=\"display:flex;align-items:center;justify-content:center\">{}</span>",
+        html::checkbox(
+            false,
+            false,
+            false,
+            "",
+            "data-selall aria-label=\"Select all rows\""
+        )
+    );
+    let head: String = select_all
+        + &tb
+            .columns
+            .iter()
+            .enumerate()
+            .map(|(i, c)| span(&format!("{label}text-align:{}", aligns[i]), &c.title))
+            .collect::<String>();
     let scroll = tb.height.map_or(String::new(), |h| {
         format!("max-height:{h}px;overflow:auto;")
     });
@@ -1096,21 +1109,21 @@ fn table(r: &R, tb: &dodai_showcase_model::node::Table) -> String {
                     c,
                 )
             })
-            .collect();
+            .collect::<String>();
         rows.push_str(&kit(
             r,
             Kit::TableRow(i % 2 == 1),
-            &format!("display:grid;grid-template-columns:{tracks};"),
-            None,
-            &cells,
+            "display:grid;grid-template-columns:var(--tracks);",
+            Some("data-trow aria-selected=\"false\"".into()),
+            &format!("<span></span>{cells}"),
         ));
     }
     format!(
-        "<div class=\"dodai-datatable\" role=\"table\" style=\"width:100%\">{}<div style=\"{scroll}\">{rows}</div></div>",
+        "<div class=\"dodai-datatable\" role=\"table\" style=\"width:100%;--tracks:{tracks}\">{}<div style=\"{scroll}\">{rows}</div></div>",
         kit(
             r,
             Kit::TableHead,
-            &format!("display:grid;grid-template-columns:{tracks};"),
+            "display:grid;grid-template-columns:var(--tracks);",
             None,
             &head
         )

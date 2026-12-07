@@ -304,6 +304,26 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .dodai-badged>.dodai-kit{position:absolute;top:-2px;right:-2px;font-size:var(--dodai-size-xs);line-height:1.3}
 .dodai-badged>.dodai-kit--dot{width:10px;height:10px;padding:0}
 .dodai-rating{display:inline-flex;gap:2px}
+.dodai-datatable [data-th]{position:relative;cursor:pointer;user-select:none}
+.dodai-datatable [data-th]+[data-th]{box-shadow:inset 1px 0 0 var(--dodai-border)}
+.dodai-datatable [aria-sort=ascending]::after{content:" \2191"}
+.dodai-datatable [aria-sort=descending]::after{content:" \2193"}
+.dodai-datatable__grip{position:absolute;top:0;right:-3px;bottom:0;width:7px;cursor:col-resize;touch-action:none;z-index:1}
+.dodai-datatable__grip:hover{background:var(--dodai-primary);opacity:.5}
+.dodai-datatable [data-trow]{cursor:pointer}
+.dodai-datatable [data-trow][aria-selected=true]{box-shadow:inset 0 0 0 999px var(--dodai-selection)}
+.dodai-rating[data-rate]{border-radius:var(--dodai-radius);outline:none}
+.dodai-rating[data-rate]:focus-visible{box-shadow:0 0 0 2px var(--dodai-secondary)}
+.dodai-rating__star{cursor:pointer;display:inline-flex}
+.dodai-rating__star .dodai-rating__on{display:none}
+.dodai-rating__star--on .dodai-rating__on{display:inline-flex}
+.dodai-rating__star--on .dodai-rating__off{display:none}
+.dodai-datepop{padding:var(--dodai-space-sm);width:max-content;overflow:visible}
+.dodai-datepop__head{display:flex;align-items:center;justify-content:space-between}
+.dodai-datepop__head button{width:32px;height:32px;font-size:20px;border:0;background:none;color:var(--dodai-text);border-radius:var(--dodai-inner-radius);cursor:pointer}
+.dodai-datepop__head button:hover{background:var(--dodai-selection)}
+.dodai-datepop .dodai-datepop__cur{box-shadow:inset 0 0 0 1px var(--dodai-secondary)}
+.dodai-menu--select{position:fixed;z-index:1000;max-height:min(18rem,50vh);overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .dodai-stepper{display:inline-flex;align-items:center;gap:var(--dodai-space-sm)}
 .dodai-crumbs{display:flex;align-items:center;gap:var(--dodai-space-sm);color:var(--dodai-text-muted)}
 .dodai-crumbs>:last-child{color:var(--dodai-text)}

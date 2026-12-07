@@ -950,14 +950,23 @@ pub fn rating_half(cx: &Cx, value: f32, max: u8) -> String {
     format!("<span class=\"dodai-rating\" role=\"img\" aria-label=\"{v} of {max}\">{stars}</span>")
 }
 
-/// A star rating.
+/// A star rating. Keyboard and click change it with `RATING_SCRIPT`; each star holds an outline
+/// and a filled glyph and `dodai-rating__star--on` shows the filled one.
 pub fn rating(cx: &Cx, value: f32, max: u8) -> String {
     let stars: String = star_fills(value, max)
         .into_iter()
-        .map(|on| icon(cx, IconId::Star, 20, on))
+        .map(|on| {
+            format!(
+                "<span class=\"dodai-rating__star{}\" data-star><span class=\"dodai-rating__off\">{}</span><span class=\"dodai-rating__on\">{}</span></span>",
+                if on { " dodai-rating__star--on" } else { "" },
+                icon(cx, IconId::Star, 20, false),
+                icon(cx, IconId::Star, 20, true)
+            )
+        })
         .collect();
+    let now = star_fills(value, max).into_iter().filter(|x| *x).count();
     format!(
-        "<span class=\"dodai-rating\" role=\"img\" aria-label=\"{value} of {max}\">{stars}</span>"
+        "<span class=\"dodai-rating\" data-rate role=\"slider\" tabindex=\"0\" aria-label=\"Rating\" aria-valuemin=\"0\" aria-valuemax=\"{max}\" aria-valuenow=\"{now}\" aria-valuetext=\"{now} of {max}\">{stars}</span>"
     )
 }
 
