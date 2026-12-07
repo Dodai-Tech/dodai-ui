@@ -4,10 +4,15 @@
 # `nu scripts/m3.nu spec` prints the table that `scripts/design.nu spec` puts in the Material spec.
 base = "https://m3.material.io/components"
 
+# Rule: the types listed under `types` are the ones M3 specifies and must follow the M3 page
+# exactly (sizes, shapes, motion, colour roles). Types dodai adds beyond M3 (extra spinners, bars,
+# loaders and so on) are deliberate, are not listed here, and are never "fixed" to match M3.
+
 [[component]]
 slug = "progress-indicators"
 name = "Progress indicators (linear, circular, wavy)"
-types = ["ProgressBar", "CircularProgress", "IndeterminateBar"]
+types = ["ProgressBar", "CircularProgress"]
+extras = ["IndeterminateBar", "Spinner", "Skeleton"]
 status = "partial"
 notes = "Flat and wavy, determinate and indeterminate. Missing: stop indicator and track gap, thickness steps beyond 4 dp on the linear bar, spec wavelength and amplitude per size."
 

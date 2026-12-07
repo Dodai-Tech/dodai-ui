@@ -79,7 +79,7 @@ def "main check" [--only: string = ""] {
 def "main spec" []: nothing -> string {
     let r = (refs)
     let rows = ($r.component | each { |c|
-        $"| [($c.name)]\(($r.base)/($c.slug)/specs\) | ($c.types | each { $'`($in)`' } | str join ', ') | ($c.status) | ($c.notes? | default '') |"
+        $"| [($c.name)]\(($r.base)/($c.slug)/specs\) | ($c.types | each { $'`($in)`' } | str join ', ') | ($c.status) | ($c.notes? | default '')(if ($c.extras? | is-empty) { '' } else { $' Own extras, deliberate: ($c.extras | each { $"`($in)`" } | str join ", ").' }) |"
     })
     [
         "| Material 3 page | Types | Status | Notes |"
