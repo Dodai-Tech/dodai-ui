@@ -30,6 +30,8 @@ system-fonts = ["bevy/system_font_discovery"]
 dodai-core = { workspace = true }
 # `charts` draws the charts of the library (their renderer-agnostic scenes).
 dodai-charts = { workspace = true }
+# Rasterises a chart scene into one anti-aliased image (`plot::canvas`).
+tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd"] }
 dodai-icons = { workspace = true, optional = true }
 dodai-fx = { workspace = true }
 dodai-frost = { workspace = true }

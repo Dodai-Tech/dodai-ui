@@ -95,7 +95,7 @@ pub mod prelude {
     };
     pub use crate::nav::*;
     pub use crate::overlay::*;
-    pub use crate::plot::{plot, PlotLine};
+    pub use crate::plot::{canvas, plot, scene, PlotCanvas, PlotLine};
     pub use crate::plugin::{theme_hotkeys, DodaiSet, DodaiUiPlugin, ScanlineOverlay};
     pub use crate::shimmer::Shimmer;
     pub use crate::spinner::{

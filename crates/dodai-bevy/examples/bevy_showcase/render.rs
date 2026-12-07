@@ -68,6 +68,33 @@ pub struct Cx<'a> {
     pub model: &'a Showcase,
     /// The dropdown that is open.
     pub open: Option<&'static str>,
+    /// Names the charts this build draws (a live section's title), so a rebuild reuses their images.
+    pub scope: u64,
+    /// Charts drawn so far in this build.
+    pub plots: std::cell::Cell<u32>,
+}
+
+impl<'a> Cx<'a> {
+    /// A context for one live section: its charts keep their images from build to build.
+    pub fn scoped(&self, title: &str) -> Cx<'a> {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        title.hash(&mut h);
+        Cx {
+            theme: self.theme,
+            model: self.model,
+            open: self.open,
+            scope: h.finish() | 1,
+            plots: std::cell::Cell::new(0),
+        }
+    }
+
+    /// The key of the next chart: the scope and its place in the build.
+    fn plot_key(&self) -> u64 {
+        let n = self.plots.get();
+        self.plots.set(n + 1);
+        (self.scope << 20) ^ u64::from(n)
+    }
 }
 
 /// The dropdown's name: `Bound::Menu` wants a `'static` one, so each key's is made once.
@@ -614,16 +641,7 @@ pub fn spawn(p: &mut ChildSpawnerCommands, node: &Demo, cx: &Cx) {
             e.insert(dodai_shaders::bevy::ShaderNode::new(spec.to_spec(theme)));
         }
         Demo::Plot(pl) => {
-            let lines = pl
-                .lines
-                .iter()
-                .map(|l| PlotLine {
-                    color: color(l.color),
-                    width: l.width,
-                    points: l.points.iter().map(|(x, y)| Vec2::new(*x, *y)).collect(),
-                })
-                .collect();
-            p.spawn(plot(pl.w, pl.h, lines));
+            p.spawn(canvas(pl, cx.plot_key()));
         }
         Demo::Slider(s) if s.vertical => {
             let mut e = p.spawn(vertical_slider(

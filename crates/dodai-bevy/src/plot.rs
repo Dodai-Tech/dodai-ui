@@ -55,137 +55,163 @@ pub fn plot(w: f32, h: f32, lines: Vec<PlotLine>) -> impl Bundle {
     )
 }
 
-/// Horizontal spans `(x0, x1, y)` that fill the polygon `pts` (even-odd rule), one every `step` px
-/// down. Bevy UI has no polygon primitive: a filled shape is a stack of thin rows. Pure.
-pub fn fill_spans(pts: &[(f32, f32)], step: f32) -> Vec<(f32, f32, f32)> {
-    if pts.len() < 3 || step <= 0.0 {
-        return Vec::new();
-    }
-    let (lo, hi) = pts
-        .iter()
-        .fold((f32::MAX, f32::MIN), |(l, h), p| (l.min(p.1), h.max(p.1)));
-    let mut out = Vec::new();
-    let mut y = lo + step / 2.0;
-    while y < hi {
-        let mut xs: Vec<f32> = pts
-            .iter()
-            .zip(pts.iter().cycle().skip(1))
-            .filter(|(a, b)| (a.1 <= y) != (b.1 <= y))
-            .map(|(a, b)| a.0 + (y - a.1) / (b.1 - a.1) * (b.0 - a.0))
-            .collect();
-        xs.sort_by(f32::total_cmp);
-        for pair in xs.as_chunks::<2>().0 {
-            if pair[1] > pair[0] {
-                out.push((pair[0], pair[1], y - step / 2.0));
-            }
-        }
-        y += step;
-    }
-    out
+/// A chart scene drawn once into pixels and shown as one image: anti-aliased fills (alpha
+/// blends instead of stacking), round-capped strokes and dots, crisp at any display scale. The
+/// image behind `key` is rewritten in place when the plot changes (the scene moves with the
+/// clock), so a live chart never flashes or reflows. See [`paint_canvases`].
+#[derive(Component, Clone, PartialEq)]
+pub struct PlotCanvas {
+    /// The scene.
+    pub plot: dodai_charts::scene::Plot,
+    /// Names the image: a chart rebuilt with the same key reuses (and rewrites) its image.
+    pub key: u64,
 }
 
-/// The rows `(x0, x1, y)` that fill one polygon, in its colour.
-type FillRows = (Color, Vec<(f32, f32, f32)>);
+/// The images behind [`PlotCanvas`] keys.
+#[derive(Resource, Default)]
+pub struct PlotImages(std::collections::HashMap<u64, Handle<Image>>);
 
-/// A chart scene (filled polygons, then strokes) as a box of rows and thin rotated nodes.
-pub fn scene(p: &dodai_charts::scene::Plot) -> impl Bundle {
-    let step = (p.h / 90.0).max(2.0);
-    let fills: Vec<FillRows> = p
-        .fills
-        .iter()
-        .map(|f| (to_color(f.color), fill_spans(&f.points, step)))
-        .collect();
-    let lines = p
-        .lines
-        .iter()
-        .map(|l| PlotLine {
-            color: to_color(l.color),
-            width: l.width,
-            points: l.points.iter().map(|&(x, y)| Vec2::new(x, y)).collect(),
-        })
-        .collect();
+/// A [`PlotCanvas`] of `plot`, `key`ed (see there).
+pub fn canvas(plot: &dodai_charts::scene::Plot, key: u64) -> impl Bundle {
     (
         Node {
-            width: Val::Px(p.w),
-            height: Val::Px(p.h),
+            width: Val::Px(plot.w),
+            height: Val::Px(plot.h),
             flex_shrink: 0.0,
-            overflow: Overflow::clip(),
             ..default()
         },
-        Children::spawn(SpawnWith(move |parent: &mut ChildSpawner| {
-            for (color, spans) in fills {
-                for (x0, x1, y) in spans {
-                    parent.spawn((
-                        Node {
-                            position_type: PositionType::Absolute,
-                            left: Val::Px(x0),
-                            top: Val::Px(y),
-                            width: Val::Px(x1 - x0),
-                            height: Val::Px(step + 0.5),
-                            ..default()
-                        },
-                        BackgroundColor(color),
-                    ));
-                }
-            }
-            parent.spawn(plot_lines_layer(lines));
-        })),
+        PlotCanvas {
+            plot: plot.clone(),
+            key,
+        },
     )
 }
 
-fn to_color(c: dodai_core::Color) -> Color {
-    crate::theme::color(c)
+/// The scene as straight-alpha RGBA8 pixels at `scale` device px per plot px: `(w, h, bytes)`.
+/// `None` for an empty plot. Pure.
+pub fn rasterize(p: &dodai_charts::scene::Plot, scale: f32) -> Option<(u32, u32, Vec<u8>)> {
+    use tiny_skia::{FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke, Transform};
+    let (w, h) = ((p.w * scale).ceil() as u32, (p.h * scale).ceil() as u32);
+    let mut pm = Pixmap::new(w.max(1), h.max(1))?;
+    let at = Transform::from_scale(scale, scale);
+    let paint = |c: dodai_core::Color| {
+        let mut q = Paint::default();
+        q.set_color_rgba8(c.r, c.g, c.b, c.a);
+        q.anti_alias = true;
+        q
+    };
+    let path = |pts: &[(f32, f32)], close: bool| {
+        // A flat or empty shape has no area to fill: tiny-skia refuses it (and warns).
+        let (lo, hi) = pts
+            .iter()
+            .fold((f32::MAX, f32::MIN), |(l, h), p| (l.min(p.1), h.max(p.1)));
+        let (xl, xh) = pts
+            .iter()
+            .fold((f32::MAX, f32::MIN), |(l, h), p| (l.min(p.0), h.max(p.0)));
+        if close && (hi - lo < 1e-3 || xh - xl < 1e-3) {
+            return None;
+        }
+        let mut b = PathBuilder::new();
+        for (i, &(x, y)) in pts.iter().enumerate() {
+            if i == 0 {
+                b.move_to(x, y);
+            } else {
+                b.line_to(x, y);
+            }
+        }
+        if close {
+            b.close();
+        }
+        b.finish()
+    };
+    for f in p.fills.iter().filter(|f| f.points.len() >= 3) {
+        if let Some(pa) = path(&f.points, true) {
+            pm.fill_path(&pa, &paint(f.color), FillRule::EvenOdd, at, None);
+        }
+    }
+    for l in &p.lines {
+        if let Some(pa) = path(&l.points, false) {
+            let stroke = Stroke {
+                width: l.width,
+                line_cap: LineCap::Round,
+                line_join: LineJoin::Round,
+                ..Stroke::default()
+            };
+            pm.stroke_path(&pa, &paint(l.color), &stroke, at, None);
+        }
+    }
+    let mut data = pm.take();
+    for px in data.as_chunks_mut::<4>().0 {
+        let a = u32::from(px[3]);
+        if a > 0 && a < 255 {
+            for c in &mut px[..3] {
+                *c = ((u32::from(*c) * 255 + a / 2) / a).min(255) as u8;
+            }
+        }
+    }
+    Some((w.max(1), h.max(1), data))
 }
 
-/// The strokes of a scene, as an absolutely positioned layer over the fills.
-fn plot_lines_layer(lines: Vec<PlotLine>) -> impl Bundle {
-    (
-        Node {
-            position_type: PositionType::Absolute,
-            left: Val::Px(0.0),
-            top: Val::Px(0.0),
-            ..default()
-        },
-        Children::spawn(SpawnWith(move |parent: &mut ChildSpawner| {
-            for l in &lines {
-                for pair in l.points.windows(2) {
-                    let (at, dims, rot) = segment_box(pair[0], pair[1], l.width);
-                    parent.spawn((
-                        Node {
-                            position_type: PositionType::Absolute,
-                            left: Val::Px(at.x),
-                            top: Val::Px(at.y),
-                            width: Val::Px(dims.x),
-                            height: Val::Px(dims.y),
-                            ..default()
-                        },
-                        UiTransform::from_rotation(Rot2::radians(rot)),
-                        BackgroundColor(l.color),
-                    ));
+/// Paints every new or changed [`PlotCanvas`] into its image and shows it.
+pub fn paint_canvases(
+    mut commands: Commands,
+    q: Query<(Entity, &PlotCanvas), Changed<PlotCanvas>>,
+    windows: Query<&Window>,
+    ui_scale: Res<bevy::ui::UiScale>,
+    mut images: ResMut<Assets<Image>>,
+    mut cache: ResMut<PlotImages>,
+) {
+    use bevy::asset::RenderAssetUsages;
+    use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+    let scale = windows.iter().next().map_or(1.0, Window::scale_factor) * ui_scale.0;
+    for (e, c) in &q {
+        let Some((w, h, data)) = rasterize(&c.plot, scale) else {
+            continue;
+        };
+        let size = Extent3d {
+            width: w,
+            height: h,
+            depth_or_array_layers: 1,
+        };
+        let known = cache.0.get(&c.key).cloned();
+        let same = known
+            .as_ref()
+            .and_then(|hd| images.get(hd))
+            .is_some_and(|im| im.texture_descriptor.size == size);
+        let handle = match known {
+            Some(hd) if same => {
+                if let Some(mut im) = images.get_mut(&hd) {
+                    im.data = Some(data);
                 }
+                hd
             }
-        })),
+            _ => {
+                let hd = images.add(Image::new(
+                    size,
+                    TextureDimension::D2,
+                    data,
+                    TextureFormat::Rgba8UnormSrgb,
+                    RenderAssetUsages::default(),
+                ));
+                cache.0.insert(c.key, hd.clone());
+                hd
+            }
+        };
+        commands.entity(e).insert(ImageNode::new(handle));
+    }
+}
+
+/// A chart scene as one image of its own (a [`canvas`] with a fresh key).
+pub fn scene(p: &dodai_charts::scene::Plot) -> impl Bundle {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    canvas(
+        p,
+        (1 << 63) | NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
     )
 }
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn a_square_fills_with_full_width_rows() {
-        let sq = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)];
-        let rows = super::fill_spans(&sq, 2.0);
-        assert_eq!(rows.len(), 5);
-        assert!(rows.iter().all(|r| r.0 == 0.0 && r.1 == 10.0));
-    }
-
-    #[test]
-    fn a_triangle_narrows_towards_its_tip() {
-        let tri = [(0.0, 0.0), (10.0, 0.0), (5.0, 10.0)];
-        let rows = super::fill_spans(&tri, 2.0);
-        let widths: Vec<f32> = rows.iter().map(|r| r.1 - r.0).collect();
-        assert!(widths.windows(2).all(|w| w[1] < w[0]));
-    }
-
     use super::*;
 
     #[test]
@@ -213,5 +239,46 @@ mod tests {
         let e = app.world_mut().spawn(plot(20.0, 20.0, vec![line])).id();
         let kids = app.world().get::<Children>(e).unwrap().len();
         assert_eq!(kids, 3);
+    }
+
+    #[test]
+    fn a_filled_square_rasterises_to_its_colour_and_a_stroke_adds_pixels() {
+        use dodai_charts::scene::{Line, Plot, Poly};
+        let c = dodai_core::Color::rgba(200, 40, 40, 255);
+        let p = Plot {
+            w: 10.0,
+            h: 10.0,
+            fills: vec![Poly {
+                color: c,
+                points: vec![(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)],
+            }],
+            lines: vec![Line {
+                color: dodai_core::Color::rgba(0, 0, 255, 255),
+                width: 2.0,
+                points: vec![(0.0, 5.0), (10.0, 5.0)],
+            }],
+        };
+        let (w, h, d) = rasterize(&p, 2.0).unwrap();
+        assert_eq!((w, h, d.len()), (20, 20, 20 * 20 * 4));
+        assert_eq!(&d[..4], &[200, 40, 40, 255]);
+        let mid = (10 * 20 + 10) * 4;
+        assert_eq!(&d[mid..mid + 3], &[0, 0, 255]);
+    }
+
+    #[test]
+    fn a_translucent_fill_keeps_its_colour_not_a_darker_one() {
+        use dodai_charts::scene::{Plot, Poly};
+        let p = Plot {
+            w: 4.0,
+            h: 4.0,
+            fills: vec![Poly {
+                color: dodai_core::Color::rgba(100, 150, 250, 128),
+                points: vec![(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)],
+            }],
+            lines: vec![],
+        };
+        let (_, _, d) = rasterize(&p, 1.0).unwrap();
+        assert!((i32::from(d[0]) - 100).abs() <= 2 && (i32::from(d[2]) - 250).abs() <= 2);
+        assert!((i32::from(d[3]) - 128).abs() <= 1);
     }
 }

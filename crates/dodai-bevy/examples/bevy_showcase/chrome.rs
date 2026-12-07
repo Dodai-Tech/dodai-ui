@@ -460,6 +460,8 @@ pub fn spawn_page(
         theme,
         model: m,
         open,
+        scope: 0,
+        plots: std::cell::Cell::new(0),
     };
     if let Some(o) = m.overview("bevy") {
         render::spawn(p, &o, &cx);
@@ -490,7 +492,7 @@ pub fn spawn_page(
                         ..default()
                     },
                 ))
-                .with_children(|c| render::spawn(c, &node, &cx));
+                .with_children(|c| render::spawn(c, &node, &cx.scoped(s.title)));
             } else {
                 render::spawn(c, &node, &cx);
             }
@@ -513,6 +515,8 @@ fn spawn_pinned(
         theme,
         model: m,
         open,
+        scope: 0,
+        plots: std::cell::Cell::new(0),
     };
     p.spawn((
         Node {

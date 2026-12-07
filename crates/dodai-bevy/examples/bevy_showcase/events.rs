@@ -782,7 +782,13 @@ pub fn live_refresh(
     (theme, open): (Res<DodaiTheme>, Res<OpenMenu>),
     time: Res<Time>,
     mut last: Local<f32>,
-    q: Query<(Entity, &LiveBody, &ComputedNode, &UiGlobalTransform)>,
+    mut q: Query<(
+        Entity,
+        &LiveBody,
+        &ComputedNode,
+        &UiGlobalTransform,
+        &mut Node,
+    )>,
     windows: Query<&Window>,
 ) {
     let Some(every) = model.0.redraw_every() else {
@@ -803,12 +809,14 @@ pub fn live_refresh(
         theme: &t,
         model: m,
         open: open.0,
+        scope: 0,
+        plots: std::cell::Cell::new(0),
     };
     let height = windows
         .iter()
         .next()
         .map_or(f32::MAX, |w| w.physical_height() as f32);
-    for (e, body, n, at) in &q {
+    for (e, body, n, at, mut node_style) in &mut q {
         let half = n.size().y / 2.0;
         if !on_screen(at.translation.y - half, at.translation.y + half, height) {
             continue;
@@ -820,6 +828,10 @@ pub fn live_refresh(
             continue;
         };
         let node = (s.build)(&ctx);
+        // Hold the body's height while it is rebuilt: text is measured a frame late, and the
+        // page below would otherwise jump.
+        node_style.min_height = Val::Px(n.size().y * n.inverse_scale_factor());
+        let cx = cx.scoped(body.0);
         commands
             .entity(e)
             .despawn_related::<Children>()
