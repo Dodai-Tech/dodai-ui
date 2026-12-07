@@ -12,11 +12,12 @@ keywords     = ["theme", "design-system", "bevy", "cyberpunk"]
 categories   = ["gui"]
 
 [features]
-default   = ["cyberpunk", "material", "neobrutalism", "dodai", "icons", "symbols", "system-fonts"]
+default   = ["cyberpunk", "material", "neobrutalism", "swiss", "dodai", "icons", "symbols", "system-fonts"]
 # Design systems to bundle (features of `dodai-core`).
 cyberpunk = ["dodai-core/cyberpunk"]
 material  = ["dodai-core/material"]
 neobrutalism = ["dodai-core/neobrutalism"]
+swiss = ["dodai-core/swiss"]
 dodai     = ["dodai-core/dodai"]
 ## `icon()` widget (Material Symbols + Cyberpunk pack, chosen by the theme shape).
 icons     = ["dep:dodai-icons", "dodai-icons/theme", "dodai-icons/cyberpunk", "dodai-icons/material", "dodai-icons/neobrutalism"]
@@ -44,7 +45,7 @@ bevy = { version = "0.20", default-features = false, features = [
 jiff = { version = "0.2", default-features = false, features = ["std", "tz-system"] }
 
 [dev-dependencies]
-dodai-core = { workspace = true, features = ["cyberpunk", "material", "neobrutalism", "dodai"] }
+dodai-core = { workspace = true, features = ["cyberpunk", "material", "neobrutalism", "swiss", "dodai"] }
 
 [dev-dependencies.bevy]
 version = "0.20"

@@ -23,5 +23,5 @@ tui-slider = { version = "0.4", features = ["theme"] }
 tui-checkbox = { version = "0.6", features = ["theme"] }
 
 [dev-dependencies]
-dodai-core = { workspace = true, features = ["cyberpunk", "material", "neobrutalism", "dodai"] }
+dodai-core = { workspace = true, features = ["cyberpunk", "material", "neobrutalism", "swiss", "dodai"] }
 crossterm = { workspace = true }

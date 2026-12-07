@@ -1,7 +1,7 @@
 # dodai-gpui: gaps across the design systems
 
 Findings from a read of `dodai-gpui` (201 public components, ~39k lines, 189 tests, 80 showcase
-sections) against the four designs (Dodai, Material, Cyberpunk, Neo-Brutalism). Ordered by value.
+sections) against the five designs (Dodai, Material, Cyberpunk, Neo-Brutalism, Swiss Technical). Ordered by value.
 Nothing here was verified with live clicks or keys; it comes from code and the unit/layout tests.
 
 ## 1. Interaction

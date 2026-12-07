@@ -17,6 +17,8 @@ pub use crate::dodai;
 pub use crate::material;
 #[cfg(feature = "neobrutalism")]
 pub use crate::neobrutalism;
+#[cfg(feature = "swiss")]
+pub use crate::swiss;
 
 /// Compact description of a theme; [`ThemeBuilder::build`] derives the full token set.
 /// Use this to add new themes without filling every palette role by hand.
@@ -262,6 +264,12 @@ pub fn systems() -> Vec<DesignSystem> {
             name: "Neo-Brutalism",
             themes: crate::neobrutalism::variants,
         }),
+        #[cfg(feature = "swiss")]
+        Some(DesignSystem {
+            family: "swiss",
+            name: "Swiss Technical",
+            themes: crate::swiss::variants,
+        }),
     ]);
     all.into_iter().flatten().collect()
 }
@@ -274,6 +282,18 @@ pub fn all() -> Vec<crate::Theme> {
         v.push(neutral());
     }
     v
+}
+
+/// Display title of a design family id (`"cyberpunk"` → `"Cyberpunk"`; `"swiss"` → `"Swiss
+/// Technical"`).
+pub fn family_title(id: &str) -> String {
+    if id == "swiss" {
+        return "Swiss Technical".to_owned();
+    }
+    let mut c = id.chars();
+    c.next()
+        .map(|f| f.to_uppercase().collect::<String>() + c.as_str())
+        .unwrap_or_default()
 }
 
 /// Look up a built-in theme by id.

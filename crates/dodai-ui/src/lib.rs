@@ -14,7 +14,7 @@
 //!
 //! | feature | module |
 //! | --- | --- |
-//! | `dodai`, `cyberpunk`, `material`, `neobrutalism` (`all-designs`) | the designs inside [`core`] |
+//! | `dodai`, `cyberpunk`, `material`, `neobrutalism`, `swiss` (`all-designs`) | the designs inside [`core`] |
 //! | `icons`, `charts`, `dash`, `fx`, `frost`, `shaders` | the module of the same name (`dodai_ui::icons`, `dodai_ui::charts`, ...) |
 //! | `iced`, `gpui`, `egui`, `bevy`, `slint`, `dioxus`, `leptos`, `yew`, `tui`, `topcoat` | the toolkit of that name |
 //!

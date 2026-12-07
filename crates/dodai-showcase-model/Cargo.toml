@@ -10,7 +10,7 @@ description            = "Toolkit-neutral model of the Dodai showcase: pages, se
 publish                = false
 
 [dependencies]
-dodai-core  = { workspace = true, features = ["cyberpunk", "material", "neobrutalism", "dodai"] }
+dodai-core  = { workspace = true, features = ["cyberpunk", "material", "neobrutalism", "swiss", "dodai"] }
 dodai-icons = { workspace = true, features = ["theme", "cyberpunk", "material", "neobrutalism", "symbols"] }
 dodai-shaders = { workspace = true }
 # The charts take their layouts (bins, flows, packs, candles) from the renderer-agnostic maths.

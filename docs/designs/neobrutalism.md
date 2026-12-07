@@ -37,4 +37,4 @@ DODAI_THEME=neobrutalism cargo run -p dodai-showcase --bin gpui_showcase
 - Design file (OpenPencil/Figma): `just design` builds `dist/design/dodai.fig` with a page for this design.
 - Shared component catalog: [`dist/design/components.json`](../../dist/design/components.json)
 
-[Back to all designs](../../README.md#the-four-designs)
+[Back to all designs](../../README.md#the-five-designs)

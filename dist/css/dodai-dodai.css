@@ -144,7 +144,7 @@ code,pre,.dodai-mono{font-family:var(--dodai-font-mono)}
 /* Progress */
 .dodai-progress{height:8px;background:var(--dodai-surface-raised);border:var(--dodai-border-width) solid var(--dodai-border);border-radius:var(--dodai-radius);overflow:hidden}
 .dodai-progress>span{display:block;height:100%;width:var(--v,50%);background:var(--p,var(--dodai-primary));box-shadow:var(--dodai-glow-shadow)}
-.dodai-progress--success{--p:var(--dodai-success)}.dodai-progress--warning{--p:var(--dodai-warning)}.dodai-progress--danger{--p:var(--dodai-danger)}
+.dodai-progress--m3{position:relative;overflow:visible;height:4px;border:0;background:none;border-radius:2px}.dodai-progress--m3>span{border-radius:2px;box-shadow:none;width:var(--v,50%)}.dodai-progress--m3::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--v,50%) + 4px);right:0;border-radius:2px;background:var(--dodai-surface-raised)}.dodai-progress--m3::after{content:"";position:absolute;right:0;top:0;width:4px;height:4px;border-radius:50%;background:var(--p,var(--dodai-primary))}.dodai-progress--m3>span{position:relative;z-index:1}.dodai-progress--success{--p:var(--dodai-success)}.dodai-progress--warning{--p:var(--dodai-warning)}.dodai-progress--danger{--p:var(--dodai-danger)}
 
 /* Switch / checkbox / radio: <label class="dodai-switch|dodai-check|dodai-radio"><input type=…><span class="…__box"></span>Label</label> */
 .dodai-switch,.dodai-check,.dodai-radio{display:inline-flex;align-items:center;gap:var(--dodai-space-sm);cursor:pointer;position:relative;user-select:none}
@@ -688,3 +688,7 @@ figure{position:relative}
 .dodai-timepop__col button{width:48px;height:32px;flex:none;border:0;background:none;color:var(--dodai-text);font:inherit;border-radius:var(--dodai-inner-radius);cursor:pointer}
 .dodai-timepop__col button:hover{background:var(--dodai-selection)}
 .dodai-timepop__col button[aria-current]{background:var(--dodai-primary);color:var(--dodai-on-primary)}
+.dodai-morph{color:var(--dodai-primary);flex:none}
+.dodai-contained .dodai-morph{color:var(--dodai-on-primary-container)}
+.dodai-contained:has(.dodai-morph){background:var(--dodai-primary-container)}
+.dodai-wp-stop{fill:var(--dodai-primary)}

@@ -154,7 +154,7 @@ fn frame_cost_probe(cx: &mut TestAppContext) {
 /// without panicking.
 #[gpui::test]
 fn every_surface_texture_and_effect_renders(cx: &mut TestAppContext) {
-    for theme in ["cyberpunk", "material", "neobrutalism"] {
+    for theme in ["cyberpunk", "material", "neobrutalism", "swiss"] {
         cx.update(|cx| {
             dodai_gpui::install_switcher(cx, {
                 let mut s = dodai_core::switcher();

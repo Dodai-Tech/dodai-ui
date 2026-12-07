@@ -221,6 +221,7 @@ def icon-pack [system: string]: nothing -> string {
     match $system {
         "cyberpunk" => "Stroked (hand-drawn, curve-free)"
         "neobrutalism" => "Bold (Phosphor bold)"
+        "swiss" => "Stroked (hand-drawn, curve-free)"
         _ => "Material Symbols"
     }
 }

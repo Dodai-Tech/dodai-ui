@@ -23,7 +23,7 @@ dodai-showcase-model = { workspace = true }
 dodai-shaders = { workspace = true }
 # The shader pictures of the showcase example are PNG.
 png = "0.18"
-dodai-core = { workspace = true, features = ["cyberpunk", "material", "neobrutalism", "dodai"] }
+dodai-core = { workspace = true, features = ["cyberpunk", "material", "neobrutalism", "swiss", "dodai"] }
 
 [[example]]
 name = "topcoat_showcase"

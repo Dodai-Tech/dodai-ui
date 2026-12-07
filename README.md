@@ -21,7 +21,7 @@
   <img src="assets/screenshots/dodai-actions.webp" alt="The Dodai design in gpui: frosted glass, rounded buttons, a violet-to-teal backdrop">
 </p>
 
-## The four designs
+## The five designs
 
 Each design is a full system with its own palette, type, shape language, effects, motion and component tokens. Pick one, ship several, or switch at runtime: shape, type and glow change with the theme, not only the colours.
 
@@ -31,6 +31,7 @@ Each design is a full system with its own palette, type, shape language, effects
 | 🌆 | **[Cyberpunk](docs/designs/cyberpunk.md)** | Black surfaces, neon accents, 45° chamfered corners, uppercase tracked labels, glow and optional CRT scanlines. No round corners. | Yellow, Cyan, Red, each dark and light |
 | 🎨 | **[Material 3](docs/designs/material.md)** | The M3 specs: tonal containers, state layers, pill buttons, 28 px dialogs, soft elevation, 80 px navigation. | Material, Material Dark |
 | 🧱 | **[Neo-Brutalism](docs/designs/neobrutalism.md)** | 2 px black outlines, hard offset shadows, flat colour blocks, buttons that sink into their shadow. | 14 themes: seven accents, light and dark |
+| 📐 | **[Swiss Technical](docs/designs/swiss.md)** | Hairline rules, square corners, no shadows, tracked capitals and a mono voice. The active item is one solid block. | Mono, Signal, Cyan, each light and dark |
 
 <table>
   <tr>
@@ -77,7 +78,7 @@ Every toolkit uses the same component, property and event names. The names are f
 
 | Crate | What it holds |
 |---|---|
-| [`dodai-core`](crates/dodai-core) | The engine, with no UI dependency: `Theme`, `Palette`, tokens, shape system, `ThemeSwitcher`, WCAG contrast, DTCG export, `motion`, and the four designs behind features. |
+| [`dodai-core`](crates/dodai-core) | The engine, with no UI dependency: `Theme`, `Palette`, tokens, shape system, `ThemeSwitcher`, WCAG contrast, DTCG export, `motion`, and the five designs behind features. |
 | [`dodai-icons`](crates/dodai-icons) | One typed `IconId` over the Cyberpunk pack (378 straight-line icons), Material Symbols (3,900+) and Phosphor-derived sets. |
 | [`dodai-shaders`](crates/dodai-shaders) | 190+ pixel shaders written in Rust: cityscapes, CRT and VHS monitors, Material 3 scenes, Matrix rain, sacred geometry, pixel art. They follow the theme palette. |
 | [`dodai-fx`](crates/dodai-fx), [`dodai-frost`](crates/dodai-frost) | Surface textures and effects; frosted glass on RGBA pixels, GPU first with a CPU fallback. |

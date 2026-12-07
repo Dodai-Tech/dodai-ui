@@ -156,6 +156,7 @@ jobs:
           cargo check -p dodai-gpui --no-default-features --features components,material
           cargo check -p dodai-gpui --no-default-features --features components,dodai
           cargo check -p dodai-gpui --no-default-features --features components,neobrutalism
+          cargo check -p dodai-gpui --no-default-features --features components,swiss
           cargo check -p dodai-icons --no-default-features
           cargo check -p dodai-icons --no-default-features --features theme
           cargo check -p dodai-icons --no-default-features --features cyberpunk
@@ -164,6 +165,7 @@ jobs:
           cargo check -p dodai-core --features cyberpunk
           cargo check -p dodai-core --features material
           cargo check -p dodai-core --features neobrutalism
+          cargo check -p dodai-core --features swiss
           cargo check -p dodai-core --features dodai
 
   # macOS runners exist only on GitHub; on self-hosted Gitea they would queue forever.

@@ -4,6 +4,7 @@
     feature = "cyberpunk",
     feature = "material",
     feature = "neobrutalism",
+    feature = "swiss",
     feature = "dodai"
 ))]
 

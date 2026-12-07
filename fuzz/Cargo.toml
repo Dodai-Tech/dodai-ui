@@ -9,7 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-dodai-core = { path = "../crates/dodai-core", features = ["cyberpunk", "material", "neobrutalism", "dodai"] }
+dodai-core = { path = "../crates/dodai-core", features = ["cyberpunk", "material", "neobrutalism", "swiss", "dodai"] }
 dodai-charts = { path = "../crates/dodai-charts" }
 dodai-icons = { path = "../crates/dodai-icons", features = ["cyberpunk", "material"] }
 

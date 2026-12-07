@@ -17,11 +17,12 @@ keywords     = ["theme", "design-system", "xilem", "vello"]
 categories   = ["gui"]
 
 [features]
-default   = ["cyberpunk", "material", "neobrutalism", "dodai"]
+default   = ["cyberpunk", "material", "neobrutalism", "swiss", "dodai"]
 # Design systems to bundle (features of `dodai-core`).
 cyberpunk    = ["dodai-core/cyberpunk"]
 material     = ["dodai-core/material"]
 neobrutalism = ["dodai-core/neobrutalism"]
+swiss = ["dodai-core/swiss"]
 dodai        = ["dodai-core/dodai"]
 
 [dependencies]
@@ -29,4 +30,4 @@ dodai-core = { path = "../dodai-core", version = "0.2.0", default-features = fal
 xilem = "0.4"
 
 [dev-dependencies]
-dodai-core = { path = "../dodai-core", version = "0.2.0", default-features = false, features = ["cyberpunk", "material", "neobrutalism", "dodai"] }
+dodai-core = { path = "../dodai-core", version = "0.2.0", default-features = false, features = ["cyberpunk", "material", "neobrutalism", "swiss", "dodai"] }

@@ -13,13 +13,14 @@ categories   = ["gui", "command-line-interface", "rendering"]
 
 [package.metadata.docs.rs]
 # Every design, or the docs would show only the engine.
-features = ["cyberpunk", "material", "neobrutalism", "dodai"]
+features = ["cyberpunk", "material", "neobrutalism", "swiss", "dodai"]
 
 [features]
 ## The design systems, off by default: the engine alone is the lightweight dependency.
 cyberpunk = []
 material = []
 neobrutalism = []
+swiss = []
 dodai = []
 ## Component specs (`component_spec`, `#[derive(TokenSpec)]`) for the `dodai-gen` tool; pulls in syn.
 spec = ["dep:dodai-spec"]

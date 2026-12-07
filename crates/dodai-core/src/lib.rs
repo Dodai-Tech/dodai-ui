@@ -71,6 +71,9 @@ pub mod material;
 /// Neo-Brutalism: seven accents, light and dark (feature `neobrutalism`).
 #[cfg(feature = "neobrutalism")]
 pub mod neobrutalism;
+/// Swiss Technical: hairline rules, square corners, mono labels; three accents, light and dark (feature `swiss`).
+#[cfg(feature = "swiss")]
+pub mod swiss;
 
 pub use chart_style::{ChartStyle, DialLook, NeedleResponse, ScopeLook};
 pub use color::Color;

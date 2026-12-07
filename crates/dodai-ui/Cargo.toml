@@ -23,8 +23,9 @@ cyberpunk    = ["dodai-core/cyberpunk"]
 material     = ["dodai-core/material"]
 ## Neo-Brutalism: hard shadows, thick borders.
 neobrutalism = ["dodai-core/neobrutalism"]
+swiss = ["dodai-core/swiss"]
 ## Every design.
-all-designs  = ["dodai", "cyberpunk", "material", "neobrutalism"]
+all-designs  = ["dodai", "cyberpunk", "material", "neobrutalism", "swiss"]
 
 # ── Building blocks (re-exported as modules) ──
 ## `dodai::icons`: the icon vocabulary and packs.

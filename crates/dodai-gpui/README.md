@@ -1,6 +1,6 @@
 # dodai-gpui
 
-GPUI adapter for Dodai UI: the themed components of four designs (Dodai, Cyberpunk, Material,
+GPUI adapter for Dodai UI: the themed components of five designs (Dodai, Cyberpunk, Material, Swiss Technical,
 Neo-Brutalism). The designs are plain tokens and specs in `dodai-core`; this crate only paints
 them. The chart crate in the repository (`dodai-charts`)
 is built on it too, but is not published yet.

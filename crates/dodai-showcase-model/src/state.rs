@@ -94,10 +94,7 @@ pub(crate) const TARGETS: &str = "sfx:targets:";
 /// Display title of a design family id, as the gpui picker shows it (`"material"` →
 /// `"Material"`).
 pub fn family_title(id: &str) -> String {
-    let mut c = id.chars();
-    c.next()
-        .map(|f| f.to_uppercase().collect::<String>() + c.as_str())
-        .unwrap_or_default()
+    dodai_core::themes::family_title(id)
 }
 
 /// Which light/dark mode the page follows.

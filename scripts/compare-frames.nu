@@ -18,7 +18,7 @@ def main [
     mkdir $"($out)/design" $"($out)/diff"
     cargo build -q -p dodai-showcase --example frames
     let manifest = $"($out)/manifest.tsv"
-    let page = ({ material: "Material", cyberpunk: "Cyberpunk", neobrutalism: "Neobrutalism", dodai: "Dodai" } | get $design)
+    let page = ({ material: "Material", cyberpunk: "Cyberpunk", neobrutalism: "Neobrutalism", swiss: "Swiss Technical", dodai: "Dodai" } | get $design)
     # the frames of the design's Components page, by name
     let ids = (open --raw scripts/design/frame-ids.js | str replace "PAGE" $"($page) / Components"
         | bunx @open-pencil/cli eval dist/design/dodai.fig --stdin | from json)

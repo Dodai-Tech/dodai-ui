@@ -460,10 +460,7 @@ pub fn theme_options(themes: &[Theme]) -> Vec<SelectOption> {
 
 /// Display title of a family id (`"cyberpunk"` → `"Cyberpunk"`).
 pub fn family_title(id: &str) -> String {
-    let mut c = id.chars();
-    c.next()
-        .map(|f| f.to_uppercase().collect::<String>() + c.as_str())
-        .unwrap_or_default()
+    dodai_core::themes::family_title(id)
 }
 
 /// Dropdown of the variants (sub-themes) of the active design system;

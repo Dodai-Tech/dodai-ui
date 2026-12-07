@@ -20,6 +20,7 @@ dodai        = ["dodai-gpui?/dodai"]
 cyberpunk    = ["dodai-gpui?/cyberpunk"]
 material     = ["dodai-gpui?/material"]
 neobrutalism = ["dodai-gpui?/neobrutalism"]
+swiss = ["dodai-gpui?/swiss"]
 
 [dependencies]
 dodai-core = { workspace = true }
@@ -27,5 +28,5 @@ dodai-gpui = { workspace = true, optional = true }
 gpui       = { workspace = true, optional = true }
 
 [dev-dependencies]
-dodai-core = { workspace = true, features = ["cyberpunk", "material", "neobrutalism", "dodai"] }
+dodai-core = { workspace = true, features = ["cyberpunk", "material", "neobrutalism", "swiss", "dodai"] }
 gpui       = { workspace = true, features = ["test-support"] }

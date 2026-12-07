@@ -665,6 +665,7 @@ fn design_name(t: &dodai_core::Theme) -> &'static str {
         "cyberpunk" => "Cyberpunk",
         "neobrutalism" | "neobrutal" => "Neo-Brutalism",
         "material" => "Material 3",
+        "swiss" => "Swiss Technical",
         _ => "this design",
     }
 }

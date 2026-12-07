@@ -52,6 +52,7 @@ fn loading(c: &Ctx) -> Node {
         "cyberpunk" => "Cyberpunk",
         "neobrutalism" | "neobrutal" => "Neo-Brutalism",
         "material" => "Material 3",
+        "swiss" => "Swiss Technical",
         _ => "this design",
     };
     let spinners = |set: &[dodai_core::SpinnerStyle]| {

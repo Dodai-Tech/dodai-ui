@@ -38,6 +38,7 @@
 //! | `cyberpunk` | `scanlines` |
 //! | `dodai` | `page_grid` (`PageGrid`); turns on `frost` (`FrostedScene`) |
 //! | `neobrutalism` | none; its look is tokens and spec only |
+//! | `swiss` | none; its look is tokens and spec only |
 //!
 //! Everything else is shared by all designs and looks different only through tokens.
 //!
@@ -936,6 +937,9 @@ pub use dodai_core::material;
 /// The Neo-Brutalism design (tokens and spec).
 #[cfg(feature = "neobrutalism")]
 pub use dodai_core::neobrutalism;
+/// The Swiss Technical design (tokens and spec).
+#[cfg(feature = "swiss")]
+pub use dodai_core::swiss;
 
 /// Compiles the README's example as a doctest so it cannot rot.
 #[cfg(all(doctest, feature = "dodai"))]

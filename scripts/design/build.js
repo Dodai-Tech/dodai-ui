@@ -46,7 +46,7 @@ function buildSystem(sys, label) {
     for (const t of name.split(/[^A-Za-z0-9]+/)) if (t) covered.add(t.toLowerCase());
     covered.add(name.replace(/[^A-Za-z0-9]/g, '').toLowerCase());
   };
-  const packName = { cyberpunk: 'stroked', material: 'material', dodai: 'material', neobrutalism: 'bold' }[sys];
+  const packName = { cyberpunk: 'stroked', material: 'material', dodai: 'material', neobrutalism: 'bold', swiss: 'stroked' }[sys];
   const paintIcon = (n, lined) => {
     if (n.type === 'FRAME' || n.type === 'GROUP') n.fills = [];
     else {

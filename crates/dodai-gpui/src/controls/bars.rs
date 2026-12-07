@@ -127,6 +127,7 @@ pub(super) fn wavy_bar(t: &Theme, frac: f32, tone: Option<Tone>) -> gpui::Div {
     use gpui::{point, PathBuilder};
     let k = t.progress(tone);
     let (track, fill) = (hsla(k.track), hsla(k.fill));
+    let clear = hsla(k.track.with_alpha(0.0));
     let frac = clamp01(frac);
     div().w_full().h(px(t.sizes().chart_cell)).relative().child(
         canvas(
@@ -156,7 +157,7 @@ pub(super) fn wavy_bar(t: &Theme, frac: f32, tone: Option<Tone>) -> gpui::Div {
                         px(d / 2.0),
                         fill,
                         0.0,
-                        gpui::transparent_black(),
+                        clear,
                         gpui::BorderStyle::default(),
                     ));
                 }
@@ -195,6 +196,7 @@ fn m3_bar(t: &Theme, frac: f32, tone: Option<Tone>) -> gpui::Div {
     use dodai_core::busy::m3;
     let k = t.progress(tone);
     let (track, fill) = (hsla(k.track), hsla(k.fill));
+    let clear = hsla(k.track.with_alpha(0.0));
     let f = clamp01(frac);
     div()
         .w_full()
@@ -217,7 +219,7 @@ fn m3_bar(t: &Theme, frac: f32, tone: Option<Tone>) -> gpui::Div {
                                 px(h / 2.0),
                                 c,
                                 0.0,
-                                gpui::transparent_black(),
+                                clear,
                                 gpui::BorderStyle::default(),
                             ));
                         }
@@ -240,7 +242,7 @@ fn m3_bar(t: &Theme, frac: f32, tone: Option<Tone>) -> gpui::Div {
                             px(d / 2.0),
                             fill,
                             0.0,
-                            gpui::transparent_black(),
+                            clear,
                             gpui::BorderStyle::default(),
                         ));
                     }

@@ -12,11 +12,12 @@ keywords     = ["theme", "design-system", "dioxus", "cyberpunk"]
 categories   = ["gui"]
 
 [features]
-default   = ["cyberpunk", "material", "neobrutalism", "dodai"]
+default   = ["cyberpunk", "material", "neobrutalism", "swiss", "dodai"]
 # Design systems to bundle (each is its own crate; see `dodai`).
 cyberpunk = ["dodai-core/cyberpunk"]
 material  = ["dodai-core/material"]
 neobrutalism = ["dodai-core/neobrutalism"]
+swiss = ["dodai-core/swiss"]
 dodai     = ["dodai-core/dodai"]
 
 [dependencies]
@@ -26,7 +27,7 @@ dodai-topcoat = { workspace = true }
 dioxus = { version = "0.7", default-features = false, features = ["macro", "html", "signals", "hooks"] }
 
 [dev-dependencies]
-dodai-core = { workspace = true, features = ["cyberpunk", "material", "neobrutalism", "dodai"] }
+dodai-core = { workspace = true, features = ["cyberpunk", "material", "neobrutalism", "swiss", "dodai"] }
 dodai-showcase-model = { workspace = true }
 dodai-shaders = { workspace = true, features = ["dioxus"] }
 dioxus-ssr = "0.7"
