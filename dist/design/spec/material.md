@@ -340,8 +340,8 @@ Where this design follows the Material 3 spec (m3.material.io). `nu scripts/m3.n
 
 | Material 3 page | Types | Status | Notes |
 |---|---|---|---|
-| [Progress indicators (linear, circular, wavy)](https://m3.material.io/components/progress-indicators/specs) | `ProgressBar`, `CircularProgress` | partial | Flat and wavy, determinate and indeterminate; 4 dp thickness, 4 dp gap, stop dot, 40 dp wavelength, 3 dp amplitude (core busy::m3). Missing: thicker sample sizes (variable thickness), stop dot on the wavy bar, wavy bar in the toolkits that still draw the old shape. Own extras, deliberate: `IndeterminateBar`, `Spinner`, `Skeleton`. |
-| [Loading indicator](https://m3.material.io/components/loading-indicator/specs) | `LoadingIndicator` | partial | Default and contained, seven morphing shapes in gpui. The shared model shows a plain spinner, so bevy, topcoat and the other toolkits do not morph. |
+| [Progress indicators (linear, circular, wavy)](https://m3.material.io/components/progress-indicators/specs) | `ProgressBar`, `CircularProgress` | partial | Flat and wavy, determinate and indeterminate; 4 dp thickness, 4 dp gap, stop dot, 40 dp wavelength, 3 dp amplitude (core busy::m3) in gpui and topcoat; bevy has the 4 dp pill bar but no gap or stop dot. Missing: the variable-thickness sizes and the iced, egui and dioxus bars. Own extras, deliberate: `IndeterminateBar`, `Spinner`, `Skeleton`. |
+| [Loading indicator](https://m3.material.io/components/loading-indicator/specs) | `LoadingIndicator` | partial | Default and contained, seven morphing shapes (core busy::loading_outline) in gpui, topcoat and bevy; iced, egui and dioxus still show a spinner. |
 | [App bars](https://m3.material.io/components/app-bars/specs) | `TopAppBar`, `BottomAppBar`, `SearchBar` | done |  |
 | [Badges](https://m3.material.io/components/badges/specs) | `Badge`, `IconBadge` | done |  |
 | [Buttons](https://m3.material.io/components/buttons/specs) | `Button` | done |  |

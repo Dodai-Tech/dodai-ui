@@ -548,3 +548,104 @@ mod tests {
         a.update();
     }
 }
+
+/// The morphing Material 3 loading indicator: a filled shape redrawn every frame.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct UiMorph {
+    /// Side of the drawing, px.
+    pub size: f32,
+    /// Uses the container's ink colour instead of the primary.
+    pub contained: bool,
+}
+
+pub(crate) fn animate_morph(
+    theme: Res<DodaiTheme>,
+    time: Res<Time>,
+    mut images: ResMut<Assets<Image>>,
+    mut commands: Commands,
+    mut q: Query<(
+        Entity,
+        &UiMorph,
+        Option<&crate::pace::UiPace>,
+        Option<&mut ImageNode>,
+    )>,
+) {
+    use bevy::asset::RenderAssetUsages;
+    use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+    const PX: u32 = 96;
+    for (e, m, pace, node) in &mut q {
+        let phase = crate::pace::UiPace::clock(pace, time.elapsed_secs(), 4.2) / 4.2;
+        let ink = if m.contained {
+            theme.palette.roles.on_primary_container
+        } else {
+            theme.palette.primary
+        };
+        let pts = dodai_core::busy::loading_outline(phase, 72);
+        let Some(mut pix) = tiny_skia::Pixmap::new(PX, PX) else {
+            continue;
+        };
+        let mut pb = tiny_skia::PathBuilder::new();
+        let r = PX as f32 / 2.0 / 1.25 / if m.contained { 1.5 } else { 1.0 };
+        for (i, (x, y)) in pts.iter().enumerate() {
+            let p = (PX as f32 / 2.0 + x * r, PX as f32 / 2.0 + y * r);
+            if i == 0 {
+                pb.move_to(p.0, p.1);
+            } else {
+                pb.line_to(p.0, p.1);
+            }
+        }
+        pb.close();
+        let Some(path) = pb.finish() else { continue };
+        let mut paint = tiny_skia::Paint::default();
+        let c = color(ink).to_srgba();
+        paint.set_color_rgba8(
+            (c.red * 255.0) as u8,
+            (c.green * 255.0) as u8,
+            (c.blue * 255.0) as u8,
+            255,
+        );
+        paint.anti_alias = true;
+        pix.fill_path(
+            &path,
+            &paint,
+            tiny_skia::FillRule::Winding,
+            tiny_skia::Transform::identity(),
+            None,
+        );
+        let data = pix.take();
+        if let Some(mut n) = node {
+            if let Some(mut im) = images.get_mut(&n.image) {
+                im.data = Some(data);
+                continue;
+            }
+            let _ = &mut n;
+        }
+        let h = images.add(Image::new(
+            Extent3d {
+                width: PX,
+                height: PX,
+                depth_or_array_layers: 1,
+            },
+            TextureDimension::D2,
+            data,
+            TextureFormat::Rgba8UnormSrgb,
+            RenderAssetUsages::default(),
+        ));
+        commands.entity(e).insert(ImageNode::new(h));
+    }
+}
+
+/// The morphing loading indicator of `size` px; `contained` sits on a round filled container
+/// (add [`crate::kit::UiContainerFill`] and a `Surface` to the entity to fill it).
+pub fn morph(size: f32, contained: bool) -> impl Bundle {
+    let side = if contained { size * 1.5 } else { size };
+    (
+        UiMorph { size, contained },
+        Node {
+            width: Val::Px(side),
+            height: Val::Px(side),
+            flex_shrink: 0.0,
+            ..default()
+        },
+    )
+}

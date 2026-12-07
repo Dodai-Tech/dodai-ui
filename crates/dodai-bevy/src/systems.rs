@@ -779,19 +779,25 @@ pub(crate) fn style_progress(
     mut fills: Query<(&ChildOf, &mut Node, &mut Surface), With<ProgressFill>>,
     owners: Query<&UiProgress, Without<ProgressFill>>,
 ) {
+    let tonal = theme.look().tonal;
     for (p, mut s, mut n) in &mut q {
         let k = theme.progress(p.tone);
         upd(
             &mut *s,
             Surface {
                 fill: Some(k.track),
-                border: Some(k.border),
+                border: (!tonal).then_some(k.border),
                 glow: false,
-                pill: false,
+                pill: tonal,
                 role: None,
             },
         );
-        upd(&mut n.height, Val::Px(theme.spacing.sm + 2.0));
+        let thick = if tonal {
+            dodai_core::busy::m3::THICKNESS
+        } else {
+            theme.spacing.sm + 2.0
+        };
+        upd(&mut n.height, Val::Px(thick));
     }
     for (c, mut n, mut s) in &mut fills {
         let Ok(p) = owners.get(c.parent()) else {
@@ -804,8 +810,8 @@ pub(crate) fn style_progress(
             Surface {
                 fill: Some(k.fill),
                 border: None,
-                glow: p.value > 0.0,
-                pill: false,
+                glow: p.value > 0.0 && !tonal,
+                pill: tonal,
                 role: None,
             },
         );

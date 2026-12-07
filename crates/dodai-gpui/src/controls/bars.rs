@@ -146,6 +146,20 @@ pub(super) fn wavy_bar(t: &Theme, frac: f32, tone: Option<Tone>) -> gpui::Div {
                         window.paint_path(p, track);
                     }
                 }
+                let d = dodai_core::busy::m3::STOP;
+                if w - from > d * 3.0 {
+                    window.paint_quad(gpui::quad(
+                        gpui::Bounds::new(
+                            point(ox + px(w - d - (stroke - d) / 2.0), cy - px(d / 2.0)),
+                            gpui::size(px(d), px(d)),
+                        ),
+                        px(d / 2.0),
+                        fill,
+                        0.0,
+                        gpui::transparent_black(),
+                        gpui::BorderStyle::default(),
+                    ));
+                }
                 if active > 0.5 {
                     let (amp, len) = (
                         dodai_core::busy::m3::WAVE_AMPLITUDE,

@@ -5565,7 +5565,7 @@ impl Render for LoadingIndicator {
 
 impl LoadingIndicator {
     fn markup(&self, cx: &Cx) -> String {
-        html::spinner(cx, self.size)
+        html::morph(cx, self.size)
     }
 }
 

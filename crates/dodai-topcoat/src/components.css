@@ -677,3 +677,7 @@ figure{position:relative}
 .dodai-timepop__col button{width:48px;height:32px;flex:none;border:0;background:none;color:var(--dodai-text);font:inherit;border-radius:var(--dodai-inner-radius);cursor:pointer}
 .dodai-timepop__col button:hover{background:var(--dodai-selection)}
 .dodai-timepop__col button[aria-current]{background:var(--dodai-primary);color:var(--dodai-on-primary)}
+.dodai-morph{color:var(--dodai-primary);flex:none}
+.dodai-contained .dodai-morph{color:var(--dodai-on-primary-container)}
+.dodai-contained:has(.dodai-morph){background:var(--dodai-primary-container)}
+.dodai-wp-stop{fill:var(--dodai-primary)}

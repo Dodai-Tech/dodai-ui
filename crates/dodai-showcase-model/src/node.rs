@@ -1005,6 +1005,14 @@ pub enum Node {
     },
     /// A spinning ring.
     Spinner(f32),
+    /// The Material 3 loading indicator: a shape that morphs and turns, drawn by toolkits that can
+    /// animate a path (the others show their spinner).
+    Morph {
+        /// Width and height px.
+        size: f32,
+        /// Drawn on a filled container.
+        contained: bool,
+    },
     /// A spinner in a given style (a design's own, or one of the shared set).
     SpinnerOf {
         /// Width and height px.

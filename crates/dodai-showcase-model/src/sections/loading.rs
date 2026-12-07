@@ -154,11 +154,15 @@ fn loading(c: &Ctx) -> Node {
 }
 
 fn indicator(_: &Ctx) -> Node {
+    let morph = |contained| Node::Morph {
+        size: 40.0,
+        contained,
+    };
     row(vec![
-        Node::Spinner(40.0),
+        morph(false),
         Node::Card {
             title: String::new(),
-            body: Box::new(Node::Spinner(40.0)),
+            body: Box::new(morph(true)),
             variant: dodai_core::CardVariant::Filled,
             surface: dodai_core::Surface::INHERIT,
         },

@@ -188,6 +188,7 @@ impl Plugin for DodaiUiPlugin {
                     (
                         crate::spinner::animate_styled_bars,
                         crate::spinner::animate_wavy,
+                        crate::spinner::animate_morph,
                     ),
                     update_tooltip,
                     #[cfg(feature = "icons")]

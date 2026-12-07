@@ -1153,7 +1153,7 @@ pub fn view(ui: &mut Ui, node: &Node, cx: &mut Cx) {
                 }
             });
         }
-        Node::Spinner(size) => {
+        Node::Spinner(size) | Node::Morph { size, .. } => {
             ui.add(Spinner::new().size(*size));
         }
         Node::SpinnerOf { size, style } => {

@@ -1578,6 +1578,15 @@ pub fn spawn(p: &mut ChildSpawnerCommands, node: &Demo, cx: &Cx) {
         Demo::Spinner(size) => {
             p.spawn(dodai_bevy::spinner::spinner(*size));
         }
+        Demo::Morph { size, contained } => {
+            let mut e = p.spawn(dodai_bevy::spinner::morph(*size, *contained));
+            if *contained {
+                e.insert((
+                    dodai_bevy::surface::Surface::default(),
+                    dodai_bevy::kit::UiContainerFill,
+                ));
+            }
+        }
         Demo::SpinnerOf { size, style } => {
             p.spawn(dodai_bevy::spinner::spinner_of(*size, *style));
         }

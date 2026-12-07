@@ -558,7 +558,22 @@ impl LoadingIndicator {
         self.size = size;
         self
     }
-    /// Spawn it (a container disc with the spinner inside when `contained`).
+    fn morph(&self, contained: bool) -> impl bevy::prelude::Bundle {
+        use bevy::prelude::*;
+        (
+            crate::spinner::UiMorph {
+                size: self.size,
+                contained,
+            },
+            Node {
+                width: Val::Px(self.size),
+                height: Val::Px(self.size),
+                flex_shrink: 0.0,
+                ..default()
+            },
+        )
+    }
+    /// Spawn it (a container disc with the morphing shape inside when `contained`).
     pub fn spawn<'a>(
         self,
         commands: &'a mut bevy::prelude::Commands,
@@ -566,13 +581,11 @@ impl LoadingIndicator {
         use bevy::prelude::*;
         let pace = crate::pace::UiPace::new(dodai_core::motion::Playback::Loop, self.cycle);
         if !self.contained {
-            let mut e = commands.spawn(crate::form::loading_indicator(self.size));
+            let mut e = commands.spawn(self.morph(false));
             e.insert(pace);
             return e;
         }
-        let spinner = commands
-            .spawn((crate::form::loading_indicator(self.size), pace))
-            .id();
+        let spinner = commands.spawn((self.morph(true), pace)).id();
         let mut e = commands.spawn((
             crate::surface::Surface::default(),
             crate::kit::UiContainerFill,

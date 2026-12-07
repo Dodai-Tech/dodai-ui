@@ -24,10 +24,10 @@ items are unverified. ✓ = implemented and spec-tested, ◐ = partly, ✗ = mis
 | Dialogs: basic, full-screen | ✓ | icon header: `DialogCard::icon` |
 | Divider | ✓ | |
 | Lists: 1/2/3 line, leading, trailing text, overline | ✓ | trailing controls (switch, checkbox) by composition |
-| Loading indicator | ◐ | gpui morphs 7 shapes, default and contained; other toolkits show a spinner |
+| Loading indicator | ◐ | morphs 7 shapes in gpui, topcoat and bevy; iced, egui, dioxus show a spinner |
 | Menus | ✓ | `MenuItem::icon`, `::submenu` |
 | Navigation bar, rail, drawer | ✓ | `ModalDrawer`, `Navigation::header` |
-| Progress: linear, circular, wavy | ◐ | `ProgressBar::wavy`, `CircularProgress::wavy`; stop indicator, track gap and thickness steps missing |
+| Progress: linear, circular, wavy | ◐ | `ProgressBar::wavy`, `CircularProgress::wavy`; gap and stop dot in gpui and topcoat; variable thickness missing |
 | Search (docked, full-screen) | ✓ | `SearchView::recent` |
 | Sheets: bottom, side | ✓ | |
 | Sliders: continuous, discrete, range, centred, inset icon | ✓ | `Slider::centered`, `.icon` |

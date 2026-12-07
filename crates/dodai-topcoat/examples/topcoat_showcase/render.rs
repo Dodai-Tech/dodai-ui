@@ -1032,6 +1032,7 @@ pub fn view(node: &Node, r: &R) -> String {
         }
         Node::Badged { icon: ic, count, dot } => html::badged(&r.cx, *ic, *count, *dot),
         Node::Spinner(size) => html::spinner(&r.cx, *size as u32),
+        Node::Morph { size, .. } => html::morph(&r.cx, *size as u32),
         Node::SpinnerOf { size, style } => html::spinner_of(*style, *size as u32),
         Node::StyledProgress { style, value } => html::styled_progress(*style, *value),
         Node::Indeterminate => html::indeterminate(),

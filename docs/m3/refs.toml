@@ -14,14 +14,14 @@ name = "Progress indicators (linear, circular, wavy)"
 types = ["ProgressBar", "CircularProgress"]
 extras = ["IndeterminateBar", "Spinner", "Skeleton"]
 status = "partial"
-notes = "Flat and wavy, determinate and indeterminate; 4 dp thickness, 4 dp gap, stop dot, 40 dp wavelength, 3 dp amplitude (core busy::m3). Missing: thicker sample sizes (variable thickness), stop dot on the wavy bar, wavy bar in the toolkits that still draw the old shape."
+notes = "Flat and wavy, determinate and indeterminate; 4 dp thickness, 4 dp gap, stop dot, 40 dp wavelength, 3 dp amplitude (core busy::m3) in gpui and topcoat; bevy has the 4 dp pill bar but no gap or stop dot. Missing: the variable-thickness sizes and the iced, egui and dioxus bars."
 
 [[component]]
 slug = "loading-indicator"
 name = "Loading indicator"
 types = ["LoadingIndicator"]
 status = "partial"
-notes = "Default and contained, seven morphing shapes in gpui. The shared model shows a plain spinner, so bevy, topcoat and the other toolkits do not morph."
+notes = "Default and contained, seven morphing shapes (core busy::loading_outline) in gpui, topcoat and bevy; iced, egui and dioxus still show a spinner."
 
 [[component]]
 slug = "app-bars"

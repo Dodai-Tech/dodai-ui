@@ -1040,6 +1040,29 @@ pub fn spinner(cx: &Cx, size: u32) -> String {
     spinner_of(cx.theme.look().spinner, size)
 }
 
+/// The Material 3 loading indicator: one filled shape that morphs and turns, animated by SMIL
+/// over frames of `dodai_core::busy::loading_outline`. Ink comes from the CSS (`currentColor`).
+pub fn morph(_cx: &Cx, size: u32) -> String {
+    const FRAMES: usize = 84;
+    let frames: Vec<String> = (0..FRAMES)
+        .map(|f| {
+            let pts = dodai_core::busy::loading_outline(f as f32 / FRAMES as f32, 36);
+            let mut d = String::new();
+            for (i, (x, y)) in pts.iter().enumerate() {
+                let c = if i == 0 { 'M' } else { 'L' };
+                d.push_str(&format!("{c}{:.1} {:.1}", 50.0 + x * 38.0, 50.0 + y * 38.0));
+            }
+            d.push('Z');
+            d
+        })
+        .collect();
+    let first = frames[0].clone();
+    let values = frames.join(";");
+    format!(
+        "<svg class=\"dodai-morph\" role=\"progressbar\" width=\"{size}\" height=\"{size}\" viewBox=\"0 0 100 100\"><path d=\"{first}\" fill=\"currentColor\"><animate attributeName=\"d\" dur=\"4.2s\" repeatCount=\"indefinite\" calcMode=\"linear\" values=\"{values};{first}\"/></path></svg>"
+    )
+}
+
 /// A spinner in `style`.
 pub fn spinner_of(style: SpinnerStyle, size: u32) -> String {
     if style == SpinnerStyle::Sweep {
@@ -1125,7 +1148,10 @@ pub fn wavy_progress(value: Option<f32>) -> String {
         None => (String::new(), "dodai-wp-arc dodai-wp-run"),
     };
     format!(
-        "<svg class=\"dodai-wp\" role=\"progressbar\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\"><path class=\"dodai-wp-track\" d=\"{d}\" pathLength=\"100\"/><path class=\"{arc_class}\" d=\"{d}\" pathLength=\"100\" style=\"{arc_style}\"/></svg>"
+        "<svg class=\"dodai-wp\" role=\"progressbar\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\"><path class=\"dodai-wp-track\" d=\"{d}\" pathLength=\"100\"/><path class=\"{arc_class}\" d=\"{d}\" pathLength=\"100\" style=\"{arc_style}\"/><circle class=\"dodai-wp-stop\" cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\"/></svg>",
+        w - 4.0,
+        h / 2.0,
+        dodai_core::busy::m3::STOP / 2.0
     )
 }
 

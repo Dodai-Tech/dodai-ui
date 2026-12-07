@@ -869,7 +869,7 @@ pub fn view(node: &Demo, cx: Cx) -> Element {
         Demo::Badged { icon, count, dot } => {
             rsx! { Badged { icon: *icon, count: *count, dot: *dot } }
         }
-        Demo::Spinner(size) => rsx! { Spinner { size: *size as u32 } },
+        Demo::Spinner(size) | Demo::Morph { size, .. } => rsx! { Spinner { size: *size as u32 } },
         Demo::SpinnerOf { size, style } => {
             rsx! { Spinner { size: *size as u32, style: Some(*style) } }
         }

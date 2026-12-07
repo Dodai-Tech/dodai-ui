@@ -220,41 +220,7 @@ impl RenderOnce for SplitButton {
     }
 }
 
-/// Outline radius multiplier (relative to the base radius) of a morph shape at angle `a`.
-/// Shape `k` is a lobed circle: `1 + amp * cos(lobes * a)`.
-fn lobed(k: usize, a: f32) -> f32 {
-    // (lobes, amplitude): soft burst, cookie, pentagon, oval, sunny, square cookie, pill.
-    let (n, amp) = match k % 7 {
-        0 => (12.0, 0.08),
-        1 => (9.0, 0.07),
-        2 => (5.0, 0.07),
-        3 => (2.0, 0.16),
-        4 => (8.0, 0.09),
-        5 => (4.0, 0.11),
-        _ => (2.0, 0.11),
-    };
-    1.0 + amp * (n * a).cos()
-}
-
-/// Outline points of the loading indicator at animation phase `phase` (0..1 per full
-/// sequence), as `(x, y)` offsets from the centre for a base radius of 1. The shape morphs to
-/// the next of seven while turning one revolution per sequence.
-pub fn loading_outline(phase: f32, samples: usize) -> Vec<(f32, f32)> {
-    let p = phase.rem_euclid(1.0) * 7.0;
-    let k = p.floor() as usize;
-    // Hold each shape for a moment, then ease into the next.
-    let s = ((p - p.floor()) * 1.6 - 0.3).clamp(0.0, 1.0);
-    let s = s * s * (3.0 - 2.0 * s);
-    let spin = phase * std::f32::consts::TAU * 3.0;
-    (0..samples)
-        .map(|i| {
-            let a = i as f32 / samples as f32 * std::f32::consts::TAU;
-            let r = lobed(k, a) * (1.0 - s) + lobed(k + 1, a) * s;
-            let ang = a + spin;
-            (r * ang.cos(), r * ang.sin())
-        })
-        .collect()
-}
+pub use dodai_core::busy::loading_outline;
 
 /// Material 3 expressive loading indicator: a 48 px container with a 38 px shape that morphs
 /// and turns. `contained` draws it on a filled pill/circle.
@@ -362,21 +328,5 @@ mod tests {
         assert_eq!(group_radii(1, 3, true, true), [FULL; 4]);
         // A single item has both ends outer.
         assert_eq!(group_radii(0, 1, true, false), [FULL; 4]);
-    }
-
-    #[test]
-    fn loading_outline_is_closed_bounded_and_morphs() {
-        let a = loading_outline(0.0, 48);
-        assert_eq!(a.len(), 48);
-        for (x, y) in &a {
-            let r = (x * x + y * y).sqrt();
-            assert!((0.8..=1.2).contains(&r), "radius {r}");
-        }
-        // Different phases give different outlines; phase wraps.
-        assert_ne!(loading_outline(0.0, 48), loading_outline(0.5, 48));
-        let (p0, p1) = (loading_outline(0.0, 48), loading_outline(1.0, 48));
-        for (u, v) in p0.iter().zip(&p1) {
-            assert!((u.0 - v.0).abs() < 1e-4 && (u.1 - v.1).abs() < 1e-4);
-        }
     }
 }
