@@ -502,6 +502,35 @@ pub fn theme_vars(t: &Theme) -> String {
     v("hard-shadow", format!("{}px", t.effects.hard_shadow));
     // The tune's shadow direction.
     let (hx, hy) = t.hard_offset().unwrap_or((0.0, 0.0));
+    // A design with a hard shadow gives filled buttons one (and sinks them into it on hover).
+    let hard = t.hard_offset().is_some();
+    v(
+        "btn-hard-filter",
+        if hard {
+            format!(
+                "drop-shadow({hx}px {hy}px 0 {})",
+                t.hard_shadow_color().to_css()
+            )
+        } else {
+            "none".into()
+        },
+    );
+    v(
+        "btn-sink-x",
+        if hard {
+            format!("{hx}px")
+        } else {
+            "0px".into()
+        },
+    );
+    v(
+        "btn-sink-y",
+        if hard {
+            format!("{hy}px")
+        } else {
+            "0px".into()
+        },
+    );
     v("hard-x", format!("{hx}px"));
     v("hard-y", format!("{hy}px"));
     // Panels: the frame's contour and the hard shadow on its accent corner.
@@ -509,12 +538,19 @@ pub fn theme_vars(t: &Theme) -> String {
         v(k, val);
     }
     v("scheme", if t.is_dark() { "dark" } else { "light" }.into());
-    // Solid buttons: what the design's own `Theme::button` returns, so a design that outlines
+    // Every button variant: what the design's own `Theme::button` returns, so a design that outlines
     // its secondary button (Dodai) does so here too. A missing border repeats the fill.
     for (name, variant) in [
         ("primary", dodai_core::ButtonVariant::Primary),
         ("secondary", dodai_core::ButtonVariant::Secondary),
         ("danger", dodai_core::ButtonVariant::Danger),
+        ("outline", dodai_core::ButtonVariant::Outline),
+        (
+            "outline-secondary",
+            dodai_core::ButtonVariant::OutlineSecondary,
+        ),
+        ("scrim", dodai_core::ButtonVariant::Scrim),
+        ("ghost", dodai_core::ButtonVariant::Ghost),
     ] {
         for (state, st) in [
             ("idle", dodai_core::ControlState::Idle),

@@ -21,6 +21,10 @@ code,pre,.dodai-mono{font-family:var(--dodai-font-mono)}
    The element itself is never clipped so glow (box-shadow or drop-shadow) stays visible. */
 .dodai-btn,.dodai-panel{position:relative;isolation:isolate;border-radius:var(--dodai-radius);
   box-shadow:inset 0 0 0 var(--dodai-ring-inset) var(--f-bd),var(--f-glow,0 0 0 0 transparent);filter:var(--f-filter,none)}
+.dodai-btn{filter:var(--f-filter,var(--dodai-btn-hard-filter,none));transition:translate .08s,color .12s,filter .12s,box-shadow .12s}
+.dodai-btn:hover{translate:var(--dodai-btn-sink-x,0) var(--dodai-btn-sink-y,0)}
+.dodai-btn--ghost,.dodai-btn--scrim,.dodai-btn:disabled,.dodai-btn[aria-disabled=true]{filter:var(--f-filter,none)}
+.dodai-btn--ghost:hover,.dodai-btn--scrim:hover,.dodai-btn:disabled:hover{translate:none}
 .dodai-btn::before,.dodai-panel::before,.dodai-btn::after,.dodai-panel::after{content:"";position:absolute;z-index:-1;pointer-events:none}
 .dodai-btn::before,.dodai-panel::before{inset:0;background:var(--f-bd);clip-path:var(--dodai-clip-ring)}
 .dodai-btn::after,.dodai-panel::after{inset:var(--dodai-border-width);background:var(--f-bg);border-radius:var(--dodai-inner-radius);clip-path:var(--dodai-clip-inner);transition:background .12s}
@@ -56,12 +60,18 @@ code,pre,.dodai-mono{font-family:var(--dodai-font-mono)}
 .dodai-btn--danger{--f-bg:var(--dodai-btn-danger-idle-bg);--f-bd:var(--dodai-btn-danger-idle-bd);--b-fg:var(--dodai-btn-danger-idle-fg)}
 .dodai-btn--danger:hover{--f-bg:var(--dodai-btn-danger-hover-bg);--f-bd:var(--dodai-btn-danger-hover-bd);--b-fg:var(--dodai-btn-danger-hover-fg)}
 .dodai-btn--danger:active{--f-bg:var(--dodai-btn-danger-active-bg);--f-bd:var(--dodai-btn-danger-active-bd);--b-fg:var(--dodai-btn-danger-active-fg)}
-.dodai-btn--outline,.dodai-btn--outline-secondary{--c:var(--dodai-primary);--oc:var(--dodai-on-primary-solid);--f-bg:transparent;--f-bd:var(--c);--b-fg:var(--c)}
-.dodai-btn--outline-secondary{--c:var(--dodai-secondary);--oc:var(--dodai-on-secondary-solid)}
-.dodai-btn--scrim{--c:var(--dodai-primary);--oc:var(--dodai-on-primary-solid);--f-bg:color-mix(in srgb,var(--dodai-background) 50%,transparent);--f-bd:var(--c);--b-fg:var(--c)}
-.dodai-btn--outline:hover,.dodai-btn--outline-secondary:hover,.dodai-btn--scrim:hover{--f-bg:var(--c);--b-fg:var(--oc)}
-.dodai-btn--ghost{--f-bg:transparent;--f-bd:transparent;--b-fg:var(--dodai-text)}
-.dodai-btn--ghost:hover{--f-bg:var(--dodai-surface-raised);--b-fg:var(--dodai-primary);--f-glow:0 0 0 0 transparent;--f-filter:none}
+.dodai-btn--outline{--f-bg:var(--dodai-btn-outline-idle-bg);--f-bd:var(--dodai-btn-outline-idle-bd);--b-fg:var(--dodai-btn-outline-idle-fg)}
+.dodai-btn--outline:hover{--f-bg:var(--dodai-btn-outline-hover-bg);--f-bd:var(--dodai-btn-outline-hover-bd);--b-fg:var(--dodai-btn-outline-hover-fg)}
+.dodai-btn--outline:active{--f-bg:var(--dodai-btn-outline-active-bg);--f-bd:var(--dodai-btn-outline-active-bd);--b-fg:var(--dodai-btn-outline-active-fg)}
+.dodai-btn--outline-secondary{--f-bg:var(--dodai-btn-outline-secondary-idle-bg);--f-bd:var(--dodai-btn-outline-secondary-idle-bd);--b-fg:var(--dodai-btn-outline-secondary-idle-fg)}
+.dodai-btn--outline-secondary:hover{--f-bg:var(--dodai-btn-outline-secondary-hover-bg);--f-bd:var(--dodai-btn-outline-secondary-hover-bd);--b-fg:var(--dodai-btn-outline-secondary-hover-fg)}
+.dodai-btn--outline-secondary:active{--f-bg:var(--dodai-btn-outline-secondary-active-bg);--f-bd:var(--dodai-btn-outline-secondary-active-bd);--b-fg:var(--dodai-btn-outline-secondary-active-fg)}
+.dodai-btn--scrim{--f-bg:var(--dodai-btn-scrim-idle-bg);--f-bd:var(--dodai-btn-scrim-idle-bd);--b-fg:var(--dodai-btn-scrim-idle-fg)}
+.dodai-btn--scrim:hover{--f-bg:var(--dodai-btn-scrim-hover-bg);--f-bd:var(--dodai-btn-scrim-hover-bd);--b-fg:var(--dodai-btn-scrim-hover-fg)}
+.dodai-btn--scrim:active{--f-bg:var(--dodai-btn-scrim-active-bg);--f-bd:var(--dodai-btn-scrim-active-bd);--b-fg:var(--dodai-btn-scrim-active-fg)}
+.dodai-btn--ghost{--f-bg:var(--dodai-btn-ghost-idle-bg);--f-bd:var(--dodai-btn-ghost-idle-bd);--b-fg:var(--dodai-btn-ghost-idle-fg)}
+.dodai-btn--ghost:hover{--f-bg:var(--dodai-btn-ghost-hover-bg);--f-bd:var(--dodai-btn-ghost-hover-bd);--b-fg:var(--dodai-btn-ghost-hover-fg);--f-glow:0 0 0 0 transparent;--f-filter:none}
+.dodai-btn--ghost:active{--f-bg:var(--dodai-btn-ghost-active-bg);--f-bd:var(--dodai-btn-ghost-active-bd);--b-fg:var(--dodai-btn-ghost-active-fg);--f-glow:0 0 0 0 transparent;--f-filter:none}
 .dodai-btn:disabled,.dodai-btn[aria-disabled=true]{--f-bg:var(--dodai-surface-raised);--f-bd:var(--dodai-surface-raised);--b-fg:var(--dodai-text-disabled);cursor:not-allowed;--f-glow:0 0 0 0 transparent;--f-filter:none}
 
 /* Panels / cards */
