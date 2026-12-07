@@ -485,6 +485,22 @@ impl Theme {
 pub mod busy {
     use crate::SpinnerStyle;
 
+    /// Material 3 progress indicator measures (m3.material.io/components/progress-indicators), dp.
+    pub mod m3 {
+        /// Track and active-indicator thickness.
+        pub const THICKNESS: f32 = 4.0;
+        /// Gap between the active indicator and the track.
+        pub const GAP: f32 = 4.0;
+        /// Diameter of the stop indicator at the end of the track.
+        pub const STOP: f32 = 4.0;
+        /// Wavy linear: peak offset from the resting line, and the distance between two peaks.
+        pub const WAVE_AMPLITUDE: f32 = 3.0;
+        pub const WAVELENGTH: f32 = 40.0;
+        /// Wavy circular: peak offset and number of crests round the ring.
+        pub const RING_AMPLITUDE: f32 = 1.6;
+        pub const RING_LOBES: u32 = 10;
+    }
+
     /// Revolutions per second of the ring.
     pub const SPIN_RATE: f32 = 0.9;
     /// Width of the sliding segment as a fraction of the track.

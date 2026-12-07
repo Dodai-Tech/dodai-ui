@@ -391,11 +391,22 @@ pub(crate) fn animate_wavy(
             continue;
         }
         let pts = if w.ring {
-            let (amp, lobes) = if w.wavy { (2.0, 10) } else { (0.0, 1) };
+            let (amp, lobes) = if w.wavy {
+                (
+                    dodai_core::busy::m3::RING_AMPLITUDE,
+                    dodai_core::busy::m3::RING_LOBES,
+                )
+            } else {
+                (0.0, 1)
+            };
             wave_ring(size.x.min(size.y), amp, lobes, 120)
         } else {
-            let amp = if w.wavy { 3.0 } else { 0.0 };
-            wave_line(size.x - 8.0, amp, 24.0, 3.0)
+            let amp = if w.wavy {
+                dodai_core::busy::m3::WAVE_AMPLITUDE
+            } else {
+                0.0
+            };
+            wave_line(size.x - 8.0, amp, dodai_core::busy::m3::WAVELENGTH, 3.0)
                 .into_iter()
                 .map(|(x, y)| (x + 4.0, y + size.y / 2.0))
                 .collect()

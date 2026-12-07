@@ -14,7 +14,7 @@ name = "Progress indicators (linear, circular, wavy)"
 types = ["ProgressBar", "CircularProgress"]
 extras = ["IndeterminateBar", "Spinner", "Skeleton"]
 status = "partial"
-notes = "Flat and wavy, determinate and indeterminate. Missing: stop indicator and track gap, thickness steps beyond 4 dp on the linear bar, spec wavelength and amplitude per size."
+notes = "Flat and wavy, determinate and indeterminate; 4 dp thickness, 4 dp gap, stop dot, 40 dp wavelength, 3 dp amplitude (core busy::m3). Missing: thicker sample sizes (variable thickness), stop dot on the wavy bar, wavy bar in the toolkits that still draw the old shape."
 
 [[component]]
 slug = "loading-indicator"

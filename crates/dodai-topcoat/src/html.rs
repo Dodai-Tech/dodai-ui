@@ -461,7 +461,7 @@ pub fn progress(value: f32, tone: Option<Tone>) -> String {
         _ => "",
     };
     format!(
-        "<div class=\"dodai-progress {tone}\" role=\"progressbar\" aria-valuenow=\"{pct:.0}\"><span style=\"--v:{pct}%\"></span></div>"
+        "<div class=\"dodai-progress {tone}\" role=\"progressbar\" aria-valuenow=\"{pct:.0}\" style=\"--v:{pct}%\"><span style=\"--v:{pct}%\"></span></div>"
     )
 }
 
@@ -1108,7 +1108,12 @@ fn svg_path(pts: &[(f32, f32)], dx: f32, dy: f32) -> String {
 pub fn wavy_progress(value: Option<f32>) -> String {
     let (w, h) = (420.0, 14.0);
     let d = svg_path(
-        &dodai_core::busy::wave_line(w - 8.0, 3.0, 24.0, 2.0),
+        &dodai_core::busy::wave_line(
+            w - 8.0,
+            dodai_core::busy::m3::WAVE_AMPLITUDE,
+            dodai_core::busy::m3::WAVELENGTH,
+            2.0,
+        ),
         4.0,
         h / 2.0,
     );
@@ -1128,7 +1133,12 @@ pub fn wavy_progress(value: Option<f32>) -> String {
 pub fn circular_progress(value: Option<f32>, wavy: bool) -> String {
     let size = 48.0f32;
     let pts: Vec<(f32, f32)> = if wavy {
-        dodai_core::busy::wave_ring(size, 2.0, 10, 160)
+        dodai_core::busy::wave_ring(
+            size,
+            dodai_core::busy::m3::RING_AMPLITUDE,
+            dodai_core::busy::m3::RING_LOBES,
+            160,
+        )
     } else {
         dodai_core::busy::wave_ring(size, 0.0, 1, 96)
     };

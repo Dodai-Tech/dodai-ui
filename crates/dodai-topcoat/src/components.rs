@@ -1632,8 +1632,10 @@ pub struct ProgressBar {
 impl ProgressBar {
     /// At this fraction.
     pub fn new(value: f32) -> Self {
+        let mut ex = crate::props::Extras::default();
+        ex.class_if_tonal("dodai-progress--m3");
         Self {
-            ex: crate::props::Extras::default(),
+            ex,
             value,
             tone: None,
         }

@@ -134,10 +134,10 @@ pub(super) fn wavy_bar(t: &Theme, frac: f32, tone: Option<Tone>) -> gpui::Div {
             move |b, _, window, _| {
                 let w: f32 = b.size.width.into();
                 let (ox, cy) = (b.origin.x, b.origin.y + b.size.height / 2.0);
-                let stroke = 4.0;
+                let stroke = dodai_core::busy::m3::THICKNESS;
                 let active = (w * frac).max(0.0);
                 // Straight remainder of the track, after a small gap.
-                let from = (active + stroke * 2.0).min(w);
+                let from = (active + dodai_core::busy::m3::GAP + stroke).min(w);
                 if from < w {
                     let mut pb = PathBuilder::stroke(px(stroke));
                     pb.move_to(point(ox + px(from), cy));
@@ -147,7 +147,10 @@ pub(super) fn wavy_bar(t: &Theme, frac: f32, tone: Option<Tone>) -> gpui::Div {
                     }
                 }
                 if active > 0.5 {
-                    let (amp, len) = (3.0_f32, 36.0_f32);
+                    let (amp, len) = (
+                        dodai_core::busy::m3::WAVE_AMPLITUDE,
+                        dodai_core::busy::m3::WAVELENGTH,
+                    );
                     let phase = crate::display::elapsed_secs() * 4.0;
                     let mut pb = PathBuilder::stroke(px(stroke));
                     let steps = (active / 2.0).ceil().max(2.0) as usize;
@@ -173,6 +176,68 @@ pub(super) fn wavy_bar(t: &Theme, frac: f32, tone: Option<Tone>) -> gpui::Div {
     )
 }
 
+/// Material 3 flat linear indicator: active bar, a gap, the track and a stop dot at its end.
+fn m3_bar(t: &Theme, frac: f32, tone: Option<Tone>) -> gpui::Div {
+    use dodai_core::busy::m3;
+    let k = t.progress(tone);
+    let (track, fill) = (hsla(k.track), hsla(k.fill));
+    let f = clamp01(frac);
+    div()
+        .w_full()
+        .h(px(m3::THICKNESS))
+        .child(
+            canvas(
+                |_, _, _| (),
+                move |b, _, window, _| {
+                    use gpui::{point, size, Bounds};
+                    let w: f32 = b.size.width.into();
+                    let h = m3::THICKNESS;
+                    let mut pill = |x0: f32, x1: f32, c| {
+                        if x1 - x0 > 0.5 {
+                            let r = Bounds::new(
+                                point(b.origin.x + px(x0), b.origin.y),
+                                size(px(x1 - x0), px(h)),
+                            );
+                            window.paint_quad(gpui::quad(
+                                r,
+                                px(h / 2.0),
+                                c,
+                                0.0,
+                                gpui::transparent_black(),
+                                gpui::BorderStyle::default(),
+                            ));
+                        }
+                    };
+                    let active = w * f;
+                    let from = if f > 0.0 { active + m3::GAP } else { 0.0 };
+                    pill(0.0, active, fill);
+                    pill(from, w, track);
+                    let d = m3::STOP.min(h);
+                    if w - from > d * 3.0 {
+                        let r = Bounds::new(
+                            point(
+                                b.origin.x + px(w - d - (h - d) / 2.0),
+                                b.origin.y + px((h - d) / 2.0),
+                            ),
+                            size(px(d), px(d)),
+                        );
+                        window.paint_quad(gpui::quad(
+                            r,
+                            px(d / 2.0),
+                            fill,
+                            0.0,
+                            gpui::transparent_black(),
+                            gpui::BorderStyle::default(),
+                        ));
+                    }
+                },
+            )
+            .absolute()
+            .size_full(),
+        )
+        .relative()
+}
+
 impl ProgressBar {
     fn build(self, window: &mut Window, cx: &mut App) -> gpui::AnyElement {
         let t = theme_of(cx);
@@ -183,6 +248,9 @@ impl ProgressBar {
         }
         if self.wavy && t.look().tonal {
             return wavy_bar(&t, value * g, self.tone).into_any_element();
+        }
+        if t.look().tonal {
+            return m3_bar(&t, value * g, self.tone).into_any_element();
         }
         bar(&t, value * g, self.tone, t.sizes().bar_thickness).into_any_element()
     }

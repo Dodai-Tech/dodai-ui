@@ -640,7 +640,11 @@ pub fn view(node: &Node, r: &R) -> String {
             )
         }
         Node::Progress { value, tone } => {
-            format!("<div style=\"width:100%\">{}</div>", html::progress(*value, *tone))
+            let mut bar = dodai_topcoat::components::ProgressBar::new(*value);
+            if let Some(t) = tone {
+                bar = bar.tone(*t);
+            }
+            format!("<div style=\"width:100%\">{}</div>", dodai_topcoat::components::Render::html(&bar, &r.cx))
         }
         Node::Input(i) => {
             let label = i.label.as_ref().map_or(String::new(), |l| {
