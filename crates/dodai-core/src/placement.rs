@@ -124,3 +124,62 @@ pub enum PopupPlacement {
     #[default]
     Beside,
 }
+
+/// How far a tooltip sits from the pointer, right and down.
+pub const TOOLTIP_OFFSET: [f32; 2] = [14.0, 18.0];
+
+/// The top-left corner for a tooltip `size` big, pointer at `cursor`, in a window `window` big
+/// (all in logical pixels): beside the pointer by [`TOOLTIP_OFFSET`], flipped to the pointer's
+/// left or top where it would leave the window, and finally kept inside it (pinned to the
+/// top-left corner when the window is smaller than the tooltip).
+#[must_use]
+pub fn tooltip_origin(cursor: [f32; 2], size: [f32; 2], window: [f32; 2]) -> [f32; 2] {
+    let mut at = [cursor[0] + TOOLTIP_OFFSET[0], cursor[1] + TOOLTIP_OFFSET[1]];
+    for i in 0..2 {
+        if at[i] + size[i] > window[i] {
+            at[i] = cursor[i] - TOOLTIP_OFFSET[i] - size[i];
+        }
+        at[i] = at[i].min(window[i] - size[i]).max(0.0);
+    }
+    at
+}
+
+#[cfg(test)]
+mod tooltip_tests {
+    use super::*;
+
+    const WINDOW: [f32; 2] = [800.0, 600.0];
+    const SIZE: [f32; 2] = [120.0, 30.0];
+
+    #[test]
+    fn with_room_it_sits_beside_the_pointer() {
+        assert_eq!(tooltip_origin([100.0, 100.0], SIZE, WINDOW), [114.0, 118.0]);
+    }
+
+    #[test]
+    fn it_flips_to_the_other_side_at_the_right_and_bottom_edges() {
+        let at = tooltip_origin([790.0, 100.0], SIZE, WINDOW);
+        assert!(at[0] + SIZE[0] <= 790.0, "left of the pointer: {at:?}");
+        assert_eq!(at[1], 118.0, "still below it");
+        let at = tooltip_origin([100.0, 590.0], SIZE, WINDOW);
+        assert!(at[1] + SIZE[1] <= 590.0, "above the pointer: {at:?}");
+        assert_eq!(at[0], 114.0, "still right of it");
+    }
+
+    #[test]
+    fn it_never_leaves_the_window_wherever_the_pointer_is() {
+        for x in [0.0, 1.0, 400.0, 799.0, 800.0] {
+            for y in [0.0, 1.0, 300.0, 599.0, 600.0] {
+                let at = tooltip_origin([x, y], SIZE, WINDOW);
+                assert!(at[0] >= 0.0 && at[1] >= 0.0, "{x},{y}: {at:?}");
+                assert!(at[0] + SIZE[0] <= WINDOW[0], "{x},{y}: {at:?}");
+                assert!(at[1] + SIZE[1] <= WINDOW[1], "{x},{y}: {at:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_window_smaller_than_the_tooltip_pins_it_to_the_corner() {
+        assert_eq!(tooltip_origin([5.0, 5.0], SIZE, [50.0, 20.0]), [0.0, 0.0]);
+    }
+}

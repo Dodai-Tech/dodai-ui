@@ -418,8 +418,15 @@ pub(crate) struct TabIndicator;
 pub(crate) struct ListMarker;
 #[derive(Component)]
 pub(crate) struct InputText;
+/// The one tooltip popup [`UiTooltip`] shows: an absolute, themed surface that follows the
+/// pointer. Public so an app can find it (to restyle or test it).
 #[derive(Component)]
-pub(crate) struct TooltipPopup;
+pub struct TooltipPopup;
+
+/// The z index of the tooltip popup: above every other overlay dodai draws (menus and effects
+/// use 1000), so a tooltip is never hidden by the thing it describes.
+pub const TOOLTIP_Z: i32 = 1100;
+const _: () = assert!(TOOLTIP_Z > 1000, "menus and effects are at 1000");
 #[derive(Component)]
 pub(crate) struct TooltipText;
 

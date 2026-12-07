@@ -1160,7 +1160,7 @@ pub(crate) fn spawn_tooltip(mut commands: Commands) {
             display: Display::None,
             ..default()
         },
-        GlobalZIndex(100),
+        GlobalZIndex(TOOLTIP_Z),
         children![(TooltipText, text("", TextRole::Caption),)],
     ));
 }
@@ -1169,10 +1169,10 @@ pub(crate) fn update_tooltip(
     theme: Res<DodaiTheme>,
     window: Query<&Window, With<PrimaryWindow>>,
     hovered: Query<(&UiTooltip, &ControlPointer)>,
-    mut popup: Query<(&mut Node, &mut Surface), With<TooltipPopup>>,
+    mut popup: Query<(&mut Node, &mut Surface, &ComputedNode), With<TooltipPopup>>,
     mut label: Query<&mut UiText, With<TooltipText>>,
 ) {
-    let Ok((mut n, mut s)) = popup.single_mut() else {
+    let Ok((mut n, mut s, computed)) = popup.single_mut() else {
         return;
     };
     let p = &theme.palette;
@@ -1189,15 +1189,22 @@ pub(crate) fn update_tooltip(
     let pad = UiRect::axes(Val::Px(theme.spacing.sm), Val::Px(theme.spacing.xs));
     upd(&mut n.padding, pad);
     let hit = hovered.iter().find(|(_, i)| **i != ControlPointer::None);
-    let cursor = window.single().ok().and_then(Window::cursor_position);
+    let win = window.single().ok();
+    let cursor = win.and_then(Window::cursor_position);
     match (hit, cursor) {
         (Some((tip, _)), Some(c)) => {
             if let Ok(mut l) = label.single_mut() {
                 upd(&mut l.raw, tip.0.clone());
             }
             upd(&mut n.display, Display::Flex);
-            upd(&mut n.left, Val::Px(c.x + 14.0));
-            upd(&mut n.top, Val::Px(c.y + 18.0));
+            // Beside the pointer, flipped and clamped to the window. The popup's size is the
+            // last laid-out one (zero the first frame it shows), so the text change of this
+            // frame is corrected on the next.
+            let size = computed.size * computed.inverse_scale_factor;
+            let window = win.map_or([f32::MAX; 2], |w| [w.width(), w.height()]);
+            let [x, y] = dodai_core::tooltip_origin([c.x, c.y], [size.x, size.y], window);
+            upd(&mut n.left, Val::Px(x));
+            upd(&mut n.top, Val::Px(y));
         }
         _ => upd(&mut n.display, Display::None),
     }
@@ -1687,5 +1694,85 @@ pub(crate) fn style_fab_sizes(
                 n.width = want;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tooltip_tests {
+    use super::*;
+
+    fn app_with_popup(window: Vec2, cursor: Vec2, size: Vec2) -> (App, Entity, Entity) {
+        let mut app = App::new();
+        let mut w = Window::default();
+        w.resolution.set(window.x, window.y);
+        w.set_cursor_position(Some(cursor));
+        app.insert_resource(DodaiTheme::new());
+        app.world_mut().spawn((w, PrimaryWindow));
+        app.add_systems(Startup, spawn_tooltip)
+            .add_systems(Update, update_tooltip);
+        app.update();
+        let popup = {
+            let w = app.world_mut();
+            w.query_filtered::<Entity, With<TooltipPopup>>()
+                .single(w)
+                .expect("one popup")
+        };
+        app.world_mut()
+            .entity_mut(popup)
+            .insert(ComputedNode { size, ..default() });
+        let hovered = app
+            .world_mut()
+            .spawn((UiTooltip("hello".into()), ControlPointer::Hovered))
+            .id();
+        (app, popup, hovered)
+    }
+
+    fn at(app: &App, popup: Entity) -> (Val, Val, Display) {
+        let n = app.world().get::<Node>(popup).expect("node");
+        (n.left, n.top, n.display)
+    }
+
+    #[test]
+    fn the_popup_is_on_top_and_hidden_until_hovered() {
+        let (mut app, popup, hovered) =
+            app_with_popup(Vec2::new(800.0, 600.0), Vec2::new(100.0, 100.0), Vec2::ZERO);
+        assert_eq!(
+            app.world().get::<GlobalZIndex>(popup).expect("z").0,
+            TOOLTIP_Z
+        );
+        app.world_mut().entity_mut(hovered).despawn();
+        app.update();
+        assert_eq!(at(&app, popup).2, Display::None);
+    }
+
+    #[test]
+    fn it_sits_beside_the_pointer_and_keeps_the_pointers_side_when_there_is_room() {
+        let (mut app, popup, _) = app_with_popup(
+            Vec2::new(800.0, 600.0),
+            Vec2::new(100.0, 100.0),
+            Vec2::new(120.0, 30.0),
+        );
+        app.update();
+        assert_eq!(
+            at(&app, popup),
+            (Val::Px(114.0), Val::Px(118.0), Display::Flex)
+        );
+    }
+
+    #[test]
+    fn near_the_right_and_bottom_edges_it_flips_and_stays_inside_the_window() {
+        let size = Vec2::new(120.0, 30.0);
+        let (mut app, popup, _) =
+            app_with_popup(Vec2::new(800.0, 600.0), Vec2::new(795.0, 595.0), size);
+        app.update();
+        let (Val::Px(x), Val::Px(y), _) = at(&app, popup) else {
+            panic!("pixels")
+        };
+        assert!(x >= 0.0 && x + size.x <= 800.0, "x {x}");
+        assert!(y >= 0.0 && y + size.y <= 600.0, "y {y}");
+        assert!(
+            x + size.x <= 795.0 && y + size.y <= 595.0,
+            "flipped: {x},{y}"
+        );
     }
 }
