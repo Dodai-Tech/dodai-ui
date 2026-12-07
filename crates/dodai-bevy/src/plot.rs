@@ -330,6 +330,34 @@ mod tests {
     }
 
     #[test]
+    fn a_canvas_spawns_one_text_node_per_label_and_dashes_split_a_line() {
+        use dodai_charts::scene::{Anchor, Label, Plot};
+        let label = |text: &str, anchor| Label {
+            text: text.into(),
+            x: 10.0,
+            y: 8.0,
+            size: 11.0,
+            color: dodai_core::Color::rgba(255, 255, 255, 255),
+            anchor,
+        };
+        let p = Plot {
+            w: 40.0,
+            h: 20.0,
+            texts: vec![label("a", Anchor::Start), label("b", Anchor::End)],
+            ..Plot::default()
+        };
+        let mut app = App::new();
+        let e = app.world_mut().spawn(canvas(&p, 7)).id();
+        assert_eq!(app.world().get::<Children>(e).unwrap().len(), 2);
+        let runs = dodai_charts::scene::dashes(&[(0.0, 0.0), (20.0, 0.0)], 5.0);
+        assert_eq!(runs.len(), 2);
+        assert_eq!(
+            dodai_charts::scene::dashes(&[(0.0, 0.0), (9.0, 0.0)], 0.0).len(),
+            1
+        );
+    }
+
+    #[test]
     fn a_translucent_fill_keeps_its_colour_not_a_darker_one() {
         use dodai_charts::scene::{Plot, Poly};
         let p = Plot {

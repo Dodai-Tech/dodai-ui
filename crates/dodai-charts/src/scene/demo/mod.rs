@@ -534,7 +534,7 @@ pub const SECTIONS: &[Entry] = &[
     Entry {
         title: "Network overview",
         note: "",
-        hint: "",
+        hint: "Hover a span",
         build: |t, _, w| one(dash::network_overview(t, w)),
     },
 ];

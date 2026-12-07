@@ -126,7 +126,7 @@ pub(super) fn live_throughput(t: &Theme, w: f32, now: f32) -> Plot {
 
 /// Downloads and clients through a day, the status strip, and who is on the network.
 pub(super) fn network_overview(t: &Theme, w: f32) -> Plot {
-    let mut c = Canvas::new(t, w, 400.0);
+    let mut c = Canvas::new(t, w, 420.0);
     let a = Area::new(GUTTER + 6.0, 14.0, w - GUTTER - 56.0, 150.0);
     c.y_axis(a, 0.0, 150.0, &[0.0, 50.0, 100.0, 150.0], &|v| {
         format!("{v:.0}")
@@ -176,7 +176,6 @@ pub(super) fn network_overview(t: &Theme, w: f32) -> Plot {
     );
     c.dot(t.palette.warning, (a.fx(0.07), a.bottom() + 62.0), 7.0);
     c.dot(t.palette.danger, (a.fx(0.92), a.bottom() + 62.0), 7.0);
-    c.note("Hover a span", a.x - 6.0, a.bottom() + 86.0, Anchor::Start);
     for (row, (title, items)) in [
         (
             "Top clients",
@@ -187,7 +186,7 @@ pub(super) fn network_overview(t: &Theme, w: f32) -> Plot {
     .iter()
     .enumerate()
     {
-        let y = 280.0 + row as f32 * 70.0;
+        let y = 290.0 + row as f32 * 76.0;
         c.text(
             *title,
             16.0,
