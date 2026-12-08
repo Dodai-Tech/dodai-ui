@@ -334,6 +334,24 @@ fn popovers(c: &Ctx) -> Node {
                 ],
             ),
         ),
+        anchor(
+            "dd-sort",
+            button("Sort by", V::Outline)
+                .icon(IconId::ChevronDown)
+                .counter(flip("dd-sort", false))
+                .node(),
+            menu(
+                c,
+                200.0,
+                vec![
+                    item("Name").entry(),
+                    item("Modified").checked().entry(),
+                    item("Size").disabled().entry(),
+                    Entry::Separator,
+                    item("Show hidden").keep_open().entry(),
+                ],
+            ),
+        ),
     ])
 }
 

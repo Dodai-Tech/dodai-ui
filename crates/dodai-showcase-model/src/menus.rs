@@ -26,6 +26,10 @@ pub struct Item {
     pub danger: bool,
     /// Greyed out.
     pub disabled: bool,
+    /// The chosen row: a check in the icon slot.
+    pub checked: bool,
+    /// A toggle: pressing flips its mark and leaves the menu open.
+    pub keep_open: bool,
 }
 
 /// A menu row or a separator.
@@ -75,6 +79,16 @@ impl Item {
     /// Greyed out.
     pub fn disabled(mut self) -> Self {
         self.disabled = true;
+        self
+    }
+    /// The chosen row.
+    pub fn checked(mut self) -> Self {
+        self.checked = true;
+        self
+    }
+    /// A toggle that leaves the menu open.
+    pub fn keep_open(mut self) -> Self {
+        self.keep_open = true;
         self
     }
     /// As a menu entry.
@@ -129,6 +143,18 @@ fn row(c: &Ctx, e: Entry) -> Node {
             items: rows,
         });
     }
+    if it.keep_open {
+        let key = format!("menu:{}", it.label);
+        let on = c.values.flag(&Bind::new(&key, false));
+        let mut b = button(&it.label, V::Ghost)
+            .plain()
+            .size(dodai_core::ControlSize::XSmall)
+            .counter(flip(&key, false));
+        if on || it.checked {
+            b = b.icon(IconId::Check);
+        }
+        return b.node();
+    }
     let ty = &c.theme.typography;
     let ink = if it.disabled {
         Ink::Disabled
@@ -138,7 +164,7 @@ fn row(c: &Ctx, e: Entry) -> Node {
         Ink::Text
     };
     let slot = c.theme.sizes().icon_sm + c.theme.spacing.half();
-    let mut items = vec![match it.icon {
+    let mut items = vec![match it.icon.or(it.checked.then_some(IconId::Check)) {
         Some(i) => Node::Icon(i, c.theme.sizes().icon_sm),
         None => Node::Space(slot * 0.7),
     }];
@@ -191,5 +217,26 @@ mod tests {
         assert_eq!(s.width, Some(240.0));
         assert_eq!(s.items.len(), 3);
         assert_eq!(s.items[1], Node::Divider);
+    }
+
+    #[test]
+    fn a_checked_row_shows_a_check_and_a_toggle_is_a_button() {
+        let theme = dodai_core::themes::all()[0].clone();
+        let values = crate::Values::default();
+        let c = Ctx {
+            theme: &theme,
+            values: &values,
+        };
+        let Node::Stack(s) = row(&c, item("Modified").checked().entry()) else {
+            panic!("a row")
+        };
+        assert!(s
+            .items
+            .iter()
+            .any(|n| matches!(n, Node::Icon(IconId::Check, _))));
+        assert!(!matches!(
+            row(&c, item("Hidden").keep_open().entry()),
+            Node::Stack(_)
+        ));
     }
 }

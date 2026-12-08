@@ -5338,8 +5338,8 @@ impl DropdownMenu {
     /// The chosen item: shown with a check and as the current row. Picking a row closes the
     /// menu, except one marked [`MenuItem::keep_open`].
     #[must_use]
-    pub fn selected(mut self, i: usize) -> Self {
-        self.selected = Some(i);
+    pub fn selected(mut self, i: Option<usize>) -> Self {
+        self.selected = i;
         self
     }
     /// Width in px.
@@ -8368,7 +8368,7 @@ mod tests {
         };
         let d = page(|c| {
             DropdownMenu::new("Pick", Menu::new().items(items()))
-                .selected(1)
+                .selected(Some(1))
                 .html(c)
         });
         assert_eq!(d.matches("dodai-menu__item--active").count(), 1);
