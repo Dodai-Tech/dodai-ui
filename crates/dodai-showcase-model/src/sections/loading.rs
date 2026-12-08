@@ -88,6 +88,12 @@ fn loading(c: &Ctx) -> Node {
             Node::Progress {
                 value: 0.35,
                 tone: None,
+                thick: false,
+            },
+            Node::Progress {
+                value: 0.6,
+                tone: None,
+                thick: true,
             },
             Node::Indeterminate,
             muted("Skeleton placeholders"),

@@ -639,10 +639,13 @@ pub fn view(node: &Node, r: &R) -> String {
                 html::slider(v, &o, &slide(&s.bind.key, s.min, s.max, s.step))
             )
         }
-        Node::Progress { value, tone } => {
+        Node::Progress { value, tone, thick } => {
             let mut bar = dodai_topcoat::components::ProgressBar::new(*value);
             if let Some(t) = tone {
                 bar = bar.tone(*t);
+            }
+            if *thick {
+                bar = bar.weight(dodai_core::busy::m3::Weight::Thick);
             }
             format!("<div style=\"width:100%\">{}</div>", dodai_topcoat::components::Render::html(&bar, &r.cx))
         }

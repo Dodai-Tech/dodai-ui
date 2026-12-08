@@ -191,22 +191,27 @@ fn sliders(c: &Ctx) -> Node {
         Node::Progress {
             value: v,
             tone: None,
+            thick: false,
         },
         Node::Progress {
             value: 0.7,
             tone: Some(Tone::Success),
+            thick: false,
         },
         Node::Progress {
             value: 0.4,
             tone: Some(Tone::Warning),
+            thick: false,
         },
         Node::Progress {
             value: 0.55,
             tone: None,
+            thick: false,
         },
         Node::Progress {
             value: 0.15,
             tone: Some(Tone::Danger),
+            thick: false,
         },
     ])
 }

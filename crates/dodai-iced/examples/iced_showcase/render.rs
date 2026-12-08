@@ -634,7 +634,7 @@ pub fn view<'a>(node: &Demo, cx: &Cx) -> Element<'a, Msg> {
                 },
             )
         }
-        Demo::Progress { value, tone } => container(
+        Demo::Progress { value, tone, .. } => container(
             progress_bar(0.0..=1.0, *value)
                 .style(lt.progress(*tone))
                 .girth(10),

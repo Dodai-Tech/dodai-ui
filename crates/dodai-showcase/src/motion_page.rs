@@ -133,6 +133,9 @@ impl Showcase {
                 spinner_row(&dodai_core::SpinnerStyle::SHARED, 0, (run, lms as u64), pbk, false),
                 vec![
                     ProgressBar::new(0.35).into_any_element(),
+                    ProgressBar::new(0.6)
+                        .weight(dodai_core::busy::m3::Weight::Thick)
+                        .into_any_element(),
                     IndeterminateBar::new(("ld-ib1", run))
                         .motion(mo(1400, Easing::Linear))
                         .playback(pbk)

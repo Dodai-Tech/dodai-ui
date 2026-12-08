@@ -556,7 +556,7 @@ pub fn view(node: &Demo, cx: Cx) -> Element {
                 }
             }
         }
-        Demo::Progress { value, tone } => rsx! {
+        Demo::Progress { value, tone, .. } => rsx! {
             div { style: "width:100%", Progress { value: *value, tone: *tone } }
         },
         Demo::Input(i) => {

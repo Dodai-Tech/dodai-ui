@@ -752,13 +752,20 @@ pub fn spawn(p: &mut ChildSpawnerCommands, node: &Demo, cx: &Cx) {
                 }
             });
         }
-        Demo::Progress { value, tone } => {
+        Demo::Progress { value, tone, thick } => {
             p.spawn(Node {
                 width: Val::Percent(100.0),
                 ..default()
             })
             .with_children(|c| {
-                c.spawn(progress(*value, *tone));
+                let w = if *thick {
+                    dodai_core::busy::m3::Weight::Thick
+                } else {
+                    Default::default()
+                };
+                let mut e = c.spawn(progress(*value, *tone));
+                e.entry::<dodai_bevy::widgets::UiProgress>()
+                    .and_modify(move |mut p| p.weight = w);
             });
         }
         Demo::Input(i) => {

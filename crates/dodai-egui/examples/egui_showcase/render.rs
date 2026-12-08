@@ -630,7 +630,7 @@ pub fn view(ui: &mut Ui, node: &Node, cx: &mut Cx) {
                 });
         }
         Node::Shader(spec) => crate::shader::view(ui, spec, t),
-        Node::Progress { value, tone } => {
+        Node::Progress { value, tone, .. } => {
             let mut b = ProgressBar::new(*value).width(ui.available_width().min(520.0));
             if let Some(tn) = tone {
                 b = b.tone(*tn);

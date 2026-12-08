@@ -796,6 +796,8 @@ pub enum Node {
         value: f32,
         /// Status tone.
         tone: Option<Tone>,
+        /// The thick weight of tonal designs.
+        thick: bool,
     },
     /// A text field.
     Input(Input),
