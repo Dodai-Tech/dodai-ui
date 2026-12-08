@@ -8384,6 +8384,24 @@ mod tests {
     }
 
     #[test]
+    fn a_disabled_dropdown_row_is_marked_and_the_close_script_ignores_it() {
+        let d = page(|c| {
+            DropdownMenu::new(
+                "Pick",
+                Menu::new().items([MenuItem::new("A"), MenuItem::new("Off").disabled()]),
+            )
+            .html(c)
+        });
+        assert_eq!(d.matches("dodai-menu__item--disabled").count(), 1);
+        assert_eq!(
+            d.matches("aria-disabled=\"true\"").count(),
+            1,
+            "only the off row"
+        );
+        assert!(d.contains("getAttribute('aria-disabled')!=='true'"));
+    }
+
+    #[test]
     fn menus_cards_and_bars_render() {
         let menu = || {
             Menu::new()

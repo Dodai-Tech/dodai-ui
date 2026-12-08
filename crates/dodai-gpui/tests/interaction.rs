@@ -426,6 +426,53 @@ fn dropdown_menu_opens_and_selects(cx: &mut TestAppContext) {
     assert_eq!(l.borrow().len(), 1, "a menu item fired");
 }
 
+/// Open a dropdown over `items`, click down the list until a row fires, then click that spot
+/// again: the number of rows that fired tells whether the menu stayed open.
+fn dropdown_picks(cx: &mut TestAppContext, items: Vec<MenuItem>) -> usize {
+    let l = log();
+    let l2 = l.clone();
+    let vcx = mount(cx, move |_, _| {
+        let l = l2.clone();
+        DropdownMenu::new("ddk", "Actions")
+            .items(items.clone())
+            .on_select(move |i, _, _| l.borrow_mut().push(i))
+            .into_any_element()
+    });
+    let (x, y, w, h) = target(vcx);
+    click(vcx, x + w / 2.0, y + h / 2.0);
+    let mut spot = None;
+    for k in 1..8 {
+        let at = y + h + 6.0 + 14.0 * k as f32;
+        click(vcx, x + w / 2.0, at);
+        if !l.borrow().is_empty() {
+            spot = Some(at);
+            break;
+        }
+    }
+    let at = spot.expect("a row fired");
+    click(vcx, x + w / 2.0, at);
+    let n = l.borrow().len();
+    n
+}
+
+#[gpui::test]
+fn dropdown_closes_after_a_pick(cx: &mut TestAppContext) {
+    let n = dropdown_picks(cx, vec![MenuItem::new("A"), MenuItem::new("B")]);
+    assert_eq!(n, 1, "the menu closed, so the second click found nothing");
+}
+
+#[gpui::test]
+fn dropdown_stays_open_after_a_keep_open_row(cx: &mut TestAppContext) {
+    let n = dropdown_picks(
+        cx,
+        vec![MenuItem::new("A").keep_open(true), MenuItem::new("B")],
+    );
+    assert_eq!(
+        n, 2,
+        "the menu stayed open, so the second click fired again"
+    );
+}
+
 #[gpui::test]
 fn table_row_click_and_header_sort(cx: &mut TestAppContext) {
     let picked = log();
