@@ -96,6 +96,7 @@ fn main() {
             render::load_pictures,
             events::section_fx,
             events::live_refresh,
+            events::live_swap,
             events::scroll,
             events::section_nav,
         )

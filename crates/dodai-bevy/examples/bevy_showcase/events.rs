@@ -509,6 +509,50 @@ mod tests {
     }
 
     #[test]
+    fn a_rebuilt_live_body_is_shown_only_after_it_is_laid_out_and_replaces_the_old_one() {
+        let mut a = App::new();
+        a.add_systems(Update, live_swap);
+        let body = a.world_mut().spawn(Node::default()).id();
+        let old = a.world_mut().spawn(Node::default()).id();
+        let new = a
+            .world_mut()
+            .spawn((LiveNext(0), Visibility::Hidden, Node::default()))
+            .id();
+        a.world_mut().entity_mut(body).add_children(&[old, new]);
+        a.update();
+        assert!(
+            a.world().get_entity(old).is_ok(),
+            "the old body stays on show"
+        );
+        assert!(a.world().get::<LiveNext>(new).is_some(), "still waiting");
+        a.update();
+        assert!(a.world().get_entity(old).is_err(), "replaced once laid out");
+        assert!(a.world().get::<LiveNext>(new).is_none());
+        assert_eq!(
+            a.world().get::<Visibility>(new),
+            Some(&Visibility::Inherited)
+        );
+    }
+
+    #[test]
+    fn a_younger_rebuild_still_waiting_is_not_dropped_by_an_older_one() {
+        let mut a = App::new();
+        a.add_systems(Update, live_swap);
+        let body = a.world_mut().spawn(Node::default()).id();
+        let old = a.world_mut().spawn(Node::default()).id();
+        let older = a.world_mut().spawn((LiveNext(1), Node::default())).id();
+        let younger = a.world_mut().spawn((LiveNext(0), Node::default())).id();
+        a.world_mut()
+            .entity_mut(body)
+            .add_children(&[old, older, younger]);
+        a.update();
+        assert!(a.world().get_entity(old).is_err());
+        assert!(a.world().get_entity(older).is_ok());
+        assert!(a.world().get::<LiveNext>(older).is_none(), "shown");
+        assert!(a.world().get::<LiveNext>(younger).is_some(), "kept waiting");
+    }
+
+    #[test]
     fn turning_a_knob_stores_its_value_and_schedules_a_rebuild() {
         let mut a = app();
         let e = a
@@ -790,6 +834,7 @@ pub fn live_refresh(
         &mut Node,
     )>,
     windows: Query<&Window>,
+    pending: Query<&ChildOf, With<LiveNext>>,
 ) {
     let Some(every) = model.0.redraw_every() else {
         return;
@@ -816,7 +861,12 @@ pub fn live_refresh(
         .iter()
         .next()
         .map_or(f32::MAX, |w| w.physical_height() as f32);
-    for (e, body, n, at, mut node_style) in &mut q {
+    // A body already has a rebuild laid out and waiting is left alone until it is shown.
+    let waiting: std::collections::HashSet<Entity> = pending.iter().map(ChildOf::parent).collect();
+    for (e, body, n, at, _) in &mut q {
+        if waiting.contains(&e) && every.as_secs_f32() >= LIVE_SWAP_SECS {
+            continue;
+        }
         let half = n.size().y / 2.0;
         if !on_screen(at.translation.y - half, at.translation.y + half, height) {
             continue;
@@ -828,13 +878,72 @@ pub fn live_refresh(
             continue;
         };
         let node = (s.build)(&ctx);
-        // Hold the body's height while it is rebuilt: text is measured a frame late, and the
-        // page below would otherwise jump.
-        node_style.min_height = Val::Px(n.size().y * n.inverse_scale_factor());
         let cx = cx.scoped(body.0);
-        commands
-            .entity(e)
-            .despawn_related::<Children>()
+        // The rebuild is laid out beside the body that shows (hidden, on top of it) so its
+        // text is measured before anyone sees it; `live_swap` then swaps the two. Despawning
+        // the shown body first made the whole component blank for the frames text needs.
+        commands.entity(e).with_children(|c| {
+            c.spawn((
+                LiveNext(0),
+                Visibility::Hidden,
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::Px(0.0),
+                    top: Val::Px(0.0),
+                    right: Val::Px(0.0),
+                    flex_direction: FlexDirection::Column,
+                    ..default()
+                },
+            ))
             .with_children(|c| crate::render::spawn(c, &node, &cx));
+        });
+    }
+}
+
+/// Frames a rebuilt live body stays hidden: text is measured a frame after it spawns.
+pub const LIVE_SWAP_FRAMES: u8 = 2;
+
+/// Below this refresh interval (s) a body may queue a rebuild before the last one is shown, so
+/// a page that redraws every frame keeps its rate.
+const LIVE_SWAP_SECS: f32 = 0.05;
+
+/// A rebuilt live body waiting, hidden, to replace the one on show; counts the frames it has
+/// been laid out.
+#[derive(Component)]
+pub struct LiveNext(pub u8);
+
+/// Show each rebuilt live body once it has been laid out, and drop what it replaces (the body
+/// on show and any older rebuild still waiting).
+pub fn live_swap(
+    mut commands: Commands,
+    mut next: Query<(Entity, &ChildOf, &mut LiveNext)>,
+    kids: Query<&Children>,
+) {
+    for (_, _, mut n) in &mut next {
+        n.0 = n.0.saturating_add(1);
+    }
+    let waiting: std::collections::HashMap<Entity, u8> =
+        next.iter().map(|(e, _, n)| (e, n.0)).collect();
+    let ready: Vec<(Entity, Entity, u8)> = next
+        .iter()
+        .filter(|(_, _, n)| n.0 >= LIVE_SWAP_FRAMES)
+        .map(|(e, p, n)| (e, p.parent(), n.0))
+        .collect();
+    for (e, parent, age) in ready {
+        if let Ok(children) = kids.get(parent) {
+            for c in children.iter() {
+                // A younger rebuild is still waiting for its own turn.
+                if c != e && waiting.get(&c).is_none_or(|a| *a >= age) {
+                    commands.entity(c).despawn();
+                }
+            }
+        }
+        commands.entity(e).remove::<LiveNext>().insert((
+            Visibility::Inherited,
+            Node {
+                flex_direction: FlexDirection::Column,
+                ..default()
+            },
+        ));
     }
 }
