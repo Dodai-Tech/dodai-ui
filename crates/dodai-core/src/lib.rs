@@ -27,6 +27,7 @@ mod component;
 #[cfg(feature = "spec")]
 pub mod component_spec;
 mod crop;
+pub mod dial;
 pub mod direction;
 pub mod export;
 mod glass;

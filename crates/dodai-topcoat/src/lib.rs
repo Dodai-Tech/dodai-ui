@@ -917,6 +917,30 @@ if(t.matches&&t.matches('input.dodai-input[type=time]')&&(k==='Enter'||k===' '||
 window.addEventListener('resize',close);document.addEventListener('scroll',function(e){if(m&&!m.contains(e.target))close()},true)\
 })();";
 
+/// Inline script: the Material 3 clock dial of `TimePicker` (`.dodai-time__m3`). A click on a
+/// number sets the hour, then the minute (the first click moves on to minutes, as the M3 picker
+/// does); a click on the hour or minute read-out switches what the dial sets. The root's
+/// `data-hour` and `data-minute` follow, its inputs get the values and a bubbling `change` fires.
+/// Load once per page.
+pub const DIAL_SCRIPT: &str = "(function(){\
+function pad(n){return (n<10?'0':'')+n}\
+function draw(r){var m=r.querySelector('.dodai-time__m3'),h=+r.dataset.hour,mi=+r.dataset.minute,hm=m.dataset.mode==='h';\
+m.querySelector('.dodai-time__dial').style.setProperty('--dial',((hm?(h%12)/12:mi/60)*360)+'deg');\
+m.querySelectorAll('.dodai-time__ring').forEach(function(g){g.hidden=g.dataset.ring!==m.dataset.mode});\
+m.querySelectorAll('[data-dial]').forEach(function(b){var v=+b.dataset.dial;if(b.parentNode.dataset.ring===m.dataset.mode){\
+if(hm&&h%12===v||!hm&&mi===v)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')}});\
+var ro=m.querySelectorAll('[data-readout]');ro[0].textContent=pad(r.querySelector('input').max==='12'?(h%12||12):h);ro[1].textContent=pad(mi);\
+ro[0].setAttribute('aria-pressed',hm);ro[1].setAttribute('aria-pressed',!hm)}\
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.dodai-time__m3 button');if(!b)return;\
+var r=b.closest('.dodai-time'),m=b.closest('.dodai-time__m3');if(r.dataset.hour===undefined)return;\
+if(b.dataset.readout){m.dataset.mode=b.dataset.readout}else{var v=+b.dataset.dial;\
+if(m.dataset.mode==='h'){r.dataset.hour=v%12+(+r.dataset.hour>=12?12:0);m.dataset.mode='m'}else r.dataset.minute=v;\
+var ins=r.querySelectorAll('input'),h=+r.dataset.hour;ins[0].value=pad(ins[0].max==='12'?(h%12||12):h);ins[1].value=pad(+r.dataset.minute);\
+r.dispatchEvent(new Event('change',{bubbles:true}))}\
+draw(r)});\
+document.querySelectorAll('.dodai-time').forEach(function(r){if(r.dataset.hour!==undefined&&r.querySelector('.dodai-time__m3'))draw(r)})\
+})();";
+
 /// Inline script: the data-table rules of gpui's `DataTable` for `.dodai-datatable` markup (a head
 /// row first, rows marked `data-trow`, `--tracks` on the table, a select-all `input[data-selall]`
 /// in the head). A click on a row selects it (`aria-selected`) and the select-all box follows
@@ -1054,6 +1078,7 @@ pub fn keyboard_scripts() -> String {
         SELECT_SCRIPT,
         COMBOBOX_SCRIPT,
         TIME_SCRIPT,
+        DIAL_SCRIPT,
         RATING_SCRIPT,
         OVERLAY_SCRIPT,
     ]

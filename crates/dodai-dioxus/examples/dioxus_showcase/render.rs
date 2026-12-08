@@ -869,6 +869,8 @@ pub fn view(node: &Demo, cx: Cx) -> Element {
         Demo::Badged { icon, count, dot } => {
             rsx! { Badged { icon: *icon, count: *count, dot: *dot } }
         }
+        // The clock dial is not drawn in dioxus yet: its read-out stands in.
+        Demo::Dial(d) => rsx! { span { "{d.readout[0].text}:{d.readout[1].text}" } },
         Demo::Spinner(size) | Demo::Morph { size, .. } => rsx! { Spinner { size: *size as u32 } },
         Demo::SpinnerOf { size, style } => {
             rsx! { Spinner { size: *size as u32, style: Some(*style) } }

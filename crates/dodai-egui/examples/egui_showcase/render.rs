@@ -1153,6 +1153,10 @@ pub fn view(ui: &mut Ui, node: &Node, cx: &mut Cx) {
                 }
             });
         }
+        // The clock dial is not drawn in egui yet: its read-out stands in.
+        Node::Dial(d) => {
+            ui.label(format!("{}:{}", d.readout[0].text, d.readout[1].text));
+        }
         Node::Spinner(size) | Node::Morph { size, .. } => {
             ui.add(Spinner::new().size(*size));
         }

@@ -1229,6 +1229,10 @@ pub fn view<'a>(node: &Demo, cx: &Cx) -> Element<'a, Msg> {
             ]
             .into()
         }
+        // The clock dial is not drawn in iced yet: its read-out stands in.
+        Demo::Dial(d) => {
+            iced::widget::text(format!("{}:{}", d.readout[0].text, d.readout[1].text)).into()
+        }
         Demo::Spinner(size) | Demo::Morph { size, .. } => lt.spinner(*size, cx.t),
         Demo::SpinnerOf { size, style } => lt.spinner_of(*style, *size, cx.t),
         Demo::StyledProgress { style, value } => {

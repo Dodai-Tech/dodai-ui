@@ -315,6 +315,106 @@ pub fn spawn(p: &mut ChildSpawnerCommands, node: &Demo, cx: &Cx) {
             on_image,
             ..
         } => image_placeholder(p, theme, (*w, *h), caption.as_deref(), *on_image),
+        Demo::Dial(d) => {
+            use dodai_core::dial;
+            let pal = &theme.palette;
+            let c = dial::SIZE / 2.0;
+            let abs = |x: f32, y: f32, w: f32, h: f32| Node {
+                position_type: PositionType::Absolute,
+                left: Val::Px(c + x - w / 2.0),
+                top: Val::Px(c + y - h / 2.0),
+                width: Val::Px(w),
+                height: Val::Px(h),
+                ..default()
+            };
+            p.spawn(Node {
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::Center,
+                row_gap: Val::Px(theme.spacing.lg),
+                ..default()
+            })
+            .with_children(|col| {
+                col.spawn(Node {
+                    column_gap: Val::Px(theme.spacing.xs),
+                    align_items: AlignItems::Center,
+                    ..default()
+                })
+                .with_children(|row| {
+                    for (i, r) in d.readout.iter().enumerate() {
+                        if i == 1 {
+                            row.spawn(text(":", TextRole::Control));
+                        }
+                        let v = if r.on {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Secondary
+                        };
+                        row.spawn(
+                            ButtonSpec::new(r.text.clone(), v)
+                                .size(ControlSize::Large)
+                                .bundle(),
+                        )
+                        .insert(Bound::Act(Action::Press(r.key.clone())));
+                    }
+                });
+                col.spawn((
+                    Node {
+                        width: Val::Px(dial::SIZE),
+                        height: Val::Px(dial::SIZE),
+                        flex_shrink: 0.0,
+                        border_radius: BorderRadius::MAX,
+                        ..default()
+                    },
+                    BackgroundColor(color(pal.surface_raised)),
+                ))
+                .with_children(|face| {
+                    let len = dial::LABEL_RADIUS - dial::SELECTOR / 2.0;
+                    let (mx, my) = dial::offset(d.angle, len / 2.0);
+                    face.spawn((
+                        abs(mx, my, 2.0, len),
+                        BackgroundColor(color(pal.primary)),
+                        UiTransform::from_rotation(Rot2::radians(-d.angle)),
+                    ));
+                    let (sx, sy) = dial::offset(d.angle, dial::LABEL_RADIUS);
+                    face.spawn((
+                        Node {
+                            border_radius: BorderRadius::MAX,
+                            ..abs(sx, sy, dial::SELECTOR, dial::SELECTOR)
+                        },
+                        BackgroundColor(color(pal.primary)),
+                    ));
+                    face.spawn((
+                        Node {
+                            border_radius: BorderRadius::MAX,
+                            ..abs(0.0, 0.0, 8.0, 8.0)
+                        },
+                        BackgroundColor(color(pal.primary)),
+                    ));
+                    for l in &d.labels {
+                        let mut b = face.spawn(
+                            ButtonSpec::new(
+                                l.text.clone(),
+                                if l.on {
+                                    ButtonVariant::Primary
+                                } else {
+                                    ButtonVariant::Ghost
+                                },
+                            )
+                            .bundle(),
+                        );
+                        b.insert(Bound::Act(Action::Press(l.key.clone())));
+                        let at = l.at;
+                        b.entry::<Node>().and_modify(move |mut n| {
+                            n.position_type = PositionType::Absolute;
+                            n.left = Val::Px(c + at.0 - dial::SELECTOR / 2.0);
+                            n.top = Val::Px(c + at.1 - dial::SELECTOR / 2.0);
+                            n.width = Val::Px(dial::SELECTOR);
+                            n.height = Val::Px(dial::SELECTOR);
+                        });
+                    }
+                });
+            });
+        }
         Demo::Block {
             w,
             h,

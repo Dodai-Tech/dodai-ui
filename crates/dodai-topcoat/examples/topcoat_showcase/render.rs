@@ -500,6 +500,40 @@ pub fn view(node: &Node, r: &R) -> String {
                 }
             }
         }
+        Node::Dial(d) => {
+            let cur = |on: bool| if on { " aria-current=\"true\"" } else { "" };
+            let head: String = d
+                .readout
+                .iter()
+                .map(|c| {
+                    format!(
+                        "<button type=\"button\" aria-pressed=\"{}\" {}>{}</button>",
+                        c.on,
+                        click(&wire::press(&c.key)),
+                        esc(&c.text)
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("<span>:</span>");
+            let ring: String = d
+                .labels
+                .iter()
+                .map(|c| {
+                    format!(
+                        "<button type=\"button\"{} style=\"--x:{:.1}px;--y:{:.1}px\" {}>{}</button>",
+                        cur(c.on),
+                        c.at.0,
+                        c.at.1,
+                        click(&wire::press(&c.key)),
+                        esc(&c.text)
+                    )
+                })
+                .collect();
+            format!(
+                "<div class=\"dodai-time dodai-time--m3\"><div class=\"dodai-time__m3\"><div class=\"dodai-time__head\">{head}</div><div class=\"dodai-time__dial\" style=\"--dial:{:.1}deg\"><i class=\"dodai-time__hand\"></i><i class=\"dodai-time__sel\"></i><div class=\"dodai-time__ring\">{ring}</div></div></div></div>",
+                d.angle.to_degrees()
+            )
+        }
         Node::Knob {
             bind,
             min,

@@ -477,6 +477,21 @@ html[data-nav] .dodai-navscrim{display:block;opacity:1;pointer-events:auto}
 .dodai-cal__grid button:hover{background:var(--dodai-selection)}
 .dodai-cal__grid button[aria-current=date]{background:var(--dodai-primary);color:var(--dodai-on-primary,var(--dodai-surface))}
 .dodai-time{display:inline-flex;align-items:center;gap:var(--dodai-space-sm);color:var(--dodai-text)}
+.dodai-time__m3{display:none}
+.dodai-time--m3{display:block;width:max-content;padding:var(--dodai-space-lg);border-radius:var(--dodai-radius);background:var(--dodai-surface)}
+.dodai-time--m3>input,.dodai-time--m3>span{display:none}
+.dodai-time--m3 .dodai-time__m3{display:grid;gap:var(--dodai-space-lg);justify-items:center}
+.dodai-time__head{display:flex;align-items:center;gap:var(--dodai-space-xs);font-size:56px;line-height:1}
+.dodai-time__head>button{width:96px;height:80px;border:0;border-radius:8px;background:var(--dodai-surface-raised);color:var(--dodai-text);font:inherit;cursor:pointer}
+.dodai-time__head>button[aria-pressed=true]{background:var(--dodai-primary);color:var(--dodai-on-primary)}
+.dodai-time__dial{position:relative;width:256px;height:256px;border-radius:50%;background:var(--dodai-surface-raised);color:var(--dodai-text)}
+.dodai-time__ring[hidden]{display:none}
+.dodai-time__ring>button{position:absolute;left:calc(128px + var(--x) - 24px);top:calc(128px + var(--y) - 24px);width:48px;height:48px;padding:0;border:0;border-radius:50%;background:none;color:inherit;font:inherit;font-size:1.125em;cursor:pointer;z-index:2}
+.dodai-time__ring>button[aria-current=true]{color:var(--dodai-on-primary)}
+.dodai-time__sel,.dodai-time__hand{position:absolute;left:50%;top:50%;pointer-events:none;background:var(--dodai-primary)}
+.dodai-time__sel{width:48px;height:48px;border-radius:50%;margin:-24px 0 0 -24px;transform:translate(calc(sin(var(--dial))*101px),calc(cos(var(--dial))*-101px))}
+.dodai-time__hand{width:2px;height:77px;margin-left:-1px;transform-origin:50% 0;transform:rotate(calc(var(--dial) + 180deg))}
+.dodai-time__dial::after{content:"";position:absolute;left:124px;top:124px;width:8px;height:8px;border-radius:50%;background:var(--dodai-primary)}
 .dodai-time input{width:3.5em;text-align:center;padding:var(--dodai-space-sm);border:var(--dodai-border-width) solid var(--dodai-border);border-radius:var(--dodai-radius);background:var(--dodai-surface);color:inherit;font:inherit}
 .dodai-stat{display:flex;flex-direction:column}
 .dodai-stat strong{font-family:var(--dodai-font-display);font-size:var(--dodai-size-xl,1.5em)}

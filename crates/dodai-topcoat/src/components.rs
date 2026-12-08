@@ -4792,7 +4792,9 @@ impl TimePicker {
 
 impl Render for TimePicker {
     fn html(&self, cx: &Cx) -> String {
-        self.ex.apply(cx, self.markup(cx))
+        let mut ex = self.ex.clone();
+        ex.class_if_tonal("dodai-time--m3");
+        ex.apply(cx, self.markup(cx))
     }
 }
 
@@ -4814,8 +4816,44 @@ impl TimePicker {
             format!("<span>{suffix}</span>")
         };
         format!(
-            "<div class=\"dodai-time\"><input type=\"number\" min=\"{min}\" max=\"{max}\" value=\"{hour:02}\"><span>:</span><input type=\"number\" min=\"0\" max=\"59\" step=\"{}\" value=\"{:02}\">{ampm}</div>",
-            self.minute_step, self.minute
+            "<div class=\"dodai-time\" data-hour=\"{}\" data-minute=\"{}\" data-step=\"{}\"><input type=\"number\" min=\"{min}\" max=\"{max}\" value=\"{hour:02}\"><span>:</span><input type=\"number\" min=\"0\" max=\"59\" step=\"{}\" value=\"{:02}\">{ampm}{}</div>",
+            self.hour,
+            self.minute,
+            self.minute_step,
+            self.minute_step,
+            self.minute,
+            self.dial()
+        )
+    }
+
+    /// The Material 3 clock dial; shown by CSS in tonal designs only.
+    fn dial(&self) -> String {
+        use dodai_core::dial::{self, DialMode};
+        let ring = |mode: DialMode, key: &str| {
+            let hide = if key == "m" { " hidden" } else { "" };
+            let mut o = format!("<div class=\"dodai-time__ring\" data-ring=\"{key}\"{hide}>");
+            for i in 0..dial::LABELS {
+                let (x, y) = dial::offset(dial::label_angle(i), dial::LABEL_RADIUS);
+                let v = if mode == DialMode::Hour { i } else { i * 5 };
+                o.push_str(&format!(
+                    "<button type=\"button\" data-dial=\"{v}\" style=\"--x:{x:.1}px;--y:{y:.1}px\">{}</button>",
+                    dial::label(mode, i)
+                ));
+            }
+            o.push_str("</div>");
+            o
+        };
+        format!(
+            "<div class=\"dodai-time__m3\" data-mode=\"h\"><div class=\"dodai-time__head\"><button type=\"button\" data-readout=\"h\" aria-pressed=\"true\">{:02}</button><span>:</span><button type=\"button\" data-readout=\"m\" aria-pressed=\"false\">{:02}</button></div><div class=\"dodai-time__dial\" style=\"--dial:{:.1}deg\"><i class=\"dodai-time__hand\"></i><i class=\"dodai-time__sel\"></i>{}{}</div></div>",
+            if self.twelve_hour {
+                if self.hour % 12 == 0 { 12 } else { self.hour % 12 }
+            } else {
+                self.hour
+            },
+            self.minute,
+            dial::value_angle(DialMode::Hour, self.hour, self.minute).to_degrees(),
+            ring(DialMode::Hour, "h"),
+            ring(DialMode::Minute, "m"),
         )
     }
 }

@@ -8,7 +8,7 @@ use dodai_icons::IconId;
 use crate::b::*;
 use crate::catalog::Ctx;
 use crate::commands;
-use crate::node::{Axis, Font, Gap, Ink, Node, Stack};
+use crate::node::{Axis, Dial, DialCell, Font, Gap, Ink, Node, Stack};
 
 /// The month the pickers open on (June 2025, as in the gpui showcase), counted in months.
 pub const START_MONTH: usize = 2025 * 12 + 5;
@@ -171,7 +171,59 @@ fn calendar_body(c: &Ctx, month_key: &str, pick: DayPick) -> Node {
 /// Hour : minute with a step button over and under each, `(hour, minute)` stored under
 /// `{key}-h` and `{key}-m`.
 pub fn time_picker(c: &Ctx, key: &str, default: (u32, u32)) -> Node {
+    if c.theme.look().tonal {
+        return surface(time_dial(c, key, default));
+    }
     surface(time_columns(c, key, default))
+}
+
+/// The Material 3 clock dial; the first number picked moves on to minutes. `{key}-d` is 0 for
+/// hours, 1 for minutes.
+fn time_dial(c: &Ctx, key: &str, default: (u32, u32)) -> Node {
+    use dodai_core::dial::{self, DialMode};
+    let (hk, mk, dk) = (format!("{key}-h"), format!("{key}-m"), format!("{key}-d"));
+    let h = c.values.index_of(&hk, default.0 as usize) as u32 % 24;
+    let m = c.values.index_of(&mk, default.1 as usize) as u32 % 60;
+    let minutes = c.values.index_of(&dk, 0) == 1;
+    let mode = if minutes {
+        DialMode::Minute
+    } else {
+        DialMode::Hour
+    };
+    let readout = |text: u32, on: bool, to: usize| DialCell {
+        text: format!("{text:02}"),
+        at: (0.0, 0.0),
+        on,
+        key: commands::set(&dk, to),
+    };
+    let labels = (0..dial::LABELS)
+        .map(|i| {
+            let (v, on) = if minutes {
+                (i * 5, m == i * 5)
+            } else {
+                (i, h % 12 == i)
+            };
+            let cmd = if minutes {
+                commands::set(&mk, v as usize)
+            } else {
+                commands::all(&[
+                    commands::set(&hk, dial::hour24(v, h) as usize),
+                    commands::set(&dk, 1),
+                ])
+            };
+            DialCell {
+                text: dial::label(mode, i),
+                at: dial::offset(dial::label_angle(i), dial::LABEL_RADIUS),
+                on,
+                key: cmd,
+            }
+        })
+        .collect();
+    Node::Dial(Dial {
+        readout: [readout(h, !minutes, 0), readout(m, minutes, 1)],
+        labels,
+        angle: dial::value_angle(mode, h, m),
+    })
 }
 
 /// [`time_picker`] without its card.

@@ -415,6 +415,31 @@ pub struct Slider {
     pub length: Option<f32>,
 }
 
+/// One clickable number or read-out of a [`Dial`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct DialCell {
+    /// Text.
+    pub text: String,
+    /// Offset from the dial centre in px (unused by read-outs).
+    pub at: (f32, f32),
+    /// The chosen one.
+    pub on: bool,
+    /// Button key sent on a click.
+    pub key: String,
+}
+
+/// The Material 3 time-picker dial: a hour and minute read-out over a round face of 12 numbers
+/// with a selector circle on the chosen one.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Dial {
+    /// Hour and minute read-outs; the one the dial is setting is `on`.
+    pub readout: [DialCell; 2],
+    /// The 12 numbers of the current face.
+    pub labels: Vec<DialCell>,
+    /// Angle of the selector, radians clockwise from the top.
+    pub angle: f32,
+}
+
 /// A two-thumb slider: the span between `lo` and `hi` (whichever is higher is the end).
 #[derive(Debug, Clone, PartialEq)]
 pub struct RangeSlider {
@@ -754,6 +779,8 @@ pub enum Node {
     Slider(Slider),
     /// Two thumbs on one track picking a span.
     Range(RangeSlider),
+    /// The Material 3 time-picker dial.
+    Dial(Dial),
     /// A rotary knob over `min..=max`.
     Knob {
         /// The value.

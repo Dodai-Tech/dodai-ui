@@ -8,8 +8,8 @@ use crate::text::{first_family, format_label};
 use crate::{hsla, theme_of};
 use dodai_core::{ButtonVariant, ControlState};
 use gpui::{
-    div, px, App, ElementId, IntoElement, ParentElement, RenderOnce, StatefulInteractiveElement,
-    Styled, Window,
+    div, px, App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce,
+    StatefulInteractiveElement, Styled, Window,
 };
 use std::rc::Rc;
 
@@ -253,6 +253,9 @@ impl TimePicker {
         let t = crate::apply_corners(t, self.corners);
         let p = t.panel(false);
         let (h, mn) = (self.hour, self.minute);
+        if t.look().tonal {
+            return self.dial(&t, window, cx).into_any_element();
+        }
         let btn = |suffix: &'static str, glyph: &'static str, dh: i32, dm: i32| {
             let mut b = IconButton::new((self.id.clone(), suffix), glyph);
             if let Some(f) = self.on_change.clone() {
@@ -321,6 +324,171 @@ impl TimePicker {
             .p(px(t.spacing.md))
             .font_family(first_family(t.typography.body))
             .child(row)
+            .into_any_element()
+    }
+
+    /// The Material 3 clock dial: hour and minute read-outs on top, a round dial below.
+    fn dial(&self, t: &dodai_core::Theme, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        use dodai_core::dial::{self, DialMode};
+        let mode_state =
+            window.use_keyed_state((self.id.clone(), "dial-mode"), cx, |_, _| DialMode::Hour);
+        let mode = *mode_state.read(cx);
+        let (h, mn) = (self.hour, self.minute);
+        let p = &t.palette;
+        let (shown_h, pm) = if self.twelve { to_12h(h) } else { (h, h >= 12) };
+        let readout = |suffix: &'static str, txt: String, on: bool, to: DialMode| {
+            let state = mode_state.clone();
+            let (bg, fg) = if on {
+                (p.primary, p.on_primary)
+            } else {
+                (p.surface_raised, p.text)
+            };
+            div()
+                .id((self.id.clone(), suffix))
+                .w(px(96.0))
+                .h(px(80.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(8.0))
+                .bg(hsla(bg))
+                .text_color(hsla(fg))
+                .font_family(first_family(t.typography.display))
+                .text_size(px(56.0))
+                .cursor_pointer()
+                .child(txt)
+                .on_click(move |_, _, cx| state.update(cx, |s, _| *s = to))
+        };
+        let mut head = div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .gap(px(t.spacing.xs))
+            .child(readout(
+                "hh",
+                format!("{shown_h:02}"),
+                mode == DialMode::Hour,
+                DialMode::Hour,
+            ))
+            .child(div().text_size(px(56.0)).child(":"))
+            .child(readout(
+                "mm",
+                format!("{mn:02}"),
+                mode == DialMode::Minute,
+                DialMode::Minute,
+            ));
+        if self.twelve {
+            let mut flip = IconButton::new((self.id.clone(), "ampm"), if pm { "PM" } else { "AM" })
+                .variant(ButtonVariant::Outline);
+            if let Some(f) = self.on_change.clone() {
+                let nh = step_hour(h, 12);
+                flip = flip.on_click(move |_, w, cx| f(nh, mn, w, cx));
+            }
+            head = head.child(flip);
+        }
+        let c = dial::SIZE / 2.0;
+        let angle = dial::value_angle(mode, h, mn);
+        let (sx, sy) = dial::offset(angle, dial::LABEL_RADIUS);
+        let (hand, line) = (hsla(p.primary), dial::LABEL_RADIUS - dial::SELECTOR / 2.0);
+        let mut face = div()
+            .relative()
+            .flex_none()
+            .w(px(dial::SIZE))
+            .h(px(dial::SIZE))
+            .rounded_full()
+            .bg(hsla(p.surface_raised))
+            .child(
+                gpui::canvas(
+                    |_, _, _| (),
+                    move |b, _, window, _| {
+                        let (hx, hy) = dial::offset(angle, line);
+                        let mut pb = gpui::PathBuilder::stroke(px(2.0));
+                        pb.add_polygon(
+                            &[
+                                gpui::point(b.origin.x + px(c), b.origin.y + px(c)),
+                                gpui::point(b.origin.x + px(c + hx), b.origin.y + px(c + hy)),
+                            ],
+                            false,
+                        );
+                        if let Ok(path) = pb.build() {
+                            window.paint_path(path, hand);
+                        }
+                    },
+                )
+                .absolute()
+                .size_full(),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .left(px(c + sx - dial::SELECTOR / 2.0))
+                    .top(px(c + sy - dial::SELECTOR / 2.0))
+                    .w(px(dial::SELECTOR))
+                    .h(px(dial::SELECTOR))
+                    .rounded_full()
+                    .bg(hand),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .left(px(c - 4.0))
+                    .top(px(c - 4.0))
+                    .w(px(8.0))
+                    .h(px(8.0))
+                    .rounded_full()
+                    .bg(hand),
+            );
+        let step = self.minute_step.max(1) as u32;
+        for i in 0..dial::LABELS {
+            let (x, y) = dial::offset(dial::label_angle(i), dial::LABEL_RADIUS);
+            let on = match mode {
+                DialMode::Hour => h % 12 == i,
+                DialMode::Minute => mn == i * 5 && 5 % step == 0,
+            };
+            let (state, f) = (mode_state.clone(), self.on_change.clone());
+            let (value, cur) = (if mode == DialMode::Hour { i } else { i * 5 }, (h, mn));
+            face = face.child(
+                div()
+                    .id((self.id.clone(), format!("l{i}")))
+                    .absolute()
+                    .left(px(c + x - dial::SELECTOR / 2.0))
+                    .top(px(c + y - dial::SELECTOR / 2.0))
+                    .w(px(dial::SELECTOR))
+                    .h(px(dial::SELECTOR))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded_full()
+                    .text_size(px(t.typography.size_lg))
+                    .text_color(hsla(if on { p.on_primary } else { p.text }))
+                    .cursor_pointer()
+                    .child(dial::label(mode, i))
+                    .on_click(move |_, w, cx| {
+                        let (nh, nm) = match mode {
+                            DialMode::Hour => (dial::hour24(value, cur.0), cur.1),
+                            DialMode::Minute => (cur.0, value),
+                        };
+                        if mode == DialMode::Hour {
+                            state.update(cx, |s, _| *s = DialMode::Minute);
+                        }
+                        if let Some(f) = &f {
+                            f(nh, nm, w, cx);
+                        }
+                    }),
+            );
+        }
+        let style = ShapeStyle::from_tokens(t, Some(p.background), Some(p.border), false, true)
+            .with_floating_surface(t, dodai_core::SurfaceClass::Panel);
+        shaped(&t.shape, style)
+            .p(px(t.spacing.lg))
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(px(t.spacing.lg))
+            .font_family(first_family(t.typography.body))
+            .text_color(hsla(p.text))
+            .child(head)
+            .child(face)
     }
 }
 
