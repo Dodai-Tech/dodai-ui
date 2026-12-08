@@ -13,6 +13,14 @@ use gpui::{
 };
 use std::rc::Rc;
 
+/// Clock-dial time picker sizes (px): the hour and minute readouts, the hand and its hub.
+const READOUT_W: f32 = 96.0;
+const READOUT_H: f32 = 80.0;
+const READOUT_RADIUS: f32 = 8.0;
+const READOUT_TEXT: f32 = 56.0;
+const HAND_WIDTH: f32 = 2.0;
+const HUB: f32 = 8.0;
+
 // ───────────────────────────── calendar math ─────────────────────────────
 
 pub use dodai_core::calendar::{
@@ -345,16 +353,16 @@ impl TimePicker {
             };
             div()
                 .id((self.id.clone(), suffix))
-                .w(px(96.0))
-                .h(px(80.0))
+                .w(px(READOUT_W))
+                .h(px(READOUT_H))
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded(px(8.0))
+                .rounded(px(READOUT_RADIUS))
                 .bg(hsla(bg))
                 .text_color(hsla(fg))
                 .font_family(first_family(t.typography.display))
-                .text_size(px(56.0))
+                .text_size(px(READOUT_TEXT))
                 .cursor_pointer()
                 .child(txt)
                 .on_click(move |_, _, cx| state.update(cx, |s, _| *s = to))
@@ -370,7 +378,7 @@ impl TimePicker {
                 mode == DialMode::Hour,
                 DialMode::Hour,
             ))
-            .child(div().text_size(px(56.0)).child(":"))
+            .child(div().text_size(px(READOUT_TEXT)).child(":"))
             .child(readout(
                 "mm",
                 format!("{mn:02}"),
@@ -402,7 +410,7 @@ impl TimePicker {
                     |_, _, _| (),
                     move |b, _, window, _| {
                         let (hx, hy) = dial::offset(angle, line);
-                        let mut pb = gpui::PathBuilder::stroke(px(2.0));
+                        let mut pb = gpui::PathBuilder::stroke(px(HAND_WIDTH));
                         pb.add_polygon(
                             &[
                                 gpui::point(b.origin.x + px(c), b.origin.y + px(c)),
@@ -431,10 +439,10 @@ impl TimePicker {
             .child(
                 div()
                     .absolute()
-                    .left(px(c - 4.0))
-                    .top(px(c - 4.0))
-                    .w(px(8.0))
-                    .h(px(8.0))
+                    .left(px(c - HUB / 2.0))
+                    .top(px(c - HUB / 2.0))
+                    .w(px(HUB))
+                    .h(px(HUB))
                     .rounded_full()
                     .bg(hand),
             );
