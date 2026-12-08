@@ -1,0 +1,28 @@
+[package]
+name         = "dodai-macroquad"
+version.workspace      = true
+edition.workspace      = true
+authors.workspace      = true
+license.workspace      = true
+repository.workspace   = true
+rust-version.workspace = true
+description  = "macroquad adapter for the Dodai UI design system"
+readme       = "README.md"
+keywords     = ["theme", "design-system", "macroquad", "gamedev"]
+categories   = ["gui", "game-development"]
+
+[features]
+default   = ["cyberpunk", "material", "neobrutalism", "swiss", "dodai"]
+# Design systems to bundle (features of `dodai-core`).
+cyberpunk    = ["dodai-core/cyberpunk"]
+material     = ["dodai-core/material"]
+neobrutalism = ["dodai-core/neobrutalism"]
+swiss        = ["dodai-core/swiss"]
+dodai        = ["dodai-core/dodai"]
+
+[dependencies]
+dodai-core = { workspace = true }
+macroquad  = { version = "0.4", default-features = false }
+
+[dev-dependencies]
+dodai-core = { workspace = true, features = ["cyberpunk", "material", "neobrutalism", "swiss", "dodai"] }
