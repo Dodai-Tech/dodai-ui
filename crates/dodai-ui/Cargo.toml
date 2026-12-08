@@ -6,7 +6,7 @@ authors.workspace      = true
 license.workspace      = true
 repository.workspace   = true
 rust-version = "1.89"
-description  = "Dodai UI: one dependency for the Dodai design systems (Cyberpunk, Material 3, Neo-Brutalism, Dodai) and their toolkits (iced, gpui, egui, bevy, macroquad, slint, dioxus, leptos, yew, ratatui, topcoat), each behind a feature"
+description  = "Dodai UI: one dependency for the Dodai design systems (Cyberpunk, Material 3, Neo-Brutalism, Dodai) and their toolkits (iced, gpui, egui, bevy, slint, dioxus, leptos, yew, ratatui, topcoat), each behind a feature"
 readme       = "README.md"
 keywords     = ["design-system", "theme", "gui", "ui", "tokens"]
 categories   = ["gui"]
@@ -56,8 +56,6 @@ slint    = ["dep:dodai-slint"]
 dioxus   = ["dep:dodai-dioxus"]
 ## `dodai::leptos`.
 leptos   = ["dep:dodai-leptos"]
-## `dodai::macroquad`.
-macroquad = ["dep:dodai-macroquad"]
 ## `dodai::yew`.
 yew      = ["dep:dodai-yew"]
 ## `dodai::tui`: terminal UI (ratatui).
@@ -81,6 +79,5 @@ dodai-slint    = { workspace = true, optional = true }
 dodai-dioxus   = { workspace = true, optional = true }
 dodai-leptos   = { workspace = true, optional = true }
 dodai-yew      = { workspace = true, optional = true }
-dodai-macroquad = { workspace = true, optional = true }
 dodai-tui  = { workspace = true, optional = true }
 dodai-topcoat  = { workspace = true, optional = true }

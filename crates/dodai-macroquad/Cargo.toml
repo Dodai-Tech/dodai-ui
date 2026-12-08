@@ -8,6 +8,7 @@ repository.workspace   = true
 rust-version.workspace = true
 description  = "macroquad adapter for the Dodai UI design system"
 readme       = "README.md"
+publish      = false
 keywords     = ["theme", "design-system", "macroquad", "gamedev"]
 categories   = ["gui", "game-development"]
 

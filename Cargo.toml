@@ -68,7 +68,6 @@ dodai-topcoat = { path = "crates/dodai-topcoat", version = "0.2.1" }
 dodai-dash = { path = "crates/dodai-dash", version = "0.2.1", default-features = false }
 dodai-iced = { path = "crates/dodai-iced", version = "0.2.1", default-features = false }
 dodai-egui = { path = "crates/dodai-egui", version = "0.2.1", default-features = false }
-dodai-macroquad = { path = "crates/dodai-macroquad", version = "0.2.1", default-features = false }
 dodai-bevy = { path = "crates/dodai-bevy", version = "0.2.1", default-features = false }
 dodai-slint = { path = "crates/dodai-slint", version = "0.2.1", default-features = false }
 dodai-dioxus = { path = "crates/dodai-dioxus", version = "0.2.1", default-features = false }

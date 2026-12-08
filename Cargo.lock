@@ -4500,7 +4500,6 @@ dependencies = [
  "dodai-iced",
  "dodai-icons",
  "dodai-leptos",
- "dodai-macroquad",
  "dodai-shaders",
  "dodai-slint",
  "dodai-topcoat",
