@@ -425,6 +425,7 @@ pub struct ProgressBar {
     tone: Option<Tone>,
     style: Option<ProgressStyle>,
     wavy: bool,
+    weight: dodai_core::busy::m3::Weight,
 }
 
 impl ProgressBar {
@@ -435,7 +436,14 @@ impl ProgressBar {
             tone: None,
             style: None,
             wavy: false,
+            weight: Default::default(),
         }
+    }
+    /// Thickness of the Material 3 bar: default (4 dp) or thick (8 dp); the plain bar only.
+    #[must_use]
+    pub fn weight(mut self, w: dodai_core::busy::m3::Weight) -> Self {
+        self.weight = w;
+        self
     }
     /// Colour by status tone (default: the brand colour); the plain bar only.
     #[must_use]
@@ -460,7 +468,12 @@ impl ProgressBar {
         match (self.style, self.wavy) {
             (Some(s), _) => commands.spawn(styled_progress(s, Some(self.value))),
             (None, true) => commands.spawn(wavy_progress(Some(self.value))),
-            (None, false) => commands.spawn(widgets::progress(self.value, self.tone)),
+            (None, false) => {
+                let mut e = commands.spawn(widgets::progress(self.value, self.tone));
+                e.entry::<widgets::UiProgress>()
+                    .and_modify(move |mut p| p.weight = self.weight);
+                e
+            }
         }
     }
 }

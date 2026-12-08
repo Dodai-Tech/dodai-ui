@@ -1652,6 +1652,12 @@ impl ProgressBar {
         self.ex.data("style", format!("{s:?}").to_lowercase());
         self
     }
+    /// Thickness of the Material 3 indicator: default (4 dp) or thick (8 dp).
+    #[must_use]
+    pub fn weight(mut self, w: dodai_core::busy::m3::Weight) -> Self {
+        self.ex.var("--m3-h", format!("{}px", w.px()));
+        self
+    }
     /// Material 3 Expressive wavy indicator. Other designs draw their own.
     #[must_use]
     pub fn wavy(mut self, on: bool) -> Self {

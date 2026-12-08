@@ -487,8 +487,31 @@ pub mod busy {
 
     /// Material 3 progress indicator measures (m3.material.io/components/progress-indicators), dp.
     pub mod m3 {
-        /// Track and active-indicator thickness.
+        /// Track and active-indicator thickness of the default weight.
         pub const THICKNESS: f32 = 4.0;
+        /// Thickness of the thick weight.
+        pub const THICK: f32 = 8.0;
+
+        /// How heavy a linear indicator is drawn.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+        pub enum Weight {
+            /// 4 dp.
+            #[default]
+            Default,
+            /// 8 dp.
+            Thick,
+        }
+
+        impl Weight {
+            /// Track thickness in px.
+            #[must_use]
+            pub const fn px(self) -> f32 {
+                match self {
+                    Self::Default => THICKNESS,
+                    Self::Thick => THICK,
+                }
+            }
+        }
         /// Gap between the active indicator and the track.
         pub const GAP: f32 = 4.0;
         /// Diameter of the stop indicator at the end of the track.
@@ -1811,6 +1834,12 @@ mod surface_class_tests {
     }
 
     use super::busy::loading_outline;
+    #[test]
+    fn m3_weights_are_4_and_8_dp() {
+        use crate::kit::busy::m3::Weight;
+        assert_eq!((Weight::default().px(), Weight::Thick.px()), (4.0, 8.0));
+    }
+
     #[test]
     fn loading_outline_is_closed_bounded_and_morphs() {
         let a = loading_outline(0.0, 48);

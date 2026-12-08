@@ -214,6 +214,8 @@ pub struct UiProgress {
     pub value: f32,
     /// Status tone (`None` = brand colour).
     pub tone: Option<Tone>,
+    /// Thickness of the Material 3 bar.
+    pub weight: dodai_core::busy::m3::Weight,
 }
 
 /// Draggable slider.
@@ -1001,6 +1003,7 @@ pub fn progress(value: f32, tone: Option<Tone>) -> impl Bundle {
         UiProgress {
             value: value.clamp(0.0, 1.0),
             tone,
+            weight: Default::default(),
         },
         Node {
             width: Val::Percent(100.0),

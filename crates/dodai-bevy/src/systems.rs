@@ -793,7 +793,7 @@ pub(crate) fn style_progress(
             },
         );
         let thick = if tonal {
-            dodai_core::busy::m3::THICKNESS
+            p.weight.px()
         } else {
             theme.spacing.sm + 2.0
         };

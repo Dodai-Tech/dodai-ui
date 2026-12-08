@@ -88,6 +88,7 @@ pub struct ProgressBar {
     value: f32,
     tone: Option<Tone>,
     wavy: bool,
+    weight: dodai_core::busy::m3::Weight,
     style: Option<dodai_core::ProgressStyle>,
 }
 
@@ -100,6 +101,7 @@ impl ProgressBar {
             value,
             tone: None,
             wavy: false,
+            weight: Default::default(),
             style: None,
         }
     }
@@ -114,6 +116,11 @@ impl ProgressBar {
         self.style = Some(s);
         self
     }
+    /// Thickness of the Material 3 indicator: default (4 dp) or thick (8 dp).
+    pub fn weight(mut self, w: dodai_core::busy::m3::Weight) -> Self {
+        self.weight = w;
+        self
+    }
     /// Material 3 Expressive wavy indicator: the active part is a travelling sine wave.
     /// Other design systems draw their usual bar.
     pub fn wavy(mut self, on: bool) -> Self {
@@ -123,7 +130,12 @@ impl ProgressBar {
 }
 
 /// Wavy linear indicator: straight track from `frac` on, a travelling sine wave before it.
-pub(super) fn wavy_bar(t: &Theme, frac: f32, tone: Option<Tone>) -> gpui::Div {
+pub(super) fn wavy_bar(
+    t: &Theme,
+    frac: f32,
+    tone: Option<Tone>,
+    weight: dodai_core::busy::m3::Weight,
+) -> gpui::Div {
     use gpui::{point, PathBuilder};
     let k = t.progress(tone);
     let (track, fill) = (hsla(k.track), hsla(k.fill));
@@ -135,7 +147,7 @@ pub(super) fn wavy_bar(t: &Theme, frac: f32, tone: Option<Tone>) -> gpui::Div {
             move |b, _, window, _| {
                 let w: f32 = b.size.width.into();
                 let (ox, cy) = (b.origin.x, b.origin.y + b.size.height / 2.0);
-                let stroke = dodai_core::busy::m3::THICKNESS;
+                let stroke = weight.px();
                 let active = (w * frac).max(0.0);
                 // Straight remainder of the track, after a small gap.
                 let from = (active + dodai_core::busy::m3::GAP + stroke).min(w);
@@ -192,7 +204,12 @@ pub(super) fn wavy_bar(t: &Theme, frac: f32, tone: Option<Tone>) -> gpui::Div {
 }
 
 /// Material 3 flat linear indicator: active bar, a gap, the track and a stop dot at its end.
-fn m3_bar(t: &Theme, frac: f32, tone: Option<Tone>) -> gpui::Div {
+fn m3_bar(
+    t: &Theme,
+    frac: f32,
+    tone: Option<Tone>,
+    weight: dodai_core::busy::m3::Weight,
+) -> gpui::Div {
     use dodai_core::busy::m3;
     let k = t.progress(tone);
     let (track, fill) = (hsla(k.track), hsla(k.fill));
@@ -200,14 +217,14 @@ fn m3_bar(t: &Theme, frac: f32, tone: Option<Tone>) -> gpui::Div {
     let f = clamp01(frac);
     div()
         .w_full()
-        .h(px(m3::THICKNESS))
+        .h(px(weight.px()))
         .child(
             canvas(
                 |_, _, _| (),
                 move |b, _, window, _| {
                     use gpui::{point, size, Bounds};
                     let w: f32 = b.size.width.into();
-                    let h = m3::THICKNESS;
+                    let h = weight.px();
                     let mut pill = |x0: f32, x1: f32, c| {
                         if x1 - x0 > 0.5 {
                             let r = Bounds::new(
@@ -263,10 +280,10 @@ impl ProgressBar {
             return styled_bar(&t, st, Some(value * g), self.tone).into_any_element();
         }
         if self.wavy && t.look().tonal {
-            return wavy_bar(&t, value * g, self.tone).into_any_element();
+            return wavy_bar(&t, value * g, self.tone, self.weight).into_any_element();
         }
         if t.look().tonal {
-            return m3_bar(&t, value * g, self.tone).into_any_element();
+            return m3_bar(&t, value * g, self.tone, self.weight).into_any_element();
         }
         bar(&t, value * g, self.tone, t.sizes().bar_thickness).into_any_element()
     }
