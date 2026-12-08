@@ -102,7 +102,13 @@ fn calendar_body(c: &Ctx, month_key: &str, pick: DayPick) -> Node {
     let (y, m) = month_of(c, month_key);
     let now = c.values.index_of(month_key, START_MONTH) as i64;
     let nav = |icon, delta| icon_button(icon, commands::step(month_key, delta, 0, 99_999, now));
-    let title = format!("{} {y}", MONTHS[(m - 1) as usize]).to_uppercase();
+    // Capitals only where the design sets its labels in them, as the gpui calendar does.
+    let title = format!("{} {y}", MONTHS[(m - 1) as usize]);
+    let title = if c.theme.typography.uppercase_labels {
+        title.to_uppercase()
+    } else {
+        title
+    };
     let head = stack(
         Axis::Row,
         Gap::Md,
@@ -165,7 +171,7 @@ fn calendar_body(c: &Ctx, month_key: &str, pick: DayPick) -> Node {
             .collect();
         rows.push(stack(Axis::Row, Gap::Xs, true, days));
     }
-    stack(Axis::Column, Gap::Sm, true, rows)
+    stack(Axis::Column, Gap::Xs, true, rows)
 }
 
 /// Hour : minute with a step button over and under each, `(hour, minute)` stored under
@@ -407,5 +413,24 @@ mod tests {
             &commands::step("cal", 7, 0, 99_999, START_MONTH as i64),
         );
         assert_eq!(ctx_with(&v, |c| month_of(c, "cal")), (2026, 1));
+    }
+
+    #[test]
+    fn the_month_title_is_in_capitals_only_for_designs_that_set_labels_in_them() {
+        let v = Values::default();
+        for theme in dodai_core::themes::all() {
+            let c = Ctx {
+                theme: &theme,
+                values: &v,
+            };
+            let tree = format!("{:?}", calendar(&c, "cal", DayPick::One("d")));
+            let (want, other) = if theme.typography.uppercase_labels {
+                ("JUNE 2025", "June 2025")
+            } else {
+                ("June 2025", "JUNE 2025")
+            };
+            assert!(tree.contains(want), "{}: expects {want}", theme.name());
+            assert!(!tree.contains(other), "{}: not {other}", theme.name());
+        }
     }
 }
