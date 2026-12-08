@@ -1065,6 +1065,46 @@ mod tests {
     }
 
     #[test]
+    fn arrows_in_an_open_dropdown_skip_a_disabled_entry() {
+        use bevy::input::{keyboard::KeyCode, ButtonState};
+        let mut app = app();
+        let d = app
+            .world_mut()
+            .spawn(dropdown_items(
+                "Pick",
+                vec![
+                    DropdownItem::new("a"),
+                    DropdownItem::new("off").disabled(),
+                    DropdownItem::new("c"),
+                ],
+                Some(0),
+            ))
+            .id();
+        app.update();
+        let list = app.world().get::<Children>(d).unwrap()[1];
+        let entries: Vec<Entity> = app.world().get::<Children>(list).unwrap().iter().collect();
+        *app.world_mut()
+            .get_mut::<ControlPointer>(entries[0])
+            .unwrap() = ControlPointer::Hovered;
+        let key = |app: &mut App, k: Key, code: KeyCode| {
+            app.world_mut().write_message(KeyboardInput {
+                key_code: code,
+                logical_key: k,
+                state: ButtonState::Pressed,
+                text: None,
+                repeat: false,
+                window: Entity::PLACEHOLDER,
+            });
+            app.update();
+        };
+        let at = |app: &App| app.world().get::<UiSelectGroup>(list).unwrap().selected;
+        key(&mut app, Key::ArrowDown, KeyCode::ArrowDown);
+        assert_eq!(at(&app), Some(2), "down jumps over the disabled entry");
+        key(&mut app, Key::ArrowUp, KeyCode::ArrowUp);
+        assert_eq!(at(&app), Some(0), "and so does up");
+    }
+
+    #[test]
     fn combobox_filters_and_picks() {
         let mut app = app();
         let c = app

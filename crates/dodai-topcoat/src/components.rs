@@ -8383,6 +8383,42 @@ mod tests {
         assert!(!n.contains("dodai-menu__item--active"));
     }
 
+    /// The inline `onclick` a dropdown puts on its list, run against a row with the given
+    /// attributes; true when it closed the dropdown.
+    fn dropdown_closes(row_attrs: &[&str]) -> Option<bool> {
+        let d =
+            page(|c| DropdownMenu::new("Pick", Menu::new().items([MenuItem::new("A")])).html(c));
+        let start = d.find(" onclick=\"")? + " onclick=\"".len();
+        let code = &d[start..start + d[start..].find('"')?];
+        let js = format!(
+            r#"
+let closed = false;
+const attrs = {attrs:?};
+const row = {{
+  hasAttribute: (a) => attrs.includes(a),
+  getAttribute: (a) => (attrs.includes(a + '=true') ? 'true' : null),
+}};
+const host = {{ closest: () => ({{ removeAttribute: () => {{ closed = true; }} }}) }};
+const event = {{ target: {{ closest: () => row }} }};
+(function () {{ {code} }}).call(host);
+console.log(closed);
+"#,
+            attrs = row_attrs.iter().map(|a| a.to_string()).collect::<Vec<_>>(),
+            code = code.replace("&quot;", "\"").replace("&#39;", "'"),
+        );
+        Some(crate::jsrun::node(&js)? == "true")
+    }
+
+    #[test]
+    fn the_dropdown_closes_on_a_pick_but_not_on_keep_open_or_disabled_rows() {
+        let Some(plain) = dropdown_closes(&[]) else {
+            return;
+        };
+        assert!(plain, "a normal pick closes it");
+        assert_eq!(dropdown_closes(&["data-keep-open"]), Some(false));
+        assert_eq!(dropdown_closes(&["aria-disabled=true"]), Some(false));
+    }
+
     #[test]
     fn a_disabled_dropdown_row_is_marked_and_the_close_script_ignores_it() {
         let d = page(|c| {

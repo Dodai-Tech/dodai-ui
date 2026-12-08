@@ -143,6 +143,7 @@ pub(crate) fn roving_keys(
     pointers: Query<&ControlPointer>,
     mut groups: Query<(Entity, &mut UiSelectGroup, &Children, &Node)>,
     mut items: Query<(&UiSelectable, &mut UiKit)>,
+    disabled: Query<&crate::disabled::UiDisabled>,
     mut ratings: Query<(Entity, &mut UiRating, &Children)>,
     mut steppers: Query<(Entity, &mut UiStepper, &Children)>,
     mut readouts: Query<&mut UiText, With<StepperReadout>>,
@@ -177,7 +178,9 @@ pub(crate) fn roving_keys(
             let Some(pos) = order.iter().position(|(_, i)| *i == at) else {
                 continue;
             };
-            if let Some(to) = roving::next(name, axis, pos, order.len(), |_| true) {
+            if let Some(to) = roving::next(name, axis, pos, order.len(), |i| {
+                !disabled.get(order[i].0).is_ok_and(|d| d.0)
+            }) {
                 g.selected = Some(order[to].1);
                 light(kids, order[to].1, &mut items);
                 out.write(ControlEvent {

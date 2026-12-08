@@ -1186,6 +1186,32 @@ pub fn backdrop_css(t: &Theme) -> Option<String> {
 }
 
 #[cfg(test)]
+pub(crate) mod jsrun {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    /// Run `js` in node and return what it printed; `None` when node is not installed, so
+    /// the behaviour tests that need it skip instead of failing on a bare machine.
+    pub(crate) fn node(js: &str) -> Option<String> {
+        let mut child = Command::new("node")
+            .arg("-")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .ok()?;
+        child.stdin.take()?.write_all(js.as_bytes()).ok()?;
+        let out = child.wait_with_output().ok()?;
+        assert!(
+            out.status.success(),
+            "node failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        Some(String::from_utf8_lossy(&out.stdout).trim().to_string())
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use dodai_core::themes;
@@ -1534,6 +1560,54 @@ mod tests {
         assert!(cp.contains("--dodai-glow-shadow:0 0 0 0 transparent;"));
         let off = theme_vars(&dodai_core::themes::cyberpunk::yellow().with_glow_intensity(0.0));
         assert!(off.contains("--dodai-glow-filter:none;"));
+    }
+
+    /// Rows `[A, Off (disabled), C]` in a menu, the script loaded, `keys` pressed from `start`;
+    /// prints which row has focus after each key and which rows were clicked.
+    fn menu_run(start: usize, keys: &[&str]) -> Option<String> {
+        let js = format!(
+            r#"
+const L = {{}};
+global.document = {{ addEventListener: (t, f) => {{ L[t] = f; }} }};
+const log = [];
+const mk = (name, off) => {{
+  const el = {{ name, classList: {{ contains: (c) => off && c === 'dodai-menu__item--disabled' }} }};
+  el.closest = (s) => (s === '.dodai-menu__item' ? el : menu);
+  el.focus = () => {{ log.push('focus ' + name); }};
+  el.click = () => {{ log.push('click ' + name); }};
+  return el;
+}};
+const rows = [mk('A', false), mk('Off', true), mk('C', false)];
+const menu = {{ querySelectorAll: () => rows }};
+{script}
+for (const k of {keys:?}) L.keydown({{ key: k, target: rows[{start}], preventDefault() {{}} }});
+console.log(log.join(','));
+"#,
+            script = MENU_SCRIPT,
+            keys = keys,
+            start = start,
+        );
+        jsrun::node(&js)
+    }
+
+    #[test]
+    fn menu_keys_skip_a_disabled_row_wrap_and_press() {
+        let Some(down) = menu_run(0, &["ArrowDown"]) else {
+            return;
+        };
+        assert_eq!(down, "focus C", "down jumps over the disabled row");
+        assert_eq!(menu_run(2, &["ArrowDown"]).unwrap(), "focus A", "wraps");
+        assert_eq!(menu_run(0, &["ArrowUp"]).unwrap(), "focus C", "wraps up");
+        assert_eq!(menu_run(2, &["ArrowUp"]).unwrap(), "focus A");
+        assert_eq!(menu_run(1, &["End"]).unwrap(), "focus C");
+        assert_eq!(menu_run(2, &["Home"]).unwrap(), "focus A");
+        assert_eq!(menu_run(0, &["Enter"]).unwrap(), "click A");
+        assert_eq!(menu_run(0, &[" "]).unwrap(), "click A");
+        assert_eq!(
+            menu_run(1, &["Enter"]).unwrap(),
+            "",
+            "a disabled row is not pressed"
+        );
     }
 
     #[test]
