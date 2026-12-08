@@ -1407,8 +1407,16 @@ mod shell_tests {
         app.world_mut()
             .entity_mut(handle)
             .insert(ControlPointer::Pressed);
-        app.update();
-        app.update();
+        // The toggle may be sent in either of the two frames; read what each one sent.
+        let mut got = Vec::new();
+        for _ in 0..2 {
+            app.update();
+            let sent = app.world().resource::<Messages<ControlEvent>>();
+            got.extend(
+                sent.iter_current_update_messages()
+                    .map(|m| (m.entity, m.kind)),
+            );
+        }
         assert!(
             app.world()
                 .get::<crate::nav::UiShellCollapsed>(id)
@@ -1417,11 +1425,9 @@ mod shell_tests {
         );
         assert_eq!(display(&app, k[0]), Display::None);
         assert_eq!(display(&app, k[1]), Display::Flex);
-        let sent = app.world().resource::<Messages<ControlEvent>>();
-        let got: Vec<_> = sent.iter_current_update_messages().collect();
         assert!(got
             .iter()
-            .any(|m| m.entity == id && m.kind == ControlKind::Toggle(true)));
+            .any(|(e, k)| *e == id && *k == ControlKind::Toggle(true)));
     }
 }
 
