@@ -48,12 +48,12 @@ fn stack(axis: Axis, gap: Gap, centre: bool, items: Vec<Node>) -> Node {
     })
 }
 
-/// A raised card around `body` (the picker's popup surface).
+/// A bordered card around `body` (the picker's popup surface).
 fn surface(body: Node) -> Node {
     Node::Card {
         title: String::new(),
         body: Box::new(body),
-        variant: CardVariant::Elevated,
+        variant: CardVariant::Outlined,
         surface: dodai_core::Surface::INHERIT,
     }
 }
