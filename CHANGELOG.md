@@ -2,6 +2,34 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.2] - 2026-12-08
+### ✨ Features
+- every gpui chart section as a scene with axes, labels and legends; bevy, topcoat, iced, egui, dioxus and the design file draw them
+- half pie, three-quarter and monochrome donut, as in gpui
+- Material 3 references, spec snapshots and a weekly drift check (scripts/m3.nu)
+- linear progress follows the spec (gap, stop dot, 40 dp wave) in gpui and topcoat; shared measures in core
+- morphing loading indicator in topcoat and bevy (shared outline in core), stop dot on the wavy bar, M3 pill bar in bevy
+- Swiss Technical design (hairline rules, square corners, tracked caps, mono); fix raw colour literals in m3 bars
+- M3 linear progress weight (default 4 dp / thick 8 dp) in core, gpui, bevy, topcoat
+- thick M3 progress row in the Loading section (gpui, bevy, topcoat)
+- dropdown_items (selected entry, DropdownItem::keep_open, KeepOpen) so an entry can show as chosen or leave the list open
+- M3 progress stop dot at the end of the track
+- complete dropdown - selected row, keep_open and disabled entries in bevy, gpui and topcoat; spec and catalog regenerated
+### 🐛 Bug Fixes
+- dist in sync, Combobox doc link
+- charts drawn as one anti-aliased image each (no row-stack fills), live charts keep their image and height so they no longer flicker or jump
+- network overview spacing; bevy canvas text test
+- serde_json 1.0.157 (RUSTSEC-2026-0649, -0650)
+- keep the lock's syn pairing, bump only serde_json
+- a disabled select entry cannot be chosen; tests for dropdown selected, disabled and gpui checked row
+- arrow keys in a select list skip disabled entries; dropdown tests: bevy arrows, topcoat menu script and close handler run in node
+- a rebuilt live section is laid out hidden beside the one on show and swapped in, so the timer no longer flickers
+- live_refresh takes its queries as one tuple (clippy too_many_arguments)
+### 📚 Documentation
+- own extras are deliberate, only the M3 types follow the spec
+### 🧪 Testing
+- the collapse-handle test reads the toggle message from both frames (it was sent in either, so the test was flaky)
+**Full Changelog**: https://github.com/Dodai-Tech/dodai-ui/compare/v0.2.1...v0.2.2
 ## [0.2.1] - 2026-12-07
 ### ♻️  Refactor
 - drop setters the spec names differently (Knob/NumberStepper min,max; Image width,height; RangeSlider.vertical)
