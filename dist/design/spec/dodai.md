@@ -853,6 +853,7 @@ Content: `label`.
 | property | kind | value | description |
 | --- | --- | --- | --- |
 | `items` | property | list of MenuItem | The items. |
+| `selected` | property | integer | The chosen item: shown with a check and as the current row. A row marked `keep_open` leaves the menu open when picked. |
 | `width` | property | number | Width in px. |
 | `select` | event | integer | Called when an item is chosen, with the index. |
 
@@ -1139,6 +1140,7 @@ Content: `label`.
 | `disabled` | property | flag | Disable the control. |
 | `danger` | property | flag | Destructive action (danger colour). |
 | `checked` | property | flag | Show a ✓ before the label. |
+| `keep_open` | property | flag | Choosing this row leaves a `DropdownMenu` or popover open (a toggle or stepper in a menu); the other rows close it. |
 
 ### ModalDrawer
 
@@ -1271,6 +1273,7 @@ Content: `value`.
 | --- | --- | --- | --- |
 | `tone` | property | Tone | Colour by status tone (default: brand colour). |
 | `style` | property | ProgressStyle | Draw the bar the way a design does (see `ProgressStyle`). |
+| `weight` | property | m3::Weight | Thickness of the Material 3 indicator: default (4 dp) or thick (8 dp). |
 | `wavy` | property | flag | Material 3 Expressive wavy indicator: the active part is a travelling sine wave. Other design systems draw their usual bar. |
 
 ### Radio
@@ -2553,7 +2556,7 @@ Content: `points`.
 | Divider | Thin separator line in the `divider` colour. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui |
 | DodaiTheme | Global theme state: the ThemeSwitcher plus the active theme. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | DodaiTooltip | Tooltip view: `.tooltip (`text`)` on an id'd element. | gpui, dioxus, bevy, topcoat, freya, leptos, yew |
-| DropdownMenu | A button that opens a Menu below it; closes after a choice or an outside click. | gpui, dioxus, bevy, topcoat, leptos, yew |
+| DropdownMenu | A button that opens a Menu below it; closes after a choice or an outside click. `selected` marks the chosen item (a check, shown as the current row); an item marked `keep_open` leaves it open when picked (a toggle or stepper). Disabled items, separators, icons, shortcuts and sub-menus come from MenuItem. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | EntryScope | Wraps a subtree so every component inside uses `kind` for its entry and value-in animation instead of the default `entry`. Components render while their parent lays out, so the override is installed around the child's `request_layout` and restored afterwards. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Fab | Floating action button; `extended` adds a text label. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | FabMenu | A FAB that opens a stack of labelled actions above it (Material 3 FAB menu). The main button turns into a close button while open. | gpui, dioxus, bevy, topcoat, leptos, yew |

@@ -21,7 +21,8 @@ pub struct MenuItem {
     shortcut: Option<SharedString>,
     disabled: bool,
     danger: bool,
-    checked: bool,
+    pub(crate) checked: bool,
+    keep_open: bool,
     separator: bool,
     icon: Option<crate::icons::IconName>,
     children: Vec<MenuItem>,
@@ -36,6 +37,7 @@ impl MenuItem {
             disabled: false,
             danger: false,
             checked: false,
+            keep_open: false,
             separator: false,
             icon: None,
             children: Vec::new(),
@@ -76,6 +78,12 @@ impl MenuItem {
     /// Show a ✓ before the label.
     pub fn checked(mut self, c: bool) -> Self {
         self.checked = c;
+        self
+    }
+    /// Choosing this row leaves a [`crate::DropdownMenu`] or popover open (a toggle or stepper
+    /// in a menu); the other rows close it.
+    pub fn keep_open(mut self, k: bool) -> Self {
+        self.keep_open = k;
         self
     }
 }
@@ -349,7 +357,14 @@ impl Menu {
             if !item.disabled {
                 row = row.cursor_pointer();
                 if let Some(f) = self.on_select.clone() {
-                    row = row.on_click(move |_, w, cx| f(i, w, cx));
+                    let keep = item.keep_open;
+                    row = row.on_click(move |_, w, cx| {
+                        if keep {
+                            // Not a close for the popover around the menu.
+                            cx.stop_propagation();
+                        }
+                        f(i, w, cx)
+                    });
                 }
             }
             col = col.child(row);
@@ -359,3 +374,15 @@ impl Menu {
 }
 
 crate::entry_render!(Menu);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_row_can_ask_to_keep_its_menu_open() {
+        let m = MenuItem::new("Step");
+        assert!(!m.keep_open);
+        assert!(m.keep_open(true).keep_open);
+    }
+}

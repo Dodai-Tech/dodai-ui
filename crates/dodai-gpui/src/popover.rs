@@ -445,12 +445,16 @@ impl RenderOnce for ContextMenu {
 
 // ───────────────────────────── dropdown menu ─────────────────────────────
 
-/// A button that opens a [`Menu`] below it; closes after a choice or an outside click.
+/// A button that opens a [`Menu`] below it; closes after a choice or an outside click. `selected` marks
+/// the chosen item (a check, shown as the current row); an item marked `keep_open` leaves it open when
+/// picked (a toggle or stepper). Disabled items, separators, icons, shortcuts and sub-menus come from
+/// [`MenuItem`].
 #[derive(IntoElement)]
 pub struct DropdownMenu {
     id: ElementId,
     label: gpui::SharedString,
     items: Vec<MenuItem>,
+    selected: Option<usize>,
     width: f32,
     on_select: Option<IndexHandler>,
     corners: Option<dodai_core::Corners>,
@@ -467,6 +471,7 @@ impl DropdownMenu {
             id: id.into(),
             label: label.into(),
             items: Vec::new(),
+            selected: None,
             width: 200.0,
             on_select: None,
             corners: None,
@@ -476,6 +481,12 @@ impl DropdownMenu {
     /// The items.
     pub fn items(mut self, i: impl IntoIterator<Item = MenuItem>) -> Self {
         self.items = i.into_iter().collect();
+        self
+    }
+    /// The chosen item: shown with a check and as the current row. A row marked
+    /// [`MenuItem::keep_open`] leaves the menu open when picked.
+    pub fn selected(mut self, i: Option<usize>) -> Self {
+        self.selected = i;
         self
     }
     /// Width in px.
@@ -492,8 +503,13 @@ impl DropdownMenu {
 
 impl RenderOnce for DropdownMenu {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let mut items = self.items;
+        if let Some(m) = self.selected.and_then(|i| items.get_mut(i)) {
+            m.checked = true;
+        }
         let mut menu = Menu::new((self.id.clone(), "menu"))
-            .items(self.items)
+            .items(items)
+            .active(self.selected)
             .width(self.width)
             .surface(self.surface);
         if let Some(c) = self.corners {

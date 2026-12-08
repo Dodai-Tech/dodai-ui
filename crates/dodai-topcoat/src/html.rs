@@ -301,6 +301,8 @@ pub struct MenuRow<'a> {
     pub checked: bool,
     /// A horizontal rule between groups (the other fields are ignored).
     pub separator: bool,
+    /// Choosing it leaves the popover around the menu open.
+    pub keep_open: bool,
     /// The current row.
     pub active: bool,
     /// A leading icon (replaces the check column).
@@ -343,9 +345,10 @@ pub fn menu(cx: &Cx, rows: &[MenuRow], attrs: &dyn Fn(usize) -> String) -> Strin
             )
         });
         o.push_str(&format!(
-            "<div class=\"{class}\" role=\"menuitem\" tabindex=\"{}\" aria-disabled=\"{}\" {}><span class=\"dodai-menu__check\">{check}</span><span class=\"dodai-menu__label\">{}</span>{}{sub}</div>",
+            "<div class=\"{class}\" role=\"menuitem\" tabindex=\"{}\" aria-disabled=\"{}\"{} {}><span class=\"dodai-menu__check\">{check}</span><span class=\"dodai-menu__label\">{}</span>{}{sub}</div>",
             if i == 0 { 0 } else { -1 },
             r.disabled,
+            if r.keep_open { " data-keep-open" } else { "" },
             attrs(i),
             esc(r.label),
             r.shortcut.map_or(String::new(), |s| format!("<span class=\"dodai-menu__key\">{}</span>", esc(s)))

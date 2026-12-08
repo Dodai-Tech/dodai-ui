@@ -499,7 +499,7 @@
     },
     {
       "name": "DropdownMenu",
-      "doc": "A button that opens a [`Menu`] below it; closes after a choice or an outside click.",
+      "doc": "A button that opens a [`Menu`] below it; closes after a choice or an outside click. `selected` marks the chosen item (a check, shown as the current row); an item marked `keep_open` leaves it open when picked (a toggle or stepper). Disabled items, separators, icons, shortcuts and sub-menus come from [`MenuItem`].",
       "behaviour": false,
       "toolkits": [
         "gpui",

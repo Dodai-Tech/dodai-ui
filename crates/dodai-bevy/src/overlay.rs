@@ -89,6 +89,8 @@ pub struct DropdownItem {
     pub label: String,
     /// Picking it reports [`ControlKind::Select`] but leaves the list open.
     pub keep_open: bool,
+    /// Shown dimmed and not pickable.
+    pub disabled: bool,
 }
 
 impl DropdownItem {
@@ -97,7 +99,15 @@ impl DropdownItem {
         Self {
             label: label.into(),
             keep_open: false,
+            disabled: false,
         }
+    }
+
+    /// Not pickable.
+    #[must_use]
+    pub fn disabled(mut self) -> Self {
+        self.disabled = true;
+        self
     }
 
     /// Leave the list open when this entry is picked.
@@ -158,6 +168,9 @@ fn popup_list_with(
                 ));
                 if item.keep_open {
                     e.insert(KeepOpen);
+                }
+                if item.disabled {
+                    e.insert(crate::disabled::UiDisabled(true));
                 }
             }
         })),
@@ -990,6 +1003,7 @@ mod tests {
                     DropdownItem::new("a"),
                     DropdownItem::new("b"),
                     DropdownItem::new("step").keep_open(),
+                    DropdownItem::new("off").disabled(),
                 ],
                 Some(1),
             ))
@@ -1007,6 +1021,14 @@ mod tests {
         assert_eq!(kit_of(&app, entries[1]), Kit::Row { selected: true });
         assert!(app.world().get::<KeepOpen>(entries[2]).is_some());
         assert!(app.world().get::<KeepOpen>(entries[0]).is_none());
+        assert_eq!(
+            app.world().get::<crate::disabled::UiDisabled>(entries[3]),
+            Some(&crate::disabled::UiDisabled(true))
+        );
+        assert!(app
+            .world()
+            .get::<crate::disabled::UiDisabled>(entries[0])
+            .is_none());
         // An entry that asks to stay open leaves the list showing, and is the chosen one.
         press(&mut app, trigger);
         app.update();

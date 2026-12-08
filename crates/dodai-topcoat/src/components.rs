@@ -1989,6 +1989,7 @@ pub struct MenuItem {
     danger: bool,
     checked: bool,
     separator: bool,
+    keep_open: bool,
 }
 
 impl MenuItem {
@@ -2028,6 +2029,13 @@ impl MenuItem {
     #[must_use]
     pub fn checked(mut self) -> Self {
         self.checked = true;
+        self
+    }
+    /// Choosing it leaves a [`DropdownMenu`] open (a toggle or stepper in a menu); the other
+    /// rows close it.
+    #[must_use]
+    pub fn keep_open(mut self) -> Self {
+        self.keep_open = true;
         self
     }
     /// Leading icon (replaces the check column).
@@ -2134,6 +2142,7 @@ impl Menu {
                 danger: r.danger,
                 checked: r.checked,
                 separator: r.separator,
+                keep_open: r.keep_open,
             })
             .collect();
         html::menu(cx, &rows, &*self.select)
@@ -3823,6 +3832,7 @@ pub struct Popover {
     width: Option<u32>,
     bare: bool,
     close_on_click: bool,
+    close_on_pick: bool,
 }
 
 impl Popover {
@@ -3836,6 +3846,7 @@ impl Popover {
             width: None,
             bare: false,
             close_on_click: false,
+            close_on_pick: false,
         }
     }
     /// Where the popup sits relative to its trigger.
@@ -3866,6 +3877,12 @@ impl Popover {
     #[must_use]
     pub fn content(mut self, c: impl Into<String>) -> Self {
         self.content = c.into();
+        self
+    }
+    /// Close it when an enabled menu row is picked, except a row marked `data-keep-open`.
+    #[must_use]
+    pub fn close_on_pick(mut self) -> Self {
+        self.close_on_pick = true;
         self
     }
     /// Closes after any click inside the content (menus).
@@ -3908,6 +3925,9 @@ impl Popover {
         };
         let close = if self.close_on_click {
             " onclick=\"this.closest('details').removeAttribute('open')\""
+        } else if self.close_on_pick {
+            // A pick on an enabled row closes it, unless the row asks to stay open.
+            " onclick=\"var r=event.target.closest('.dodai-menu__item');if(r&&!r.hasAttribute('data-keep-open')&&r.getAttribute('aria-disabled')!=='true')this.closest('details').removeAttribute('open')\""
         } else {
             ""
         };
@@ -5262,6 +5282,7 @@ pub struct DropdownMenu {
     ex: crate::props::Extras,
     label: String,
     menu: Menu,
+    selected: Option<usize>,
     width: Option<u32>,
 }
 
@@ -5272,8 +5293,16 @@ impl DropdownMenu {
             ex: crate::props::Extras::default(),
             label: label.into(),
             menu,
+            selected: None,
             width: None,
         }
+    }
+    /// The chosen item: shown with a check and as the current row. Picking a row closes the
+    /// menu, except one marked [`MenuItem::keep_open`].
+    #[must_use]
+    pub fn selected(mut self, i: usize) -> Self {
+        self.selected = Some(i);
+        self
     }
     /// Width in px.
     #[must_use]
@@ -5310,7 +5339,14 @@ impl DropdownMenu {
             "",
             &html::esc(&self.label),
         );
-        let mut p = Popover::new(trigger, self.menu.html(cx)).bare();
+        let mut menu = self.menu.clone();
+        if let Some(i) = self.selected {
+            if let Some(m) = menu.items.get_mut(i) {
+                m.checked = true;
+            }
+            menu.active = Some(i);
+        }
+        let mut p = Popover::new(trigger, menu.html(cx)).bare().close_on_pick();
         if let Some(w) = self.width {
             p = p.width(w);
         }
@@ -8281,6 +8317,32 @@ mod tests {
                 && f.contains("<input>")
         );
         assert!(page(|c| FormField::new("N", "").help("hint").html(c)).contains("hint"));
+    }
+
+    #[test]
+    fn a_dropdown_marks_its_chosen_row_and_closes_on_a_pick_unless_a_row_keeps_it_open() {
+        let items = || {
+            vec![
+                MenuItem::new("A"),
+                MenuItem::new("B"),
+                MenuItem::new("Step").keep_open(),
+            ]
+        };
+        let d = page(|c| {
+            DropdownMenu::new("Pick", Menu::new().items(items()))
+                .selected(1)
+                .html(c)
+        });
+        assert_eq!(d.matches("dodai-menu__item--active").count(), 1);
+        assert_eq!(
+            d.matches("data-keep-open").count(),
+            2,
+            "one row, one in the script"
+        );
+        assert!(d.contains("removeAttribute('open')"));
+        // Without a choice nothing is marked.
+        let n = page(|c| DropdownMenu::new("Pick", Menu::new().items(items())).html(c));
+        assert!(!n.contains("dodai-menu__item--active"));
     }
 
     #[test]
