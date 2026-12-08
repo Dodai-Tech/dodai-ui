@@ -479,6 +479,9 @@ pub fn spawn(p: &mut ChildSpawnerCommands, node: &Demo, cx: &Cx) {
             if b.shimmer {
                 e.insert(dodai_bevy::shimmer::Shimmer(b.variant));
             }
+            if b.flat {
+                e.insert(dodai_bevy::widgets::UiFlat);
+            }
             if b.surface.is_set() {
                 e.insert(UiGlass::of(dodai_core::SurfaceClass::Button).with(b.surface));
             }

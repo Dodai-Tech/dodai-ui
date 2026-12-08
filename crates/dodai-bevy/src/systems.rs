@@ -375,10 +375,10 @@ pub(crate) fn style_buttons(
         &mut Node,
         &mut Foreground,
         &mut SurfaceCrop,
-        Has<UiElevated>,
+        (Has<UiElevated>, Has<crate::widgets::UiFlat>),
     )>,
 ) {
-    for (b, i, mut s, mut n, mut fg, mut crop, elevated) in &mut q {
+    for (b, i, mut s, mut n, mut fg, mut crop, (elevated, flat)) in &mut q {
         upd(
             &mut *crop,
             SurfaceCrop(b.crop.and_then(|e| theme.button_crop(e))),
@@ -397,8 +397,8 @@ pub(crate) fn style_buttons(
             &mut *s,
             Surface {
                 fill: t.background,
-                border: t.border,
-                glow: !b.disabled && (lit || b.variant == ButtonVariant::Primary),
+                border: if flat { None } else { t.border },
+                glow: !flat && !b.disabled && (lit || b.variant == ButtonVariant::Primary),
                 pill: !b.square && theme.look().tonal,
                 role: None,
             },

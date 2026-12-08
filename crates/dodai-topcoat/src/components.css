@@ -69,6 +69,7 @@ code,pre,.dodai-mono{font-family:var(--dodai-font-mono)}
 .dodai-btn--scrim{--f-bg:var(--dodai-btn-scrim-idle-bg);--f-bd:var(--dodai-btn-scrim-idle-bd);--b-fg:var(--dodai-btn-scrim-idle-fg)}
 .dodai-btn--scrim:hover{--f-bg:var(--dodai-btn-scrim-hover-bg);--f-bd:var(--dodai-btn-scrim-hover-bd);--b-fg:var(--dodai-btn-scrim-hover-fg)}
 .dodai-btn--scrim:active{--f-bg:var(--dodai-btn-scrim-active-bg);--f-bd:var(--dodai-btn-scrim-active-bd);--b-fg:var(--dodai-btn-scrim-active-fg)}
+.dodai-btn.dodai-btn--flat,.dodai-btn.dodai-btn--flat:hover,.dodai-btn.dodai-btn--flat:active{--f-bd:transparent;--f-filter:none;--f-glow:0 0 0 0 transparent;translate:none}
 .dodai-btn--ghost{--f-bg:var(--dodai-btn-ghost-idle-bg);--f-bd:var(--dodai-btn-ghost-idle-bd);--b-fg:var(--dodai-btn-ghost-idle-fg)}
 .dodai-btn--ghost:hover{--f-bg:var(--dodai-btn-ghost-hover-bg);--f-bd:var(--dodai-btn-ghost-hover-bd);--b-fg:var(--dodai-btn-ghost-hover-fg);--f-glow:0 0 0 0 transparent;--f-filter:none}
 .dodai-btn--ghost:active{--f-bg:var(--dodai-btn-ghost-active-bg);--f-bd:var(--dodai-btn-ghost-active-bd);--b-fg:var(--dodai-btn-ghost-active-fg);--f-glow:0 0 0 0 transparent;--f-filter:none}

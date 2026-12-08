@@ -321,6 +321,7 @@ pub fn view(node: &Node, r: &R) -> String {
                 disabled: b.disabled,
                 shimmer: b.shimmer,
                 crop,
+                flat: b.flat,
             };
             let attrs = b.counter.as_ref().map_or(String::new(), |k| click(&wire::press(k)));
             let mut inner = b.icon.map_or(String::new(), |i| icon(r, i, 16));

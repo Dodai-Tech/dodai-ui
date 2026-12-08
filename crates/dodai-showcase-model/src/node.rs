@@ -329,6 +329,8 @@ pub struct Button {
     pub crop: Option<dodai_core::Crop>,
     /// Never crops, whatever the design's default.
     pub plain: bool,
+    /// No border or hard shadow, whatever the design gives the variant (a calendar's day cell).
+    pub flat: bool,
     /// The design's raised button (elevated colours, lifted) instead of `variant`.
     pub elevated: bool,
     /// A light band sweeps across it (busy without a spinner).
@@ -1226,6 +1228,7 @@ pub mod b {
             counter: None,
             crop: None,
             plain: false,
+            flat: false,
             elevated: false,
             shimmer: false,
             corners: None,
@@ -1247,6 +1250,11 @@ pub mod b {
         /// Uncropped even on a design that crops its buttons by default.
         pub fn plain(mut self) -> Self {
             self.plain = true;
+            self
+        }
+        /// Without the design's border and hard shadow.
+        pub fn flat(mut self) -> Self {
+            self.flat = true;
             self
         }
         /// The design's raised button.

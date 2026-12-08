@@ -162,6 +162,7 @@ fn calendar_body(c: &Ctx, month_key: &str, pick: DayPick) -> Node {
                         CELL,
                         vec![button(n.to_string(), variant)
                             .plain()
+                            .flat()
                             .size(ControlSize::Small)
                             .counter(cmd)
                             .node()],
@@ -432,5 +433,27 @@ mod tests {
             assert!(tree.contains(want), "{}: expects {want}", theme.name());
             assert!(!tree.contains(other), "{}: not {other}", theme.name());
         }
+    }
+
+    #[test]
+    fn day_cells_are_flat_and_the_month_arrows_are_not() {
+        let v = Values::default();
+        let t = dodai_core::themes::all().remove(0);
+        let c = Ctx {
+            theme: &t,
+            values: &v,
+        };
+        let (mut days, mut arrows) = (0, 0);
+        calendar(&c, "cal", DayPick::One("d")).walk(&mut |n| {
+            if let Node::Button(b) = n {
+                if b.flat {
+                    days += 1;
+                } else {
+                    arrows += 1;
+                }
+            }
+        });
+        assert_eq!(days, 30, "June has 30 flat day cells");
+        assert_eq!(arrows, 2, "previous and next keep the design's border");
     }
 }

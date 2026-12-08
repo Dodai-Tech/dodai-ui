@@ -345,6 +345,11 @@ pub struct ThumbGlide {
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct UiElevated;
 
+/// Marks a button drawn without its border, whatever the design gives its variant (a calendar's
+/// day cell).
+#[derive(Component, Default, Clone, Copy)]
+pub struct UiFlat;
+
 /// The gap in px between the two bars of a cropped button's tick.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct UiCutGap(pub f32);

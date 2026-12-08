@@ -131,6 +131,8 @@ pub struct Btn {
     pub shimmer: bool,
     /// One end cut off, by the design's crop.
     pub crop: Option<ButtonCrop>,
+    /// No border or hard shadow, whatever the variant gives.
+    pub flat: bool,
 }
 
 /// A button (`inner` is its content markup).
@@ -143,6 +145,9 @@ pub fn button(cx: &Cx, b: &Btn, over: &Surface, attrs: &str, inner: &str) -> Str
     );
     if b.shimmer {
         class.push_str(" dodai-btn--shimmer");
+    }
+    if b.flat {
+        class.push_str(" dodai-btn--flat");
     }
     let mut style = String::new();
     let mut tick = None;
