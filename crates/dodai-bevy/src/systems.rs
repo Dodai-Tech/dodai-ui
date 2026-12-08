@@ -777,9 +777,40 @@ pub(crate) fn style_progress(
     theme: Res<DodaiTheme>,
     mut q: Query<(&UiProgress, &mut Surface, &mut Node), Without<ProgressFill>>,
     mut fills: Query<(&ChildOf, &mut Node, &mut Surface), With<ProgressFill>>,
+    mut stops: Query<
+        (&ChildOf, &mut Node, &mut Surface),
+        (
+            With<ProgressStop>,
+            Without<ProgressFill>,
+            Without<UiProgress>,
+        ),
+    >,
     owners: Query<&UiProgress, Without<ProgressFill>>,
 ) {
     let tonal = theme.look().tonal;
+    for (c, mut n, mut s) in &mut stops {
+        let Ok(p) = owners.get(c.parent()) else {
+            continue;
+        };
+        let k = theme.progress(p.tone);
+        let inset = (p.weight.px() - dodai_core::busy::m3::STOP) / 2.0;
+        upd(
+            &mut n.display,
+            if tonal { Display::Flex } else { Display::None },
+        );
+        upd(&mut n.right, Val::Px(inset));
+        upd(&mut n.top, Val::Px(inset));
+        upd(
+            &mut *s,
+            Surface {
+                fill: Some(k.fill),
+                border: None,
+                glow: false,
+                pill: true,
+                role: None,
+            },
+        );
+    }
     for (p, mut s, mut n) in &mut q {
         let k = theme.progress(p.tone);
         upd(

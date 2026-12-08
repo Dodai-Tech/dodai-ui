@@ -409,6 +409,9 @@ pub fn slider_bubble(label: impl Into<String>, above: bool) -> impl Bundle {
 pub(crate) struct TogglePart;
 #[derive(Component)]
 pub(crate) struct ProgressFill;
+/// The Material 3 stop dot at the end of a bar's track.
+#[derive(Component)]
+pub(crate) struct ProgressStop;
 #[derive(Component)]
 pub(crate) struct SliderFill;
 /// A slider's thumb; `true` for the low thumb of a range slider.
@@ -1009,14 +1012,27 @@ pub fn progress(value: f32, tone: Option<Tone>) -> impl Bundle {
             width: Val::Percent(100.0),
             ..default()
         },
-        children![(
-            ProgressFill,
-            Node {
-                height: Val::Percent(100.0),
-                ..default()
-            },
-            Surface::default(),
-        )],
+        children![
+            (
+                ProgressFill,
+                Node {
+                    height: Val::Percent(100.0),
+                    ..default()
+                },
+                Surface::default(),
+            ),
+            (
+                ProgressStop,
+                Node {
+                    position_type: PositionType::Absolute,
+                    width: Val::Px(dodai_core::busy::m3::STOP),
+                    height: Val::Px(dodai_core::busy::m3::STOP),
+                    display: Display::None,
+                    ..default()
+                },
+                Surface::default(),
+            )
+        ],
     )
 }
 
