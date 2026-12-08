@@ -833,8 +833,7 @@ pub fn live_refresh(
         &UiGlobalTransform,
         &mut Node,
     )>,
-    windows: Query<&Window>,
-    pending: Query<&ChildOf, With<LiveNext>>,
+    (windows, pending): (Query<&Window>, Query<&ChildOf, With<LiveNext>>),
 ) {
     let Some(every) = model.0.redraw_every() else {
         return;
