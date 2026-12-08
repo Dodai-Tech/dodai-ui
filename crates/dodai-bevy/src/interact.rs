@@ -281,13 +281,22 @@ pub(crate) fn slider_carousel_keys(
 }
 
 pub(crate) fn select_groups(
-    pressed: Query<(Entity, &UiSelectable, &ChildOf, &ControlPointer), Changed<ControlPointer>>,
+    pressed: Query<
+        (
+            Entity,
+            &UiSelectable,
+            &ChildOf,
+            &ControlPointer,
+            Option<&crate::disabled::UiDisabled>,
+        ),
+        Changed<ControlPointer>,
+    >,
     mut groups: Query<(&mut UiSelectGroup, &Children)>,
     mut items: Query<(&UiSelectable, &mut UiKit)>,
     mut out: MessageWriter<ControlEvent>,
 ) {
-    for (entity, sel, parent, pointer) in &pressed {
-        if *pointer != ControlPointer::Pressed {
+    for (entity, sel, parent, pointer, disabled) in &pressed {
+        if *pointer != ControlPointer::Pressed || disabled.is_some_and(|d| d.0) {
             continue;
         }
         let Ok((mut group, kids)) = groups.get_mut(parent.parent()) else {

@@ -1044,6 +1044,15 @@ mod tests {
             app.world().get::<UiSelectGroup>(list).unwrap().selected,
             Some(2)
         );
+        // A disabled entry ignores a press: the choice stays where it was.
+        press(&mut app, entries[3]);
+        app.update();
+        app.update();
+        assert_eq!(
+            app.world().get::<UiSelectGroup>(list).unwrap().selected,
+            Some(2),
+            "a disabled entry must not be chosen"
+        );
         // A plain entry still closes it.
         press(&mut app, entries[0]);
         app.update();

@@ -503,10 +503,7 @@ impl DropdownMenu {
 
 impl RenderOnce for DropdownMenu {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let mut items = self.items;
-        if let Some(m) = self.selected.and_then(|i| items.get_mut(i)) {
-            m.checked = true;
-        }
+        let items = mark_selected(self.items, self.selected);
         let mut menu = Menu::new((self.id.clone(), "menu"))
             .items(items)
             .active(self.selected)
@@ -526,5 +523,33 @@ impl RenderOnce for DropdownMenu {
             .content(menu)
             .bare(true)
             .close_on_click(true)
+    }
+}
+
+/// `items` with the chosen one checked and every other row not.
+fn mark_selected(mut items: Vec<MenuItem>, selected: Option<usize>) -> Vec<MenuItem> {
+    for (i, m) in items.iter_mut().enumerate() {
+        m.checked = selected == Some(i);
+    }
+    items
+}
+
+#[cfg(test)]
+mod dropdown_tests {
+    use super::*;
+
+    #[test]
+    fn only_the_chosen_row_is_checked() {
+        let items = || vec![MenuItem::new("A"), MenuItem::new("B"), MenuItem::new("C")];
+        let checked = |v: Vec<MenuItem>| v.iter().map(|m| m.checked).collect::<Vec<_>>();
+        assert_eq!(
+            checked(mark_selected(items(), Some(1))),
+            [false, true, false]
+        );
+        assert_eq!(checked(mark_selected(items(), None)), [false; 3]);
+        // Out of range marks nothing and does not panic.
+        assert_eq!(checked(mark_selected(items(), Some(9))), [false; 3]);
+        let d = DropdownMenu::new("d", "d").items(items()).selected(Some(2));
+        assert_eq!(d.selected, Some(2));
     }
 }
