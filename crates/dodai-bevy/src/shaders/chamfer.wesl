@@ -25,6 +25,9 @@ import bevy_ui_render::ui_vertex_output::UiVertexOutput;
 // z = its depth px. Mirrors `dodai_bevy::surface::notch_distance`.
 @group(1) @binding(7) var<uniform> notch: vec4<f32>;
 
+// The glow halo's colour (alpha 0 = none); its radius px is `notch.w`. It follows the outline.
+@group(1) @binding(8) var<uniform> glow: vec4<f32>;
+
 const K: f32 = 0.70710678;
 
 fn scale() -> f32 {
@@ -45,8 +48,10 @@ fn vertex(
     var o = vec2<f32>(0.0);
     if shadow.a > 0.0 { o = shade.xy * scale(); }
     let q = vertex_uv * size;
-    let lo = min(o, vec2<f32>(0.0));
-    let hi = size + max(o, vec2<f32>(0.0));
+    var pad = 0.0;
+    if glow.a > 0.0 { pad = notch.w * scale(); }
+    let lo = min(o, vec2<f32>(0.0)) - vec2<f32>(pad);
+    let hi = size + max(o, vec2<f32>(0.0)) + vec2<f32>(pad);
     let q2 = select(lo, hi, vertex_uv > vec2<f32>(0.5));
     out.uv = q2 / max(size, vec2<f32>(1.0));
     out.position = view.clip_from_world * vec4<f32>(vertex_position.xy + (q2 - q), vertex_position.z, 1.0);
@@ -104,6 +109,16 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
             }
             a = na;
         }
+    }
+    if glow.a > 0.0 {
+        // The halo fades out over its radius, outside the outline.
+        let f = clamp(1.0 + d / max(notch.w * scale(), 1.0), 0.0, 1.0);
+        let ga = glow.a * f * f * (1.0 - a);
+        let oa = a + ga;
+        if oa <= 0.0 {
+            return vec4<f32>(0.0);
+        }
+        return vec4<f32>((rgb * a + glow.rgb * ga) / oa, oa);
     }
     if shadow.a <= 0.0 {
         return vec4<f32>(rgb, a);

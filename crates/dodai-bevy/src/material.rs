@@ -59,6 +59,9 @@ pub struct ChamferMaterial {
     /// `z` its depth px.
     #[uniform(7)]
     pub notch: Vec4,
+    /// The glow halo's colour (linear; alpha 0 = none); its radius px rides in `notch.w`.
+    #[uniform(8)]
+    pub glow: LinearRgba,
 }
 
 impl UiMaterial for ChamferMaterial {

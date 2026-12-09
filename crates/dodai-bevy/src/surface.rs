@@ -535,7 +535,10 @@ pub(crate) fn apply_surfaces(
                     shadow: hard.map_or(LinearRgba::NONE, |(c, _)| linear(c)),
                     shade: hard.map_or(Vec4::ZERO, |(_, (dx, dy))| Vec4::new(dx, dy, 0.0, 0.0)),
                     sheen: LinearRgba::NONE,
-                    notch,
+                    notch: Vec4::new(notch.x, notch.y, notch.z, r.glow.map_or(0.0, |g| g.radius)),
+                    // A box shadow is a rectangle: the cuts and the notch would fill with it,
+                    // so the material draws the halo along its own outline.
+                    glow: r.glow.map_or(LinearRgba::NONE, |g| linear(g.color)),
                 };
                 let found = mat.is_some_and(|h| {
                     materials.get_mut(&h.0).is_some_and(|mut existing| {
@@ -553,7 +556,8 @@ pub(crate) fn apply_surfaces(
             }
         }
         let hard = hard.filter(|_| !matches!(r.paint, Paint::Chamfer { .. }));
-        match (r.glow, hard, shadow) {
+        let glow_box = r.glow.filter(|_| !matches!(r.paint, Paint::Chamfer { .. }));
+        match (glow_box, hard, shadow) {
             (None, Some((c, (dx, dy))), _) => {
                 let sh = BoxShadow::new(
                     color(c),
