@@ -1,0 +1,42 @@
+name: Website
+
+# Tells the website repository that the showcase changed, so it rebuilds the wasm from this
+# commit and deploys. Only changes that can alter the showcase trigger it.
+# Secret: WEBSITE_DISPATCH_TOKEN, a token that may run workflows in Dodai-Tech/dodaitech-website
+# (fine-grained: Contents read/write on that repository). Without it the job only prints a notice.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website
+  cancel-in-progress: true
+
+jobs:
+  dispatch:
+    name: Rebuild the website showcase
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch
+        env:
+          TOKEN: ${{ secrets.WEBSITE_DISPATCH_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::WEBSITE_DISPATCH_TOKEN is not set: the website was not told"
+            exit 0
+          fi
+          curl --fail-with-body -sS -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/Dodai-Tech/dodaitech-website/dispatches \
+            -d "{\"event_type\":\"dodai-ui-updated\",\"client_payload\":{\"sha\":\"$SHA\"}}"
