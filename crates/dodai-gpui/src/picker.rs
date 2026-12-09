@@ -99,7 +99,7 @@ impl DatePicker {
         let p = t.panel(false);
         let (y, m) = (self.year, self.month);
         let nav = |suffix: &'static str, glyph: &'static str, delta: i32| {
-            let mut b = IconButton::new((self.id.clone(), suffix), glyph);
+            let mut b = IconButton::new((self.id.clone(), suffix), glyph).plain();
             if let Some(f) = self.on_month.clone() {
                 let (ny, nm) = shift_month(y, m, delta);
                 b = b.on_click(move |_, w, cx| f(ny, nm, w, cx));
@@ -265,7 +265,7 @@ impl TimePicker {
             return self.dial(&t, window, cx).into_any_element();
         }
         let btn = |suffix: &'static str, glyph: &'static str, dh: i32, dm: i32| {
-            let mut b = IconButton::new((self.id.clone(), suffix), glyph);
+            let mut b = IconButton::new((self.id.clone(), suffix), glyph).plain();
             if let Some(f) = self.on_change.clone() {
                 let (nh, nm) = (step_hour(h, dh), step_minute(mn, dm));
                 b = b.on_click(move |_, w, cx| f(nh, nm, w, cx));

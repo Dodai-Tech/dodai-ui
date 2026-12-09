@@ -213,6 +213,7 @@ pub struct IconButton {
     width: IconWidth,
     crop: Option<crate::Crop>,
     cut_gap: Option<f32>,
+    plain: bool,
 }
 
 crate::corners_setter!(IconButton);
@@ -238,7 +239,13 @@ impl IconButton {
             width: IconWidth::Default,
             crop: None,
             cut_gap: None,
+            plain: false,
         }
+    }
+    /// Never cropped, even on a design that crops its buttons by default.
+    pub fn plain(mut self) -> Self {
+        self.plain = true;
+        self
     }
     /// Narrow, default or wide (0.8 / 1 / 1.3 × the height).
     pub fn icon_width(mut self, w: IconWidth) -> Self {
@@ -317,7 +324,11 @@ impl IconButton {
             shape.radius = m.square_radius;
         }
         style = style.with_own_surface(&t, dodai_core::SurfaceClass::Button, &self.surface);
-        let crop = crate::button::resolve_crop(&t, cx, self.crop, self.cut_gap);
+        let crop = if self.plain {
+            None
+        } else {
+            crate::button::resolve_crop(&t, cx, self.crop, self.cut_gap)
+        };
         if let Some(c) = &crop {
             c.apply(&t, &mut shape, &mut style);
         }
