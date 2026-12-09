@@ -118,6 +118,53 @@ pub fn segments(d: u8) -> u8 {
     T[(d % 10) as usize]
 }
 
+/// Where a seven-segment digit sits: its top-left corner, size and stroke thickness, in px.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DigitBox {
+    /// Left edge.
+    pub x: f32,
+    /// Top edge.
+    pub y: f32,
+    /// Width.
+    pub w: f32,
+    /// Height.
+    pub h: f32,
+    /// Stroke thickness.
+    pub th: f32,
+}
+
+/// How far the digits lean forward, as a fraction of the height above each point.
+pub const DIGIT_SLANT: f32 = 0.12;
+
+/// The seven segments (a, b, c, d, e, f, g: the bit order of [`segments`]) of a digit as
+/// hexagons, sheared forward by [`DIGIT_SLANT`]. `grow` widens each one, for a glow halo.
+pub fn digit_polygons(b: DigitBox, grow: f32) -> [[(f32, f32); 6]; 7] {
+    let DigitBox { x, y, w, h, th } = b;
+    let (gap, half) = (th * 0.16, th * 0.5);
+    let (l, r) = (x + half, x + w - half);
+    let (top, mid, bot) = (y + half, y + h / 2.0, y + h - half);
+    let t = half + grow;
+    let lean = |(px, py): (f32, f32)| (px + (y + h - py) * DIGIT_SLANT, py);
+    let horiz = |yc: f32| {
+        let (a, e) = (l + gap - grow, r - gap + grow);
+        [(a, yc), (a + t, yc - t), (e - t, yc - t), (e, yc), (e - t, yc + t), (a + t, yc + t)]
+    };
+    let vert = |xc: f32, y0: f32, y1: f32| {
+        let (a, e) = (y0 + gap - grow, y1 - gap + grow);
+        [(xc, a), (xc + t, a + t), (xc + t, e - t), (xc, e), (xc - t, e - t), (xc - t, a + t)]
+    };
+    [
+        horiz(top),
+        vert(r, top, mid),
+        vert(r, mid, bot),
+        horiz(bot),
+        vert(l, mid, bot),
+        vert(l, top, mid),
+        horiz(mid),
+    ]
+    .map(|s| s.map(lean))
+}
+
 /// Civil date `(year, month 1-12, day 1-31)` from days since 1970-01-01.
 pub fn civil_from_days(days: i64) -> (i64, u32, u32) {
     let z = days + 719_468;
@@ -255,6 +302,22 @@ mod tests {
         let (i, f) = beat_phase(1.25, 120.0);
         assert_eq!(i, 2);
         assert!((f - 0.5).abs() < 1e-5);
+    }
+
+    #[test]
+    fn digit_polygons_stay_inside_the_box_and_lean_forward() {
+        let b = DigitBox { x: 10.0, y: 5.0, w: 20.0, h: 38.0, th: 3.0 };
+        let polys = digit_polygons(b, 0.0);
+        let lean = b.h * DIGIT_SLANT;
+        for p in polys.iter().flatten() {
+            assert!(p.0 >= b.x - 0.01 && p.0 <= b.x + b.w + lean + 0.01, "x {p:?}");
+            assert!(p.1 >= b.y - 0.01 && p.1 <= b.y + b.h + 0.01, "y {p:?}");
+        }
+        // The top segment sits further right than the bottom one.
+        assert!(polys[0][0].0 > polys[3][0].0);
+        // Growing makes a segment wider.
+        let big = digit_polygons(b, 1.0);
+        assert!(big[0][3].0 - big[0][0].0 > polys[0][3].0 - polys[0][0].0);
     }
 
     #[test]

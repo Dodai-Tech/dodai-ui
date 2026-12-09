@@ -3,6 +3,7 @@
 use super::helpers::*;
 use crate::paint::shaped;
 use crate::text::first_family;
+use dodai_core::clock_math::{digit_polygons, DigitBox, DIGIT_SLANT};
 use crate::{hsla, theme_of};
 use gpui::{
     canvas, div, point, px, App, IntoElement, ParentElement, PathBuilder, RenderOnce, Styled,
@@ -148,64 +149,27 @@ impl RenderOnce for Clock {
     }
 }
 
-/// One seven-segment digit; `slant` shears it forward for a sporty look.
-#[allow(clippy::too_many_arguments)]
+/// One seven-segment digit, leaning forward for a sporty look.
 fn paint_digit(
     window: &mut Window,
     o: gpui::Point<gpui::Pixels>,
-    (x, y, w, h, th): (f32, f32, f32, f32, f32),
+    b: DigitBox,
     digit: u8,
-    on: gpui::Hsla,
-    off: gpui::Hsla,
-    halo: f32,
+    (on, off, halo): (gpui::Hsla, gpui::Hsla, f32),
 ) {
-    let slant = 0.12;
-    let pt = |px_: f32, py: f32| point(o.x + px(px_ + (h - py) * slant), o.y + px(py));
     let mut poly = |pts: [(f32, f32); 6], c: gpui::Hsla| {
-        let v: Vec<_> = pts.iter().map(|&(a, b)| pt(a, b)).collect();
+        let v: Vec<_> = pts
+            .iter()
+            .map(|&(x, y)| point(o.x + px(x), o.y + px(y)))
+            .collect();
         let mut pb = PathBuilder::fill();
         pb.add_polygon(&v, true);
         if let Ok(p) = pb.build() {
             window.paint_path(p, c);
         }
     };
-    let (g, t2) = (th * 0.16, th * 0.5);
-    let (l, r, top, mid, bot) = (x + t2, x + w - t2, y + t2, y + h / 2.0, y + h - t2);
-    let horiz = |yc: f32, grow: f32| {
-        let (a, b, t3) = (l + g - grow, r - g + grow, t2 + grow);
-        [
-            (a, yc),
-            (a + t3, yc - t3),
-            (b - t3, yc - t3),
-            (b, yc),
-            (b - t3, yc + t3),
-            (a + t3, yc + t3),
-        ]
-    };
-    let vert = |xc: f32, y0: f32, y1: f32, grow: f32| {
-        let (a, b, t3) = (y0 + g - grow, y1 - g + grow, t2 + grow);
-        [
-            (xc, a),
-            (xc + t3, a + t3),
-            (xc + t3, b - t3),
-            (xc, b),
-            (xc - t3, b - t3),
-            (xc - t3, a + t3),
-        ]
-    };
     let bits = segments(digit);
-    let shapes = |grow: f32| {
-        [
-            horiz(top, grow),
-            vert(r, top, mid, grow),
-            vert(r, mid, bot, grow),
-            horiz(bot, grow),
-            vert(l, mid, bot, grow),
-            vert(l, top, mid, grow),
-            horiz(mid, grow),
-        ]
-    };
-    for (i, s) in shapes(0.0).into_iter().enumerate() {
+    for (i, s) in digit_polygons(b, 0.0).into_iter().enumerate() {
         if bits & (1 << i) == 0 {
             poly(s, off);
         }
@@ -213,13 +177,13 @@ fn paint_digit(
     if halo > 0.0 {
         let mut c = on;
         c.a *= 0.22 * halo;
-        for (i, s) in shapes(th * 0.35).into_iter().enumerate() {
+        for (i, s) in digit_polygons(b, b.th * 0.35).into_iter().enumerate() {
             if bits & (1 << i) != 0 {
                 poly(s, c);
             }
         }
     }
-    for (i, s) in shapes(0.0).into_iter().enumerate() {
+    for (i, s) in digit_polygons(b, 0.0).into_iter().enumerate() {
         if bits & (1 << i) != 0 {
             poly(s, on);
         }
@@ -264,12 +228,12 @@ fn digital_face(c: &Clock, t: &dodai_core::Theme) -> gpui::Div {
                     let gap = dw * 0.18;
                     let mut x = 0.0;
                     for d in [hh / 10, hh % 10] {
-                        paint_digit(window, o, (x, 0.0, dw, dh, th), d, hi, ghost, halo);
+                        paint_digit(window, o, DigitBox { x, y: 0.0, w: dw, h: dh, th }, d, (hi, ghost, halo));
                         x += dw + gap;
                     }
                     // blinking colon
                     let lit = secs_f.fract() < 0.5;
-                    let slant = |y: f32| (dh - y) * 0.12;
+                    let slant = |y: f32| (dh - y) * DIGIT_SLANT;
                     for y in [dh * 0.32, dh * 0.68] {
                         let r = th * 0.55;
                         let cx = x + dw * 0.1 + slant(y);
@@ -287,7 +251,7 @@ fn digital_face(c: &Clock, t: &dodai_core::Theme) -> gpui::Div {
                     }
                     x += dw * 0.4;
                     for d in [mm / 10, mm % 10] {
-                        paint_digit(window, o, (x, 0.0, dw, dh, th), d, hi, ghost, halo);
+                        paint_digit(window, o, DigitBox { x, y: 0.0, w: dw, h: dh, th }, d, (hi, ghost, halo));
                         x += dw + gap;
                     }
                     if seconds {
@@ -295,7 +259,13 @@ fn digital_face(c: &Clock, t: &dodai_core::Theme) -> gpui::Div {
                         let (sw, sh) = (dw * 0.55, dh * 0.55);
                         let y0 = dh - sh;
                         for d in [ss / 10, ss % 10] {
-                            paint_digit(window, o, (x, y0, sw, sh, th * 0.6), d, lo, ghost, halo);
+                            paint_digit(
+                                window,
+                                o,
+                                DigitBox { x, y: y0, w: sw, h: sh, th: th * 0.6 },
+                                d,
+                                (lo, ghost, halo),
+                            );
                             x += sw + gap * 0.6;
                         }
                     }

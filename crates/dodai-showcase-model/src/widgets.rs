@@ -5,13 +5,14 @@
 use std::f32::consts::{FRAC_PI_2, TAU};
 
 use dodai_core::clock_math::{
-    countdown_text, day_secs, hand_angles, hms, stopwatch_text, unix_now,
+    countdown_text, date_text, day_secs, digit_polygons, hand_angles, hms, segments,
+    stopwatch_text, unix_now, ClockFace, DigitBox, DIGIT_SLANT,
 };
 use dodai_core::{ButtonVariant as V, Color, Theme, Tone};
 
 use crate::b::*;
 use crate::node::{Font, Gap, Ink, Node};
-use crate::plot::{Line, Plot};
+use crate::plot::{Line, Plot, Poly};
 
 /// Seconds since the showcase started (drives spinning and travelling waves).
 #[cfg(target_arch = "wasm32")]
@@ -175,10 +176,125 @@ impl Ring {
     }
 }
 
-/// The analog clock (local time) with the digital time under it; `size` px dial.
+/// The clock (local time): an analog dial with the digital time under it, or on a cut-corner
+/// design the seven-segment face. `size` px dial.
 pub fn clock(t: &Theme, size: f32, offset_min: i32) -> Node {
-    let p = &t.palette;
     let now = day_secs(unix_now(), offset_min);
+    if ClockFace::Auto.is_digital(t.shape.kind()) {
+        return digital_clock(t, size, offset_min, now);
+    }
+    analog_clock(t, size, now)
+}
+
+/// The futuristic face: glowing seven-segment `HH:MM` and `SS`, ghost segments, a 60-cell
+/// seconds bar and the date, in a panel (as the gpui clock).
+fn digital_clock(t: &Theme, size: f32, offset_min: i32, now: f64) -> Node {
+    let p = &t.palette;
+    let width = size * 2.0;
+    let unit = width / 7.1;
+    let (dw, dh) = (unit, unit * 1.9);
+    let bar_h = (dh * 0.09).max(4.0);
+    let (hi, lo) = (p.primary, p.secondary);
+    let ghost = p.border.with_alpha(0.55);
+    let halo = 0.4 + t.effects.glow_intensity;
+    let s = now as u64;
+    let (hh, mm, ss) = ((s / 3600) as u8, (s / 60 % 60) as u8, (s % 60) as u8);
+    let mut fills: Vec<Poly> = Vec::new();
+    let mut digit = |b: DigitBox, d: u8, on: Color| {
+        let bits = segments(d);
+        let lit = |i: usize| bits & (1 << i) != 0;
+        let all = |grow: f32| digit_polygons(b, grow);
+        for (i, sg) in all(0.0).into_iter().enumerate() {
+            if !lit(i) {
+                fills.push(Poly { color: ghost, points: sg.to_vec() });
+            }
+        }
+        for (i, sg) in all(b.th * 0.35).into_iter().enumerate() {
+            if lit(i) {
+                fills.push(Poly { color: on.with_alpha(0.22 * halo), points: sg.to_vec() });
+            }
+        }
+        for (i, sg) in all(0.0).into_iter().enumerate() {
+            if lit(i) {
+                fills.push(Poly { color: on, points: sg.to_vec() });
+            }
+        }
+    };
+    let (th, gap) = (dw * 0.17, dw * 0.18);
+    let mut x = 0.0;
+    for d in [hh / 10, hh % 10] {
+        digit(DigitBox { x, y: 0.0, w: dw, h: dh, th }, d, hi);
+        x += dw + gap;
+    }
+    let colon_lit = (now.fract()) < 0.5;
+    let mut colon = Vec::new();
+    for y in [dh * 0.32, dh * 0.68] {
+        let r = th * 0.55;
+        let cx = x + dw * 0.1 + (dh - y) * DIGIT_SLANT;
+        colon.push(Poly {
+            color: if colon_lit { hi } else { ghost },
+            points: vec![(cx - r, y), (cx, y - r), (cx + r, y), (cx, y + r)],
+        });
+    }
+    x += dw * 0.4;
+    for d in [mm / 10, mm % 10] {
+        digit(DigitBox { x, y: 0.0, w: dw, h: dh, th }, d, hi);
+        x += dw + gap;
+    }
+    x += gap;
+    let (sw, sh) = (dw * 0.55, dh * 0.55);
+    for d in [ss / 10, ss % 10] {
+        digit(DigitBox { x, y: dh - sh, w: sw, h: sh, th: th * 0.6 }, d, lo);
+        x += sw + gap * 0.6;
+    }
+    fills.extend(colon);
+    let cell = width / 60.0;
+    let bar_y = dh + bar_h * 1.3;
+    for i in 0..60u8 {
+        let x0 = f32::from(i) * cell;
+        let color = match i.cmp(&ss) {
+            std::cmp::Ordering::Less => hi,
+            std::cmp::Ordering::Equal => lo,
+            std::cmp::Ordering::Greater => ghost,
+        };
+        fills.push(Poly {
+            color,
+            points: vec![
+                (x0 + 1.0, bar_y),
+                (x0 + cell - 1.0, bar_y),
+                (x0 + cell - 1.0, bar_y + bar_h),
+                (x0 + 1.0, bar_y + bar_h),
+            ],
+        });
+    }
+    let sign = if offset_min < 0 { '-' } else { '+' };
+    let date = format!(
+        "{}  ·  UTC{sign}{:02}:{:02}",
+        date_text(unix_now(), offset_min),
+        offset_min.abs() / 60,
+        offset_min.abs() % 60
+    );
+    let body = dial(vec![
+        Node::Plot(Plot {
+            fills,
+            w: width,
+            h: dh + bar_h * 2.6,
+            lines: Vec::new(),
+            texts: Vec::new(),
+        }),
+        styled(date, t.typography.size_sm, Font::Mono, Ink::Muted),
+    ])
+    .gap(Gap::Sm);
+    Node::Card {
+        title: String::new(),
+        body: Box::new(body),
+        variant: dodai_core::CardVariant::Outlined,
+        surface: dodai_core::Surface::INHERIT,
+    }
+}
+
+fn analog_clock(t: &Theme, size: f32, now: f64) -> Node {
+    let p = &t.palette;
     let (hour, min, sec) = hand_angles(now);
     let r = size / 2.0;
     let c = (r, r);
@@ -445,6 +561,27 @@ mod tests {
             panic!()
         };
         assert_eq!(empty.lines.len(), 1);
+    }
+
+    #[test]
+    fn a_cut_corner_design_gets_the_seven_segment_face() {
+        let t = dodai_core::themes::all()
+            .into_iter()
+            .find(|t| t.meta.family == "cyberpunk")
+            .unwrap();
+        let Node::Card { body, .. } = clock(&t, 180.0, 0) else {
+            panic!("the digital face sits in a panel")
+        };
+        let Node::Stack(s) = *body else { panic!() };
+        let Node::Plot(p) = &s.items[0] else { panic!() };
+        // 60 bar cells + 2 colon dots + at least the 7 segments of each of the six digits.
+        assert!(p.fills.len() >= 60 + 2 + 6 * 7, "{}", p.fills.len());
+        assert!(p.lines.is_empty());
+        assert!(p
+            .fills
+            .iter()
+            .flat_map(|f| &f.points)
+            .all(|(x, y)| x.is_finite() && y.is_finite()));
     }
 
     #[test]
