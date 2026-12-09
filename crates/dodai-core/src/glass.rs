@@ -573,4 +573,16 @@ mod mesh_tests {
         let flat = mesh_pixels(canvas, wash, 0.0, W, H);
         assert!(flat.chunks_exact(4).all(|p| p[..3] == [250, 250, 252]));
     }
+
+    #[test]
+    fn translucency_reaches_every_toolkit_through_the_same_glass() {
+        use crate::{ResolvedSurface, Surface, SurfaceClass, Translucency};
+        let t = crate::themes::all().into_iter().next().unwrap();
+        let none = ResolvedSurface::NONE;
+        let glass = |s: Surface| surface_glass(&t, SurfaceClass::Panel, &s, none);
+        assert!(glass(Surface::solid()).is_solid());
+        let clear = glass(Surface::translucent(0.5));
+        assert!(!clear.frosted() && (clear.alpha(1.0) - 0.5).abs() < 1e-5);
+        assert!(glass(Surface::new().translucency(Translucency::Frosted(1.0))).frosted());
+    }
 }

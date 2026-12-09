@@ -891,7 +891,7 @@ function buildSystem(sys, label) {
   const hexRgba = (h) => ({ r: parseInt(h.slice(1, 3), 16) / 255, g: parseInt(h.slice(3, 5), 16) / 255, b: parseInt(h.slice(5, 7), 16) / 255, a: h.length > 7 ? parseInt(h.slice(7, 9), 16) / 255 : 1 });
   const perRow = 6, tw = 160, th2 = 64, gapX = 40, gapY = 56;
   const rowsFor = (n) => Math.ceil(n / perRow);
-  const sfH = 140 + 330 + 100 + (rowsFor(SF.textures.length) + rowsFor(SF.effects.length)) * (th2 + gapY) + 160;
+  const sfH = 140 + 330 + 400 + 100 + (rowsFor(SF.textures.length) + rowsFor(SF.effects.length)) * (th2 + gapY) + 160;
   const sfGround = figma.createRectangle();
   sfGround.name = 'Ground';
   sfGround.resize(Math.max(perRow * (tw + gapX), 3 * 520) + 40, sfH);
@@ -906,6 +906,7 @@ function buildSystem(sys, label) {
   note.x = 0;
   note.y = 32;
   const scene = figma.createImage(b64(SF.scene));
+  const glasses = [];
   const pics = [0, SF.frost.blur / 2, SF.frost.blur].map((blur, i) => {
     const px = i * 520;
     const pic = figma.createRectangle();
@@ -944,9 +945,48 @@ function buildSystem(sys, label) {
     sfPage.appendChild(glass);
     glass.x = px + 100;
     glass.y = 130;
+    glasses.push(glass);
     return pic;
   });
-  let sfY = 64 + 270 + 56;
+  // Translucency: the one choice of how see-through a surface is (Translucency::Solid, Clear,
+  // Frosted in dodai-fx). Solid and Clear are plain fills; Frosted is the glass above.
+  const ty0 = 64 + 270 + 40;
+  heading('Translucency', ty0);
+  const tnote = text('Solid: the fill as designed  ·  Clear: the fill at an opacity, nothing blurred  ·  Frosted: see-through fill over a blurred backdrop', 12, 'color/text-muted');
+  sfPage.appendChild(tnote);
+  tnote.x = 0;
+  tnote.y = ty0 + 32;
+  [['Solid', 1], ['Clear', 0.6], ['Frosted', null]].forEach(([name, op], i) => {
+    const px = i * 520;
+    const pic = figma.createRectangle();
+    pic.name = `Backdrop ${name}`;
+    pic.resize(480, 270);
+    pic.fills = [{ type: 'IMAGE', imageHash: scene.hash, scaleMode: 'FILL' }];
+    sfPage.appendChild(pic);
+    pic.x = px;
+    pic.y = ty0 + 64;
+    let card;
+    if (op === null) {
+      card = glasses[2].clone();
+      card.name = 'Frosted';
+    } else {
+      card = figma.createFrame();
+      card.name = name;
+      card.resize(280, 140);
+      bind(card, 'cornerRadius', 'shape/radius');
+      bindFill(card, 'color/surface-raised');
+      bindStroke(card, 'color/border');
+      card.opacity = op;
+      const l = text(name, 18, 'color/text');
+      card.appendChild(l);
+      l.x = 16;
+      l.y = 16;
+    }
+    sfPage.appendChild(card);
+    card.x = px + 100;
+    card.y = ty0 + 64 + 130;
+  });
+  let sfY = ty0 + 64 + 270 + 56;
   const tiles = (title, list) => {
     heading(title, sfY);
     sfY += 40;

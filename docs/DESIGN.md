@@ -33,7 +33,7 @@ mode). Switching a mode in the editor recolours everything bound to variables. P
 | Charts | every chart of the showcase, drawn from the showcase model's plots |
 | Icons | all 1769 icons of the design's pack (Stroked for Cyberpunk, Bold for Neo-Brutalism, Material Symbols for Material and Dodai), vectors bound to the text colour |
 | Symbols | the 264 dashboard symbols by group (vehicle, medical, military, industrial, aviation) |
-| Surfaces & glass | the design's frosted glass (tint, blur, saturation, edge) over the showcase backdrop at three blur radii, and every texture and effect the design owns, as the same vectors the web toolkits draw |
+| Surfaces & glass | the design's frosted glass (tint, blur, saturation, edge) over the showcase backdrop at three blur radii, the three translucency choices (Solid, Clear, Frosted) side by side, and every texture and effect the design owns, as the same vectors the web toolkits draw |
 | Shaders | a thumbnail of all 199 shaders by family, rendered on the GPU by the code every toolkit runs, in the palette of the design's own theme (`shaders-<design>.json`) |
 | Motion | the duration scale, all 18 easing curves, every entry effect at five points and the overscroll feels, drawn from `motion.json` |
 | Behaviour | the components that draw nothing themselves (`EntryScope`, `Follow`, `Interact`, `Lazy`, `Live`, `PageGrid`, `Feed`, `DodaiTheme`), each with what it does |
@@ -84,6 +84,11 @@ component without drawing it (or listing it as behaviour in `scripts/lib/parity.
 - The Surfaces & glass page bakes the glass (blur, saturation and tint, by `dodai-frost`, the code
   the toolkits run) into pictures, so it shows in every export. The small `FrostLayer` and
   `FrostedScene` frames on the Components page still use the native backdrop blur effect.
+- Translucency is one choice per surface: **Solid** (the fill as designed, no blur), **Clear**
+  (the fill at an opacity, nothing blurred) or **Frosted** (see-through fill over a blurred
+  backdrop). In code `dodai_fx::Translucency::{Solid, Clear(opacity), Frosted(amount)}`, set with
+  `Surface::solid()`, `Surface::translucent(o)` or `Surface::frosted_by(a)`. Floating panels
+  (menus, dropdowns, pickers) are opaque until the app-wide mix frosts them.
 
 ## Comparing a toolkit with the design
 

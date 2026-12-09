@@ -86,7 +86,7 @@ pub use component::{
 };
 pub use dodai_fx::{
     EffectSet, PressStyle, ResolvedSurface, Surface, SurfaceClass, SurfaceTargets, SurfaceTuning,
-    Texture,
+    Texture, Translucency,
 };
 pub use glass::{
     backdrop_mesh, backdrop_svg, design_picture, frost_scene, glass_picture, mesh_blobs,

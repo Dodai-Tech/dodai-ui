@@ -279,7 +279,7 @@ def spec-md [system: string, base: record, themes: list<string>]: nothing -> str
         "| Charts | every chart of the showcase model |"
         $"| Icons | every icon of the ((icon-pack $system)) pack |"
         "| Symbols | the dashboard symbol groups |"
-        "| Surfaces & glass | the design's frosted glass, and the textures and effects it owns |"
+        "| Surfaces & glass | the design's frosted glass, the Solid / Clear / Frosted choice, and the textures and effects it owns |"
         "| Shaders | a thumbnail of every shader of the catalogue |"
         "| Motion | the duration scale, every easing curve, every entry effect and the overscroll feels |"
         "| Behaviour | the components that draw nothing themselves: what each does |"

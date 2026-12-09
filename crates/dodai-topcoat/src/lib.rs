@@ -492,7 +492,10 @@ pub fn theme_vars(t: &Theme) -> String {
     // A floating panel (menu, dropdown, picker) is opaque until the app's surface mix gives it
     // glass ([`popup_css`]).
     v("popup-blur", "none".into());
-    v("popup-bg", p.surface_raised.with_alpha(1.0).to_css());
+    v(
+        "popup-bg",
+        t.popup().background.unwrap_or(p.surface_raised).to_css(),
+    );
     v(
         "clip-sm",
         clip_path(&with_chamfer(&t.shape, t.shape.chamfer.min(6.0))),
@@ -1165,7 +1168,7 @@ pub fn popup_css(t: &Theme, active: dodai_core::ResolvedSurface) -> String {
     if !g.frosted() {
         return String::new();
     }
-    let fill = t.palette.surface_raised;
+    let fill = t.popup().background.unwrap_or(t.palette.surface_raised);
     format!(
         ":root:root{{--dodai-popup-blur:blur({}px) saturate({});--dodai-popup-bg:{}}}",
         g.blur * g.amount,
