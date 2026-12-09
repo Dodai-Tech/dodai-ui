@@ -158,6 +158,11 @@ pub fn button(cx: &Cx, b: &Btn, over: &Surface, attrs: &str, inner: &str) -> Str
                 CropEdge::Left => ("left", "dodai-tick dodai-tick--left"),
                 _ => ("right", "dodai-tick dodai-tick--right"),
             };
+            class.push_str(if side == "left" {
+                " dodai-btn--notch-l"
+            } else {
+                " dodai-btn--notch-r"
+            });
             if !b.icon_only {
                 style.push_str(&format!(
                     "padding-{side}:calc(var(--dodai-space-lg) + var(--dodai-space-md));"

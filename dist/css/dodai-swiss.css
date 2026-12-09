@@ -48,7 +48,17 @@ code,pre,.dodai-mono{font-family:var(--dodai-font-mono)}
 .dodai-tick{position:absolute;top:50%;width:var(--dodai-space-md);box-sizing:content-box;
   height:var(--dodai-tick-gap);transform:translateY(-50%);pointer-events:none;
   border-top:var(--dodai-border-width) solid var(--b-fg);border-bottom:var(--dodai-border-width) solid var(--b-fg)}
-.dodai-tick--left{left:0}.dodai-tick--right{right:0}
+.dodai-tick--left{left:0;border-right:var(--dodai-border-width) solid var(--b-fg)}
+.dodai-tick--right{right:0;border-left:var(--dodai-border-width) solid var(--b-fg)}
+/* The gap between the two bars is open: the button is masked there, as the other toolkits cut it */
+.dodai-btn--notch-l,.dodai-btn--notch-r{-webkit-mask:linear-gradient(#000 0 0),linear-gradient(#000 0 0);
+  mask:linear-gradient(#000 0 0),linear-gradient(#000 0 0);
+  -webkit-mask-size:100% 100%,var(--dodai-space-md) var(--dodai-tick-gap);
+  mask-size:100% 100%,var(--dodai-space-md) var(--dodai-tick-gap);
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-composite:xor;mask-composite:exclude}
+.dodai-btn--notch-l{-webkit-mask-position:0 0,0 50%;mask-position:0 0,0 50%}
+.dodai-btn--notch-r{-webkit-mask-position:0 0,100% 50%;mask-position:0 0,100% 50%}
 
 /* Buttons */
 .dodai-btn{--f-bg:var(--dodai-primary);--f-bd:var(--dodai-primary);--b-fg:var(--dodai-on-primary);
