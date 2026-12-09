@@ -10,5 +10,16 @@ def main [crate: string] {
         print $"($crate) ($version) already published — skipping."
         return
     }
-    run-external "cargo" "publish" "-p" $crate "--locked"
+    # The index can lag behind an upload, so the check above misses it; crates.io then answers
+    # "already uploaded". That is a skip, not a failure: the next crate must still go out.
+    let out = (do { ^cargo publish -p $crate --locked } | complete)
+    print $out.stdout
+    print -e $out.stderr
+    if $out.exit_code != 0 {
+        if ($out.stderr | str contains "already uploaded") {
+            print $"($crate) ($version) was already uploaded — skipping."
+            return
+        }
+        error make { msg: $"cargo publish -p ($crate) failed" }
+    }
 }

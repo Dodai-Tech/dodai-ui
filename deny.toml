@@ -5,6 +5,9 @@ all-features = false
 [advisories]
 version = 2
 ignore = [
+    # macroquad soundness issues (aliasing &mut in global state). Reached only through the
+    # unpublished candidate crate dodai-macroquad (publish = false); no fix released.
+    "RUSTSEC-2025-0035",
     # Unmaintained crates reached only through the optional GUI/toolkit backends (slint, iced,
     # freya, bevy, gpui); none ships in the core, design or token crates. No safe upgrade yet.
     "RUSTSEC-2024-0370",
