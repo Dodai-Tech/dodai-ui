@@ -52,13 +52,20 @@ pub mod groups;
 /// `ShaderView` for iced.
 #[cfg(feature = "iced")]
 pub mod iced;
-/// Shader maths, shared verbatim with the GPU kernels (vectors, hashes, noise, easing).
-pub mod math;
+/// Shader maths (vectors, hashes, noise, easing): the crate `pixshade-math`, shared with pixshade and Fusuma.
+pub use pixshade_math as math;
+/// The GPU kernels' copy of the maths (`tools/shaders-kernels` compiles `math.rs` by path, a shader crate cannot take
+/// it from crates.io). The host does not use it; the test below holds it to `pixshade-math`.
+#[cfg(test)]
+#[path = "math.rs"]
+#[allow(dead_code)] // only what the agreement test calls is used on the host
+mod kernel_math;
 pub mod player;
 mod prelude;
 pub mod presets;
-/// 2D light transport with shadows (radiance cascades, arXiv:2408.14425); CPU, host only.
-pub mod radiance;
+/// 2D light transport with shadows (radiance cascades, arXiv:2408.14425); CPU, host only. The crate
+/// `pixshade-radiance`, shared with pixshade and Fusuma.
+pub use pixshade_radiance as radiance;
 mod renderer;
 mod shaders;
 // The shader sources refer to each other as `crate::matrix` etc. (also in the GPU build).
@@ -335,6 +342,44 @@ mod tests {
         for p in presets::all() {
             assert_eq!(p.shaders().len(), p.chain.len(), "{}", p.id);
             assert!(p.shaders()[0].is_generator(), "{}", p.id);
+        }
+    }
+}
+
+#[cfg(test)]
+mod kernel_math_tests {
+    use super::{kernel_math as k, math as m};
+
+    /// The kernels' `math.rs` and `pixshade-math` give the same numbers: a change to one that is not made to the
+    /// other would make the GPU and the CPU draw different pictures.
+    #[test]
+    fn the_kernels_copy_of_the_maths_agrees_with_pixshade_math() {
+        for i in 0..200 {
+            let (a, b) = (i as f32 * 0.37 - 20.0, i as f32 * -0.91 + 7.0);
+            let (kp, mp) = (k::vec2(a, b), m::vec2(a, b));
+            assert_eq!(k::noise(kp), m::noise(mp));
+            assert_eq!(k::fbm(kp, 4), m::fbm(mp, 4));
+            assert_eq!(k::hash2(i, i * 7 - 3), m::hash2(i, i * 7 - 3));
+            assert_eq!(k::hash3(i, -i, 5), m::hash3(i, -i, 5));
+            assert_eq!(k::hash1(a), m::hash1(a));
+            assert_eq!(k::hash_u(i as u32), m::hash_u(i as u32));
+            assert_eq!(k::fmod(a, 3.0), m::fmod(a, 3.0));
+            assert_eq!(k::smoothstep(-1.0, 4.0, a), m::smoothstep(-1.0, 4.0, a));
+            assert_eq!(k::bayer4(i, i / 3), m::bayer4(i, i / 3));
+            assert_eq!(
+                k::sd_round_box(kp, k::vec2(3.0, 2.0), 0.5),
+                m::sd_round_box(mp, m::vec2(3.0, 2.0), 0.5)
+            );
+            assert_eq!(
+                k::sd_segment(kp, k::vec2(0.0, 1.0), k::vec2(4.0, -2.0)),
+                m::sd_segment(mp, m::vec2(0.0, 1.0), m::vec2(4.0, -2.0))
+            );
+            assert_eq!(
+                k::hex_dist(k::hex_cell(kp).1),
+                m::hex_dist(m::hex_cell(mp).1)
+            );
+            let (kc, mc) = (k::hsv(a * 0.1, 0.7, 0.9), m::hsv(a * 0.1, 0.7, 0.9));
+            assert_eq!((kc.x, kc.y, kc.z, kc.luma()), (mc.x, mc.y, mc.z, mc.luma()));
         }
     }
 }

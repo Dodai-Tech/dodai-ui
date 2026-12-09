@@ -4395,6 +4395,8 @@ dependencies = [
  "gpui",
  "iced",
  "image 0.25.10",
+ "pixshade-math",
+ "pixshade-radiance",
  "pollster 1.0.3",
  "tokio",
  "wgpu 30.0.2",
@@ -10324,6 +10326,19 @@ dependencies = [
  "atomic-waker",
  "fastrand 2.5.0",
  "futures-io",
+]
+
+[[package]]
+name = "pixshade-math"
+version = "0.2.1"
+source = "git+https://github.com/FusumaLabs/pixshade?rev=e3a3b91#e3a3b91a869dafcbd8b686625d75d72e7062e800"
+
+[[package]]
+name = "pixshade-radiance"
+version = "0.2.1"
+source = "git+https://github.com/FusumaLabs/pixshade?rev=e3a3b91#e3a3b91a869dafcbd8b686625d75d72e7062e800"
+dependencies = [
+ "pixshade-math",
 ]
 
 [[package]]

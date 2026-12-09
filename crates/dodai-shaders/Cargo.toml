@@ -28,6 +28,8 @@ dioxus = ["dep:dioxus", "dep:image", "image?/png", "dep:base64", "dep:tokio"]
 
 [dependencies]
 dodai-core = { workspace = true }
+pixshade-math = { workspace = true }
+pixshade-radiance = { workspace = true }
 dodai-gpui = { workspace = true, optional = true }
 gpui     = { workspace = true, optional = true }
 image    = { version = "0.25", default-features = false, optional = true }

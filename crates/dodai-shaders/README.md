@@ -75,8 +75,11 @@ so soft shadows, light around corners and lit edges facing a light come out on t
 follows C. M. J. Osborne and A. Sannikov, *Radiance Cascades: A Novel High-Resolution Formal
 Solution for Multidimensional Non-LTE Radiative Transfer* (RASTI 2024,
 [arXiv:2408.14425](https://arxiv.org/abs/2408.14425)). The full algorithm, its cost and how
-to port it to GPU passes are in the module docs (`cargo doc -p dodai-shaders --open`, then
-`radiance`).
+to port it to GPU passes are in the docs of [`pixshade-radiance`](https://docs.rs/pixshade-radiance),
+the crate behind it (shared with pixshade and Fusuma; usable alone with `cargo add pixshade-radiance`).
+The default is the cheapest solve; `Merge::Bilinear` (the paper's bilinear fix: no light through thin
+walls, about 4x the time) and `ambient` are asked for, and a kept `Solver` solves every frame without
+allocating.
 
 ```rust
 use dodai_shaders::radiance::{solve, Cascades, Cell, Scene};

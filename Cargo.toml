@@ -43,6 +43,9 @@ rust-version = "1.85"
 # Pin once here; each crate references them with `{ workspace = true }`.
 
 [workspace.dependencies]
+# The pixshade family (github.com/FusumaLabs/pixshade): the light solver and the maths Dodai shares with Fusuma.
+pixshade-math     = "0.2.1"
+pixshade-radiance = "0.2.1"
 # TUI
 ratatui   = "0.30"
 crossterm = "0.29"
@@ -93,3 +96,8 @@ strip         = "symbols"
 [profile.dev.package.dodai-shaders]
 opt-level = 3
 
+# Until pixshade 0.3.0 is on crates.io (the first release with pixshade-radiance and pixshade-math): then set both to
+# "0.3.0" above and drop this.
+[patch.crates-io]
+pixshade-math     = { git = "https://github.com/FusumaLabs/pixshade", rev = "e3a3b91" }
+pixshade-radiance = { git = "https://github.com/FusumaLabs/pixshade", rev = "e3a3b91" }
