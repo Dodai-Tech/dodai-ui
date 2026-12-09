@@ -44,7 +44,7 @@ rust-version = "1.85"
 
 [workspace.dependencies]
 # pixshade (github.com/FusumaLabs/pixshade): the shaders, their GPU and CPU runners and the light solver, shared with Fusuma.
-pixshade = { version = "0.2.1", features = ["gpu"] }
+pixshade = { version = "0.3.0", features = ["gpu"] }
 # TUI
 ratatui   = "0.30"
 crossterm = "0.29"
@@ -98,8 +98,3 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.pixshade-radiance]
 opt-level = 3
-
-# Until pixshade 0.3.0 is on crates.io (the first release with the whole catalogue): then set `pixshade = "0.3.0"` above
-# and drop this.
-[patch.crates-io]
-pixshade = { git = "https://github.com/FusumaLabs/pixshade", rev = "a1d297e" }
