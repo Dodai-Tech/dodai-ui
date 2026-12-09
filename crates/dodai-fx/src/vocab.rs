@@ -361,6 +361,9 @@ pub struct ResolvedSurface {
     /// of the app's backdrop shows under it (`0.0` = an opaque fill). Every design has glass,
     /// so no design limits it; it reaches containers and input fields, unless a component sets it itself.
     pub frost: f32,
+    /// Clear glass: how opaque the fill of a reached surface stays, without any blur
+    /// (`1.0` = the fill as designed). Frost sets its own see-through level and wins over this.
+    pub opacity: f32,
     /// Texture for containers (cards, panels, bars); `texture` is for UI components.
     pub container_texture: Texture,
     /// Strength of the container texture.
@@ -404,6 +407,7 @@ impl ResolvedSurface {
         rim: 0.0,
         clear: 0.0,
         frost: 0.0,
+        opacity: 1.0,
         container_texture: Texture::None,
         container_strength: 0.5,
         container_scale: 1.0,
@@ -453,10 +457,14 @@ impl ResolvedSurface {
         } else {
             self
         };
-        if base.frost > 0.0 && class.takes_mix_frost() {
+        if class.takes_mix_frost() {
             base
         } else {
-            Self { frost: 0.0, ..base }
+            Self {
+                frost: 0.0,
+                opacity: 1.0,
+                ..base
+            }
         }
     }
 
@@ -491,6 +499,7 @@ impl ResolvedSurface {
             && self.wash <= 0.0
             && self.rim <= 0.0
             && self.frost <= 0.0
+            && self.opacity >= 1.0
     }
 }
 

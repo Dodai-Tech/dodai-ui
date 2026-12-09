@@ -203,8 +203,15 @@ pub fn surface_glass(
     over: &Surface,
     active: ResolvedSurface,
 ) -> Glass {
-    let amount = crate::surface_paint(theme, class, over, active).map_or(0.0, |p| p.fx.frost);
-    Glass::new(theme, class, amount, over.opacity_value().unwrap_or(1.0))
+    let paint = crate::surface_paint(theme, class, over, active);
+    let amount = paint.as_ref().map_or(0.0, |p| p.fx.frost);
+    let app_wide = paint.as_ref().map_or(1.0, |p| p.fx.opacity);
+    Glass::new(
+        theme,
+        class,
+        amount,
+        over.opacity_value().unwrap_or(app_wide),
+    )
 }
 
 /// Size of the canvas mesh picture toolkits draw stretched over the window (wider than tall;
@@ -583,6 +590,12 @@ mod mesh_tests {
         assert!(glass(Surface::solid()).is_solid());
         let clear = glass(Surface::translucent(0.5));
         assert!(!clear.frosted() && (clear.alpha(1.0) - 0.5).abs() < 1e-5);
+        let mut fx = ResolvedSurface::NONE;
+        fx.opacity = 0.4;
+        let app = surface_glass(&t, SurfaceClass::Panel, &Surface::INHERIT, fx);
+        assert!(!app.frosted() && (app.alpha(1.0) - 0.4).abs() < 1e-5);
+        let own = surface_glass(&t, SurfaceClass::Panel, &Surface::solid(), fx);
+        assert!(own.is_solid());
         assert!(glass(Surface::new().translucency(Translucency::Frosted(1.0))).frosted());
     }
 }

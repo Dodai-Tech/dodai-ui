@@ -1165,14 +1165,22 @@ pub fn popup_css(t: &Theme, active: dodai_core::ResolvedSurface) -> String {
         &dodai_core::Surface::INHERIT,
         active,
     );
-    if !g.frosted() {
+    if g.is_solid() {
         return String::new();
     }
     let fill = t.popup().background.unwrap_or(t.palette.surface_raised);
+    // Clear glass: see-through, nothing blurred.
+    let blur = if g.frosted() {
+        format!(
+            "blur({}px) saturate({})",
+            g.blur * g.amount,
+            1.0 + (g.saturation - 1.0) * g.amount
+        )
+    } else {
+        "none".to_string()
+    };
     format!(
-        ":root:root{{--dodai-popup-blur:blur({}px) saturate({});--dodai-popup-bg:{}}}",
-        g.blur * g.amount,
-        1.0 + (g.saturation - 1.0) * g.amount,
+        ":root:root{{--dodai-popup-blur:{blur};--dodai-popup-bg:{}}}",
         g.color(fill).to_css()
     )
 }

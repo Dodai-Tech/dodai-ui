@@ -69,7 +69,7 @@ macro_rules! amount {
 }
 
 /// Every slider of the page, by field.
-pub const AMOUNTS: [Amount; 24] = [
+pub const AMOUNTS: [Amount; 25] = [
     amount!(strength, "Strength", 1.0),
     amount!(scale, "Scale", 4.0),
     amount!(neon, "Lit lines", 1.0),
@@ -77,6 +77,7 @@ pub const AMOUNTS: [Amount; 24] = [
     amount!(container_strength, "Strength", 1.0),
     amount!(container_scale, "Scale", 4.0),
     amount!(frost, "Frost", 1.0),
+    amount!(opacity, "Fill opacity", 1.0),
     amount!(glitch, "Glitch", 1.0),
     amount!(sheen, "Sheen", 1.0),
     amount!(flicker, "Flicker", 1.0),
@@ -122,6 +123,7 @@ impl Amount {
             "strip" => "A thin strip of light.",
             "wash" => "The design's gradient tinting the surface.",
             "rim" => "The outline lit by the gradient, brightest top left.",
+            "opacity" => "How opaque the fill stays, with no blur. 1 is the fill as designed.",
             "frost" => "See-through fill over a blurred backdrop. 0 is an opaque fill.",
             _ => "",
         }

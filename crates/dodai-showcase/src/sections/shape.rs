@@ -311,6 +311,7 @@ impl Showcase {
                     "Any surface can be frosted: its fill turns as see-through as the design's glass and a blurred copy of the backdrop shows under it. The slider frosts every container (cards, panels, bars, this panel too); a component can frost itself with Surface::new().frost(1.0), as the buttons and the card below do.",
                 ))
                 .child(fx_amount(gap, "sfx-frost", "Frost", fx.frost, 1.0, |f, v| f.frost = v))
+                .child(fx_amount(gap, "sfx-opacity", "Fill opacity", fx.opacity, 1.0, |f, v| f.opacity = v))
                 .child(labelled("Backdrop", backdrop.into_any_element()))
                 .child(labelled("Window", window_blur.into_any_element()))
                 .child(Muted::new(

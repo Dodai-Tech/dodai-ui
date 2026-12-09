@@ -193,6 +193,7 @@ fn every_surface_texture_and_effect_renders(cx: &mut TestAppContext) {
                         rim: 1.0,
                         clear: 1.0,
                         frost: 1.0,
+                        opacity: 1.0,
                         container_texture: tex,
                         container_strength: 1.0,
                         container_scale: 1.5,
