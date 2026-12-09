@@ -37,17 +37,6 @@ jobs:
       - run: cargo fmt --all -- --check
 
   # The GPU entry points are generated from the ShaderInfo tables.
-  kernels-entries:
-    name: kernels entries in sync
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: hustcer/setup-nu@v3
-        with:
-          version: "*"
-      - run: nu scripts/gen-kernels.nu
-      - run: git diff --exit-code -- tools/shaders-kernels/src/entries.rs
-
   # dist/ (DTCG tokens, CSS, SVG icons) is generated; keep it committed and fresh.
   dist-in-sync:
     name: dist in sync

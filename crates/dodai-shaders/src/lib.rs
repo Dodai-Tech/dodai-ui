@@ -8,7 +8,7 @@
 //! * colours from a Dodai theme ([`ThemePalette`]: `ShaderPalette::from_theme(&theme)`),
 //! * [`player`]: playback for a view (opens the GPU off the UI thread, paces renders, never
 //!   stalls a frame on a pipeline that is still compiling),
-//! * a `ShaderView` for each toolkit: [`gpui`](crate::gpui), `iced`, `bevy`, `dioxus` (features).
+//! * a `ShaderView` for each toolkit: `gpui`, `iced`, `bevy`, `dioxus` (features).
 //!
 //! ```no_run
 //! use dodai_shaders::{Chain, Renderer, ShaderPalette};
