@@ -489,10 +489,62 @@ impl Default for BottomAppBar {
     }
 }
 
-/// A row of actions.
+/// One action of a [`Toolbar`]: an icon button with a tooltip.
+pub struct ToolbarItem {
+    icon: IconId,
+    tooltip: String,
+    selected: bool,
+    disabled: bool,
+}
+
+impl ToolbarItem {
+    /// An icon button; `tooltip` is what hovering it says (label and shortcut).
+    pub fn new(icon: IconId, tooltip: impl Into<String>) -> Self {
+        Self {
+            icon,
+            tooltip: tooltip.into(),
+            selected: false,
+            disabled: false,
+        }
+    }
+    /// Shown pressed in, for a tool that is on (a toggle).
+    #[must_use]
+    pub fn selected(mut self, on: bool) -> Self {
+        self.selected = on;
+        self
+    }
+    /// Ignore input and use the disabled tokens.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
+    /// The bundle to spawn: a square ghost button (a toggled-on one is filled), as tall as the
+    /// design's controls.
+    pub fn bundle(self) -> impl Bundle {
+        let variant = if self.selected {
+            ButtonVariant::Secondary
+        } else {
+            ButtonVariant::Ghost
+        };
+        (
+            widgets::ButtonSpec::new("", variant)
+                .icon(self.icon)
+                .square(true)
+                .disabled(self.disabled)
+                .bundle(),
+            widgets::UiTooltip(self.tooltip),
+        )
+    }
+}
+
+/// A row of actions. Add icon buttons with [`item`](Self::item) and rules between groups with
+/// [`divider`](Self::divider): the bar is as tall as its buttons plus a little air, so a hovered
+/// button's highlight and its tooltip always stay inside it.
 pub struct Toolbar {
     floating: bool,
     vibrant: bool,
+    docked: bool,
     later: Later,
 }
 
@@ -502,6 +554,7 @@ impl Toolbar {
         Self {
             floating: false,
             vibrant: false,
+            docked: false,
             later: Later::default(),
         }
     }
@@ -515,6 +568,34 @@ impl Toolbar {
     #[must_use]
     pub fn vibrant(mut self, vibrant: bool) -> Self {
         self.vibrant = vibrant;
+        self
+    }
+    /// Fastened to a window edge: square corners whatever the design's radius, so no cut-outs
+    /// show at the window's corners.
+    #[must_use]
+    pub fn docked(mut self, docked: bool) -> Self {
+        self.docked = docked;
+        self
+    }
+    /// An icon button with a tooltip.
+    #[must_use]
+    pub fn item(mut self, item: ToolbarItem) -> Self {
+        self.later.child(item.bundle());
+        self
+    }
+    /// A thin rule between groups of buttons.
+    #[must_use]
+    pub fn divider(mut self) -> Self {
+        self.later.child((
+            widgets::UiDivider { vertical: true },
+            BackgroundColor::default(),
+            Node {
+                width: Val::Px(1.0),
+                height: Val::Px(20.0),
+                margin: UiRect::horizontal(Val::Px(6.0)),
+                ..default()
+            },
+        ));
         self
     }
     /// Something pinned to the right end (a FAB).
@@ -531,9 +612,24 @@ impl Toolbar {
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
+        let docked = self.docked;
+        let mut later = self.later;
+        later.then(move |e| {
+            if let Some(mut n) = e.get_mut::<Node>() {
+                n.align_items = AlignItems::Center;
+                n.padding = UiRect::axes(Val::Px(8.0), Val::Px(2.0));
+                n.column_gap = Val::Px(2.0);
+            }
+            if docked {
+                e.insert(crate::surface::SurfaceShape {
+                    radii: Some([0.0; 4]),
+                    ..default()
+                });
+            }
+        });
         (
             crate::components::toolbar(self.floating, self.vibrant),
-            self.later.into_deferred(),
+            later.into_deferred(),
         )
     }
 }
@@ -914,5 +1010,65 @@ impl FullScreenDialog {
             crate::disabled::UiDismiss,
             later.into_deferred(),
         )
+    }
+}
+
+#[cfg(test)]
+mod toolbar_tests {
+    use super::*;
+    use crate::widgets::{UiButton, UiDivider, UiTooltip};
+
+    #[test]
+    fn a_toolbar_spawns_tooltipped_buttons_and_rules_in_order() {
+        let mut app = crate::testing::component_app();
+        let bar = app
+            .world_mut()
+            .spawn(
+                Toolbar::new()
+                    .docked(true)
+                    .item(ToolbarItem::new(IconId::Home, "Home view  (H)"))
+                    .item(ToolbarItem::new(IconId::Close, "Close").selected(true))
+                    .divider()
+                    .item(ToolbarItem::new(IconId::Check, "Done").disabled(true))
+                    .bundle(),
+            )
+            .id();
+        app.update();
+        let kids: Vec<Entity> = app.world().get::<Children>(bar).unwrap().iter().collect();
+        assert_eq!(kids.len(), 4);
+        let tip = |e: Entity| app.world().get::<UiTooltip>(e).map(|t| t.0.clone());
+        assert_eq!(tip(kids[0]).as_deref(), Some("Home view  (H)"));
+        assert_eq!(tip(kids[1]).as_deref(), Some("Close"));
+        assert!(app.world().get::<UiDivider>(kids[2]).is_some());
+        assert!(tip(kids[2]).is_none(), "a rule has no tooltip");
+        assert_eq!(tip(kids[3]).as_deref(), Some("Done"));
+        for k in [kids[0], kids[1], kids[3]] {
+            assert!(app.world().get::<UiButton>(k).is_some());
+        }
+        // A toggle that is on is filled, the others are ghosts.
+        let variant = |e: Entity| app.world().get::<UiButton>(e).unwrap().variant;
+        assert_eq!(variant(kids[0]), ButtonVariant::Ghost);
+        assert_eq!(variant(kids[1]), ButtonVariant::Secondary);
+        // Centred with air, no fixed height (so it is as tall as its buttons), docked is square.
+        let n = app.world().get::<Node>(bar).unwrap();
+        assert_eq!(n.align_items, AlignItems::Center);
+        assert_eq!(n.height, Val::Auto, "the bar grows with its buttons");
+        assert!(matches!(n.padding.top, Val::Px(p) if p > 0.0));
+        let shape = app
+            .world()
+            .get::<crate::surface::SurfaceShape>(bar)
+            .unwrap();
+        assert_eq!(shape.radii, Some([0.0; 4]));
+    }
+
+    #[test]
+    fn an_undocked_toolbar_keeps_the_designs_corners() {
+        let mut app = crate::testing::component_app();
+        let bar = app.world_mut().spawn(Toolbar::new().bundle()).id();
+        app.update();
+        assert!(app
+            .world()
+            .get::<crate::surface::SurfaceShape>(bar)
+            .is_none());
     }
 }

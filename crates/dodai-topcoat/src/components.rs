@@ -3113,7 +3113,40 @@ pub struct Toolbar {
     trailing: Option<String>,
     floating: bool,
     vibrant: bool,
-    icons: Vec<IconId>,
+    icons: Vec<ToolbarItem>,
+}
+
+/// One action of a [`Toolbar`]: an icon button with a tooltip.
+#[derive(Clone, Debug)]
+pub struct ToolbarItem {
+    icon: Option<IconId>,
+    tooltip: String,
+    selected: bool,
+    disabled: bool,
+}
+
+impl ToolbarItem {
+    /// An icon button; `tooltip` is what hovering it says (label and shortcut).
+    pub fn new(icon: IconId, tooltip: impl Into<String>) -> Self {
+        Self {
+            icon: Some(icon),
+            tooltip: tooltip.into(),
+            selected: false,
+            disabled: false,
+        }
+    }
+    /// Shown pressed in, for a tool that is on.
+    #[must_use]
+    pub fn selected(mut self, on: bool) -> Self {
+        self.selected = on;
+        self
+    }
+    /// Does not react.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
 }
 
 impl Toolbar {
@@ -3133,10 +3166,28 @@ impl Toolbar {
         self.vibrant = true;
         self
     }
-    /// Add an action.
+    /// Add an action without a tooltip.
     #[must_use]
     pub fn action(mut self, icon: IconId) -> Self {
-        self.icons.push(icon);
+        self.icons.push(ToolbarItem::new(icon, String::new()));
+        self
+    }
+    /// Add an icon button with a tooltip (the `title`, which screen readers also take as its
+    /// name).
+    #[must_use]
+    pub fn item(mut self, item: ToolbarItem) -> Self {
+        self.icons.push(item);
+        self
+    }
+    /// A thin rule between groups of buttons.
+    #[must_use]
+    pub fn divider(mut self) -> Self {
+        self.icons.push(ToolbarItem {
+            icon: None,
+            tooltip: String::new(),
+            selected: false,
+            disabled: false,
+        });
         self
     }
     /// Markup pinned to the right end (a Fab).
@@ -3155,21 +3206,37 @@ impl Render for Toolbar {
 
 impl Toolbar {
     fn markup(&self, cx: &Cx) -> String {
-        let btn = html::Btn {
-            variant: Some(ButtonVariant::Ghost),
-            icon_only: true,
-            ..html::Btn::default()
-        };
         let inner: String = self
             .icons
             .iter()
-            .map(|i| {
+            .map(|item| {
+                let Some(icon) = item.icon else {
+                    return "<span class=\"dodai-divider\" role=\"separator\" style=\"width:1px;height:20px;margin:0 6px;background:var(--dodai-border)\"></span>".to_owned();
+                };
+                let btn = html::Btn {
+                    variant: Some(if item.selected {
+                        ButtonVariant::Secondary
+                    } else {
+                        ButtonVariant::Ghost
+                    }),
+                    icon_only: true,
+                    disabled: item.disabled,
+                    ..html::Btn::default()
+                };
+                let attrs = if item.tooltip.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        "title=\"{0}\" aria-label=\"{0}\"",
+                        html::esc(&item.tooltip)
+                    )
+                };
                 html::button(
                     cx,
                     &btn,
                     &Surface::default(),
-                    "",
-                    &html::icon(cx, *i, 18, false),
+                    &attrs,
+                    &html::icon(cx, icon, 18, false),
                 )
             })
             .collect();
@@ -8355,6 +8422,24 @@ mod tests {
                 && f.contains("<input>")
         );
         assert!(page(|c| FormField::new("N", "").help("hint").html(c)).contains("hint"));
+    }
+
+    #[test]
+    fn a_toolbar_item_carries_its_tooltip_toggle_state_and_rules() {
+        let d = page(|c| {
+            Toolbar::new()
+                .item(ToolbarItem::new(IconId::Home, "Home <view> (H)"))
+                .item(ToolbarItem::new(IconId::Close, "Close").selected(true))
+                .divider()
+                .item(ToolbarItem::new(IconId::Check, "Done").disabled(true))
+                .action(IconId::Check)
+                .html(c)
+        });
+        assert!(d.contains("title=\"Home &lt;view&gt; (H)\""), "{d}");
+        assert!(d.contains("aria-label=\"Close\""));
+        assert_eq!(d.matches("role=\"separator\"").count(), 1);
+        assert_eq!(d.matches("title=").count(), 3, "an action has no tooltip");
+        assert!(d.contains("role=\"toolbar\""));
     }
 
     #[test]

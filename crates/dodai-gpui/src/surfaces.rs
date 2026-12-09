@@ -205,6 +205,7 @@ pub struct IconButton {
     variant: ButtonVariant,
     toggled: Option<bool>,
     disabled: bool,
+    tooltip: Option<SharedString>,
     on_click: Option<ClickHandler>,
     corners: Option<dodai_core::Corners>,
     surface: dodai_core::Surface,
@@ -233,6 +234,7 @@ impl IconButton {
             variant: ButtonVariant::Ghost,
             toggled: None,
             disabled: false,
+            tooltip: None,
             on_click: None,
             size: None,
             square: false,
@@ -277,7 +279,12 @@ impl IconButton {
         self.toggled = Some(on);
         self
     }
-    /// Disable the control.
+    /// What hovering it says (label and shortcut), in the design's tooltip.
+    pub fn tooltip(mut self, text: impl Into<SharedString>) -> Self {
+        self.tooltip = Some(text.into());
+        self
+    }
+    /// Ignore input and use the disabled tokens.
     pub fn disabled(mut self, d: bool) -> Self {
         self.disabled = d;
         self
@@ -369,6 +376,9 @@ impl IconButton {
             ),
             None => el.child(self.glyph),
         };
+        if let Some(tip) = self.tooltip {
+            el = el.tooltip(crate::DodaiTooltip::text(tip));
+        }
         if !self.disabled {
             el = el.cursor_pointer();
             if let Some(h) = self.on_click {

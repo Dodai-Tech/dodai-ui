@@ -33,7 +33,10 @@ fn bar_style(t: &Theme) -> ShapeStyle {
 
 // ──────────────────────── Toolbar / BottomAppBar ────────────────────────
 
-/// Compact bar of actions (children), optionally with a trailing floating action.
+/// Compact bar of actions (children), optionally with a trailing floating action. Its buttons are
+/// icon buttons with a tooltip (`IconButton::tooltip`: label and shortcut), a rule between groups,
+/// a toggled-on tool shown filled; the bar is as tall as its buttons plus a little air, so a hovered
+/// button's highlight and tooltip stay inside it. Docked to a window edge it has square corners.
 #[derive(IntoElement)]
 pub struct Toolbar {
     items: Vec<AnyElement>,

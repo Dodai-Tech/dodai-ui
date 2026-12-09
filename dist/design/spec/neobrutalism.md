@@ -994,13 +994,15 @@ Content: `glyph`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
+| `plain` | property | flag | Never cropped, even on a design that crops its buttons by default. |
 | `icon_width` | property | IconWidth | Narrow, default or wide (0.8 / 1 / 1.3 × the height). |
 | `size` | property | ControlSize | One of the five sizes (XS 32 … XL 136 under Material). |
 | `square` | property | flag | Square shape instead of the circle, on rounded designs. |
 | `icon` | property | icon | Draw a vector icon instead of the text glyph (crisp at any size/theme). |
 | `variant` | property | button variant | Visual variant. |
 | `selected` | property | flag | Make it a toggle button; `true` renders as the filled (primary) state. |
-| `disabled` | property | flag | Disable the control. |
+| `tooltip` | property | text | What hovering it says (label and shortcut), in the design's tooltip. |
+| `disabled` | property | flag | Ignore input and use the disabled tokens. |
 | `click` | event | — | Called when clicked. |
 
 ### Image
@@ -2644,7 +2646,7 @@ Content: `points`.
 | Timer | Countdown timer with a progress ring, start/pause/reset and ±1 min. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Toast | Compact floating notification: raised surface, tone bar at the left, glow from tokens. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Toggle | On/off switch. | gpui, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui |
-| Toolbar | Compact bar of actions (children), optionally with a trailing floating action. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
+| Toolbar | Compact bar of actions (children), optionally with a trailing floating action. Its buttons are icon buttons with a tooltip (`tooltip`: label and shortcut), a rule between groups, a toggled-on tool shown filled; the bar is as tall as its buttons plus a little air, so a hovered button's highlight and tooltip stay inside it. Docked to a window edge it has square corners. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | TopAppBar | Top app bar: leading glyph, title, trailing actions (children). | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | TreeItem | Node of a TreeView. `expanded` is owned by the caller (controlled). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | TreeNavigation | Navigation tree that keeps its own expansion and selection: a click on a branch folds or unfolds it, a click on a leaf selects it and calls `on_select`. Built on TreeView. It never touches global state, so it can show any hierarchy (design systems and their themes, files, settings) without side effects. | gpui, dioxus, bevy, topcoat, leptos, yew |
