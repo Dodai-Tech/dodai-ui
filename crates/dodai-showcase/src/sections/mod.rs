@@ -21,6 +21,7 @@ pub(crate) use throughput::WINDOW as THROUGHPUT_WINDOW;
 pub(crate) const CATEGORIES: [&str; 11] = [
     "Foundations",
     "Shape",
+    "Animation",
     "Surface effects",
     "Actions",
     "Data display",
@@ -28,7 +29,6 @@ pub(crate) const CATEGORIES: [&str; 11] = [
     "Inputs",
     "Charts",
     "Loading",
-    "Animation",
     "Shaders",
 ];
 
@@ -132,7 +132,13 @@ impl Showcase {
         for cat in CATEGORIES {
             for (gi, group) in Self::groups_of(cat).into_iter().enumerate() {
                 for (c, title, _, key) in self.build_group(cat, group, cx) {
-                    out.push((c, title));
+                    let (page, sub) = super::catalog::page_of(c);
+                    out.push((page, title));
+                    if let (Some(sub), Ok(mut map)) =
+                        (sub, super::catalog::FOUNDATION_GROUP.lock())
+                    {
+                        map.insert(title, sub);
+                    }
                     self.section_group.insert(title, (cat, gi, key));
                 }
             }

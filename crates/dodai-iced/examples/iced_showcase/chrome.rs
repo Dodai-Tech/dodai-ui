@@ -166,7 +166,13 @@ pub fn nav<'a>(app: &App) -> Element<'a, Msg> {
         col = col.push(nav_item(app, c, m.count(Some(i)), on, Some(i)));
         if m.lists(i) {
             let active = m.active_section();
-            for s in m.listed(i) {
+            for (head, s) in m.listed_headed(i) {
+                if let Some(h) = head {
+                    col = col.push(
+                        container(text(lt.label(h)).size(lt.theme().typography.size_xs))
+                            .padding(iced::Padding::ZERO.left(16.0).top(8.0)),
+                    );
+                }
                 col = col.push(
                     container(lt.kit_button(
                         Kit::Row {

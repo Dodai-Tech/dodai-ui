@@ -120,8 +120,8 @@ fn Sidebar(model: Signal<Showcase>) -> Element {
     let m = model.read();
     let mut set = move |a: Action| model.write().update(a);
     let cat = m.current_category();
-    let listed_titles: Vec<Vec<&'static str>> = (0..CATEGORIES.len())
-        .map(|i| m.listed(i).iter().map(|s| s.title).collect())
+    let listed_titles: Vec<Vec<(Option<&'static str>, &'static str)>> = (0..CATEGORIES.len())
+        .map(|i| m.listed_headed(i).iter().map(|(h, s)| (*h, s.title)).collect())
         .collect();
     let active = m.active_section();
     let counts: Vec<usize> = std::iter::once(m.count(None))
@@ -168,7 +168,10 @@ fn Sidebar(model: Signal<Showcase>) -> Element {
                     NavItem { key: "{c}", label: c.to_string(), count: counts[i + 1], on: cat == Some(i), page: true, listed: listed[i],
                         onclick: move |_| set(Action::Category(Some(i))) }
                     if listed[i] {
-                        for t in listed_titles[i].iter().copied() {
+                        for (head, t) in listed_titles[i].iter().copied() {
+                            if let Some(h) = head {
+                                span { class: "dodai-caption", style: "padding-left:16px;display:block", "{h}" }
+                            }
                             SubItem { key: "{t}", label: t.to_string(), on: active == Some(t),
                                 onclick: move |_| { set(Action::Section(t)); scroll_to(t) } }
                         }

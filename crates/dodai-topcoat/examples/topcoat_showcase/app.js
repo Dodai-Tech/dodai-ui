@@ -29,7 +29,11 @@
     }
   }
 
+  // A page that changes fades and rises in, as the native showcase does.
+  const pageTitle = () => { const h = $('.dodai-page h1'); return h ? h.textContent : ''; };
+
   function swapApp(html) {
+    const before = pageTitle();
     preserving(() => {
       const t = document.createElement('template');
       t.innerHTML = html;
@@ -37,6 +41,8 @@
       $('#app').replaceWith(next);
       document.documentElement.dataset.theme = next.dataset.theme;
     });
+    const page = $('.dodai-page');
+    if (page && before && pageTitle() !== before) page.classList.add('dodai-navin');
     after();
   }
 

@@ -420,7 +420,16 @@ pub fn spawn_nav(p: &mut ChildSpawnerCommands, m: &Showcase) {
         item(p, c, m.count(Some(i)), on, Some(i));
         if m.lists(i) {
             let active = m.active_section();
-            for s in m.listed(i) {
+            for (head, s) in m.listed_headed(i) {
+                if let Some(h) = head {
+                    p.spawn((
+                        text(h.to_string(), TextRole::Caption),
+                        Node {
+                            margin: UiRect::new(Val::Px(16.0), Val::Px(0.0), Val::Px(8.0), Val::Px(2.0)),
+                            ..default()
+                        },
+                    ));
+                }
                 p.spawn((
                     kit_pressable(Kit::Row {
                         selected: active == Some(s.title),

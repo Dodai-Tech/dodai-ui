@@ -23,7 +23,7 @@ pub fn category_icon(name: &str) -> dodai_icons::IconId {
         "Animation" => I::Wave,
         "Shaders" => I::Pixels,
         "Shape" => I::Cube,
-        "Surface effects" => I::Texture,
+        "Effects" => I::Texture,
         "Loading" => I::Repeat,
         _ => I::Dot,
     }
@@ -58,6 +58,8 @@ pub struct Section {
     /// Moves like [`animated`](Section::animated) but holds many shapes (a page of charts): redrawn
     /// a few times a second, not every frame.
     pub heavy: bool,
+    /// The group inside its page the sidebar heads it with ("" when the page has none).
+    pub group: &'static str,
 }
 
 impl Section {
@@ -72,7 +74,15 @@ impl Section {
             live: false,
             animated: false,
             heavy: false,
+            group: "",
         }
+    }
+
+    /// Moved under `category`, as the `group` of that page.
+    pub const fn in_group(mut self, category: &'static str, group: &'static str) -> Self {
+        self.category = category;
+        self.group = group;
+        self
     }
 
     /// Rebuilt as time passes (see [`Section::live`]).
@@ -111,34 +121,36 @@ impl Section {
 
 /// The categories this port shows, in sidebar order. (Charts: the plain-shape types only;
 /// the gpui showcase has the full set.)
-pub const CATEGORIES: [&str; 11] = [
+pub const CATEGORIES: [&str; 9] = [
     "Foundations",
-    "Shape",
-    "Surface effects",
+    "Effects",
     "Actions",
     "Data display",
     "Charts",
     "Navigation",
     "Inputs",
     "Loading",
-    "Animation",
     "Shaders",
 ];
+
+/// The groups of the Foundations page, in order: the design-wide basics: the tokens, the shape and the motion.
+pub const FOUNDATION_GROUPS: [&str; 3] = ["Tokens", "Shape", "Motion"];
 
 /// Every section, grouped by category in [`CATEGORIES`] order.
 pub fn sections() -> &'static [Section] {
     static ALL: std::sync::LazyLock<Vec<Section>> = std::sync::LazyLock::new(|| {
         let mut all = Vec::new();
-        all.extend(page::foundations::SECTIONS);
-        all.extend(page::shape::SECTIONS);
-        all.extend(page::surface::SECTIONS);
+        let found = |g: &'static str| move |s: Section| s.in_group("Foundations", g);
+        all.extend(page::foundations::SECTIONS.map(found("Tokens")));
+        all.extend(page::shape::SECTIONS.map(found("Shape")));
+        all.extend(page::animation::SECTIONS.map(found("Motion")));
+        all.extend(page::surface::SECTIONS.map(|s| s.in_group("Effects", "")));
         all.extend(page::actions::SECTIONS);
         all.extend(page::data::SECTIONS);
         all.extend(page::charts::SECTIONS);
         all.extend(page::navigation::SECTIONS);
         all.extend(page::inputs::SECTIONS);
         all.extend(page::loading::SECTIONS);
-        all.extend(page::animation::SECTIONS);
         all.extend(page::shaders::SECTIONS);
         all
     });

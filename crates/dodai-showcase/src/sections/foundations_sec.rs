@@ -85,14 +85,14 @@ impl Showcase {
         ),
         (
             "Foundations",
-            "Frosted glass",
-            self.section("Frosted glass", cx)
+            "Frosted panels",
+            self.section("Frosted panels", cx)
                 .child(Muted::new(
                     "Panels over a picture: a blurred copy of it under the design's frosted tint.",
                 ))
                 .child(frosted_view(&t, self.viewport_w, self.side_width(&t)))
                 .into_any_element(),
-            "Frosted glass",
+            "Frosted panels",
         ),
         (
             "Foundations",

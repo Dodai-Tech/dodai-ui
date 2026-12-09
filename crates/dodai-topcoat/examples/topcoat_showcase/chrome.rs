@@ -171,7 +171,13 @@ pub fn sidebar(m: &Showcase, cx: &Cx) -> String {
             &format!("C|{i}"),
         ));
         if listed {
-            for t in m.listed(i).iter().map(|s| s.title) {
+            for (head, t) in m.listed_headed(i).iter().map(|(h, s)| (*h, s.title)) {
+                if let Some(h) = head {
+                    nav.push_str(&format!(
+                        "<div class=\"dodai-caption dodai-nav__sub\" style=\"padding-left:16px;width:100%\">{}</div>",
+                        esc(h)
+                    ));
+                }
                 nav.push_str(&format!(
                     "<div class=\"dodai-nav__sub\" style=\"padding-left:16px;width:100%\">{}</div>",
                     html::kit_box(

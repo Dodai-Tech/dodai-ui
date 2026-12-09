@@ -143,7 +143,13 @@ impl App {
                     acts.push(Action::Category(Some(i)));
                 }
                 if m.lists(i) {
-                    for s in m.listed(i) {
+                    for (head, s) in m.listed_headed(i) {
+                        if let Some(h) = head {
+                            ui.horizontal(|ui| {
+                                ui.add_space(16.0);
+                                ui.dodai_muted(h);
+                            });
+                        }
                         let on = m.active_section() == Some(s.title);
                         ui.horizontal(|ui| {
                             ui.add_space(16.0);

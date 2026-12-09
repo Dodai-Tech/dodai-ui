@@ -292,7 +292,14 @@ impl Showcase {
     /// shows, else never.
     pub fn redraw_every(&self) -> Option<std::time::Duration> {
         use std::time::Duration;
-        let visible = self.visible();
+        // On a page with groups only the group being read counts: the Foundations page holds
+        // the looping animations, which must not run while the tokens show.
+        let here = self.active_group();
+        let visible: Vec<_> = self
+            .visible()
+            .into_iter()
+            .filter(|s| self.category.is_none() || s.group.is_empty() || Some(s.group) == here)
+            .collect();
         if !visible.iter().any(|s| s.live) {
             return None;
         }
@@ -349,6 +356,29 @@ impl Showcase {
             .collect()
     }
 
+    /// The group of the section being read ("" when its page has none).
+    pub fn active_group(&self) -> Option<&'static str> {
+        let t = self.active_section()?;
+        catalog::sections()
+            .iter()
+            .find(|s| s.title == t)
+            .map(|s| s.group)
+    }
+
+    /// [`listed`](Self::listed), each with the heading its group starts under (`None` when the
+    /// previous one is in the same group).
+    pub fn listed_headed(&self, c: usize) -> Vec<(Option<&'static str>, &'static Section)> {
+        let mut last = "";
+        self.listed(c)
+            .into_iter()
+            .map(|s| {
+                let head = (!s.group.is_empty() && s.group != last).then_some(s.group);
+                last = s.group;
+                (head, s)
+            })
+            .collect()
+    }
+
     /// Whether the page is scrolled to its very top.
     pub fn at_top(&self) -> bool {
         self.at_top
@@ -372,11 +402,9 @@ impl Showcase {
     /// The strip pinned above the page, between the top bar and the sections: real components
     /// that restyle the moment a Shape or Surface-effects control changes.
     pub fn pinned(&self) -> Option<crate::node::Node> {
-        matches!(
-            self.category().map(|c| CATEGORIES[c]),
-            Some("Shape" | "Surface effects")
-        )
-        .then(crate::sections::shape::live_preview)
+        let page = self.category().map(|c| CATEGORIES[c])?;
+        (page == "Effects" || self.active_group() == Some("Shape"))
+            .then(crate::sections::shape::live_preview)
     }
 
     /// The app-wide [`Surface`](dodai_core::Surface) the Surface effects page set
@@ -833,17 +861,21 @@ mod redraw_tests {
     }
 
     #[test]
-    fn the_animation_page_redraws_every_frame() {
+    fn the_animation_group_redraws_every_frame_and_the_tokens_never() {
         let mut m = Showcase::default();
-        m.update(Action::Category(page("Animation")));
-        assert!(m.visible().iter().all(|s| s.animated && s.live));
+        m.update(Action::Category(page("Foundations")));
+        let first = |g: &str| m.visible().iter().find(|s| s.group == g).unwrap().title;
+        let (tokens, motion) = (first("Tokens"), first("Motion"));
+        m.update(Action::Visible(motion));
         assert_eq!(m.redraw_every(), Some(Duration::from_millis(33)));
+        m.update(Action::Visible(tokens));
+        assert_eq!(m.redraw_every(), None);
     }
 
     #[test]
     fn a_page_without_live_sections_never_redraws_on_its_own() {
         let mut m = Showcase::default();
-        m.update(Action::Category(page("Shape")));
+        m.update(Action::Category(page("Actions")));
         assert_eq!(m.redraw_every(), None);
     }
 }

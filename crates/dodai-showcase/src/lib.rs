@@ -911,8 +911,10 @@ impl Render for Showcase {
                                 },
                             )
                             .children(
-                                matches!(selected_cat, Some("Shape" | "Surface effects"))
-                                    .then(|| sections::shape::live_preview(&t, compact)),
+                                (selected_cat == Some("Effects")
+                                    || (selected_cat == Some("Foundations")
+                                        && self.sub == Some("Shape")))
+                                .then(|| sections::shape::live_preview(&t, compact)),
                             )
                             .children(pinned_icons)
                             .child(body.min_h_0()),

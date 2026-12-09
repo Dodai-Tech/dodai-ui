@@ -255,7 +255,7 @@ pub(crate) fn caps(title: &str) -> Caps {
         | "Motion tokens"
         | "Spacing · Elevation"
         | "Shape tokens"
-        | "Frosted glass"
+        | "Frosted panels"
         | "Layout · Fluid scales"
         | "Icons"
         | "Light FX"
@@ -287,10 +287,29 @@ pub(crate) fn caps(title: &str) -> Caps {
     }
 }
 
+/// The group of the Foundations page each of its sections is in, filled by `section_meta`
+/// (the sections are built under their own category; the page shows them together).
+pub(crate) static FOUNDATION_GROUP: std::sync::LazyLock<
+    std::sync::Mutex<std::collections::HashMap<&'static str, &'static str>>,
+> = std::sync::LazyLock::new(Default::default);
+
+/// The page a built category shows on, and its group there: the design-wide categories sit
+/// under Foundations.
+pub(crate) fn page_of(cat: &'static str) -> (&'static str, Option<&'static str>) {
+    match cat {
+        "Foundations" => ("Foundations", Some("Tokens")),
+        "Shape" => ("Foundations", Some("Shape")),
+        "Animation" => ("Foundations", Some("Motion")),
+        "Surface effects" => ("Effects", None),
+        _ => (cat, None),
+    }
+}
+
 /// Subsections of a category (shown in the sidebar under the selected category).
 pub(crate) fn subs(cat: &str) -> &'static [&'static str] {
     match cat {
-        "Animation" => &["Entry", "Physics", "Dynamics"],
+        "Foundations" => &["Tokens", "Shape", "Motion"],
+        "Effects" => &["Start here", "Textures", "Light & motion", "Glass", "Edges & signature"],
         "Charts" => &CHART_FAMILY_NAMES,
         // By what a shader is for, not by whose look it has: the family stays in each title.
         "Shaders" => &["Playground", "Sources", "Effects", "Presets", "Light"],
@@ -302,31 +321,17 @@ pub(crate) fn subs(cat: &str) -> &'static [&'static str] {
 /// Subsection a section belongs to.
 pub(crate) fn sub_of(cat: &str, label: &str) -> Option<&'static str> {
     match cat {
-        "Animation" => Some(if label.starts_with("Dynamics") {
-            "Dynamics"
-        } else if ["Spring", "Bounce", "Elastic", "Back"]
-            .iter()
-            .any(|p| label.starts_with(p))
-        {
-            "Physics"
-        } else {
-            "Entry"
-        }),
-        "Charts" => chart_family(label),
-        "Shaders" => Some(shader_group(label).unwrap_or("Playground")),
-        "Inputs" => Some(input_group(label)),
-        "Shape" => Some(if label == "Shape gallery" {
-            "Overview"
-        } else {
-            "Corners & borders"
-        }),
-        "Surface effects" => Some(match label {
+        "Foundations" => FOUNDATION_GROUP.lock().ok()?.get(label).copied(),
+        "Effects" => Some(match label {
             "Presets · Apply to" => "Start here",
             "Component textures" | "Container textures" => "Textures",
             "Light FX" | "Click ripple" => "Light & motion",
             "Frosted glass" => "Glass",
             _ => "Edges & signature",
         }),
+        "Charts" => chart_family(label),
+        "Shaders" => Some(shader_group(label).unwrap_or("Playground")),
+        "Inputs" => Some(input_group(label)),
         _ => None,
     }
 }
@@ -349,15 +354,13 @@ pub(crate) fn section_id(title: &str) -> u32 {
 
 pub(crate) fn cat_blurb(name: &str) -> &'static str {
     match name {
-        "Foundations" => "Design tokens: colour, type, spacing.",
-        "Shape" => "Corners, borders and cuts.",
-        "Surface effects" => "Theme-wide glow, plus textures, glitch, sheen and bloom.",
+        "Foundations" => "What the whole design shares: tokens, shape and motion.",
+        "Effects" => "Theme-wide glow, plus textures, glitch, sheen and bloom.",
         "Actions" => "Buttons and triggers.",
         "Inputs" => "Text, choice, date and form controls.",
         "Navigation" => "Menus, tabs, overlays and sidebars.",
         "Data display" => "Tables, progress, media, time and content.",
         "Charts" => "Statistical, market and radial charts.",
-        "Animation" => "Entry effects and physics.",
         "Shaders" => "Pixel-shader backgrounds and effects.",
         "Loading" => "Spinners and skeletons.",
         _ => "",
@@ -377,7 +380,7 @@ pub(crate) fn cat_icon(name: &str) -> dodai_gpui::IconName {
         "Animation" => I::Wave,
         "Shaders" => I::Pixels,
         "Shape" => I::Cube,
-        "Surface effects" => I::Texture,
+        "Effects" => I::Texture,
         "Loading" => I::Repeat,
         _ => I::Dot,
     }
@@ -430,7 +433,7 @@ pub(crate) fn shader_group(title: &str) -> Option<&'static str> {
 pub(crate) fn owner(title: &str) -> Option<&'static [&'static str]> {
     match title {
         "Button groups · Split button" | "Loading indicator" => Some(&["material"]),
-        "Frosted glass" => Some(&["dodai", "material", "neobrutalism", "cyberpunk"]),
+        "Frosted glass" | "Frosted panels" => Some(&["dodai", "material", "neobrutalism", "cyberpunk"]),
         _ => None,
     }
 }

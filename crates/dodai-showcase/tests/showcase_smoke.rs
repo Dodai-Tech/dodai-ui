@@ -33,7 +33,7 @@ fn every_category_renders_under_every_theme(cx: &mut TestAppContext) {
         let (view, vcx) = cx.add_window_view(|_, cx| showcase::Showcase::build(cx));
         vcx.simulate_resize(size(px(1400.0), px(900.0)));
         let cats = vcx.update(|_, cx| view.read(cx).cat_count());
-        assert!(cats >= 10, "showcase categories were not laid out: {cats}");
+        assert!(cats >= 9, "showcase categories were not laid out: {cats}");
         // The page only lays out sections near the viewport; render all of them here, and
         // count them per category (category 0, "All", repeats the others).
         view.update(vcx, |s, _| s.set_no_cull(true));
@@ -69,7 +69,7 @@ fn every_category_has_unique_sections(cx: &mut TestAppContext) {
     vcx.run_until_parked();
     let meta = vcx.update(|_, cx| view.read(cx).section_titles().to_vec());
     let cats: std::collections::BTreeSet<_> = meta.iter().map(|(c, _)| *c).collect();
-    assert!((10..=13).contains(&cats.len()), "categories: {cats:?}");
+    assert!((9..=13).contains(&cats.len()), "categories: {cats:?}");
     let mut seen = std::collections::HashSet::new();
     for m in &meta {
         assert!(seen.insert(*m), "duplicate section {m:?}");

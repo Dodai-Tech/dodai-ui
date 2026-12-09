@@ -20,15 +20,13 @@ pub const OWN_PAGE: [&str; 3] = ["Loading", "Charts", "Shaders"];
 /// What a category holds, in a line.
 pub fn blurb(name: &str) -> &'static str {
     match name {
-        "Foundations" => "Design tokens: colour, type, spacing.",
-        "Shape" => "Corners, borders and cuts.",
-        "Surface effects" => "Theme-wide glow, plus textures, glitch, sheen and bloom.",
+        "Foundations" => "What the whole design shares: tokens, shape and motion.",
+        "Effects" => "Theme-wide glow, plus textures, glitch, sheen and bloom.",
         "Actions" => "Buttons and triggers.",
         "Inputs" => "Text, choice, date and form controls.",
         "Navigation" => "Menus, tabs, overlays and sidebars.",
         "Data display" => "Tables, progress, media, time and content.",
         "Charts" => "Statistical, market and radial charts.",
-        "Animation" => "Entry effects and physics.",
         "Shaders" => "Pixel-shader backgrounds and effects.",
         "Loading" => "Spinners and skeletons.",
         _ => "",
