@@ -121,7 +121,12 @@ fn Sidebar(model: Signal<Showcase>) -> Element {
     let mut set = move |a: Action| model.write().update(a);
     let cat = m.current_category();
     let listed_titles: Vec<Vec<(Option<&'static str>, &'static str)>> = (0..CATEGORIES.len())
-        .map(|i| m.listed_headed(i).iter().map(|(h, s)| (*h, s.title)).collect())
+        .map(|i| {
+            m.listed_headed(i)
+                .iter()
+                .map(|(h, s)| (*h, s.title))
+                .collect()
+        })
         .collect();
     let active = m.active_section();
     let counts: Vec<usize> = std::iter::once(m.count(None))
@@ -169,11 +174,13 @@ fn Sidebar(model: Signal<Showcase>) -> Element {
                         onclick: move |_| set(Action::Category(Some(i))) }
                     if listed[i] {
                         for (head, t) in listed_titles[i].iter().copied() {
-                            if let Some(h) = head {
-                                span { class: "dodai-caption", style: "padding-left:16px;display:block", "{h}" }
+                            Fragment { key: "{t}",
+                                if let Some(h) = head {
+                                    span { class: "dodai-caption", style: "padding-left:16px;display:block", "{h}" }
+                                }
+                                SubItem { label: t.to_string(), on: active == Some(t),
+                                    onclick: move |_| { set(Action::Section(t)); scroll_to(t) } }
                             }
-                            SubItem { key: "{t}", label: t.to_string(), on: active == Some(t),
-                                onclick: move |_| { set(Action::Section(t)); scroll_to(t) } }
                         }
                     }
                 }

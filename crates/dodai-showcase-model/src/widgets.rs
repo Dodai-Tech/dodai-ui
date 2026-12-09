@@ -206,24 +206,43 @@ fn digital_clock(t: &Theme, size: f32, offset_min: i32, now: f64) -> Node {
         let all = |grow: f32| digit_polygons(b, grow);
         for (i, sg) in all(0.0).into_iter().enumerate() {
             if !lit(i) {
-                fills.push(Poly { color: ghost, points: sg.to_vec() });
+                fills.push(Poly {
+                    color: ghost,
+                    points: sg.to_vec(),
+                });
             }
         }
         for (i, sg) in all(b.th * 0.35).into_iter().enumerate() {
             if lit(i) {
-                fills.push(Poly { color: on.with_alpha(0.22 * halo), points: sg.to_vec() });
+                fills.push(Poly {
+                    color: on.with_alpha(0.22 * halo),
+                    points: sg.to_vec(),
+                });
             }
         }
         for (i, sg) in all(0.0).into_iter().enumerate() {
             if lit(i) {
-                fills.push(Poly { color: on, points: sg.to_vec() });
+                fills.push(Poly {
+                    color: on,
+                    points: sg.to_vec(),
+                });
             }
         }
     };
     let (th, gap) = (dw * 0.17, dw * 0.18);
     let mut x = 0.0;
     for d in [hh / 10, hh % 10] {
-        digit(DigitBox { x, y: 0.0, w: dw, h: dh, th }, d, hi);
+        digit(
+            DigitBox {
+                x,
+                y: 0.0,
+                w: dw,
+                h: dh,
+                th,
+            },
+            d,
+            hi,
+        );
         x += dw + gap;
     }
     let colon_lit = (now.fract()) < 0.5;
@@ -238,13 +257,33 @@ fn digital_clock(t: &Theme, size: f32, offset_min: i32, now: f64) -> Node {
     }
     x += dw * 0.4;
     for d in [mm / 10, mm % 10] {
-        digit(DigitBox { x, y: 0.0, w: dw, h: dh, th }, d, hi);
+        digit(
+            DigitBox {
+                x,
+                y: 0.0,
+                w: dw,
+                h: dh,
+                th,
+            },
+            d,
+            hi,
+        );
         x += dw + gap;
     }
     x += gap;
     let (sw, sh) = (dw * 0.55, dh * 0.55);
     for d in [ss / 10, ss % 10] {
-        digit(DigitBox { x, y: dh - sh, w: sw, h: sh, th: th * 0.6 }, d, lo);
+        digit(
+            DigitBox {
+                x,
+                y: dh - sh,
+                w: sw,
+                h: sh,
+                th: th * 0.6,
+            },
+            d,
+            lo,
+        );
         x += sw + gap * 0.6;
     }
     fills.extend(colon);

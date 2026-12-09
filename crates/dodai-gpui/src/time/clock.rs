@@ -3,8 +3,8 @@
 use super::helpers::*;
 use crate::paint::shaped;
 use crate::text::first_family;
-use dodai_core::clock_math::{digit_polygons, DigitBox, DIGIT_SLANT};
 use crate::{hsla, theme_of};
+use dodai_core::clock_math::{digit_polygons, DigitBox, DIGIT_SLANT};
 use gpui::{
     canvas, div, point, px, App, IntoElement, ParentElement, PathBuilder, RenderOnce, Styled,
     Window,
@@ -228,7 +228,19 @@ fn digital_face(c: &Clock, t: &dodai_core::Theme) -> gpui::Div {
                     let gap = dw * 0.18;
                     let mut x = 0.0;
                     for d in [hh / 10, hh % 10] {
-                        paint_digit(window, o, DigitBox { x, y: 0.0, w: dw, h: dh, th }, d, (hi, ghost, halo));
+                        paint_digit(
+                            window,
+                            o,
+                            DigitBox {
+                                x,
+                                y: 0.0,
+                                w: dw,
+                                h: dh,
+                                th,
+                            },
+                            d,
+                            (hi, ghost, halo),
+                        );
                         x += dw + gap;
                     }
                     // blinking colon
@@ -251,7 +263,19 @@ fn digital_face(c: &Clock, t: &dodai_core::Theme) -> gpui::Div {
                     }
                     x += dw * 0.4;
                     for d in [mm / 10, mm % 10] {
-                        paint_digit(window, o, DigitBox { x, y: 0.0, w: dw, h: dh, th }, d, (hi, ghost, halo));
+                        paint_digit(
+                            window,
+                            o,
+                            DigitBox {
+                                x,
+                                y: 0.0,
+                                w: dw,
+                                h: dh,
+                                th,
+                            },
+                            d,
+                            (hi, ghost, halo),
+                        );
                         x += dw + gap;
                     }
                     if seconds {
@@ -262,7 +286,13 @@ fn digital_face(c: &Clock, t: &dodai_core::Theme) -> gpui::Div {
                             paint_digit(
                                 window,
                                 o,
-                                DigitBox { x, y: y0, w: sw, h: sh, th: th * 0.6 },
+                                DigitBox {
+                                    x,
+                                    y: y0,
+                                    w: sw,
+                                    h: sh,
+                                    th: th * 0.6,
+                                },
                                 d,
                                 (lo, ghost, halo),
                             );

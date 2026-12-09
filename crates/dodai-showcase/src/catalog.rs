@@ -309,7 +309,13 @@ pub(crate) fn page_of(cat: &'static str) -> (&'static str, Option<&'static str>)
 pub(crate) fn subs(cat: &str) -> &'static [&'static str] {
     match cat {
         "Foundations" => &["Tokens", "Shape", "Motion"],
-        "Effects" => &["Start here", "Textures", "Light & motion", "Glass", "Edges & signature"],
+        "Effects" => &[
+            "Start here",
+            "Textures",
+            "Light & motion",
+            "Glass",
+            "Edges & signature",
+        ],
         "Charts" => &CHART_FAMILY_NAMES,
         // By what a shader is for, not by whose look it has: the family stays in each title.
         "Shaders" => &["Playground", "Sources", "Effects", "Presets", "Light"],
@@ -433,7 +439,9 @@ pub(crate) fn shader_group(title: &str) -> Option<&'static str> {
 pub(crate) fn owner(title: &str) -> Option<&'static [&'static str]> {
     match title {
         "Button groups · Split button" | "Loading indicator" => Some(&["material"]),
-        "Frosted glass" | "Frosted panels" => Some(&["dodai", "material", "neobrutalism", "cyberpunk"]),
+        "Frosted glass" | "Frosted panels" => {
+            Some(&["dodai", "material", "neobrutalism", "cyberpunk"])
+        }
         _ => None,
     }
 }

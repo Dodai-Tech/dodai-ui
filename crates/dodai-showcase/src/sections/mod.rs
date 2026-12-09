@@ -134,8 +134,7 @@ impl Showcase {
                 for (c, title, _, key) in self.build_group(cat, group, cx) {
                     let (page, sub) = super::catalog::page_of(c);
                     out.push((page, title));
-                    if let (Some(sub), Ok(mut map)) =
-                        (sub, super::catalog::FOUNDATION_GROUP.lock())
+                    if let (Some(sub), Ok(mut map)) = (sub, super::catalog::FOUNDATION_GROUP.lock())
                     {
                         map.insert(title, sub);
                     }

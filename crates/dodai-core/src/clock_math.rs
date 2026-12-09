@@ -147,11 +147,25 @@ pub fn digit_polygons(b: DigitBox, grow: f32) -> [[(f32, f32); 6]; 7] {
     let lean = |(px, py): (f32, f32)| (px + (y + h - py) * DIGIT_SLANT, py);
     let horiz = |yc: f32| {
         let (a, e) = (l + gap - grow, r - gap + grow);
-        [(a, yc), (a + t, yc - t), (e - t, yc - t), (e, yc), (e - t, yc + t), (a + t, yc + t)]
+        [
+            (a, yc),
+            (a + t, yc - t),
+            (e - t, yc - t),
+            (e, yc),
+            (e - t, yc + t),
+            (a + t, yc + t),
+        ]
     };
     let vert = |xc: f32, y0: f32, y1: f32| {
         let (a, e) = (y0 + gap - grow, y1 - gap + grow);
-        [(xc, a), (xc + t, a + t), (xc + t, e - t), (xc, e), (xc - t, e - t), (xc - t, a + t)]
+        [
+            (xc, a),
+            (xc + t, a + t),
+            (xc + t, e - t),
+            (xc, e),
+            (xc - t, e - t),
+            (xc - t, a + t),
+        ]
     };
     [
         horiz(top),
@@ -306,11 +320,20 @@ mod tests {
 
     #[test]
     fn digit_polygons_stay_inside_the_box_and_lean_forward() {
-        let b = DigitBox { x: 10.0, y: 5.0, w: 20.0, h: 38.0, th: 3.0 };
+        let b = DigitBox {
+            x: 10.0,
+            y: 5.0,
+            w: 20.0,
+            h: 38.0,
+            th: 3.0,
+        };
         let polys = digit_polygons(b, 0.0);
         let lean = b.h * DIGIT_SLANT;
         for p in polys.iter().flatten() {
-            assert!(p.0 >= b.x - 0.01 && p.0 <= b.x + b.w + lean + 0.01, "x {p:?}");
+            assert!(
+                p.0 >= b.x - 0.01 && p.0 <= b.x + b.w + lean + 0.01,
+                "x {p:?}"
+            );
             assert!(p.1 >= b.y - 0.01 && p.1 <= b.y + b.h + 0.01, "y {p:?}");
         }
         // The top segment sits further right than the bottom one.

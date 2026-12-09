@@ -425,7 +425,12 @@ pub fn spawn_nav(p: &mut ChildSpawnerCommands, m: &Showcase) {
                     p.spawn((
                         text(h.to_string(), TextRole::Caption),
                         Node {
-                            margin: UiRect::new(Val::Px(16.0), Val::Px(0.0), Val::Px(8.0), Val::Px(2.0)),
+                            margin: UiRect::new(
+                                Val::Px(16.0),
+                                Val::Px(0.0),
+                                Val::Px(8.0),
+                                Val::Px(2.0),
+                            ),
                             ..default()
                         },
                     ));
