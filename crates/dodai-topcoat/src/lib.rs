@@ -489,6 +489,17 @@ pub fn theme_vars(t: &Theme) -> String {
         },
     );
     v("clip", clip_path(&t.shape));
+    // The blur under a floating panel (menus, dropdowns, pickers): a see-through fill shows the
+    // page through unreadably without it.
+    let g = dodai_core::Glass::new(t, dodai_core::SurfaceClass::Panel, 1.0, 1.0);
+    v(
+        "popup-blur",
+        if g.blur > 0.0 {
+            format!("blur({}px) saturate({})", g.blur, g.saturation)
+        } else {
+            "none".into()
+        },
+    );
     v(
         "clip-sm",
         clip_path(&with_chamfer(&t.shape, t.shape.chamfer.min(6.0))),
