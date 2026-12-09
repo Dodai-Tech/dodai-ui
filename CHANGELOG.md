@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.4] - 2026-12-09
+### ♻️  Refactor
+- radiance and maths come from the pixshade crates shared with Fusuma
+- dodai-shaders is pixshade plus the Dodai side (themes, playback, toolkit views) **[BREAKING]**
+### 🔄 CI
+- drop the kernels job and workflow (kernels live in pixshade); fix dodai-shaders doc link
+### 🔧 Chores
+- use pixshade 0.3.0 from crates.io
+**Full Changelog**: https://github.com/Dodai-Tech/dodai-ui/compare/v0.2.3...v0.2.4
 ## [0.2.3] - 2026-12-09
 ### ✨ Features
 - Toolbar items with tooltips, toggles and rules (bevy ToolbarItem/docked, topcoat ToolbarItem/divider, gpui IconButton::tooltip); spec and catalog updated
