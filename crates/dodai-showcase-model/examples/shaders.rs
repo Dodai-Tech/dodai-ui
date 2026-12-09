@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use base64::Engine as _;
 use dodai_core::themes;
-use dodai_shaders::{by_id, catalog, gpu::Gpu, Kind, ShaderPalette};
+use dodai_shaders::{catalog, gpu::Gpu, Chain, Kind, ShaderPalette, ThemePalette};
 
 fn esc(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\\\"")
@@ -46,11 +46,12 @@ fn main() {
         let pal = ShaderPalette::from_theme(&all[pick]);
         let mut rows = Vec::new();
         for s in catalog() {
-            let chain: Vec<&str> = if s.is_generator() {
-                vec![s.id]
+            let chain = if s.is_generator() {
+                Chain::new(&[s.id])
             } else {
-                vec![by_id(s.family.default_source()).expect("source").id, s.id]
-            };
+                Chain::new(&[s.family.default_source(), s.id])
+            }
+            .expect("chain");
             let bgra = gpu.render(&chain, w, h, 1.5, 1.0, &pal).expect("render");
             let mut rgba = Vec::with_capacity(bgra.len());
             for p in bgra.chunks(4) {
@@ -58,7 +59,7 @@ fn main() {
             }
             let kind = match s.kind {
                 Kind::Generator => "generator",
-                Kind::PostFx => "effect",
+                Kind::Post => "effect",
             };
             let mut row = String::new();
             let _ = write!(

@@ -1,10 +1,10 @@
 # dodai-shaders
 
-Pixel shaders for the Dodai design system and beyond, written in plain Rust and run on the GPU.
-A shader is a function `fn(uv, &Ctx) -> Vec3`. The sources are compiled once by
-[rust-gpu](https://github.com/Rust-GPU/rust-gpu) to WGSL and embedded, so using the crate needs no
-shader language and no special toolchain. It runs on every wgpu backend (Metal, Vulkan, DX12 and,
-through WebGPU, the browser). There is no CPU renderer.
+Pixel shaders for the Dodai design system. The shaders and the engine are
+[pixshade](https://github.com/FusumaLabs/pixshade) (plain Rust, one source for the CPU and, through
+rust-gpu, the GPU; shared with Fusuma), re-exported here; this crate adds palettes from Dodai themes,
+playback paced for a UI, and a `ShaderView` for gpui, iced, bevy and dioxus. It runs on the GPU when
+there is a real one (Metal, Vulkan, DX12) and on the CPU when there is not.
 
 | Family | Shaders |
 |---|---|
@@ -17,11 +17,12 @@ through WebGPU, the browser). There is no CPU renderer.
 | Cosmic & nature | starfield, galaxy, fireworks, plasma, caustics, ocean, aurora, snow, lava lamp, fire, interference, gradient, spotlight, smoke, voronoi, clouds, tunnel, metaballs, Julia set, lightning, rain on water, sine waves · water warp, heat haze, kaleidoscope |
 
 ```rust
-use dodai_shaders::{gpu::Gpu, ShaderPalette};
+use dodai_shaders::{Chain, Renderer, ShaderPalette};
 
-let mut gpu = Gpu::new().expect("no GPU");
+let mut renderer = Renderer::new();
 // a generator first, then post effects; returns packed BGRA8
-let bgra = gpu.render(&["terminal_scene", "crt"], 1280, 720, 1.0, 1.0, &ShaderPalette::amber())?;
+let chain = Chain::parse("terminal_scene|crt")?;
+let bgra = renderer.render(&chain, 1280, 720, 1.0, 1.0, &ShaderPalette::amber());
 ```
 
 `catalog()`, `by_id()` and `of_family()` list the shaders (id, name, family, kind) without a GPU.
@@ -31,29 +32,29 @@ Nostromo, DOS, Commodore 64, ZX Spectrum loading, Apple ][, broadcast test, rada
 VHS, Ghostty classic and more.
 
 Palettes: `ShaderPalette::{cyberpunk, material3, matrix, amber, platformer, metroidvania}` or
-`ShaderPalette::from_theme(&theme)`.
+`ShaderPalette::from_theme(&theme)` (bring `dodai_shaders::ThemePalette` into scope).
 
 `just dump-shaders` renders every shader to PPM files; the gpui showcase has a live Shaders page.
 
 ## How it works
 
-The shaders are plain Rust in `src/shaders`, one implementation for both paths:
+The shaders are [pixshade](https://github.com/FusumaLabs/pixshade)'s: plain Rust, one
+implementation that runs on the CPU as ordinary code and is compiled by rust-gpu to WGSL for the
+GPU. This crate re-exports pixshade (`catalog`, `Chain`, `Renderer`, `gpu::Gpu`, `cpu`, `groups`,
+`presets`, `radiance`) and adds the Dodai side: `ShaderPalette::from_theme` (trait `ThemePalette`),
+`player` (playback paced for a UI) and the toolkit views.
 
-* **GPU (first):** `dodai-shaders-kernels` (unpublished) includes the same files by path and
-  `just build-kernels` compiles them with rust-gpu to `kernels.wgsl`, which is checked in and
-  embedded here. `Gpu` owns one compute pipeline per shader (compiled on first use, or in the
+* **GPU (first):** `Gpu` owns one compute pipeline per shader (compiled on first use, or in the
   background with `warm_chain`) and runs a chain into a packed BGRA image.
 * **CPU (fallback):** `cpu::render` calls the same functions per pixel on all cores. Output matches
-  the GPU to within a few levels of 255 (`tests/cpu_matches_gpu.rs` checks every shader).
+  the GPU to within a few levels of 255 (pixshade checks every shader).
 * `Renderer` picks: GPU when a real adapter exists, else the CPU (large pictures are
-  rendered at most `CPU_MAX_PIXELS` big and scaled up). There is no way to choose a backend.
+  rendered at most `CPU_MAX_PIXELS` big and scaled up). `PIXSHADE_GPU=0` pretends there is no GPU.
 
-### Changing a shader
+### Changing or adding a shader
 
-Edit the file in `crates/dodai-shaders/src/shaders`, then `just build-kernels` (needs
-`cargo install cargo-gpu`; the first run installs a pinned nightly, ~5 min). Keep shaders
-GPU-friendly: no iterators over arrays, no `&[..]` of constants, no strings, no `u8`/`u64`, no
-`contains(&x)`; use index loops and `match`.
+In the pixshade repository: edit the file in `src/shaders`, run `just kernels`, release, and bump
+`pixshade` here. Fusuma gets the same shader from the same release.
 
 ## Using it from any toolkit
 

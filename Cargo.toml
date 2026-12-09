@@ -29,7 +29,7 @@ members = [
 resolver = "2"
 # Own workspaces: freya (own Skia) and xilem (its wgpu/naga 26 does not unify with gpui and
 # iced), each with its own lockfile: see their Cargo.toml.
-exclude = ["crates/dodai-freya", "crates/dodai-xilem", "tools/shaders-kernels"]
+exclude = ["crates/dodai-freya", "crates/dodai-xilem"]
 
 [workspace.package]
 version      = "0.2.3"
@@ -43,9 +43,8 @@ rust-version = "1.85"
 # Pin once here; each crate references them with `{ workspace = true }`.
 
 [workspace.dependencies]
-# The pixshade family (github.com/FusumaLabs/pixshade): the light solver and the maths Dodai shares with Fusuma.
-pixshade-math     = "0.2.1"
-pixshade-radiance = "0.2.1"
+# pixshade (github.com/FusumaLabs/pixshade): the shaders, their GPU and CPU runners and the light solver, shared with Fusuma.
+pixshade = { version = "0.2.1", features = ["gpu"] }
 # TUI
 ratatui   = "0.30"
 crossterm = "0.29"
@@ -93,11 +92,14 @@ codegen-units = 1
 strip         = "symbols"
 
 # Shaders are per-pixel maths: always optimise them.
-[profile.dev.package.dodai-shaders]
+[profile.dev.package.pixshade]
+opt-level = 3
+[profile.dev.package.pixshade-math]
+opt-level = 3
+[profile.dev.package.pixshade-radiance]
 opt-level = 3
 
-# Until pixshade 0.3.0 is on crates.io (the first release with pixshade-radiance and pixshade-math): then set both to
-# "0.3.0" above and drop this.
+# Until pixshade 0.3.0 is on crates.io (the first release with the whole catalogue): then set `pixshade = "0.3.0"` above
+# and drop this.
 [patch.crates-io]
-pixshade-math     = { git = "https://github.com/FusumaLabs/pixshade", rev = "e3a3b91" }
-pixshade-radiance = { git = "https://github.com/FusumaLabs/pixshade", rev = "e3a3b91" }
+pixshade = { git = "https://github.com/FusumaLabs/pixshade", rev = "a1d297e" }

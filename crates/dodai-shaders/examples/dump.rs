@@ -1,7 +1,7 @@
 //! `cargo run -p dodai-shaders --example dump -- <out-dir> [time]`
 //! Renders every shader on the GPU to a PPM so it can be inspected without a window.
 
-use dodai_shaders::{by_id, catalog, gpu::Gpu};
+use dodai_shaders::{catalog, gpu::Gpu, Chain};
 
 fn main() {
     let mut a = std::env::args().skip(1);
@@ -11,11 +11,12 @@ fn main() {
     let mut gpu = Gpu::new().expect("no GPU");
     let (w, h) = (320u32, 180u32);
     for s in catalog() {
-        let chain: Vec<&str> = if s.is_generator() {
-            vec![s.id]
+        let chain = if s.is_generator() {
+            Chain::new(&[s.id])
         } else {
-            vec![by_id(s.family.default_source()).unwrap().id, s.id]
-        };
+            Chain::new(&[s.family.default_source(), s.id])
+        }
+        .unwrap();
         let bgra = gpu
             .render(&chain, w, h, time, 1.0, &s.family.palette())
             .unwrap();

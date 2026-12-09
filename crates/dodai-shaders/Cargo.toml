@@ -6,7 +6,7 @@ authors.workspace      = true
 license.workspace      = true
 repository.workspace   = true
 rust-version = "1.97"
-description  = "Rust pixel shaders (run on the GPU via wgpu) for the Dodai UI design system: cyberpunk, Material 3, Matrix, retro terminals, pixel-art platformers and more"
+description  = "pixshade's 200 pixel shaders for the Dodai UI design system: themed palettes, playback pacing and views for gpui, iced, bevy and dioxus"
 readme       = "README.md"
 keywords     = ["shaders", "procedural", "crt", "retro", "design-system"]
 categories   = ["graphics", "gui"]
@@ -28,8 +28,7 @@ dioxus = ["dep:dioxus", "dep:image", "image?/png", "dep:base64", "dep:tokio"]
 
 [dependencies]
 dodai-core = { workspace = true }
-pixshade-math = { workspace = true }
-pixshade-radiance = { workspace = true }
+pixshade = { workspace = true }
 dodai-gpui = { workspace = true, optional = true }
 gpui     = { workspace = true, optional = true }
 image    = { version = "0.25", default-features = false, optional = true }
@@ -38,12 +37,6 @@ bevy     = { version = "0.20", default-features = false, features = ["std", "ui_
 dioxus   = { version = "0.7", default-features = false, features = ["macro", "html", "signals", "hooks"], optional = true }
 base64   = { version = "0.22", optional = true }
 tokio    = { version = "1", default-features = false, features = ["time"], optional = true }
-wgpu     = { version = "30.0.2", default-features = false, features = ["std", "parking_lot", "wgsl", "metal", "vulkan", "dx12"] }
-pollster = "1"
-bytemuck = { version = "1.25", features = ["derive"] }
 
 [[example]]
 name = "warm"
-
-[lints.rust]
-unexpected_cfgs = { level = "allow", check-cfg = ['cfg(target_arch, values("spirv"))'] }

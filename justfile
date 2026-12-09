@@ -36,13 +36,6 @@ build-core:
 build-shaders:
     cargo build -p dodai-shaders
 
-# Regenerate the GPU kernels (rust-gpu → WGSL). First run installs the pinned
-# nightly and builds the codegen backend (~5 min): `cargo install cargo-gpu`.
-build-kernels:
-    nu scripts/gen-kernels.nu
-    cd tools/shaders-kernels && cargo gpu build --shader-crate . --output-dir ../../target/kernels --auto-install-rust-toolchain --target spirv-unknown-naga-wgsl
-    cp target/kernels/dodai_shaders_kernels.wgsl crates/dodai-shaders/kernels.wgsl
-
 # Render every shader to PPM files (GPU): just dump-shaders /tmp/dump 2.0
 dump-shaders dir="shader-dump" t="1.5":
     cargo run --release -p dodai-shaders --example dump -- {{dir}} {{t}}

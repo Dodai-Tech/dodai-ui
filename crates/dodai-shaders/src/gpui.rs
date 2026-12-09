@@ -1,7 +1,7 @@
 //! gpui (feature `gpui`): `ShaderView`: shows a `dodai-shaders` chain as a live, fluid-width image.
 
 use crate::player::{config_hash, Player, Poll, Request};
-use crate::{by_id, Family, ShaderInfo, ShaderPalette};
+use crate::{by_id, Family, ShaderInfo, ShaderPalette, ThemePalette};
 use dodai_gpui::theme_of;
 
 pub use crate::player::backend_label as shader_backend;

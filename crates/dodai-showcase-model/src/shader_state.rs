@@ -32,7 +32,7 @@ pub fn generators() -> Vec<&'static ShaderInfo> {
 pub fn post_effects() -> Vec<&'static ShaderInfo> {
     catalog()
         .iter()
-        .filter(|s| matches!(s.kind, Kind::PostFx))
+        .filter(|s| matches!(s.kind, Kind::Post))
         .collect()
 }
 

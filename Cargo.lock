@@ -4388,18 +4388,14 @@ version = "0.2.3"
 dependencies = [
  "base64 0.22.1",
  "bevy",
- "bytemuck",
  "dioxus",
  "dodai-core",
  "dodai-gpui",
  "gpui",
  "iced",
  "image 0.25.10",
- "pixshade-math",
- "pixshade-radiance",
- "pollster 1.0.3",
+ "pixshade",
  "tokio",
- "wgpu 30.0.2",
 ]
 
 [[package]]
@@ -10329,14 +10325,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "pixshade"
+version = "0.2.1"
+source = "git+https://github.com/FusumaLabs/pixshade?rev=a1d297e#a1d297e951bdd7b33b27895ea9a5358800f040c9"
+dependencies = [
+ "bytemuck",
+ "pixshade-math",
+ "pixshade-radiance",
+ "pollster 1.0.3",
+ "wgpu 30.0.2",
+]
+
+[[package]]
 name = "pixshade-math"
 version = "0.2.1"
-source = "git+https://github.com/FusumaLabs/pixshade?rev=e3a3b91#e3a3b91a869dafcbd8b686625d75d72e7062e800"
+source = "git+https://github.com/FusumaLabs/pixshade?rev=a1d297e#a1d297e951bdd7b33b27895ea9a5358800f040c9"
 
 [[package]]
 name = "pixshade-radiance"
 version = "0.2.1"
-source = "git+https://github.com/FusumaLabs/pixshade?rev=e3a3b91#e3a3b91a869dafcbd8b686625d75d72e7062e800"
+source = "git+https://github.com/FusumaLabs/pixshade?rev=a1d297e#a1d297e951bdd7b33b27895ea9a5358800f040c9"
 dependencies = [
  "pixshade-math",
 ]

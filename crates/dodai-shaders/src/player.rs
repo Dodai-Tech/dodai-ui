@@ -2,7 +2,7 @@
 //! sizes the picture, paces the renders and returns packed BGRA pixels. A toolkit only turns
 //! [`Frame`] into its own image type and decides when to ask again.
 
-use crate::{ShaderInfo, ShaderPalette};
+use crate::{Chain, ShaderInfo, ShaderPalette, ThemePalette};
 use std::time::Instant;
 
 /// Where shader views render.
@@ -12,7 +12,7 @@ enum Backend {
     Starting,
     /// The shared GPU.
     Gpu(&'static std::sync::Mutex<crate::gpu::Gpu>),
-    /// No real adapter (or `DODAI_GPU=0`): the CPU renderer.
+    /// No real adapter (or `PIXSHADE_GPU=0`): the CPU renderer.
     Cpu,
 }
 
@@ -45,7 +45,7 @@ fn backend() -> Backend {
 /// The CPU renderer, shared by all views.
 fn cpu_renderer() -> &'static std::sync::Mutex<crate::Renderer> {
     static R: std::sync::OnceLock<std::sync::Mutex<crate::Renderer>> = std::sync::OnceLock::new();
-    R.get_or_init(|| std::sync::Mutex::new(crate::Renderer::from_gpu(None)))
+    R.get_or_init(|| std::sync::Mutex::new(crate::Renderer::cpu()))
 }
 
 /// What one [`Player::poll`] asks for.
@@ -126,14 +126,17 @@ impl Player {
         let big = (w as f32 / 1920.0).max(h as f32 / 1080.0).max(1.0);
         w = ((w as f32 / big) as u32).max(16);
         h = ((h as f32 / big) as u32).max(9);
-        let ids: Vec<&str> = r.chain.iter().map(|i| i.id).collect();
+        // Nothing to draw (an unknown id), or shaders out of order.
+        let Ok(chain) = Chain::of(r.chain) else {
+            return Poll::Pending;
+        };
         if let Backend::Gpu(g) = &backend {
             // Never stall a frame compiling: show the old picture until it is ready.
             let Ok(gpu) = g.lock() else {
                 return Poll::Pending;
             };
-            if !gpu.is_ready(&ids) {
-                gpu.warm_chain(&ids);
+            if !gpu.is_ready(&chain) {
+                gpu.warm_chain(&chain);
                 return Poll::Pending;
             }
         }
@@ -150,18 +153,17 @@ impl Player {
         let t = if r.animated { r.time } else { 1.5 };
         let took = Instant::now();
         let rendered = match &backend {
-            Backend::Gpu(g) => g.lock().ok().and_then(|mut gpu| {
-                match gpu.render(&ids, w, h, t, r.intensity, r.palette) {
-                    Ok(b) => Some(b.to_vec()),
+            Backend::Gpu(g) => g.lock().ok().map(|mut gpu| {
+                match gpu.render(&chain, w, h, t, r.intensity, r.palette) {
+                    Ok(b) => b.to_vec(),
                     // A failed GPU render still shows a picture, from the CPU.
-                    Err(_) => crate::cpu::render(&ids, w, h, t, r.intensity, r.palette).ok(),
+                    Err(_) => crate::cpu::render(&chain, w, h, t, r.intensity, r.palette),
                 }
             }),
-            _ => cpu_renderer().lock().ok().and_then(|mut c| {
-                c.render(&ids, w, h, t, r.intensity, r.palette)
-                    .ok()
-                    .map(|b| b.to_vec())
-            }),
+            _ => cpu_renderer()
+                .lock()
+                .ok()
+                .map(|mut c| c.render(&chain, w, h, t, r.intensity, r.palette).to_vec()),
         };
         let Some(mut bgra) = rendered else {
             return Poll::Pending;

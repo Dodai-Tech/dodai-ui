@@ -116,7 +116,7 @@ impl Showcase {
                 .collect();
             let fxs: Vec<_> = catalog()
                 .iter()
-                .filter(|s| matches!(s.kind, Kind::PostFx))
+                .filter(|s| matches!(s.kind, Kind::Post))
                 .collect();
             let opt_label = |s: &dodai_shaders::ShaderInfo| {
                 format!(

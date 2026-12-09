@@ -2,10 +2,11 @@
 //! Lists the shaders whose picture does not change with time (a source that never moves, or an
 //! effect that does nothing over a still source).
 
-use dodai_shaders::{catalog, gpu::Gpu};
+use dodai_shaders::{catalog, gpu::Gpu, Chain};
 
 fn frame(gpu: &mut Gpu, chain: &[&str], t: f32, pal: &dodai_shaders::ShaderPalette) -> Vec<u8> {
-    gpu.render(chain, 160, 90, t, 1.0, pal).unwrap().to_vec()
+    let chain = Chain::new(chain).unwrap();
+    gpu.render(&chain, 160, 90, t, 1.0, pal).unwrap().to_vec()
 }
 
 fn main() {
