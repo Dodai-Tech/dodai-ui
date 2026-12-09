@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.3] - 2026-12-09
+### ✨ Features
+- Toolbar items with tooltips, toggles and rules (bevy ToolbarItem/docked, topcoat ToolbarItem/divider, gpui IconButton::tooltip); spec and catalog updated
+**Full Changelog**: https://github.com/Dodai-Tech/dodai-ui/compare/v0.2.2...v0.2.3
 ## [0.2.2] - 2026-12-08
 ### ✨ Features
 - every gpui chart section as a scene with axes, labels and legends; bevy, topcoat, iced, egui, dioxus and the design file draw them
