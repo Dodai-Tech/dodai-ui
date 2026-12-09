@@ -135,13 +135,6 @@ pub struct UiButton {
     pub crop: Option<dodai_core::Crop>,
 }
 
-/// The double tick a cut-corner crop draws on the far end of a button.
-#[derive(Component)]
-pub(crate) struct CropTick;
-/// One bar of a [`CropTick`].
-#[derive(Component)]
-pub(crate) struct CropBar;
-
 /// Panel / card.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
 #[require(Surface, Foreground)]
@@ -733,21 +726,6 @@ impl ButtonSpec {
                 ..default()
             },
             Children::spawn(SpawnWith(move |parent: &mut ChildSpawner| {
-                parent
-                    .spawn((
-                        CropTick,
-                        Node {
-                            position_type: PositionType::Absolute,
-                            display: Display::None,
-                            flex_direction: FlexDirection::Column,
-                            ..default()
-                        },
-                    ))
-                    .with_children(|t| {
-                        for _ in 0..2 {
-                            t.spawn((CropBar, Node::default(), BackgroundColor::default()));
-                        }
-                    });
                 #[cfg(feature = "icons")]
                 if let Some(i) = icon {
                     parent.spawn(crate::widgets::icon(i, 18));

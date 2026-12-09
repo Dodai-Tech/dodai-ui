@@ -21,6 +21,10 @@ import bevy_ui_render::ui_vertex_output::UiVertexOutput;
 // The busy shimmer's colour.
 @group(1) @binding(6) var<uniform> sheen: vec4<f32>;
 
+// x = 1 for a notch in the left edge, 2 for the right (0 = none), y = half its height px,
+// z = its depth px. Mirrors `dodai_bevy::surface::notch_distance`.
+@group(1) @binding(7) var<uniform> notch: vec4<f32>;
+
 const K: f32 = 0.70710678;
 
 fn scale() -> f32 {
@@ -53,8 +57,17 @@ fn vertex(
     return out;
 }
 
-// Signed distance into the outline (negative outside).
+// Signed distance into the outline (negative outside), with the edge notch bitten out.
 fn dist(p: vec2<f32>, size: vec2<f32>) -> f32 {
+    let d = body(p, size);
+    if notch.x < 0.5 { return d; }
+    let s = scale();
+    let c = vec2<f32>(select(size.x, 0.0, notch.x < 1.5), size.y * 0.5);
+    let q = abs(p - c) - vec2<f32>(notch.z, notch.y) * s;
+    return min(d, length(max(q, vec2<f32>(0.0))) + min(max(q.x, q.y), 0.0));
+}
+
+fn body(p: vec2<f32>, size: vec2<f32>) -> f32 {
     let c = min(params.y * scale(), min(size.x, size.y) / 3.0);
     var d = min(min(p.x, size.x - p.x), min(p.y, size.y - p.y));
     if params.z > 0.5 {

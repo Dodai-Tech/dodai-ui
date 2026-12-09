@@ -55,6 +55,10 @@ pub struct ChamferMaterial {
     /// The busy shimmer's colour (linear).
     #[uniform(6)]
     pub sheen: LinearRgba,
+    /// An open notch in one edge: `x` 1 left / 2 right (0 = none), `y` half its height px,
+    /// `z` its depth px.
+    #[uniform(7)]
+    pub notch: Vec4,
 }
 
 impl UiMaterial for ChamferMaterial {

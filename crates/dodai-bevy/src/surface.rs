@@ -313,6 +313,22 @@ fn finish(theme: &Theme, s: &Surface, paint: Paint) -> ResolvedSurface {
 }
 
 /// Signed distance (px, positive inside) from `(x, y)` to the edge of a
+/// `d` (a distance into the outline) with a notch of half-height `half` and depth `depth` bitten
+/// out of the left (`right == false`) or right edge at mid-height. Rust mirror of the notch in
+/// `shaders/chamfer.wesl`.
+pub fn notch_distance(
+    d: f32,
+    (x, y): (f32, f32),
+    (w, h): (f32, f32),
+    right: bool,
+    half: f32,
+    depth: f32,
+) -> f32 {
+    let cx = if right { w } else { 0.0 };
+    let (qx, qy) = ((x - cx).abs() - depth, (y - h / 2.0).abs() - half);
+    d.min(qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0))
+}
+
 /// `w`×`h` box with cuts of size `chamfer` at `corners`. Rust mirror of
 /// `shaders/chamfer.wesl`; used to test the shader maths against
 /// `Shape::outline`.
@@ -388,6 +404,7 @@ pub(crate) fn apply_surfaces(
         Option<&SurfaceFramed>,
         Ref<SurfaceShown>,
         Option<Ref<SurfaceShape>>,
+        Option<&crate::widgets::UiCutGap>,
     )>,
     (windows, ui_scale, mut last_scale): (
         Query<&Window, With<bevy::window::PrimaryWindow>>,
@@ -399,7 +416,9 @@ pub(crate) fn apply_surfaces(
     let scale = windows.single().map_or(1.0, Window::scale_factor) * ui_scale.map_or(1.0, |s| s.0);
     let theme_changed = theme.is_changed() || glass.is_changed() || *last_scale != scale;
     *last_scale = scale;
-    for (e, s, mut node, mut bg, mut bc, mat, shadow, crop, ug, framed, shown, shape) in &mut q {
+    for (e, s, mut node, mut bg, mut bc, mat, shadow, crop, ug, framed, shown, shape, cut_gap) in
+        &mut q
+    {
         let crop_changed = crop.as_ref().is_some_and(|c| c.is_changed());
         let glass_changed = ug.as_ref().is_some_and(|g| g.is_changed())
             || shape.as_ref().is_some_and(|g| g.is_changed());
@@ -413,7 +432,21 @@ pub(crate) fn apply_surfaces(
         }
         let (fill, border) = shown.colours();
         let s = Surface { fill, border, ..*s };
-        let mut r = resolve_cropped(&theme, &s, crop.and_then(|c| c.0));
+        let crop = crop.and_then(|c| c.0);
+        // The tick's gap is left open in the edge, as the other toolkits do.
+        let notch = match crop {
+            Some(dodai_core::ButtonCrop::CutTicked { tick, .. }) => {
+                let gap = cut_gap.map_or_else(|| theme.tick_gap(), |g| g.0);
+                let edge = match tick {
+                    dodai_core::CropEdge::Left => 1.0,
+                    dodai_core::CropEdge::Right => 2.0,
+                    _ => 0.0,
+                };
+                Vec4::new(edge, gap / 2.0, theme.spacing.md, 0.0)
+            }
+            _ => Vec4::ZERO,
+        };
+        let mut r = resolve_cropped(&theme, &s, crop);
         if let Some(o) = shape {
             r.paint = reshape(r.paint, &o);
         }
@@ -502,6 +535,7 @@ pub(crate) fn apply_surfaces(
                     shadow: hard.map_or(LinearRgba::NONE, |(c, _)| linear(c)),
                     shade: hard.map_or(Vec4::ZERO, |(_, (dx, dy))| Vec4::new(dx, dy, 0.0, 0.0)),
                     sheen: LinearRgba::NONE,
+                    notch,
                 };
                 let found = mat.is_some_and(|h| {
                     materials.get_mut(&h.0).is_some_and(|mut existing| {
@@ -640,6 +674,27 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_notch_opens_the_edge_at_mid_height_only() {
+        let (w, h) = (100.0, 40.0);
+        let at = |x: f32, y: f32| {
+            notch_distance(
+                x.min(w - x).min(y).min(h - y),
+                (x, y),
+                (w, h),
+                true,
+                3.0,
+                8.0,
+            )
+        };
+        // In the notch: outside the shape.
+        assert!(at(w - 2.0, h / 2.0) < 0.0);
+        // Same depth above the notch: still inside.
+        assert!(at(w - 2.0, 8.0) > 0.0);
+        // Deeper than the notch: inside.
+        assert!(at(w - 12.0, h / 2.0) > 0.0);
     }
 
     #[test]

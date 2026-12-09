@@ -437,56 +437,6 @@ fn tick_edge(c: &SurfaceCrop) -> Option<dodai_core::CropEdge> {
     }
 }
 
-/// Place and colour the double tick of every cut-corner button; hide it elsewhere.
-#[allow(clippy::type_complexity)]
-pub(crate) fn style_ticks(
-    theme: Res<DodaiTheme>,
-    buttons: Query<(&SurfaceCrop, &Foreground, &Children, Option<&UiCutGap>), With<UiButton>>,
-    mut ticks: Query<(&mut Node, &Children), (With<CropTick>, Without<CropBar>)>,
-    mut bars: Query<(&mut Node, &mut BackgroundColor), (With<CropBar>, Without<CropTick>)>,
-) {
-    let bar = theme.shape.border_width.max(1.0);
-    for (crop, fg, kids, own_gap) in &buttons {
-        let gap = own_gap.map_or_else(|| theme.tick_gap(), |g| g.0);
-        for kid in kids.iter() {
-            let Ok((mut n, bar_ids)) = ticks.get_mut(kid) else {
-                continue;
-            };
-            let edge = tick_edge(crop);
-            upd(
-                &mut n.display,
-                if edge.is_some() {
-                    Display::Flex
-                } else {
-                    Display::None
-                },
-            );
-            let (l, r) = match edge {
-                Some(dodai_core::CropEdge::Left) => (Val::Px(0.0), Val::Auto),
-                _ => (Val::Auto, Val::Px(0.0)),
-            };
-            upd(&mut n.left, l);
-            upd(&mut n.right, r);
-            upd(&mut n.top, Val::Percent(50.0));
-            upd(&mut n.margin.top, Val::Px(-(bar + gap / 2.0)));
-            upd(&mut n.width, Val::Px(theme.spacing.md));
-            upd(&mut n.row_gap, Val::Px(gap));
-            for b in bar_ids.iter() {
-                if let Ok((mut bn, mut bg)) = bars.get_mut(b) {
-                    upd(&mut bn.height, Val::Px(bar));
-                    set_bg(&mut bg, color(fg.0));
-                }
-            }
-        }
-    }
-}
-
-fn set_bg(slot: &mut BackgroundColor, v: Color) {
-    if slot.0 != v {
-        slot.0 = v;
-    }
-}
-
 pub(crate) fn style_panels(
     theme: Res<DodaiTheme>,
     mut q: Query<(&UiPanel, &mut Surface, &mut Node, &mut Foreground)>,
