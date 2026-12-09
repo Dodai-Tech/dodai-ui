@@ -44,7 +44,7 @@ rust-version = "1.85"
 
 [workspace.dependencies]
 # pixshade (github.com/FusumaLabs/pixshade): the shaders, their GPU and CPU runners and the light solver, shared with Fusuma.
-pixshade = { version = "0.3.0", features = ["gpu"] }
+pixshade = { version = "0.4.0", features = ["gpu"] }
 # TUI
 ratatui   = "0.30"
 crossterm = "0.29"
