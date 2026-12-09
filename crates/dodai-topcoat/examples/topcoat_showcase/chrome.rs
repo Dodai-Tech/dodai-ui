@@ -287,7 +287,8 @@ pub fn app(m: &mut Showcase) -> String {
         theme: &theme,
         surface: m.surface(),
     };
-    let css = dodai_topcoat::multi_theme_stylesheet(std::slice::from_ref(&theme));
+    let css = dodai_topcoat::multi_theme_stylesheet(std::slice::from_ref(&theme))
+        + &dodai_topcoat::popup_css(&theme, cx.resolved_surface());
     let backdrop = dodai_topcoat::root_style(&theme);
     let wallpaper = if m.wallpaper() {
         format!(

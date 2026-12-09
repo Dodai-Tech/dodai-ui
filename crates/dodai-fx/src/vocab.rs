@@ -710,6 +710,50 @@ impl Default for SurfaceTuning {
     }
 }
 
+/// How see-through a surface is: the one choice between a solid fill, plain transparency and
+/// frosted glass. Set it with [`Surface::translucency`] or the shortcuts [`Surface::solid`],
+/// [`Surface::translucent`] and [`Surface::frosted`].
+///
+/// ```
+/// use dodai_fx::{Surface, Translucency};
+/// assert_eq!(Surface::translucent(0.6), Surface::new().translucency(Translucency::Clear(0.6)));
+/// assert_eq!(Translucency::from_amounts(0.0, 1.0), Translucency::Solid);
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Translucency {
+    /// The fill as designed: no transparency, no blur.
+    Solid,
+    /// Plain transparency: the fill is `0.0..=1.0` opaque (`1.0` = solid), nothing is blurred.
+    Clear(f32),
+    /// Frosted glass at `0.0..=1.0`: a see-through fill over a blurred backdrop.
+    Frosted(f32),
+}
+
+impl Translucency {
+    /// The choice that a `frost` amount and a fill `opacity` add up to.
+    pub fn from_amounts(frost: f32, opacity: f32) -> Self {
+        if frost > 0.0 {
+            Self::Frosted(frost)
+        } else if opacity < 1.0 {
+            Self::Clear(opacity)
+        } else {
+            Self::Solid
+        }
+    }
+    /// The `(frost, opacity)` this choice means.
+    pub fn amounts(self) -> (f32, f32) {
+        match self {
+            Self::Solid => (0.0, 1.0),
+            Self::Clear(o) => (0.0, o.clamp(0.0, 1.0)),
+            Self::Frosted(a) => (a.clamp(0.0, 1.0), 1.0),
+        }
+    }
+    /// Whether a blurred backdrop goes under the fill.
+    pub fn blurs(self) -> bool {
+        self.amounts().0 > 0.0
+    }
+}
+
 /// A per-component override of the app-wide surface, set with a component's
 /// `.surface(..)` method.
 ///
@@ -804,6 +848,29 @@ impl Surface {
     /// blurred backdrop. Chain more effects onto it: `Surface::frosted().glitch(0.6)`.
     pub const fn frosted() -> Self {
         Self::INHERIT.frost(1.0)
+    }
+    /// A solid fill, whatever the design or the app-wide mix would do: no transparency, no blur.
+    pub const fn solid() -> Self {
+        Self::INHERIT.frost(0.0).opacity(1.0)
+    }
+    /// Plain transparency without blur: the fill is `opacity` opaque (`0.0..=1.0`).
+    pub const fn translucent(opacity: f32) -> Self {
+        Self::INHERIT.frost(0.0).opacity(opacity)
+    }
+    /// Set solid, clear or frosted in one go (see [`Translucency`]).
+    pub fn translucency(self, t: Translucency) -> Self {
+        let (frost, opacity) = t.amounts();
+        self.frost(frost).opacity(opacity)
+    }
+    /// What this override says about transparency, when it says anything.
+    pub fn translucency_value(&self) -> Option<Translucency> {
+        match (self.frost, self.opacity) {
+            (None, None) => None,
+            (f, o) => Some(Translucency::from_amounts(
+                f.unwrap_or(0.0),
+                o.unwrap_or(1.0),
+            )),
+        }
     }
     /// Frosted glass at `amount` (`0.0..=1.0`).
     pub const fn frosted_by(amount: f32) -> Self {
@@ -1323,5 +1390,35 @@ mod surface_api_tests {
             ..ResolvedSurface::NONE
         };
         assert_eq!(Surface::from(fx).apply(busy), fx);
+    }
+}
+
+#[cfg(test)]
+mod translucency_tests {
+    use super::*;
+
+    #[test]
+    fn solid_clear_and_frosted_are_three_distinct_looks() {
+        let solid = Surface::solid();
+        assert_eq!(solid.translucency_value(), Some(Translucency::Solid));
+        let clear = Surface::translucent(0.5);
+        assert_eq!(clear.translucency_value(), Some(Translucency::Clear(0.5)));
+        assert!(!clear.translucency_value().unwrap().blurs());
+        let frosted = Surface::frosted_by(0.7);
+        assert_eq!(
+            frosted.translucency_value(),
+            Some(Translucency::Frosted(0.7))
+        );
+        assert!(frosted.translucency_value().unwrap().blurs());
+        // Nothing set says nothing; a later choice replaces an earlier one.
+        assert_eq!(Surface::new().translucency_value(), None);
+        let swapped = Surface::frosted().translucency(Translucency::Clear(0.3));
+        assert_eq!(swapped.translucency_value(), Some(Translucency::Clear(0.3)));
+        // Solid beats the app-wide frost: both fields are set.
+        let mix = ResolvedSurface {
+            frost: 1.0,
+            ..ResolvedSurface::NONE
+        };
+        assert_eq!(solid.over(mix).frost, 0.0);
     }
 }

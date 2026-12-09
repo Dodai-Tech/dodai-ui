@@ -489,17 +489,10 @@ pub fn theme_vars(t: &Theme) -> String {
         },
     );
     v("clip", clip_path(&t.shape));
-    // The blur under a floating panel (menus, dropdowns, pickers): a see-through fill shows the
-    // page through unreadably without it.
-    let g = dodai_core::Glass::new(t, dodai_core::SurfaceClass::Panel, 1.0, 1.0);
-    v(
-        "popup-blur",
-        if g.blur > 0.0 {
-            format!("blur({}px) saturate({})", g.blur, g.saturation)
-        } else {
-            "none".into()
-        },
-    );
+    // A floating panel (menu, dropdown, picker) is opaque until the app's surface mix gives it
+    // glass ([`popup_css`]).
+    v("popup-blur", "none".into());
+    v("popup-bg", p.surface_raised.with_alpha(1.0).to_css());
     v(
         "clip-sm",
         clip_path(&with_chamfer(&t.shape, t.shape.chamfer.min(6.0))),
@@ -1158,6 +1151,29 @@ pub fn root_style(t: &Theme) -> String {
     })
 }
 
+/// The floating panels' glass under the app-wide mix `active`, as a `:root:root{..}` rule that
+/// beats the theme's own variables: with frost the fill is the design's glass fill over a
+/// blurred backdrop (`--dodai-popup-blur`, `--dodai-popup-bg`); without it the panel stays
+/// opaque and unblurred. Put it after the theme stylesheet.
+pub fn popup_css(t: &Theme, active: dodai_core::ResolvedSurface) -> String {
+    let g = dodai_core::surface_glass(
+        t,
+        dodai_core::SurfaceClass::Panel,
+        &dodai_core::Surface::INHERIT,
+        active,
+    );
+    if !g.frosted() {
+        return String::new();
+    }
+    let fill = t.palette.surface_raised;
+    format!(
+        ":root:root{{--dodai-popup-blur:blur({}px) saturate({});--dodai-popup-bg:{}}}",
+        g.blur * g.amount,
+        1.0 + (g.saturation - 1.0) * g.amount,
+        g.color(fill).to_css()
+    )
+}
+
 /// The theme's canvas mesh (see [`dodai_core::mesh_pixels`]) as a CSS `background-image` value of
 /// radial gradients, stretched over the element like the picture the native toolkits stretch
 /// over the window. `None` for a design with a flat canvas.
@@ -1768,6 +1784,19 @@ console.log(log.join(','));
             );
         }
         assert!(COMPONENTS_CSS.contains(".dodai-glass{"));
+    }
+
+    #[test]
+    fn floating_panels_are_opaque_until_the_mix_frosts_them() {
+        let t = themes::all().into_iter().next().unwrap();
+        assert!(theme_vars(&t).contains("--dodai-popup-blur:none;"));
+        assert!(popup_css(&t, dodai_core::ResolvedSurface::NONE).is_empty());
+        let frost = dodai_core::ResolvedSurface {
+            frost: 1.0,
+            ..dodai_core::ResolvedSurface::NONE
+        };
+        let css = popup_css(&t, frost);
+        assert!(css.contains("--dodai-popup-blur:blur(") && css.contains("--dodai-popup-bg:"));
     }
 
     #[test]

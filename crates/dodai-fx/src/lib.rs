@@ -35,7 +35,7 @@ pub use geom::{poly_span, row_span};
 pub use svg::{surface_svg, SvgPainter};
 pub use vocab::{
     EffectSet, PressStyle, ResolvedSurface, Surface, SurfaceClass, SurfaceTargets, SurfaceTuning,
-    Texture,
+    Texture, Translucency,
 };
 
 /// Smallest side (px) of a surface that gets a texture or effect.
