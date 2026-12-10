@@ -8,6 +8,7 @@ use dodai_core::{Theme, ThemeSwitcher};
 /// so it works in any renderer (no access to `<html>` needed).
 pub fn scoped_stylesheet(themes: &[Theme]) -> String {
     let css = dodai_topcoat::multi_theme_stylesheet(themes)
+        .replace(":root:root", ".dodai-root.dodai-root")
         .replace(":root[data-theme=", ".dodai-root[data-theme=")
         .replacen(":root{", ".dodai-root{", 1);
     format!(

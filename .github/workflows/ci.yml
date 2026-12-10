@@ -314,6 +314,8 @@ jobs:
       - uses: actions/checkout@v7
       # test_versioning reads `cargo metadata`.
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt # dodai-gen --check formats what it generates
       - uses: hustcer/setup-nu@v3
         with:
           version: "*"
