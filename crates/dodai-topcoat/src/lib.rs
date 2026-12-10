@@ -451,12 +451,13 @@ pub fn theme_vars(t: &Theme) -> String {
         .to_string(),
     );
     v("tracking", format!("{}em", ty.label_tracking));
-    v(
-        "motion-duration",
-        format!("{}ms", t.motion.duration.as_millis()),
-    );
+    // How a value travels to a new state, the way the other toolkits' glide does: eased over the
+    // duration, or the personality's spring. `--dodai-motion` is the pair a `transition` takes.
+    let (secs, ease) = t.motion.css_transition();
+    v("motion-duration", format!("{}ms", (secs * 1000.0).round()));
     v("motion-delay", format!("{}ms", t.motion.delay.as_millis()));
-    v("motion-easing", t.motion.easing.to_css());
+    v("motion-easing", ease.clone());
+    v("motion", format!("{}ms {ease}", (secs * 1000.0).round()));
     v(
         "scanlines",
         if t.effects.scanlines { "1" } else { "0" }.to_string(),
@@ -530,12 +531,15 @@ pub fn theme_vars(t: &Theme) -> String {
             "0px".into()
         },
     );
+    // Designs that sink into a hard shadow move that way; every other design lifts on hover by
+    // the personality's HoverLift pose, as the gpui buttons do.
     v(
         "btn-sink-y",
         if hard {
             format!("{hy}px")
         } else {
-            "0px".into()
+            let lift = dodai_core::motion::Reactive::HoverLift.target(t.motion.personality);
+            format!("{}px", lift.dy)
         },
     );
     v("hard-x", format!("{hx}px"));
@@ -1393,6 +1397,61 @@ mod tests {
             }
         }
         assert!(missing.is_empty(), "undefined vars: {missing:?}");
+    }
+
+    #[test]
+    fn buttons_lift_on_hover_by_the_personality_unless_the_design_sinks() {
+        let get = |id: &str| {
+            let t = dodai_core::themes::all()
+                .into_iter()
+                .find(|t| t.meta.id == id)
+                .unwrap();
+            let css = theme_vars(&t);
+            css.split("--dodai-btn-sink-y:")
+                .nth(1)
+                .unwrap()
+                .split(';')
+                .next()
+                .unwrap()
+                .to_string()
+        };
+        assert_eq!(get("dodai-dark"), "-2px"); // smooth
+        assert_eq!(get("cyberpunk"), "-1.6px"); // snappy: 0.8 of the lift
+        assert!(get("neobrutalism").starts_with(|c: char| c.is_ascii_digit())); // sinks
+    }
+
+    #[test]
+    fn hover_transitions_travel_the_way_the_design_moves() {
+        // No component hardcodes how long a state change takes: it is the design's motion.
+        for part in COMPONENTS_CSS.split("transition:").skip(1) {
+            let decl = part.split([';', '}']).next().unwrap_or_default();
+            for hard in [".08s", ".12s", ".15s"] {
+                assert!(
+                    !decl.contains(hard),
+                    "hardcoded {hard} in transition:{decl}"
+                );
+            }
+        }
+        // And designs differ: Material eases 300 ms, Dodai springs.
+        let pick = |id: &str| {
+            let t = dodai_core::themes::all()
+                .into_iter()
+                .find(|t| t.meta.id == id)
+                .unwrap();
+            theme_vars(&t)
+        };
+        let (m, d) = (pick("material-dark"), pick("dodai-dark"));
+        let var = |css: &str| {
+            css.split("--dodai-motion:")
+                .nth(1)
+                .unwrap()
+                .split(';')
+                .next()
+                .unwrap()
+                .to_string()
+        };
+        assert!(var(&m).starts_with("300ms cubic-bezier("), "{}", var(&m));
+        assert!(var(&d).contains("linear("), "{}", var(&d));
     }
 
     fn light(radius: f32) -> Theme {

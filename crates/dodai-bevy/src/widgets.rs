@@ -332,6 +332,10 @@ pub struct ThumbGlide {
     pub(crate) to: f32,
     pub(crate) at: f32,
     pub(crate) started: bool,
+    /// Where the current run began, how long it has run (s) and the target it heads for.
+    pub(crate) from: f32,
+    pub(crate) age: f32,
+    pub(crate) goal: f32,
 }
 
 /// A raised button: the design's elevated tokens (the `Secondary` look where it does not lift).

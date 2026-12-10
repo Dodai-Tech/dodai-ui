@@ -642,6 +642,7 @@ pub(crate) fn style_toggles(
                         if !g.started {
                             g.started = true;
                             g.at = left;
+                            g.goal = left;
                             upd(&mut n.left, Val::Px(left));
                         }
                     }
@@ -694,6 +695,32 @@ pub(crate) fn style_toggles(
     }
 }
 
+/// Where a switch thumb is `age` seconds after leaving `from` for `to`, and whether it has
+/// arrived: eased over the design's duration, or on its personality's spring, like gpui's.
+pub(crate) fn thumb_at(
+    m: &dodai_core::motion::Motion,
+    from: f32,
+    to: f32,
+    age: f32,
+) -> (f32, bool) {
+    use dodai_core::motion::Travel;
+    let (k, done) = match m.travel {
+        Travel::Spring => {
+            let (x, v) = m.spring().at(age, 0.0, 0.0, 1.0);
+            (x, (x - 1.0).abs() < 1e-3 && v.abs() < 1e-2)
+        }
+        Travel::Eased => {
+            let dur = m.duration.as_secs_f32();
+            if dur <= 0.0 {
+                (1.0, true)
+            } else {
+                (m.eased(age / dur), age >= dur)
+            }
+        }
+    };
+    (from + (to - from) * k, done)
+}
+
 /// Moves each switch thumb towards its end of the track the way the toggle's `animation` says.
 pub(crate) fn glide_thumbs(
     theme: Res<DodaiTheme>,
@@ -709,17 +736,19 @@ pub(crate) fn glide_thumbs(
         let (look, own) = owners.get(owner.parent()).unwrap_or((None, None));
         let motion = own.and_then(|m| m.0).unwrap_or(theme.motion);
         let snap = matches!(look.and_then(|l| l.animation), Some(M::Glitch | M::Lift));
-        let dur = motion.duration.as_secs_f32().max(0.001);
-        let step = (time.delta_secs() / dur) * (g.to - g.at).abs().max(8.0);
-        let next = if snap || (g.to - g.at).abs() <= step {
-            g.to
-        } else if g.to > g.at {
-            g.at + step
+        if g.goal != g.to {
+            g.from = g.at;
+            g.age = 0.0;
+            g.goal = g.to;
+        }
+        g.age += time.delta_secs();
+        let (next, done) = if snap {
+            (g.to, true)
         } else {
-            g.at - step
+            thumb_at(&motion, g.from, g.to, g.age)
         };
-        g.at = next;
-        n.left = Val::Px(next);
+        g.at = if done { g.to } else { next };
+        n.left = Val::Px(g.at);
     }
 }
 
@@ -1562,6 +1591,29 @@ mod vertical_slider_tests {
             .unwrap()
             .clone();
         (fill, thumb)
+    }
+
+    #[test]
+    fn a_switch_thumb_travels_the_way_the_design_moves() {
+        use dodai_core::motion::{Easing, Motion, Travel};
+        use std::time::Duration;
+        let eased = Motion::new(Duration::from_millis(200), Easing::EaseOut);
+        let (x0, d0) = thumb_at(&eased, 2.0, 22.0, 0.0);
+        let (x1, d1) = thumb_at(&eased, 2.0, 22.0, 0.1);
+        let (x2, d2) = thumb_at(&eased, 2.0, 22.0, 0.2);
+        // Ease-out is past the linear half at half the time, and lands exactly.
+        assert!((x0 - 2.0).abs() < 1e-4 && !d0);
+        assert!(x1 > 12.0 && !d1, "{x1}");
+        assert!((x2 - 22.0).abs() < 1e-3 && d2);
+        // A spring design overshoots on the way and settles.
+        let spring = Motion::default()
+            .personality(dodai_core::motion::Personality::Playful)
+            .travel(Travel::Spring);
+        let past = (0..200).any(|i| thumb_at(&spring, 2.0, 22.0, i as f32 / 100.0).0 > 22.0);
+        assert!(past);
+        assert!(thumb_at(&spring, 2.0, 22.0, 3.0).1);
+        // Going back works the same way.
+        assert!((thumb_at(&eased, 22.0, 2.0, 0.2).0 - 2.0).abs() < 1e-3);
     }
 
     #[test]

@@ -3,8 +3,6 @@
 
 #![allow(clippy::type_complexity)]
 
-use std::time::Duration;
-
 use bevy::ecs::spawn::SpawnWith;
 use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
 use bevy::prelude::*;
@@ -387,16 +385,31 @@ pub(crate) fn entry_start(
     }
 }
 
-const ENTRY_DEFAULT: Duration = Duration::from_millis(220);
+/// `(opacity, dx, dy)` of an entry `t` seconds in: the set's own durations (or the motion's) on
+/// the motion's easing, as gpui plays it.
+pub(crate) fn entry_pose(set: EntrySet, m: &Motion, t: f32) -> (f32, f32, f32) {
+    let total = set.duration(m.duration).as_secs_f32().max(1e-3);
+    set.frame(m.eased((t / total).clamp(0.0, 1.0)), m.duration)
+}
 
-pub(crate) fn entry_step(time: Res<Time>, mut q: Query<(&mut EntryAnim, &mut UiTransform)>) {
-    for (mut a, mut tf) in &mut q {
-        let total = a.set.duration(ENTRY_DEFAULT).as_secs_f32();
+pub(crate) fn entry_step(
+    time: Res<Time>,
+    theme: Res<crate::DodaiTheme>,
+    chain: Query<(
+        Option<&crate::pace::UiMotion>,
+        Option<&crate::pace::UiAnimation>,
+        Option<&ChildOf>,
+    )>,
+    mut q: Query<(Entity, &mut EntryAnim, &mut UiTransform)>,
+) {
+    for (e, mut a, mut tf) in &mut q {
+        let m = crate::pace::motion_of(e, &chain, theme.motion);
+        let total = a.set.duration(m.duration).as_secs_f32();
         if a.t >= total {
             continue;
         }
         a.t = (a.t + time.delta_secs()).min(total);
-        let (_, dx, dy) = a.set.frame(a.t.max(0.0) / total, ENTRY_DEFAULT);
+        let (_, dx, dy) = entry_pose(a.set, &m, a.t.max(0.0));
         tf.translation = Val2::px(dx, dy);
     }
 }
@@ -515,6 +528,7 @@ pub(crate) fn add(app: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
 
     #[test]
     fn follow_prefers_the_hovered_item() {
@@ -571,6 +585,24 @@ mod tests {
             app.world().get::<UiSelectGroup>(t).unwrap().selected,
             Some(2)
         );
+    }
+
+    #[test]
+    fn an_entry_runs_on_the_designs_duration_and_easing() {
+        use dodai_core::motion::{Easing, EntryKind};
+        let set = EntrySet::of(EntryKind::Rise);
+        let m = Motion::new(Duration::from_millis(400), Easing::Linear);
+        let at = |m: &Motion, t| entry_pose(set, m, t).2;
+        assert!((at(&m, 0.0) - 14.0).abs() < 1e-4);
+        // Linear, half way through the design's 400 ms: half the rise is left.
+        assert!((at(&m, 0.2) - 7.0).abs() < 1e-3);
+        assert!(at(&m, 0.4).abs() < 1e-4);
+        // A slower design is still part-way where a faster one has landed.
+        let quick = Motion::new(Duration::from_millis(100), Easing::Linear);
+        assert!(at(&quick, 0.2).abs() < 1e-4 && at(&m, 0.2) > 1.0);
+        // An easing that starts fast has risen further than a linear one at the same moment.
+        let out = Motion::new(Duration::from_millis(400), Easing::EaseOut);
+        assert!(at(&out, 0.1) < at(&m, 0.1));
     }
 
     #[test]

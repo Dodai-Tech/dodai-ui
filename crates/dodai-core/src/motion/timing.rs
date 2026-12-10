@@ -251,6 +251,38 @@ impl Motion {
     pub fn spring(&self) -> crate::motion::Spring {
         self.personality.spring().faster(self.pace)
     }
+    /// What a CSS `transition` needs to travel like this motion: seconds, and the
+    /// `transition-timing-function`. Eased travel is the duration on the easing; spring travel
+    /// is the spring's step response, sampled into `linear(..)` over the time it takes to
+    /// settle (so a web toolkit moves a value the way [`Glide`](crate::motion::Glide) does).
+    pub fn css_transition(&self) -> (f32, String) {
+        match self.travel {
+            crate::motion::Travel::Eased => (self.duration.as_secs_f32(), self.easing.to_css()),
+            crate::motion::Travel::Spring => {
+                let s = self.spring();
+                let step = 1.0 / 120.0;
+                let mut settle = step;
+                let mut t = 0.0;
+                while t < 3.0 {
+                    if (s.at(t, 0.0, 0.0, 1.0).0 - 1.0).abs() > 0.002 {
+                        settle = t + step;
+                    }
+                    t += step;
+                }
+                let n = |v: f32| {
+                    let s = format!("{v:.3}");
+                    s.trim_end_matches('0').trim_end_matches('.').to_string()
+                };
+                let pts: Vec<String> = (0..=24)
+                    .map(|i| match i {
+                        24 => "1".to_string(),
+                        _ => n(s.at(settle * i as f32 / 24.0, 0.0, 0.0, 1.0).0),
+                    })
+                    .collect();
+                (settle, format!("linear({})", pts.join(", ")))
+            }
+        }
+    }
     /// The same motion landing at once: no duration, delay or entry, eased travel.
     pub fn instant(self) -> Self {
         Self {
@@ -302,5 +334,46 @@ impl Playback {
             Playback::Once => since.min(cycle.max(0.0)) * scale,
             Playback::Stopped => 0.5 * base,
         }
+    }
+}
+
+#[cfg(test)]
+mod css_transition_tests {
+    use super::*;
+    use crate::motion::{Easing, Travel};
+
+    #[test]
+    fn eased_travel_is_the_duration_on_the_easing() {
+        let m = Motion::new(
+            Duration::from_millis(300),
+            Easing::CubicBezier(0.2, 0.0, 0.0, 1.0),
+        );
+        let (secs, css) = m.css_transition();
+        assert!((secs - 0.3).abs() < 1e-6);
+        assert_eq!(css, "cubic-bezier(0.2, 0, 0, 1)");
+    }
+
+    #[test]
+    fn spring_travel_is_the_springs_step_response_over_its_settle_time() {
+        let m = Motion::default().travel(Travel::Spring);
+        let (secs, css) = m.css_transition();
+        assert!(secs > 0.1 && secs < 2.0, "settles in {secs}s");
+        assert!(css.starts_with("linear(0, "), "{css}");
+        assert!(css.ends_with(", 1)"), "{css}");
+        // A faster pace settles sooner.
+        let (fast, _) = m.speed(2.0).css_transition();
+        assert!(fast < secs);
+        // A bouncy personality overshoots 1 on the way.
+        let bouncy = Motion::default()
+            .personality(crate::motion::Personality::Playful)
+            .travel(Travel::Spring);
+        let (_, css) = bouncy.css_transition();
+        assert!(
+            css.split(", ").any(|p| p
+                .trim_start_matches("linear(")
+                .parse::<f32>()
+                .is_ok_and(|v| v > 1.0)),
+            "{css}"
+        );
     }
 }
