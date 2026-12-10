@@ -100,6 +100,24 @@ impl SurfaceShown {
     }
 }
 
+/// How long a colour change runs and its progress curve: the design's easing, or its spring's
+/// step response over its settle time (held within `0..=1`: a colour does not overshoot).
+pub(crate) fn colour_curve(m: &dodai_core::motion::Motion) -> (f32, impl Fn(f32) -> f32 + '_) {
+    let spring = matches!(m.travel, dodai_core::motion::Travel::Spring);
+    let dur = if spring {
+        m.spring().settle_time(0.0, 0.0, 1.0, 0.002).max(1e-3)
+    } else {
+        m.duration.as_secs_f32()
+    };
+    (dur, move |t: f32| {
+        if spring {
+            m.spring().at(t * dur, 0.0, 0.0, 1.0).0.clamp(0.0, 1.0)
+        } else {
+            m.eased(t)
+        }
+    })
+}
+
 /// Glides every [`Surface`]'s shown colours towards its colours.
 pub(crate) fn smooth_surfaces(
     theme: Res<DodaiTheme>,
@@ -114,12 +132,12 @@ pub(crate) fn smooth_surfaces(
     let dt = time.delta_secs();
     for (e, s, mut shown) in &mut q {
         let m = crate::pace::motion_of(e, &chain, theme.motion);
-        let dur = m.duration.as_secs_f32();
         if s.is_changed() || !shown.started {
             shown.retarget(s.fill, s.border);
         }
         if shown.t < 1.0 {
-            shown.step(dt, dur, |t| m.eased(t));
+            let (dur, curve) = colour_curve(&m);
+            shown.step(dt, dur, curve);
         }
     }
 }
@@ -604,6 +622,20 @@ fn set(slot: &mut Color, v: Color) {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_colour_change_follows_the_designs_travel() {
+        use dodai_core::motion::{Easing, Motion, Personality, Travel};
+        let eased = Motion::new(std::time::Duration::from_millis(200), Easing::Linear);
+        let (d, f) = colour_curve(&eased);
+        assert!((d - 0.2).abs() < 1e-5 && (f(0.5) - 0.5).abs() < 1e-5);
+        let spring = Motion::default()
+            .personality(Personality::Playful)
+            .travel(Travel::Spring);
+        let (d, f) = colour_curve(&spring);
+        assert!(d > 0.0 && f(0.0).abs() < 1e-4 && (f(1.0) - 1.0).abs() < 0.01);
+        assert!((0..=100).all(|i| (0.0..=1.0).contains(&f(i as f32 / 100.0))));
+    }
     use super::*;
     use crate::testing::{rounded_light, square_theme};
     use dodai_core::themes;

@@ -5,7 +5,7 @@ pace) drives every toolkit. gpui is the reference; bevy and topcoat follow it.
 
 | Behaviour | gpui | bevy | topcoat |
 |---|---|---|---|
-| State change (hover, press, selection colours) | `motion::smooth`: eased or spring by `travel`, paced | `smooth_surfaces`: eased over the duration (spring travel not yet followed) | CSS `transition` on `--dodai-motion`: `Motion::css_transition`, a spring becomes a sampled `linear()` |
+| State change (hover, press, selection colours) | `motion::smooth`: eased or spring by `travel`, paced | `colour_curve`: eased, or the spring step response (no overshoot) | CSS `transition` on `--dodai-motion`: `Motion::css_transition`, a spring becomes a sampled `linear()` |
 | Switch thumb | `smooth_with` | `thumb_at`: eased or spring, as gpui | CSS transition (same var) |
 | Hover lift | `Reactive::HoverLift` pose by personality (not on sink designs) | none | `--dodai-btn-sink-y` = the same pose (buttons) |
 | Press squash, select pop, focus glow | `Reactive::*` | none | none |
@@ -16,5 +16,5 @@ pace) drives every toolkit. gpui is the reference; bevy and topcoat follow it.
 The showcase loops match: easing demos 2.8 s with the end held half of it, physics lanes 2.6 s,
 one-shot mixins rest 0.9 s (`plot::cycle`, `plot::clip_time`, `MIXIN_REST`).
 
-Open: bevy surface colours on spring travel, bevy entry opacity, the reactive mixins and
+Open: bevy entry opacity, the reactive mixins and
 reduced motion in bevy, entry animation in topcoat.
