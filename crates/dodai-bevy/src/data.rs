@@ -919,6 +919,7 @@ pub(crate) fn snap_stack_pages(
 pub(crate) fn page_in(
     time: Res<Time>,
     theme: Res<crate::theme::DodaiTheme>,
+    still: Res<crate::pace::ReduceMotion>,
     chain: Query<(
         Option<&crate::pace::UiMotion>,
         Option<&crate::pace::UiAnimation>,
@@ -928,7 +929,7 @@ pub(crate) fn page_in(
     mut commands: Commands,
 ) {
     for (e, mut p, mut tf) in &mut pages {
-        let m = crate::pace::motion_of(e, &chain, theme.motion);
+        let m = still.apply(crate::pace::motion_of(e, &chain, theme.motion));
         let dur = m.duration.as_secs_f32();
         p.t = if dur <= 0.0 {
             1.0

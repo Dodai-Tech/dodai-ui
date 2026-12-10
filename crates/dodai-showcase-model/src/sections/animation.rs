@@ -2,7 +2,7 @@
 //! one-shot mixins. Every demo loops on its own (no play buttons): the sections are
 //! [`animated`](Section::animated), so the toolkit redraws them every frame.
 
-use dodai_core::motion::{rubber_band, Bounce, Decay, Easing, Personality, Shake};
+use dodai_core::motion::{rubber_band, Bounce, Decay, Easing, EntryKind, Personality, Pose, Shake};
 
 use crate::b::*;
 use crate::catalog::{Ctx, Section};
@@ -20,6 +20,22 @@ struct Ease {
     easing: Easing,
     text: &'static str,
 }
+
+/// The entry each easing section plays on its card, as in the gpui showcase.
+const KINDS: [EntryKind; 12] = [
+    EntryKind::Fade,
+    EntryKind::Rise,
+    EntryKind::Drop,
+    EntryKind::SlideLeft,
+    EntryKind::SlideRight,
+    EntryKind::Rise,
+    EntryKind::Rise,
+    EntryKind::Rise,
+    EntryKind::Drop,
+    EntryKind::Drop,
+    EntryKind::SlideLeft,
+    EntryKind::SlideRight,
+];
 
 const EASINGS: [Ease; 12] = [
     Ease {
@@ -151,10 +167,28 @@ fn ease(c: &Ctx, i: usize) -> Node {
     row(vec![
         Node::Plot(plot::easing_at(c.theme, e.easing, 200.0, Some(p))),
         col(vec![
+            Node::Plot(entry_chip(c.theme, i, p)),
             Node::Plot(plot::track(c.theme, 220.0, 34.0, e.easing.apply(p))),
             muted(format!("{}{curve}", e.text)),
         ]),
     ])
+}
+
+/// The card entering as section `i` says, `p` of the way through its easing: its opacity and
+/// offset, on the same loop as the curve beside it.
+fn entry_chip(theme: &dodai_core::Theme, i: usize, p: f32) -> plot::Plot {
+    let (opacity, dx, dy) = KINDS[i].frame(EASINGS[i].easing.apply(p).clamp(0.0, 1.0));
+    plot::pose_chip(
+        theme,
+        220.0,
+        110.0,
+        Pose {
+            opacity,
+            dx,
+            dy,
+            ..Pose::IDENTITY
+        },
+    )
 }
 
 fn physics(c: &Ctx) -> Node {
@@ -234,4 +268,18 @@ fn physics(c: &Ctx) -> Node {
             1.0,
         ),
     ])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_easing_section_plays_its_entry_on_a_card() {
+        let t = dodai_core::themes::all().remove(0);
+        // Rise starts below and transparent, then lands where the plain chip sits.
+        let (start, end) = (entry_chip(&t, 1, 0.0), entry_chip(&t, 1, 1.0));
+        assert_ne!(start.lines, end.lines);
+        assert_eq!(KINDS.len(), EASINGS.len());
+    }
 }

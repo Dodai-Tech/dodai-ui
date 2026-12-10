@@ -88,6 +88,7 @@ impl Plugin for DodaiUiPlugin {
                 .in_set(DodaiSet),
         )
         .init_resource::<FocusedInput>()
+        .init_resource::<crate::pace::ReduceMotion>()
         .init_resource::<crate::plot::PlotImages>()
         .add_systems(
             Update,
@@ -199,6 +200,7 @@ impl Plugin for DodaiUiPlugin {
                     style_text,
                     crate::glass::sync_backdrop,
                     crate::surface::smooth_surfaces,
+                    crate::systems::lift_buttons,
                     apply_surfaces,
                     crate::shimmer::animate_shimmer,
                     sync_clear_color,

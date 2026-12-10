@@ -395,6 +395,7 @@ pub(crate) fn entry_pose(set: EntrySet, m: &Motion, t: f32) -> (f32, f32, f32) {
 pub(crate) fn entry_step(
     time: Res<Time>,
     theme: Res<crate::DodaiTheme>,
+    still: Res<crate::pace::ReduceMotion>,
     chain: Query<(
         Option<&crate::pace::UiMotion>,
         Option<&crate::pace::UiAnimation>,
@@ -403,7 +404,7 @@ pub(crate) fn entry_step(
     mut q: Query<(Entity, &mut EntryAnim, &mut UiTransform)>,
 ) {
     for (e, mut a, mut tf) in &mut q {
-        let m = crate::pace::motion_of(e, &chain, theme.motion);
+        let m = still.apply(crate::pace::motion_of(e, &chain, theme.motion));
         let total = a.set.duration(m.duration).as_secs_f32();
         if a.t >= total {
             continue;

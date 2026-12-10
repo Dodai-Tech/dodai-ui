@@ -55,6 +55,7 @@ pub fn component_app() -> bevy::prelude::App {
     app.init_resource::<ButtonInput<MouseButton>>()
         .init_resource::<ButtonInput<KeyCode>>();
     app.init_resource::<crate::theme::DodaiTheme>();
+    app.init_resource::<crate::pace::ReduceMotion>();
     app.add_message::<crate::widgets::ControlEvent>();
     app.add_message::<bevy::input::mouse::MouseWheel>();
     app.add_message::<bevy::input::keyboard::KeyboardInput>();

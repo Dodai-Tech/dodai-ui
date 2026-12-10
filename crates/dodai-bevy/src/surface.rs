@@ -121,6 +121,7 @@ pub(crate) fn colour_curve(m: &dodai_core::motion::Motion) -> (f32, impl Fn(f32)
 /// Glides every [`Surface`]'s shown colours towards its colours.
 pub(crate) fn smooth_surfaces(
     theme: Res<DodaiTheme>,
+    still: Res<crate::pace::ReduceMotion>,
     time: Res<Time>,
     mut q: Query<(Entity, Ref<Surface>, &mut SurfaceShown)>,
     chain: Query<(
@@ -131,7 +132,7 @@ pub(crate) fn smooth_surfaces(
 ) {
     let dt = time.delta_secs();
     for (e, s, mut shown) in &mut q {
-        let m = crate::pace::motion_of(e, &chain, theme.motion);
+        let m = still.apply(crate::pace::motion_of(e, &chain, theme.motion));
         if s.is_changed() || !shown.started {
             shown.retarget(s.fill, s.border);
         }

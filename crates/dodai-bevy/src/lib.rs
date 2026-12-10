@@ -69,7 +69,7 @@ pub mod widgets;
 mod testing;
 
 pub use disabled::{UiDisabled, UiDismiss, UiRemoveButton};
-pub use pace::{UiMotion, UiPace};
+pub use pace::{ReduceMotion, UiMotion, UiPace};
 pub use plugin::{theme_hotkeys, DodaiSet, DodaiUiPlugin, ScanlineOverlay};
 pub use systems::FocusedInput;
 pub use theme::{color, DodaiTheme};

@@ -117,9 +117,26 @@ pub struct UiText {
     pub role: TextRole,
 }
 
+/// The hover lift of a button: a spring in the design's personality, built the first time the
+/// button reacts (and again when the personality changes).
+#[derive(Component, Debug, Clone, Default)]
+pub(crate) struct ButtonLift(
+    pub(crate)  Option<(
+        dodai_core::motion::Personality,
+        dodai_core::motion::Reactions,
+    )>,
+);
+
 /// Themed button.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
-#[require(ControlPointer, FocusPolicy::Block, Surface, Foreground, SurfaceCrop)]
+#[require(
+    ControlPointer,
+    FocusPolicy::Block,
+    Surface,
+    Foreground,
+    SurfaceCrop,
+    ButtonLift
+)]
 pub struct UiButton {
     /// Emphasis.
     pub variant: ButtonVariant,

@@ -366,6 +366,50 @@ pub(crate) fn input_keys(
 
 // ---------------------------------------------------------------- style
 
+/// Lifts a hovered button by the design's personality, as gpui does (not on designs whose
+/// buttons sink into a hard shadow, and not while disabled).
+pub(crate) fn lift_buttons(
+    theme: Res<DodaiTheme>,
+    time: Res<Time>,
+    still: Res<crate::pace::ReduceMotion>,
+    mut q: Query<
+        (
+            &UiButton,
+            &ControlPointer,
+            &mut crate::widgets::ButtonLift,
+            &mut UiTransform,
+        ),
+        Without<crate::effects::EntryAnim>,
+    >,
+) {
+    use dodai_core::motion::{Reactions, Reactive, Trigger};
+    let now = time.elapsed_secs();
+    let personality = theme.motion.personality;
+    for (b, pointer, mut lift, mut tf) in &mut q {
+        let on = !b.disabled && !theme.look().sink && *pointer != ControlPointer::None;
+        if lift.0.is_none() && !on {
+            continue;
+        }
+        if lift.0.as_ref().is_none_or(|(p, _)| *p != personality) {
+            let r = Reactions::new(personality).with(Reactive::HoverLift);
+            lift.0 = Some((personality, r));
+        }
+        let Some((_, r)) = lift.0.as_mut() else {
+            continue;
+        };
+        r.set_reduced(still.0);
+        r.set(Trigger::Hover, on, now);
+        let dy = r.pose(now).dy;
+        let want = Val2::px(0.0, dy);
+        if tf.translation != want {
+            tf.translation = want;
+        }
+        if r.settled(now) && !on {
+            lift.0 = None;
+        }
+    }
+}
+
 pub(crate) fn style_buttons(
     theme: Res<DodaiTheme>,
     mut q: Query<(
@@ -724,6 +768,7 @@ pub(crate) fn thumb_at(
 /// Moves each switch thumb towards its end of the track the way the toggle's `animation` says.
 pub(crate) fn glide_thumbs(
     theme: Res<DodaiTheme>,
+    still: Res<crate::pace::ReduceMotion>,
     time: Res<Time>,
     mut thumbs: Query<(&ChildOf, &mut ThumbGlide, &mut Node)>,
     owners: Query<(Option<&UiToggleLook>, Option<&crate::pace::UiMotion>)>,
@@ -735,7 +780,7 @@ pub(crate) fn glide_thumbs(
         }
         let (look, own) = owners.get(owner.parent()).unwrap_or((None, None));
         let motion = own.and_then(|m| m.0).unwrap_or(theme.motion);
-        let snap = matches!(look.and_then(|l| l.animation), Some(M::Glitch | M::Lift));
+        let snap = still.0 || matches!(look.and_then(|l| l.animation), Some(M::Glitch | M::Lift));
         if g.goal != g.to {
             g.from = g.at;
             g.age = 0.0;
@@ -1739,6 +1784,55 @@ pub(crate) fn style_fab_sizes(
 #[cfg(test)]
 mod tooltip_tests {
     use super::*;
+
+    fn lifted(reduce: bool) -> f32 {
+        let mut app = crate::testing::component_app();
+        app.insert_resource(crate::pace::ReduceMotion(reduce));
+        app.add_systems(Update, lift_buttons);
+        let b = app
+            .world_mut()
+            .spawn((
+                Node::default(),
+                UiButton {
+                    variant: ButtonVariant::Primary,
+                    disabled: false,
+                    size: dodai_core::ControlSize::Medium,
+                    square: false,
+                    icon_only: false,
+                    crop: None,
+                },
+                ControlPointer::Hovered,
+            ))
+            .id();
+        for _ in 0..8 {
+            std::thread::sleep(std::time::Duration::from_millis(30));
+            app.update();
+        }
+        match app.world().get::<UiTransform>(b).unwrap().translation.y {
+            Val::Px(y) => y,
+            _ => 0.0,
+        }
+    }
+
+    #[test]
+    fn a_hovered_button_lifts_unless_motion_is_reduced() {
+        assert!(lifted(false) < -0.5, "{}", lifted(false));
+        assert_eq!(lifted(true), 0.0);
+    }
+
+    #[test]
+    fn reduced_motion_lands_a_motion_at_once() {
+        use dodai_core::motion::Motion;
+        let m = Motion::default();
+        assert_eq!(
+            crate::pace::ReduceMotion(true).apply(m).duration,
+            std::time::Duration::ZERO
+        );
+        assert_eq!(
+            crate::pace::ReduceMotion(false).apply(m).duration,
+            m.duration
+        );
+    }
 
     fn app_with_popup(window: Vec2, cursor: Vec2, size: Vec2) -> (App, Entity, Entity) {
         let mut app = App::new();

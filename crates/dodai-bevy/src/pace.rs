@@ -33,6 +33,22 @@ impl UiPace {
     }
 }
 
+/// The user's "reduce motion": every transition, glide, entry and lift lands at once. Set it from
+/// the platform's preference; off by default.
+#[derive(Resource, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ReduceMotion(pub bool);
+
+impl ReduceMotion {
+    /// `motion`, landing at once when motion is reduced.
+    pub fn apply(self, motion: Motion) -> Motion {
+        if self.0 {
+            motion.instant()
+        } else {
+            motion
+        }
+    }
+}
+
 /// Overrides the design's motion (pace, easing, travel) for this control's own transitions.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct UiMotion(pub Option<Motion>);
