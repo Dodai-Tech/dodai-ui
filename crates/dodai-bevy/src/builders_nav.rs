@@ -490,11 +490,17 @@ impl Default for BottomAppBar {
 }
 
 /// One action of a [`Toolbar`]: an icon button with a tooltip.
+/// Names a [`Toolbar`] button, so a handler reading the click can tell which action it was
+/// (set with [`ToolbarItem::id`]; empty for an unnamed item).
+#[derive(Component, Clone, Debug, PartialEq, Eq)]
+pub struct UiToolbarId(pub String);
+
 pub struct ToolbarItem {
     icon: IconId,
     tooltip: String,
     selected: bool,
     disabled: bool,
+    id: Option<String>,
 }
 
 impl ToolbarItem {
@@ -505,7 +511,14 @@ impl ToolbarItem {
             tooltip: tooltip.into(),
             selected: false,
             disabled: false,
+            id: None,
         }
+    }
+    /// Names the button: it carries a [`UiToolbarId`] a click handler can read.
+    #[must_use]
+    pub fn id(mut self, id: impl Into<String>) -> Self {
+        self.id = Some(id.into());
+        self
     }
     /// Shown pressed in, for a tool that is on (a toggle).
     #[must_use]
@@ -534,6 +547,7 @@ impl ToolbarItem {
                 .disabled(self.disabled)
                 .bundle(),
             widgets::UiTooltip(self.tooltip),
+            UiToolbarId(self.id.unwrap_or_default()),
         )
     }
 }
@@ -1026,7 +1040,7 @@ mod toolbar_tests {
             .spawn(
                 Toolbar::new()
                     .docked(true)
-                    .item(ToolbarItem::new(IconId::Home, "Home view  (H)"))
+                    .item(ToolbarItem::new(IconId::Home, "Home view  (H)").id("home"))
                     .item(ToolbarItem::new(IconId::Close, "Close").selected(true))
                     .divider()
                     .item(ToolbarItem::new(IconId::Check, "Done").disabled(true))
@@ -1038,6 +1052,13 @@ mod toolbar_tests {
         assert_eq!(kids.len(), 4);
         let tip = |e: Entity| app.world().get::<UiTooltip>(e).map(|t| t.0.clone());
         assert_eq!(tip(kids[0]).as_deref(), Some("Home view  (H)"));
+        let id = |e: Entity| app.world().get::<UiToolbarId>(e).map(|i| i.0.clone());
+        assert_eq!(id(kids[0]).as_deref(), Some("home"));
+        assert_eq!(
+            id(kids[1]).as_deref(),
+            Some(""),
+            "an unnamed item has an empty id"
+        );
         assert_eq!(tip(kids[1]).as_deref(), Some("Close"));
         assert!(app.world().get::<UiDivider>(kids[2]).is_some());
         assert!(tip(kids[2]).is_none(), "a rule has no tooltip");
