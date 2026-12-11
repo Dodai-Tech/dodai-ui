@@ -88,10 +88,11 @@ would stop new ones.
 Look parity (all 74 sections, gpui against topcoat, Cyberpunk only): gridlines, cut corners on bars,
 hatching of later series, primary ink on sparklines, calendar, control chart, KPI trends and error
 bars, the monochrome series choice, notched box plots, trimmed violins, renko bricks and fitted span
-fans and networks match. Still different: Treemap, Proportional squares and Split flow layouts
-(the scene packs differently), Voronoi territories (Euclidean, gpui is Manhattan) and the smooth
-Voronoi heat, DFS hatching in Slot grid, labels overlapping in Bubble timeline. Other designs and
-bevy are not compared for charts.
+fans and networks match; Treemap, Proportional squares, Split flow, the Voronoi fields (Manhattan
+territories, relaxed power diagram, smooth heat), Slot grid (cut corners, hatched DFS) and the Bar
+section (usage stack, donut, plan band, stacked, horizontal) follow gpui too. Still open: labels
+in Bubble timeline can still touch a neighbour; bevy and the designs other than Cyberpunk are only
+spot-checked for charts (Slot grid, Voronoi territories, Bubble timeline on all five).
 
 No shared value tooltip on line/bar; hover/select via `Focus` on RadialBar, Line, Bar, legends and
 the newer charts (`Focus::pointer`), not yet on Treemap, Heatmap, Sankey or Violin; no bar dash patterns; no zoom/pan/brush; no log scale or second axis on bars; grow-in
