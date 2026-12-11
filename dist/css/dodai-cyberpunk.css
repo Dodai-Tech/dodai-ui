@@ -139,6 +139,8 @@ code,pre,.dodai-mono{font-family:var(--dodai-font-mono)}
 .dodai-tag--primary{--t:var(--dodai-primary);--tf:var(--dodai-on-primary-solid);--ts:var(--dodai-primary-soft)}
 .dodai-tag--secondary{--t:var(--dodai-secondary);--tf:var(--dodai-on-secondary-solid);--ts:var(--dodai-secondary-soft)}
 .dodai-tag--soft{background:var(--ts);color:var(--t);box-shadow:inset 0 0 0 var(--dodai-border-width) var(--t)}
+.dodai-tag--soft{position:relative}
+.dodai-tag--soft::before{content:"";position:absolute;inset:0;background:var(--t);clip-path:var(--dodai-clip-ring-sm);pointer-events:none}
 .dodai-badge{min-width:1.6em;padding:0 var(--dodai-space-xs);text-align:center;border-radius:var(--dodai-radius)}
 
 /* Tabs */
