@@ -5,12 +5,12 @@ use dodai_charts::scene::demo::{Entry, SECTIONS as DEMOS};
 
 use crate::b::*;
 use crate::catalog::{Ctx, Section};
-use crate::node::Node;
+use crate::node::{Font, Ink, Node, TextRole, TextStyle};
 
 const CAT: &str = "Charts";
 
 /// The width every chart is drawn at px.
-const WIDTH: f32 = 760.0;
+const WIDTH: f32 = 560.0;
 
 fn now() -> f32 {
     crate::widgets::elapsed()
@@ -24,7 +24,17 @@ fn demo(c: &Ctx, e: &Entry) -> Node {
     }
     for b in (e.build)(c.theme, now(), WIDTH) {
         if !b.heading.is_empty() {
-            items.push(heading(b.heading, 3));
+            // A chart's own title, in the body face and as typed, like the gpui chart title.
+            let ty = &c.theme.typography;
+            items.push(Node::Text(
+                b.heading.into(),
+                TextRole::Styled(TextStyle {
+                    size: ty.size_lg,
+                    font: Font::Body,
+                    ink: Ink::Text,
+                    caps: false,
+                }),
+            ));
         }
         items.push(Node::Plot(b.plot));
     }

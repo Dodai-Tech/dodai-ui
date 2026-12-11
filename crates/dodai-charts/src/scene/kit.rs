@@ -170,7 +170,21 @@ impl<'a> Canvas<'a> {
     pub fn rrect(&mut self, color: Color, x: f32, y: f32, w: f32, h: f32, r: f32) {
         let r = r.min(w / 2.0).min(h / 2.0).max(0.0);
         if r < 0.5 {
-            return self.rect(color, x, y, w, h);
+            // A square design cuts its marks' corner like its buttons (the bottom right).
+            let c = self.t.shape.chamfer.min(w / 2.0).min(h / 2.0);
+            if c < 0.5 || w <= 0.0 || h <= 0.0 {
+                return self.rect(color, x, y, w, h);
+            }
+            return self.fill(
+                color,
+                vec![
+                    (x, y),
+                    (x + w, y),
+                    (x + w, y + h - c),
+                    (x + w - c, y + h),
+                    (x, y + h),
+                ],
+            );
         }
         let mut p = arc((x + r, y + r), r, TAU / 2.0, TAU * 0.75);
         p.extend(arc((x + w - r, y + r), r, TAU * 0.75, TAU));
