@@ -481,7 +481,8 @@ pub(super) fn bubble_timeline(t: &Theme, w: f32) -> Plot {
         placed.push((x, y, r));
         let col = c.series(reg);
         c.disc(col.with_alpha(0.9), (x, y), r);
-        if r > 22.0 {
+        let inside = r > 22.0 && r * 2.0 > name.chars().count() as f32 * c.fs() * 0.6 + 6.0;
+        if inside {
             c.text(
                 name,
                 x,
@@ -499,7 +500,20 @@ pub(super) fn bubble_timeline(t: &Theme, w: f32) -> Plot {
                 Anchor::Middle,
             );
         } else {
-            c.text(name, x + r + 4.0, y, c.fs(), t.palette.text, Anchor::Start);
+            // Outside: to the right when it clears the other bubbles, else to the left.
+            let len = name.chars().count() as f32 * c.fs() * 0.6;
+            let clear = |lx: f32, ly: f32| {
+                let (x0, x1) = (lx.min(lx + len), lx.max(lx + len));
+                !placed.iter().take(placed.len() - 1).any(|(px, py, pr)| {
+                    let nx = px.clamp(x0, x1);
+                    (px - nx).powi(2) + (py - ly).powi(2) < pr * pr
+                })
+            };
+            if clear(x + r + 4.0, y) || !clear(x - r - 4.0 - len, y) {
+                c.text(name, x + r + 4.0, y, c.fs(), t.palette.text, Anchor::Start);
+            } else {
+                c.text(name, x - r - 4.0, y, c.fs(), t.palette.text, Anchor::End);
+            }
         }
     }
     c.line(

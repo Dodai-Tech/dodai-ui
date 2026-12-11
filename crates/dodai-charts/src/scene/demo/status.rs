@@ -35,18 +35,38 @@ fn slot(c: &mut Canvas<'_>, kind: Slot, x: f32, y: f32, w: f32, h: f32) {
     if let Some(f) = fill {
         c.rrect(f, x, y, w, h, r);
     }
-    let mut p = crate::scene::kit::arc(
-        (x + r, y + r),
-        r,
-        std::f32::consts::TAU / 4.0,
-        std::f32::consts::TAU * 0.75,
-    );
-    p.extend(crate::scene::kit::arc(
-        (x + w - r, y + r),
-        r,
-        -std::f32::consts::TAU / 4.0,
-        std::f32::consts::TAU / 4.0,
-    ));
+    let cut = t.shape.chamfer.min(w / 2.0).min(h / 2.0);
+    let p = if cut >= 0.5 {
+        // The design's cut corner (bottom right), as gpui draws the slot.
+        vec![
+            (x, y),
+            (x + w, y),
+            (x + w, y + h - cut),
+            (x + w - cut, y + h),
+            (x, y + h),
+        ]
+    } else {
+        let mut p = crate::scene::kit::arc(
+            (x + r, y + r),
+            r,
+            std::f32::consts::TAU / 4.0,
+            std::f32::consts::TAU * 0.75,
+        );
+        p.extend(crate::scene::kit::arc(
+            (x + w - r, y + r),
+            r,
+            -std::f32::consts::TAU / 4.0,
+            std::f32::consts::TAU / 4.0,
+        ));
+        p
+    };
+    if kind == Slot::Dfs {
+        let area = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)];
+        let ink = t.palette.text_muted.with_alpha(0.6);
+        for seg in crate::hatch::hatch_segments(&area, crate::hatch::Hatch::Slash) {
+            c.line(ink, 1.0, seg.to_vec());
+        }
+    }
     c.outline(edge.with_alpha(0.9), 1.2, p);
 }
 
