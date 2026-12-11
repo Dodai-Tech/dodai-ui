@@ -214,6 +214,20 @@ impl<'a> Canvas<'a> {
     /// Strokes a polyline.
     pub fn line(&mut self, color: Color, width: f32, points: Vec<(f32, f32)>) {
         if points.len() >= 2 {
+            // A glowing design lights every mark stroke (not hairlines) with soft layers under
+            // it, like the gpui charts.
+            if width > 1.0 && self.t.effects.glow_enabled() {
+                let r = self.t.effects.glow_radius();
+                let n = (r / 2.0).ceil().clamp(2.0, 8.0) as usize;
+                for k in (1..=n).rev() {
+                    self.lines.push(Line {
+                        color: color.with_alpha(f32::from(color.a) / 255.0 * 0.6 / n as f32),
+                        width: width + 2.0 * r * k as f32 / n as f32,
+                        points: points.clone(),
+                        dash: 0.0,
+                    });
+                }
+            }
             self.lines.push(Line {
                 color,
                 width,
@@ -226,6 +240,14 @@ impl<'a> Canvas<'a> {
     /// Strokes a dashed polyline.
     pub fn dashed(&mut self, color: Color, width: f32, dash: f32, points: Vec<(f32, f32)>) {
         if points.len() >= 2 {
+            if dash >= 4.0 && width > 1.0 {
+                // The glow under a dashed mark is a solid soft stroke.
+                let glow = self.lines.len();
+                self.line(color, width, points.clone());
+                let lit = self.lines.split_off(glow);
+                let keep = lit.len().saturating_sub(1);
+                self.lines.extend(lit.into_iter().take(keep));
+            }
             self.lines.push(Line {
                 color,
                 width,
