@@ -153,9 +153,32 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// Fills a rectangle with the design's cut corner (bottom right) when it has one; `false`
+    /// when it has none, so the caller draws its own corners.
+    fn cut(&mut self, color: Color, x: f32, y: f32, w: f32, h: f32) -> bool {
+        let c = self.t.shape.chamfer.min(w / 2.0).min(h / 2.0);
+        if c < 0.5 || w <= 0.0 || h <= 0.0 {
+            return false;
+        }
+        self.fill(
+            color,
+            vec![
+                (x, y),
+                (x + w, y),
+                (x + w, y + h - c),
+                (x + w - c, y + h),
+                (x, y + h),
+            ],
+        );
+        true
+    }
+
     /// Fills a rectangle with rounded top corners (radius `r`).
     pub fn bar(&mut self, color: Color, x: f32, y: f32, w: f32, h: f32, r: f32) {
         let r = r.min(w / 2.0).min(h).max(0.0);
+        if self.cut(color, x, y, w, h) {
+            return;
+        }
         if r < 0.5 {
             return self.rect(color, x, y, w, h);
         }
@@ -169,22 +192,11 @@ impl<'a> Canvas<'a> {
     /// Fills a rectangle with all four corners rounded by `r`.
     pub fn rrect(&mut self, color: Color, x: f32, y: f32, w: f32, h: f32, r: f32) {
         let r = r.min(w / 2.0).min(h / 2.0).max(0.0);
+        if self.cut(color, x, y, w, h) {
+            return;
+        }
         if r < 0.5 {
-            // A square design cuts its marks' corner like its buttons (the bottom right).
-            let c = self.t.shape.chamfer.min(w / 2.0).min(h / 2.0);
-            if c < 0.5 || w <= 0.0 || h <= 0.0 {
-                return self.rect(color, x, y, w, h);
-            }
-            return self.fill(
-                color,
-                vec![
-                    (x, y),
-                    (x + w, y),
-                    (x + w, y + h - c),
-                    (x + w - c, y + h),
-                    (x, y + h),
-                ],
-            );
+            return self.rect(color, x, y, w, h);
         }
         let mut p = arc((x + r, y + r), r, TAU / 2.0, TAU * 0.75);
         p.extend(arc((x + w - r, y + r), r, TAU * 0.75, TAU));
