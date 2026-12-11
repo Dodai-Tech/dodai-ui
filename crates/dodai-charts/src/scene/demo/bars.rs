@@ -476,7 +476,8 @@ fn tile_pie(c: &mut Canvas<'_>, st: Style, cx: f32, cy: f32, r: f32) {
 
 /// Pie variants.
 pub(super) fn pies(t: &Theme, w: f32) -> Plot {
-    let mut c = Canvas::new(t, w, 700.0);
+    let cols = grid_cols(w);
+    let mut c = Canvas::new(t, w, grid_height(7, cols));
     let items = [
         ("Classic", Style::Classic, true),
         ("Flush slices", Style::Flush, true),
@@ -486,9 +487,9 @@ pub(super) fn pies(t: &Theme, w: f32) -> Plot {
         ("Rose", Style::Rose, false),
         ("Half pie", Style::Half, false),
     ];
-    let cell = w / 3.0;
+    let cell = w / cols as f32;
     for (n, (name, st, legend)) in items.iter().enumerate() {
-        let (col, row) = (n % 3, n / 3);
+        let (col, row) = (n % cols, n / cols);
         let cx = cell * col as f32 + cell * 0.36;
         let cy = 100.0 + row as f32 * 230.0;
         tile_pie(&mut c, *st, cx, cy, 72.0);
@@ -514,10 +515,25 @@ pub(super) fn pies(t: &Theme, w: f32) -> Plot {
     c.finish()
 }
 
+/// Columns of a tile grid: two on a narrow canvas, so tiles and their legends fit.
+fn grid_cols(w: f32) -> usize {
+    if w < 700.0 {
+        2
+    } else {
+        3
+    }
+}
+
+/// The height of a grid of `n` tiles in `cols` columns.
+fn grid_height(n: usize, cols: usize) -> f32 {
+    100.0 + (n.div_ceil(cols) - 1) as f32 * 230.0 + 110.0
+}
+
 /// Donut variants.
 pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
-    let mut c = Canvas::new(t, w, 700.0);
-    let cell = w / 3.0;
+    let cols = grid_cols(w);
+    let mut c = Canvas::new(t, w, grid_height(8, cols));
+    let cell = w / cols as f32;
     let three = [47.2, 36.7, 16.0];
     let items = [
         ("Centre value", 0.30, false, "6"),
@@ -530,7 +546,7 @@ pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
         ("Monochrome", 0.4, false, ""),
     ];
     for (n, (name, thick, seg, center)) in items.iter().enumerate() {
-        let (col, row) = (n % 3, n / 3);
+        let (col, row) = (n % cols, n / cols);
         let cx = cell * col as f32 + cell * 0.36;
         let cy = 100.0 + row as f32 * 230.0;
         let r = 72.0;
