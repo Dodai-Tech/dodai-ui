@@ -501,6 +501,10 @@ pub fn theme_vars(t: &Theme) -> String {
         "clip-sm",
         clip_path(&with_chamfer(&t.shape, t.shape.chamfer.min(6.0))),
     );
+    v(
+        "clip-ring-sm",
+        clip_ring(&with_chamfer(&t.shape, t.shape.chamfer.min(6.0))),
+    );
     v("clip-inner", clip_inner(&t.shape));
     v("clip-ring", clip_ring(&t.shape));
     v(
