@@ -774,6 +774,111 @@ pub(crate) fn tree_keys(
     }
 }
 
+/// The visible, enabled leaves under `root` in reading order (folded branches hide theirs).
+fn visible_leaves(
+    root: Entity,
+    kids: &Query<&Children>,
+    leaves: &Query<(), With<UiTreeLeaf>>,
+    bodies: &Query<&Node, With<crate::interact::DisclosureBody>>,
+    disabled: &Query<&crate::disabled::UiDisabled>,
+    out: &mut Vec<Entity>,
+) {
+    let Ok(children) = kids.get(root) else { return };
+    for c in children.iter() {
+        if bodies.get(c).is_ok_and(|n| n.display == Display::None) {
+            continue;
+        }
+        if leaves.contains(c) {
+            if !disabled.get(c).is_ok_and(|d| d.0) {
+                out.push(c);
+            }
+        } else {
+            visible_leaves(c, kids, leaves, bodies, disabled, out);
+        }
+    }
+}
+
+/// Up and Down move the selected leaf of the tree navigation under the pointer to the previous or
+/// next visible leaf; Home and End jump to the first and last (the same rule as gpui's tree).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn tree_arrows(
+    mut keys: MessageReader<bevy::input::keyboard::KeyboardInput>,
+    roots: Query<Entity, With<UiTreeNav>>,
+    kids: Query<&Children>,
+    leaf_marks: Query<(), With<UiTreeLeaf>>,
+    pointers: Query<&crate::widgets::ControlPointer>,
+    bodies: Query<&Node, With<crate::interact::DisclosureBody>>,
+    disabled: Query<&crate::disabled::UiDisabled>,
+    mut kits: Query<&mut crate::kit::UiKit>,
+    mut out: MessageWriter<crate::widgets::ControlEvent>,
+) {
+    use bevy::input::keyboard::Key;
+    for k in keys.read() {
+        if !k.state.is_pressed() {
+            continue;
+        }
+        let name = match k.logical_key {
+            Key::ArrowUp => "up",
+            Key::ArrowDown => "down",
+            Key::Home => "home",
+            Key::End => "end",
+            _ => continue,
+        };
+        for root in &roots {
+            let mut all = Vec::new();
+            collect_rows(root, &kids, &mut all);
+            let over = all.iter().any(|e| {
+                pointers
+                    .get(*e)
+                    .is_ok_and(|p| *p != crate::widgets::ControlPointer::None)
+            });
+            if !over {
+                continue;
+            }
+            let mut shown = Vec::new();
+            visible_leaves(root, &kids, &leaf_marks, &bodies, &disabled, &mut shown);
+            let at = shown.iter().position(|e| {
+                kits.get(*e)
+                    .is_ok_and(|k| k.0 == Kit::Row { selected: true })
+            });
+            let to = match at {
+                Some(a) => dodai_core::roving::next(
+                    name,
+                    dodai_core::roving::Axis::Vertical,
+                    a,
+                    shown.len(),
+                    |_| true,
+                ),
+                None if matches!(name, "down" | "home") => (!shown.is_empty()).then_some(0),
+                None => shown.len().checked_sub(1),
+            };
+            let Some(to) = to else { continue };
+            for (i, e) in shown.iter().enumerate() {
+                if let Ok(mut kit) = kits.get_mut(*e) {
+                    let next = Kit::Row { selected: i == to };
+                    if kit.0 != next {
+                        kit.0 = next;
+                    }
+                }
+            }
+            out.write(crate::widgets::ControlEvent {
+                entity: shown[to],
+                kind: crate::widgets::ControlKind::Select,
+            });
+        }
+    }
+}
+
+/// Every descendant of `root`, rows first.
+fn collect_rows(root: Entity, kids: &Query<&Children>, out: &mut Vec<Entity>) {
+    if let Ok(children) = kids.get(root) {
+        for c in children.iter() {
+            out.push(c);
+            collect_rows(c, kids, out);
+        }
+    }
+}
+
 /// Registers the systems above.
 pub(crate) fn add(app: &mut App) {
     app.add_systems(
@@ -784,6 +889,7 @@ pub(crate) fn add(app: &mut App) {
             shell_buttons,
             tree_selection,
             tree_keys,
+            tree_arrows,
         )
             .after(crate::kit::press_input),
     )
@@ -875,6 +981,48 @@ mod tests {
             app.world().get::<UiSelectGroup>(bar).unwrap().selected,
             Some(1)
         );
+    }
+
+    #[test]
+    fn arrows_walk_the_visible_leaves_of_a_tree_navigation() {
+        use bevy::input::keyboard::Key;
+        let leaf = |l: &str| TreeItem::new(l);
+        let mut app = app();
+        let tree = app
+            .world_mut()
+            .spawn(tree_navigation(vec![
+                TreeItem::branch("A", vec![leaf("a1"), leaf("a2")]).expanded(false),
+                leaf("b"),
+                leaf("c"),
+            ]))
+            .id();
+        app.update();
+        let mut leaves: Vec<(Entity, bool)> = Vec::new();
+        let mut q = app
+            .world_mut()
+            .query_filtered::<(Entity, &UiKit), With<UiTreeLeaf>>();
+        for (e, k) in q.iter(app.world()) {
+            leaves.push((e, k.0 == Kit::Row { selected: true }));
+        }
+        assert_eq!(leaves.len(), 4);
+        let _ = tree;
+        let by_order: Vec<Entity> = leaves.iter().map(|l| l.0).collect();
+        let (b, c) = (by_order[2], by_order[3]);
+        *app.world_mut().get_mut::<ControlPointer>(b).unwrap() = ControlPointer::Hovered;
+        press(&mut app, Key::ArrowDown);
+        let sel = |app: &App, e: Entity| {
+            app.world().get::<UiKit>(e).unwrap().0 == Kit::Row { selected: true }
+        };
+        assert!(
+            sel(&app, b),
+            "nothing selected: Down picks the first visible leaf (a1 and a2 are folded)"
+        );
+        press(&mut app, Key::ArrowDown);
+        assert!(sel(&app, c) && !sel(&app, b));
+        press(&mut app, Key::Home);
+        assert!(sel(&app, b));
+        press(&mut app, Key::End);
+        assert!(sel(&app, c));
     }
 
     #[test]
