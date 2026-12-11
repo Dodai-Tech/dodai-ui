@@ -38,7 +38,7 @@ pub(super) fn line_area(t: &Theme, w: f32) -> Plot {
     let rev = [12.0, 18.0, 14.0, 26.0, 22.0, 30.0];
     let cost = [8.0, 11.0, 13.0, 15.0, 17.0, 16.0];
     let (x2, x3) = (a.slot(2, 6), a.slot(3, 6));
-    c.rect(t.palette.text_muted.with_alpha(0.16), x2, a.y, x3 - x2, a.h);
+    c.rect(t.palette.primary.with_alpha(0.14), x2, a.y, x3 - x2, a.h);
     c.chip("Launch", x2, a.y + 10.0);
     let ty = a.vy(20.0, lo, hi);
     c.dashed(
