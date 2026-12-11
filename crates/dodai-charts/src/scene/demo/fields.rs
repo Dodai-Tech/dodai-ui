@@ -154,7 +154,11 @@ fn region(c: &Canvas<'_>, i: usize) -> Color {
 }
 
 fn pastel(c: Color, t: &Theme) -> Color {
-    c.mix(t.palette.text, 0.55).with_alpha(0.92)
+    // Pale on a dark design, pale on a light one too: lighten toward the lighter of text and
+    // background, never toward dark ink.
+    let (a, b) = (t.palette.text, t.palette.background);
+    let light = if a.luminance() > b.luminance() { a } else { b };
+    c.mix(light, 0.55).with_alpha(0.92)
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -273,7 +277,12 @@ pub(super) fn voronoi(t: &Theme, w: f32, kind: Vor) -> Plot {
     let h = (w * 0.75).round();
     let mut c = Canvas::new(t, w, h + 30.0);
     let mut sites: Vec<(f32, f32)> = DEPOTS.iter().map(|d| (d.1 * w, d.2 * h)).collect();
-    let ink = t.palette.background;
+    // Ink on the pale cells: the darker of text and background.
+    let ink = if t.palette.text.luminance() < t.palette.background.luminance() {
+        t.palette.text
+    } else {
+        t.palette.background
+    };
     // Territories (Manhattan metric, merged regions) and the relaxed power diagram are pixel
     // fields, as in gpui: a polygon split cannot draw them.
     if matches!(kind, Vor::Territory | Vor::Power) {
@@ -292,8 +301,8 @@ pub(super) fn voronoi(t: &Theme, w: f32, kind: Vor) -> Plot {
         match kind {
             Vor::Heat => {
                 let s = sites[i];
-                for step in 0..8 {
-                    let k = 1.0 - step as f32 * 0.12;
+                for step in 0..32 {
+                    let k = 1.0 - step as f32 * 0.03;
                     let f = (d.4 * (0.35 + 0.65 * k)).clamp(0.0, 1.0);
                     let poly: Vec<(f32, f32)> = cell
                         .iter()
@@ -304,7 +313,7 @@ pub(super) fn voronoi(t: &Theme, w: f32, kind: Vor) -> Plot {
             }
             _ => c.fill(pastel(region(&c, d.3), t), cell.clone()),
         }
-        if kind != Vor::Territory {
+        if !matches!(kind, Vor::Territory | Vor::Heat) {
             c.outline(ink.with_alpha(0.8), 1.2, cell.clone());
         }
     }
