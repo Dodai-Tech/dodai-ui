@@ -24,6 +24,7 @@ pub struct NavigationItem {
     selected: bool,
     depth: u8,
     expanded: Option<bool>,
+    chevron: bool,
     on_click: Option<Click>,
 }
 
@@ -38,6 +39,7 @@ impl NavigationItem {
             selected: false,
             depth: 0,
             expanded: None,
+            chevron: true,
             on_click: None,
         }
     }
@@ -51,6 +53,12 @@ impl NavigationItem {
     /// show or hide the child rows (which are nested with [`depth`](Self::depth)) to match.
     pub fn expanded(mut self, open: bool) -> Self {
         self.expanded = Some(open);
+        self
+    }
+    /// Whether a branch (see [`expanded`](Self::expanded)) shows its chevron; on by default.
+    /// Without it the row still folds and opens: the app flips the state on the click.
+    pub fn chevron(mut self, shown: bool) -> Self {
+        self.chevron = shown;
         self
     }
     /// Leading icon.
@@ -266,6 +274,7 @@ fn drawer_item(
                 b.len() as f32 * t.type_style(k.roles.0).size * 0.6 + k.item_content_gap
             }) + it
                 .expanded
+                .filter(|_| it.chevron)
                 .map_or(0.0, |_| k.icon_size * 0.75 + k.item_content_gap);
             let room = w
                 - 2.0 * k.container_padding
@@ -289,7 +298,7 @@ fn drawer_item(
     if let Some(b) = it.badge {
         el = el.child(typeset(div(), t, k.roles.0).child(b));
     }
-    if let Some(open) = it.expanded {
+    if let Some(open) = it.expanded.filter(|_| it.chevron) {
         let chevron = if open {
             crate::icons::Icon::ChevronDown
         } else {

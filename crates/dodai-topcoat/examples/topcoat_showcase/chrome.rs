@@ -85,7 +85,7 @@ fn nav_item(
     };
     let tail = if page {
         format!(
-            "<span class=\"dodai-caption dodai-nav__txt\">{}</span>",
+            "<span class=\"dodai-caption dodai-nav__txt\" style=\"display:inline-flex;align-items:center\">{}</span>",
             html::icon(cx, chevron, 14, false)
         )
     } else {
