@@ -31,14 +31,12 @@ pub(super) fn treemap(t: &Theme, w: f32) -> Plot {
     let on = t.palette.background;
     for (i, (x, y, rw, rh)) in treemap_layout(&vals, gw, gh).into_iter().enumerate() {
         let (x, y) = (x + 2.0 + 2.0, y + 2.0);
-        c.rrect(
-            c.series(i).with_alpha(0.9),
-            x,
-            y,
-            rw - 4.0,
-            rh - 4.0,
-            radius(t),
-        );
+        let fill = c.series(i).with_alpha(0.9);
+        if radius(t) < 0.5 {
+            c.cut_rect(fill, x, y, rw - 4.0, rh - 4.0);
+        } else {
+            c.rrect(fill, x, y, rw - 4.0, rh - 4.0, radius(t));
+        }
         c.text(items[i].0, x + 8.0, y + 14.0, c.fs(), on, Anchor::Start);
         c.text(
             format!("{:.0}", items[i].1),
