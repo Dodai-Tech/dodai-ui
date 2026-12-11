@@ -30,7 +30,7 @@ mode). Switching a mode in the editor recolours everything bound to variables. P
 | Controls | Switch, Checkbox, Radio, Slider, Progress, Input, Tab (off/on) |
 | Feedback | Badge, Alert, Chip, Card, Avatar, Snackbar, Dialog, with the recipes of `dodai-core/src/component.rs` |
 | Components | a frame for every other component of the catalog (inputs, pickers, actions, navigation, data display, overlays, shells, effect layers, typography, the axis gizmo with its home, plus and minus buttons) and the hover, focus, error and disabled states of the interactive ones. Glyphs are icons of the design's own `dodai-icons` pack, not font characters |
-| Charts | every chart of the showcase, drawn from the showcase model's plots |
+| Charts | every chart of the showcase, drawn from the showcase model's plots (the same scene gpui, bevy and the web draw: the design's gridlines, cut corners, glow and hatching; the spec lists the rules) |
 | Icons | all 1769 icons of the design's pack (Stroked for Cyberpunk, Bold for Neo-Brutalism, Material Symbols for Material and Dodai), vectors bound to the text colour |
 | Symbols | the 264 dashboard symbols by group (vehicle, medical, military, industrial, aviation) |
 | Surfaces & glass | the design's frosted glass (tint, blur, saturation, edge) over the showcase backdrop at three blur radii, the three translucency choices (Solid, Clear, Frosted) side by side, and every texture and effect the design owns, as the same vectors the web toolkits draw |

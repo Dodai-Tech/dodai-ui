@@ -346,6 +346,15 @@ Themes (modes): `dodai-dark`, `dodai-forest-dark`, `dodai-forest`, `dodai-ocean-
 
 Series colours are the `color/series/*` roles; plot sizes come from the `size/chart-*` tokens. The design file draws every chart of the showcase on the `<system> / Charts` page from the showcase model's plots (`just design`).
 
+Rules every toolkit follows (the shared scene in `dodai-charts`, gpui's painters):
+
+* Gridlines take the design's chart style: colour, width and dashed or solid, on every chart.
+* Bars, waterfall steps and treemap cells take the design's cut corner when it has one.
+* The first series is the primary colour, the rest follow `color/series/*`; marks with no series (sparklines, the calendar, the control chart, KPI trends, error bars) use the primary colour.
+* With patterns on, the second series and on are hatched (slash, backslash, cross) and dashed.
+* A glowing design lights strokes wider than a hairline. An area fills at the style's `area_alpha`.
+* Monochrome swaps the series for a grey ramp, for print and colour-blind reading.
+
 | chart | summary |
 | --- | --- |
 | BarChart | Bar chart: vertical or horizontal, grouped or stacked. |
@@ -1187,6 +1196,7 @@ Content: `label`.
 | --- | --- | --- | --- |
 | `depth` | property | integer | Nest the row `levels` deep (drawer only): indented, shorter, no icon. |
 | `expanded` | property | flag | Make the row a branch of a tree (drawer only): a chevron at the end points down while it is `open` and right while it is closed. The app owns the state and flips it in `on_click`; show or hide the child rows (which are nested with `depth`) to match. |
+| `chevron` | property | flag | Whether a branch (see `expanded`) shows its chevron; on by default. Without it the row still folds and opens: the app flips the state on the click. |
 | `icon` | property | icon | Leading icon. |
 | `badge` | property | text | Count or short text at the end of a drawer row / on a rail icon. |
 | `selected` | property | flag | The selected item (controlled). |

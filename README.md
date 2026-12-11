@@ -48,7 +48,7 @@ Corner kinds, shape presets, uppercase and scanlines apply to every component th
 
 ### Charts follow the design too
 
-The same 70+ charts (line, area, bar, pie, radar, sankey, treemap, gauges, KPI tiles, sparklines and more) take their colours, strokes and popups from the active design. Hover or select a point and a popup appears beside it, styled by the theme.
+The same 70+ charts (line, area, bar, pie, radar, sankey, treemap, gauges, KPI tiles, sparklines and more) take their colours, strokes and popups from the active design. Hover or select a point and a popup appears beside it, styled by the theme. Gridlines, cut corners, glow and hatching follow the design; a monochrome switch greys the series for print and colour-blind reading.
 
 <table>
   <tr>
