@@ -625,8 +625,8 @@ pub fn view(node: &Node, r: &R) -> String {
                 })
                 .collect();
             format!(
-                "<svg width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\" style=\"flex:none;max-width:100%;height:auto\">{fills}{lines}{texts}</svg>",
-                p.w, p.h, p.w, p.h
+                "<svg width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\" style=\"flex:none;width:100%;max-width:{}px;height:auto\">{fills}{lines}{texts}</svg>",
+                p.w, p.h, p.w, p.h, p.w
             )
         }
         Node::Scroll { height, body } => format!(

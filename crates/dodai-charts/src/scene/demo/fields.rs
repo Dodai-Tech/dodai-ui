@@ -165,18 +165,125 @@ pub(super) enum Vor {
     Power,
 }
 
+/// The gpui showcase's order of the depots, which its weights and loads follow.
+const GPUI_ORDER: [&str; 11] = [
+    "North", "Harbour", "Old town", "Mill", "Central", "Docks", "Park", "Station", "Campus",
+    "South", "Airport",
+];
+
+/// Paints the pixel field of the depots (territories or power diagram) and its borders;
+/// returns where the sites ended up (relaxing moves them).
+fn paint_field(
+    c: &mut Canvas<'_>,
+    (w, h): (f32, f32),
+    sites: &[(f32, f32)],
+    kind: Vor,
+) -> Vec<(f32, f32)> {
+    use crate::voronoi::{raster, Metric, Site, Spec, NONE};
+    let t = c.t;
+    let cell = 3.0;
+    let (rw, rh) = ((w / cell).ceil() as usize, (h / cell).ceil() as usize);
+    let power = kind == Vor::Power;
+    let pts: Vec<Site> = DEPOTS
+        .iter()
+        .zip(sites)
+        .map(|(d, s)| {
+            let order = GPUI_ORDER.iter().position(|n| *n == d.0).unwrap_or(0);
+            Site {
+                x: s.0 / cell,
+                y: s.1 / cell,
+                weight: power.then(|| 1.0 + (order * 5 % 7) as f32),
+                category: Some(d.3),
+            }
+        })
+        .collect();
+    let spec = if power {
+        Spec {
+            weighted: true,
+            relax: 4,
+            merge: false,
+            ..Spec::default()
+        }
+    } else {
+        Spec {
+            metric: Metric::Manhattan,
+            ..Spec::default()
+        }
+    };
+    let r = raster(&pts, rw, rh, &spec);
+    let tints: Vec<Color> = (0..4)
+        .map(|k| {
+            t.palette
+                .surface
+                .mix(pastel(region(c, k), t).with_alpha(1.0), 0.92)
+        })
+        .collect();
+    let colour = |i: usize| {
+        let k = DEPOTS[r.own[i] as usize].3;
+        tints[k % 4]
+    };
+    for y in 0..rh {
+        let mut x = 0;
+        while x < rw {
+            let i = y * rw + x;
+            if r.own[i] == NONE {
+                x += 1;
+                continue;
+            }
+            let mut e = x + 1;
+            while e < rw && r.own[y * rw + e] != NONE && colour(i) == colour(y * rw + e) {
+                e += 1;
+            }
+            let col = colour(i);
+            c.rect(
+                col,
+                x as f32 * cell,
+                y as f32 * cell,
+                (e - x) as f32 * cell,
+                cell + 1.5, // overlap: no hairline between rows
+            );
+            x = e;
+        }
+    }
+    let edge = t.palette.background.mix(t.palette.text, 0.25);
+    for y in 0..rh {
+        for x in 0..rw {
+            let i = y * rw + x;
+            if r.own[i] == NONE {
+                continue;
+            }
+            let (px, py) = (x as f32 * cell, y as f32 * cell);
+            if x + 1 < rw && r.own[i + 1] != NONE && r.group[i + 1] != r.group[i] {
+                c.line(edge, 1.0, vec![(px + cell, py), (px + cell, py + cell)]);
+            }
+            if y + 1 < rh && r.own[i + rw] != NONE && r.group[i + rw] != r.group[i] {
+                c.line(edge, 1.0, vec![(px, py + cell), (px + cell, py + cell)]);
+            }
+        }
+    }
+    r.sites
+        .iter()
+        .take(DEPOTS.len())
+        .map(|p| (p.0 * cell, p.1 * cell))
+        .collect()
+}
+
 /// The depots map as a Voronoi diagram.
 pub(super) fn voronoi(t: &Theme, w: f32, kind: Vor) -> Plot {
     let h = (w * 0.75).round();
     let mut c = Canvas::new(t, w, h + 30.0);
-    let sites: Vec<(f32, f32)> = DEPOTS.iter().map(|d| (d.1 * w, d.2 * h)).collect();
-    let cells = if kind == Vor::Power {
-        let weights: Vec<f32> = DEPOTS.iter().map(|d| (d.4 - 0.5) * 5000.0).collect();
-        crate::shards::power_cells(&[(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)], &sites, &weights)
+    let mut sites: Vec<(f32, f32)> = DEPOTS.iter().map(|d| (d.1 * w, d.2 * h)).collect();
+    let ink = t.palette.background;
+    // Territories (Manhattan metric, merged regions) and the relaxed power diagram are pixel
+    // fields, as in gpui: a polygon split cannot draw them.
+    if matches!(kind, Vor::Territory | Vor::Power) {
+        sites = paint_field(&mut c, (w, h), &sites, kind);
+    }
+    let cells = if matches!(kind, Vor::Territory | Vor::Power) {
+        Vec::new()
     } else {
         crate::voronoi::diagram(&sites, w, h).cells
     };
-    let ink = t.palette.background;
     for (i, cell) in cells.iter().enumerate() {
         let d = DEPOTS[i];
         if cell.len() < 3 {
