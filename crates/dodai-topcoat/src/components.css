@@ -170,8 +170,8 @@ code,pre,.dodai-mono{font-family:var(--dodai-font-mono)}
 
 /* Slider */
 .dodai-slider{--v:50%;appearance:none;-webkit-appearance:none;width:100%;height:20px;background:transparent;margin:0;cursor:pointer}
-.dodai-slider::-webkit-slider-runnable-track{height:var(--dodai-sz-slider-track,6px);border:var(--dodai-border-width) solid var(--dodai-border);border-radius:var(--dodai-radius);background:linear-gradient(var(--dir,to right),var(--dodai-surface-raised) var(--a,0%),var(--dodai-primary) var(--a,0%),var(--dodai-primary) var(--v),var(--dodai-surface-raised) var(--v))}
-.dodai-slider::-moz-range-track{height:var(--dodai-sz-slider-track,6px);border:var(--dodai-border-width) solid var(--dodai-border);border-radius:var(--dodai-radius);background:linear-gradient(var(--dir,to right),var(--dodai-surface-raised) var(--a,0%),var(--dodai-primary) var(--a,0%),var(--dodai-primary) var(--v),var(--dodai-surface-raised) var(--v))}
+.dodai-slider::-webkit-slider-runnable-track{height:var(--dodai-sz-slider-track,6px);border:var(--dodai-border-width) solid var(--dodai-border);border-radius:var(--dodai-radius);background:var(--dodai-seg-gaps),linear-gradient(var(--dir,to right),var(--dodai-surface-raised) var(--a,0%),var(--dodai-primary) var(--a,0%),var(--dodai-primary) var(--v),var(--dodai-surface-raised) var(--v))}
+.dodai-slider::-moz-range-track{height:var(--dodai-sz-slider-track,6px);border:var(--dodai-border-width) solid var(--dodai-border);border-radius:var(--dodai-radius);background:var(--dodai-seg-gaps),linear-gradient(var(--dir,to right),var(--dodai-surface-raised) var(--a,0%),var(--dodai-primary) var(--a,0%),var(--dodai-primary) var(--v),var(--dodai-surface-raised) var(--v))}
 .dodai-slider-box{position:relative;width:100%}
 .dodai-slider__tick{position:absolute;top:calc((var(--dodai-sz-slider-thumb,16px) - var(--dodai-sz-tick-len,10px)) / 2);width:var(--dodai-sz-tick-width,2px);height:var(--dodai-sz-tick-len,10px);margin-left:calc(var(--dodai-sz-tick-width,2px) / -2);background:var(--dodai-border-strong);pointer-events:none}
 .dodai-slider-box[style*="padding-top"]>.dodai-slider__tick{top:35px}

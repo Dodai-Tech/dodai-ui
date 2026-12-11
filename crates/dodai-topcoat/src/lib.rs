@@ -333,6 +333,19 @@ pub fn theme_vars(t: &Theme) -> String {
         v(&format!("nav-{k}"), format!("{px}px"));
     }
     v("nav-pill", if nav.pill { "1" } else { "0" }.to_string());
+    // A segmented gauge (a HUD design): thin gaps in the track colour cut a bar into segments.
+    let pk = t.progress(None);
+    v(
+        "seg-gaps",
+        if pk.segments > 1 {
+            let (n, c) = (pk.segments, pk.track.to_css());
+            format!(
+                "repeating-linear-gradient(to right,transparent 0,transparent calc(100% / {n} - 3px),{c} calc(100% / {n} - 3px),{c} calc(100% / {n}))"
+            )
+        } else {
+            "linear-gradient(transparent,transparent)".to_string()
+        },
+    );
     let look = t.look();
     for (k, on) in [
         ("tonal", look.tonal),

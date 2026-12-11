@@ -683,7 +683,7 @@ pub fn view(node: &Node, r: &R) -> String {
             };
             let lead = s.icon.map_or(String::new(), |ic| icon(r, ic, 20));
             let readout = if s.readout {
-                format!("<code class=\"dodai-mono\">{}</code>", esc(&shown))
+                format!("<code class=\"dodai-mono\" style=\"font-size:var(--dodai-size-xs);color:var(--dodai-text-muted)\">{}</code>", esc(&shown))
             } else {
                 String::new()
             };
