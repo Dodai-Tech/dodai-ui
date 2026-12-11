@@ -350,6 +350,8 @@ pub fn theme_vars(t: &Theme) -> String {
     // the others as a ruled strip with square-topped tabs (the gpui `Tabs` does the same).
     let seg = look.segmented_tabs;
     let r = t.shape.radius;
+    // gpui: a secondary tab only differs when the design's selected tab has no fill.
+    let filled = t.tab(dodai_core::ItemState::SELECTED).background.is_some();
     for (k, val) in [
         (
             "tabs-width",
@@ -418,11 +420,11 @@ pub fn theme_vars(t: &Theme) -> String {
         ),
         (
             "tab-sec-bg",
-            if seg { "var(--dodai-primary)" } else { "none" }.to_string(),
+            if filled { "var(--dodai-primary)" } else { "none" }.to_string(),
         ),
         (
             "tab-sec-fg",
-            if seg {
+            if filled {
                 "var(--dodai-on-primary)"
             } else {
                 "var(--dodai-primary)"
@@ -431,7 +433,7 @@ pub fn theme_vars(t: &Theme) -> String {
         ),
         (
             "tab-sec-ul",
-            if seg {
+            if filled {
                 "0 0 0 0 transparent"
             } else {
                 "inset 0 -2px var(--dodai-primary)"
