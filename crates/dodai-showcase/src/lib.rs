@@ -396,7 +396,10 @@ impl Render for Showcase {
             }
             let hit = query.is_empty()
                 || !fuzzy_filter(&query, &[format!("{c} {title} {}", keywords(title))]).is_empty();
-            let only = std::env::var("DODAI_ONLY").is_ok_and(|o| !title.contains(&o));
+            let only = std::env::var("DODAI_ONLY").is_ok_and(|o| match o.strip_prefix('=') {
+                Some(exact) => title != exact,
+                None => !title.contains(&o),
+            });
             let sub_ok = self.sub.is_none_or(|x| sub_of(c, title) == Some(x));
             if in_cat(c) && hit && sub_ok && !only {
                 shown_secs.push((c, title));

@@ -136,7 +136,7 @@ pub const SECTIONS: &[Entry] = &[
         title: "Bar",
         note: "",
         hint: "Hover a bar",
-        build: |t, _, w| one(bars::bar(t, w)),
+        build: |t, _, w| bars::bar_set(t, w),
     },
     Entry {
         title: "Bullet",

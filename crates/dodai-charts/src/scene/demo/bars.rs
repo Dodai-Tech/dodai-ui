@@ -12,16 +12,36 @@ use crate::scene::{Anchor, Plot};
 
 const MONTHS: [&str; 6] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
 
-/// Grouped bars.
-pub(super) fn bar(t: &Theme, w: f32) -> Plot {
+const REV: [f32; 6] = [12.0, 18.0, 14.0, 26.0, 22.0, 30.0];
+const COST: [f32; 6] = [8.0, 11.0, 13.0, 15.0, 17.0, 16.0];
+
+/// Usage per day and category, as in the gpui showcase: `(category, per-day values)`.
+const USAGE: [(&str, [f32; 7]); 3] = [
+    ("Streaming", [30.0, 42.0, 38.0, 55.0, 47.0, 61.0, 52.0]),
+    ("Downloads", [18.0, 22.0, 30.0, 25.0, 33.0, 28.0, 36.0]),
+    ("Browsing", [12.0, 15.0, 11.0, 19.0, 16.0, 21.0, 14.0]),
+];
+const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/// Grouped bars with a target band and a cap line (annotations).
+fn bar_annotated(t: &Theme, w: f32) -> Plot {
     let mut c = Canvas::new(t, w, 262.0);
     let a = Area::new(GUTTER, 6.0, w - GUTTER - 6.0, 200.0);
-    let rev = [12.0, 18.0, 14.0, 26.0, 22.0, 30.0];
-    let cost = [8.0, 11.0, 13.0, 15.0, 17.0, 16.0];
     let (lo, hi) = c.nice_y(a, 0.0, 30.0, &fmt_num);
     let slot = a.w / 6.0;
+    let (y1, y2) = (a.vy(20.0, lo, hi), a.vy(10.0, lo, hi));
+    c.rect(t.palette.primary.with_alpha(0.14), a.x, y1, a.w, y2 - y1);
+    c.chip_ink("Plan", a.right() - 40.0, y1 + 10.0, t.palette.primary);
+    let cap = a.vy(25.0, lo, hi);
+    c.dashed(
+        t.palette.text_muted,
+        1.0,
+        2.0,
+        vec![(a.x, cap), (a.right(), cap)],
+    );
+    c.note("Cap", a.right() - 6.0, cap - 8.0, Anchor::End);
     for i in 0..6 {
-        for (k, v) in [rev[i], cost[i]].iter().enumerate() {
+        for (k, v) in [REV[i], COST[i]].iter().enumerate() {
             let bw = slot * 0.32;
             let x = a.x + slot * i as f32 + slot * 0.18 + k as f32 * (bw + 2.0);
             let y = a.vy(*v, lo, hi);
@@ -29,12 +49,125 @@ pub(super) fn bar(t: &Theme, w: f32) -> Plot {
         }
     }
     c.x_labels(a, &MONTHS);
-    c.legend(
-        &[("Revenue", c.series(0)), ("Cost", c.series(1))],
-        GUTTER - 8.0,
-        a.bottom() + 40.0,
-    );
     c.finish()
+}
+
+/// The two series stacked.
+fn bar_stacked(t: &Theme, w: f32) -> Plot {
+    let mut c = Canvas::new(t, w, 262.0);
+    let a = Area::new(GUTTER, 6.0, w - GUTTER - 6.0, 200.0);
+    let totals: Vec<f32> = (0..6).map(|i| REV[i] + COST[i]).collect();
+    let (lo, hi) = c.nice_y(a, 0.0, totals.iter().cloned().fold(0.0, f32::max), &fmt_num);
+    let slot = a.w / 6.0;
+    for i in 0..6 {
+        let (mut base, bw) = (0.0, slot * 0.6);
+        for (k, v) in [REV[i], COST[i]].iter().enumerate() {
+            let (y0, y1) = (a.vy(base, lo, hi), a.vy(base + v, lo, hi));
+            c.bar(
+                c.series(k),
+                a.x + slot * i as f32 + slot * 0.2,
+                y1,
+                bw,
+                y0 - y1,
+                5.0,
+            );
+            base += v;
+        }
+    }
+    c.x_labels(a, &MONTHS);
+    c.finish()
+}
+
+/// Horizontal grouped bars.
+fn bar_horizontal(t: &Theme, w: f32) -> Plot {
+    let mut c = Canvas::new(t, w, 262.0);
+    let a = Area::new(40.0, 6.0, w - 40.0 - 16.0, 236.0);
+    let row = a.h / 6.0;
+    for i in 0..6 {
+        c.note(
+            MONTHS[i],
+            2.0,
+            a.y + row * i as f32 + row / 2.0,
+            Anchor::Start,
+        );
+        for (k, v) in [REV[i], COST[i]].iter().enumerate() {
+            let bh = row * 0.32;
+            let y = a.y + row * i as f32 + row * 0.18 + k as f32 * (bh + 2.0);
+            c.rect(c.series(k), a.x, y, a.w * v / 32.0, bh);
+        }
+    }
+    c.finish()
+}
+
+/// Bars per day next to a donut of the categories.
+fn usage(t: &Theme, w: f32) -> Plot {
+    let mut c = Canvas::new(t, w, 420.0);
+    let a = Area::new(GUTTER, 6.0, w - GUTTER - 6.0, 200.0);
+    let totals: Vec<f32> = (0..7)
+        .map(|d| USAGE.iter().map(|u| u.1[d]).sum::<f32>())
+        .collect();
+    let (lo, hi) = c.nice_y(a, 0.0, totals.iter().cloned().fold(0.0, f32::max), &fmt_num);
+    let slot = a.w / 7.0;
+    for d in 0..7 {
+        let mut base = 0.0;
+        for (k, u) in USAGE.iter().enumerate() {
+            let (y0, y1) = (a.vy(base, lo, hi), a.vy(base + u.1[d], lo, hi));
+            c.bar(
+                c.series(k),
+                a.x + slot * d as f32 + slot * 0.2,
+                y1,
+                slot * 0.6,
+                y0 - y1,
+                5.0,
+            );
+            base += u.1[d];
+        }
+    }
+    c.x_labels(a, &DAYS);
+    let items: Vec<(&str, Color)> = USAGE
+        .iter()
+        .enumerate()
+        .map(|(k, u)| (u.0, c.series(k)))
+        .collect();
+    c.legend(&items, GUTTER - 8.0, a.bottom() + 40.0);
+    let sums: Vec<f32> = USAGE.iter().map(|u| u.1.iter().sum()).collect();
+    let total: f32 = sums.iter().sum();
+    let (cx, cy) = (GUTTER + 70.0, 330.0);
+    let mut a0 = -TAU / 4.0;
+    for (k, s) in sums.iter().enumerate() {
+        let a1 = a0 + s / total * TAU;
+        c.wedge(c.series(k), (cx, cy), 42.0, 72.0, a0 + 0.01, a1 - 0.01);
+        c.note(
+            format!("{} · {:.1}%", USAGE[k].0, s / total * 100.0),
+            cx + 100.0,
+            cy - 22.0 + k as f32 * 22.0,
+            Anchor::Start,
+        );
+        a0 = a1;
+    }
+    c.finish()
+}
+
+/// The bar chart family: usage, annotated, stacked and horizontal.
+pub(super) fn bar_set(t: &Theme, w: f32) -> Vec<Block> {
+    vec![
+        Block {
+            heading: "",
+            plot: usage(t, w),
+        },
+        Block {
+            heading: "",
+            plot: bar_annotated(t, w),
+        },
+        Block {
+            heading: "",
+            plot: bar_stacked(t, w),
+        },
+        Block {
+            heading: "",
+            plot: bar_horizontal(t, w),
+        },
+    ]
 }
 
 /// Revenue, profit and orders against their targets.

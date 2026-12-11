@@ -19,7 +19,7 @@ def main [
         | lines | split column "\t" cat title | get title | where { $in | str contains $only })
     for t in $titles {
         let name = ($t | str replace --all --regex '[^A-Za-z0-9]+' '_' | str trim --char '_')
-        let pid = (with-env { DODAI_ONLY: $t, DODAI_SIZE: $size } { job spawn { ^$bin | ignore } })
+        let pid = (with-env { DODAI_ONLY: $"=($t)", DODAI_SIZE: $size } { job spawn { ^$bin | ignore } })
         sleep $wait
         # by window id, so a window on top of it cannot end up in the picture
         let wid = (with-env { WINDOW_OWNER: "gpui_showcase" } { ^osascript -l JavaScript scripts/window-id.js } | str trim)
