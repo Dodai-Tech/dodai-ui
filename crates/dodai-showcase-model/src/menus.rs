@@ -99,17 +99,19 @@ impl Item {
 
 /// A floating menu `width` px wide holding `entries`.
 pub fn menu(c: &Ctx, width: f32, entries: Vec<Entry>) -> Node {
+    // A row spans the popup's content box, so its shortcut and sub-menu mark sit at the far end.
+    let inner = width - 2.0 * c.theme.kit(dodai_core::Kit::Popup, false).padding.0;
     Node::Popup(Box::new(Node::Stack(Stack {
         axis: Axis::Column,
         wrap: false,
         gap: Gap::Xs,
         centre: false,
         width: Some(width),
-        items: entries.into_iter().map(|e| row(c, e)).collect(),
+        items: entries.into_iter().map(|e| row(c, e, inner)).collect(),
     })))
 }
 
-fn row(c: &Ctx, e: Entry) -> Node {
+fn row(c: &Ctx, e: Entry, width: f32) -> Node {
     let it = match e {
         Entry::Separator => return Node::Divider,
         Entry::Item(it) => it,
@@ -128,11 +130,12 @@ fn row(c: &Ctx, e: Entry) -> Node {
         if shown {
             // The sub-menu opens under its row, indented, so it never covers the rows below.
             let indent = c.theme.sizes().icon_sm + c.theme.spacing.half();
-            rows.extend(
-                it.children
-                    .into_iter()
-                    .map(|ch| line(vec![Node::Space(indent), row(c, ch.entry())])),
-            );
+            rows.extend(it.children.into_iter().map(|ch| {
+                line(vec![
+                    Node::Space(indent),
+                    row(c, ch.entry(), width - indent),
+                ])
+            }));
         }
         return Node::Stack(Stack {
             axis: Axis::Column,
@@ -184,7 +187,14 @@ fn row(c: &Ctx, e: Entry) -> Node {
     if it.sub {
         items.push(Node::Icon(IconId::ChevronRight, c.theme.sizes().icon_sm));
     }
-    line(items)
+    Node::Stack(Stack {
+        axis: Axis::Row,
+        wrap: false,
+        gap: Gap::Sm,
+        centre: true,
+        width: Some(width),
+        items,
+    })
 }
 
 #[cfg(test)]
@@ -227,7 +237,7 @@ mod tests {
             theme: &theme,
             values: &values,
         };
-        let Node::Stack(s) = row(&c, item("Modified").checked().entry()) else {
+        let Node::Stack(s) = row(&c, item("Modified").checked().entry(), 200.0) else {
             panic!("a row")
         };
         assert!(s
@@ -235,7 +245,7 @@ mod tests {
             .iter()
             .any(|n| matches!(n, Node::Icon(IconId::Check, _))));
         assert!(!matches!(
-            row(&c, item("Hidden").keep_open().entry()),
+            row(&c, item("Hidden").keep_open().entry(), 200.0),
             Node::Stack(_)
         ));
     }
