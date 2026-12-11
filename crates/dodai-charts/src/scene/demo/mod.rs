@@ -427,7 +427,7 @@ pub const SECTIONS: &[Entry] = &[
         title: "Split flow",
         note: "Where 100 litres of rain falling on a paved city go (a typical urban water balance, rounded).",
         hint: "Hover a block",
-        build: |t, _, w| one(flows::split_flow(t, w)),
+        build: |t, _, w| flows::split_flows(t, w),
     },
     Entry {
         title: "Chord",

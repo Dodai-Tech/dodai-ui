@@ -130,146 +130,243 @@ pub(super) fn sankey(t: &Theme, w: f32) -> Plot {
     c.finish()
 }
 
-/// Where 100 litres of rain go.
-pub(super) fn split_flow(t: &Theme, w: f32) -> Plot {
-    let h = 520.0;
+/// One step of a split flow: label, value, the label it splits from, its group.
+type Step = (
+    &'static str,
+    f32,
+    Option<&'static str>,
+    Option<&'static str>,
+);
+
+/// The split-flow chart of `steps`, `h` tall: blocks as wide as their amount, hung under the
+/// slice of their parent they came from and joined by ribbons; every end branch runs on to
+/// one bottom row, captioned with its share and amount. The gpui `SplitFlow`, same layout.
+fn cascade_chart(t: &Theme, w: f32, h: f32, steps: &[Step], unit: &str) -> Plot {
+    use crate::cascade::{self, Node, BLOCK, GAP, STREAM};
     let mut c = Canvas::new(t, w, h);
-    let a = Area::new(0.0, 2.0, w, h - 4.0);
-    let ink = t.palette.text;
-    let bg = t.palette.background;
-    let u = a.w / 100.0;
-    // Row 0: rainfall.
-    c.rect(ink.with_alpha(0.8), a.x, a.y, a.w, 42.0);
-    c.text(
-        "RAINFALL",
-        a.fx(0.5),
-        a.y + 11.0,
-        c.fs(),
-        bg,
-        Anchor::Middle,
-    );
-    c.text(
-        "100%",
-        a.fx(0.5),
-        a.y + 28.0,
-        c.fs() * 1.6,
-        bg,
-        Anchor::Middle,
-    );
-    let band = |c: &mut Canvas<'_>, x0: f32, x1: f32, y0: f32, y1: f32, k: usize| {
-        let col = c.series(k);
-        c.fill(
-            col.with_alpha(0.32),
-            vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1)],
-        );
-    };
-    // Row 1: runoff, evaporation, infiltration.
-    let (y1, hh) = (a.y + 42.0 + 88.0, 42.0);
-    let spans = [
-        ("RUNOFF", 55.0, 0usize),
-        ("EVAPORATION", 30.0, 1),
-        ("INFILTRATION", 15.0, 2),
-    ];
-    let mut x = a.x;
-    let mut xs = Vec::new();
-    for (name, v, k) in spans {
-        band(&mut c, x, x + v * u, a.y + 42.0, y1, k);
-        c.rect(c.series(k), x, y1, v * u - 2.0, hh);
-        c.text(name, x + v * u / 2.0, y1 + 12.0, c.fs(), bg, Anchor::Middle);
-        c.text(
-            format!("{v:.0}%"),
-            x + v * u / 2.0,
-            y1 + 30.0,
-            c.fs() * 1.6,
-            bg,
-            Anchor::Middle,
-        );
-        xs.push(x);
-        x += v * u;
+    let nodes: Vec<Node> = steps
+        .iter()
+        .enumerate()
+        .map(|(i, s)| Node {
+            parent: s.2.and_then(|p| steps[..i].iter().rposition(|q| q.0 == p)),
+            value: s.1,
+        })
+        .collect();
+    let (all, origin, pass) = cascade::reach_bottom(&nodes);
+    let depth = cascade::levels(&all).into_iter().max().map_or(0, |m| m + 1);
+    // Colour slot per group, in order of appearance; ungrouped steps take the next ones.
+    let mut names: Vec<&str> = Vec::new();
+    for g in steps.iter().filter_map(|s| s.3) {
+        if !names.contains(&g) {
+            names.push(g);
+        }
     }
-    // Row 2: runoff splits into storm drains and streams; infiltration into groundwater.
-    let y2 = y1 + hh + 120.0;
-    band(&mut c, xs[0], xs[0] + 40.0 * u, y1 + hh, y2, 0);
-    band(&mut c, xs[0] + 40.0 * u, xs[0] + 55.0 * u, y1 + hh, y2, 0);
-    c.rect(c.series(0), xs[0], y2, 40.0 * u - 2.0, hh);
-    c.text(
-        "STORM DRAINS",
-        xs[0] + 20.0 * u,
-        y2 + 12.0,
-        c.fs(),
-        bg,
-        Anchor::Middle,
-    );
-    c.text(
-        "40%",
-        xs[0] + 20.0 * u,
-        y2 + 30.0,
-        c.fs() * 1.6,
-        bg,
-        Anchor::Middle,
-    );
-    c.rect(c.series(0), xs[0] + 40.0 * u, y2, 15.0 * u - 2.0, hh);
-    c.text(
-        "STREAMS",
-        xs[0] + 47.5 * u,
-        y2 + 12.0,
-        c.fs(),
-        bg,
-        Anchor::Middle,
-    );
-    c.text(
-        "15%",
-        xs[0] + 47.5 * u,
-        y2 + 30.0,
-        c.fs() * 1.6,
-        bg,
-        Anchor::Middle,
-    );
-    band(&mut c, xs[1], xs[1] + 30.0 * u, y1 + hh, y2 + hh + 80.0, 1);
-    band(&mut c, xs[2], xs[2] + 10.0 * u, y1 + hh, y2 + hh + 80.0, 2);
-    band(
-        &mut c,
-        xs[2] + 10.0 * u,
-        xs[2] + 15.0 * u,
-        y1 + hh,
-        y2 + hh + 80.0,
-        2,
-    );
-    // Row 3: the outcomes.
-    let y3 = y2 + hh + 80.0;
-    band(&mut c, xs[0], xs[0] + 28.0 * u, y2 + hh, y3, 0);
-    band(&mut c, xs[0] + 28.0 * u, xs[0] + 40.0 * u, y2 + hh, y3, 3);
-    band(&mut c, xs[0] + 40.0 * u, xs[0] + 55.0 * u, y2 + hh, y3, 0);
-    let outs = [
-        ("STRAIGHT TO RIVERS", 28.0, 0usize, xs[0]),
-        ("TREATED", 12.0, 3, xs[0] + 28.0 * u),
-        ("STREAMS", 15.0, 0, xs[0] + 40.0 * u),
-        ("EVAPORATION", 30.0, 1, xs[1]),
-        ("SHALLOW GROUNDWATER", 10.0, 2, xs[2]),
-        ("DEEP AQUIFER", 5.0, 2, xs[2] + 10.0 * u),
-    ];
-    for (name, v, k, x) in outs {
-        c.rect(c.series(k), x, y3, v * u - 2.0, 34.0);
-        let cx = x + v * u / 2.0;
-        c.text(
-            name,
-            cx,
-            y3 + 48.0,
-            c.fs() - 1.0,
-            c.series(k),
-            Anchor::Middle,
+    let mut lone = names.len();
+    let slots: Vec<usize> = steps
+        .iter()
+        .map(|s| match s.3 {
+            Some(g) => names.iter().position(|n| *n == g).unwrap_or(0),
+            None => {
+                lone += 1;
+                lone - 1
+            }
+        })
+        .collect();
+    let total: f32 = nodes
+        .iter()
+        .filter(|n| n.parent.is_none())
+        .map(|n| n.value)
+        .sum();
+    let fs = c.fs();
+    let big = t.typography.size_xl;
+    let foot = fs * 1.4 + big * 1.3 + fs * 1.4 + 6.0;
+    let (_, top) = cascade::rows(h - 4.0, depth, foot);
+    let blocks = cascade::layout(&all, w, GAP);
+    let seam = t.palette.background;
+    for (i, bl) in blocks.iter().enumerate() {
+        let Some(src) = bl.source else { continue };
+        let col = c.series(slots[origin[i]]).with_alpha(STREAM);
+        let y0 = top(bl.level - 1) + BLOCK + 2.0;
+        c.fill(
+            col,
+            cascade::ribbon(src, (bl.x0, bl.x1), y0, top(bl.level) + 2.0, 20),
         );
-        c.text(
-            format!("{v:.0}%"),
-            cx,
-            y3 + 68.0,
-            c.fs() * 1.7,
-            c.series(k),
-            Anchor::Middle,
+    }
+    let mut pills: Vec<[f32; 4]> = Vec::new();
+    let mut taken: Vec<[f32; 4]> = Vec::new();
+    let word = |s: &str, size: f32| s.chars().count() as f32 * size * 0.62;
+    let hit = |a: &[f32; 4], b: &[f32; 4]| a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    for (i, bl) in blocks.iter().enumerate() {
+        let o = origin[i];
+        if bl.x1 <= bl.x0 {
+            continue;
+        }
+        let col = c.series(slots[o]);
+        let ink = t.on(col);
+        let y = top(bl.level) + 2.0;
+        let carried = pass[i] && bl.level + 1 < depth;
+        c.rect(
+            if carried { col.with_alpha(STREAM) } else { col },
+            bl.x0,
+            y,
+            bl.x1 - bl.x0,
+            BLOCK,
         );
-        c.note(format!("{v:.0} L"), cx, y3 + 90.0, Anchor::Middle);
+        if !pass[i] {
+            c.line(
+                seam.with_alpha(0.7),
+                2.0,
+                vec![(bl.x0, y + 1.0), (bl.x1, y + 1.0)],
+            );
+        }
+        let (mid, room) = ((bl.x0 + bl.x1) / 2.0, bl.x1 - bl.x0 - 8.0);
+        let name = steps[o].0.to_uppercase();
+        let share = format!("{:.0}%", steps[o].1 / total.max(f32::EPSILON) * 100.0);
+        let bottom = bl.level + 1 == depth;
+        if !pass[i] && !bottom {
+            if word(&name, fs) <= room {
+                c.text(&name, mid, y + BLOCK * 0.28, fs, ink, Anchor::Middle);
+                c.text(&share, mid, y + BLOCK * 0.68, big, ink, Anchor::Middle);
+            } else {
+                // Too narrow for its name: a pill on its ribbon that misses the other pills.
+                let text = format!("{name} {share}");
+                let half = word(&text, fs) / 2.0 + 6.0;
+                let px = mid.clamp(half, (w - half).max(half));
+                let next = top(bl.level + 1) + 2.0;
+                let free = [0.45, 0.7, 0.2].into_iter().find_map(|f| {
+                    let py = y + BLOCK + (next - y - BLOCK) * f;
+                    let b = [
+                        px - half,
+                        py - fs * 0.7 - 3.0,
+                        px + half,
+                        py + fs * 0.7 + 3.0,
+                    ];
+                    pills.iter().all(|p| !hit(&b, p)).then_some((py, b))
+                });
+                if let Some((py, b)) = free {
+                    c.rect(col, b[0], b[1], b[2] - b[0], b[3] - b[1]);
+                    c.text(&text, px, py, fs, ink, Anchor::Middle);
+                    pills.push(b);
+                } else {
+                    c.text(&share, mid, y + BLOCK / 2.0, fs, ink, Anchor::Middle);
+                }
+            }
+        }
+        if bottom {
+            // Outcomes: name, share and amount under the bottom row.
+            let y1 = y + BLOCK + 3.0;
+            let amount = format!("{:.0} {unit}", steps[o].1);
+            let mut put = |c: &mut Canvas<'_>, s: &str, size: f32, yy: f32, ink| {
+                let half = word(s, size) / 2.0;
+                let b = [mid - half, yy, mid + half, yy + size * 1.2];
+                if taken.iter().all(|p| !hit(&b, p)) {
+                    c.text(s, mid, yy + size * 0.6, size, ink, Anchor::Middle);
+                    taken.push(b);
+                    true
+                } else {
+                    false
+                }
+            };
+            put(&mut c, &name, fs, y1, col);
+            if put(&mut c, &share, big, y1 + fs * 1.4, col) {
+                let muted = c.muted();
+                put(&mut c, &amount, fs, y1 + fs * 1.4 + big * 1.3, muted);
+            }
+        }
     }
     c.finish()
+}
+
+/// Where 100 litres of rain go, and (tall) where fresh water goes.
+pub(super) fn split_flows(t: &Theme, w: f32) -> Vec<Block> {
+    let rain: [Step; 10] = [
+        ("Rainfall", 100.0, None, None),
+        ("Runoff", 55.0, Some("Rainfall"), Some("Over the ground")),
+        (
+            "Evaporation",
+            30.0,
+            Some("Rainfall"),
+            Some("Back to the air"),
+        ),
+        (
+            "Infiltration",
+            15.0,
+            Some("Rainfall"),
+            Some("Into the ground"),
+        ),
+        (
+            "Storm drains",
+            40.0,
+            Some("Runoff"),
+            Some("Over the ground"),
+        ),
+        ("Streams", 15.0, Some("Runoff"), Some("Over the ground")),
+        (
+            "Shallow groundwater",
+            10.0,
+            Some("Infiltration"),
+            Some("Into the ground"),
+        ),
+        (
+            "Deep aquifer",
+            5.0,
+            Some("Infiltration"),
+            Some("Into the ground"),
+        ),
+        (
+            "Straight to rivers",
+            28.0,
+            Some("Storm drains"),
+            Some("Over the ground"),
+        ),
+        ("Treated", 12.0, Some("Storm drains"), Some("Treated")),
+    ];
+    let fresh: [Step; 14] = [
+        ("Fresh water drawn", 100.0, None, None),
+        ("Farming", 70.0, Some("Fresh water drawn"), Some("Farming")),
+        (
+            "Industry",
+            19.0,
+            Some("Fresh water drawn"),
+            Some("Industry"),
+        ),
+        ("Homes", 11.0, Some("Fresh water drawn"), Some("Homes")),
+        ("Taken up by crops", 40.0, Some("Farming"), Some("Farming")),
+        (
+            "Lost from canals",
+            15.0,
+            Some("Farming"),
+            Some("Back to nature"),
+        ),
+        (
+            "Field runoff",
+            15.0,
+            Some("Farming"),
+            Some("Back to nature"),
+        ),
+        ("Cooling", 15.0, Some("Industry"), Some("Industry")),
+        ("Used up", 4.0, Some("Industry"), Some("Industry")),
+        ("Wastewater", 9.0, Some("Homes"), Some("Homes")),
+        ("Drunk & cooked", 2.0, Some("Homes"), Some("Homes")),
+        (
+            "Returned warm",
+            15.0,
+            Some("Cooling"),
+            Some("Back to nature"),
+        ),
+        ("Treated", 5.0, Some("Wastewater"), Some("Back to nature")),
+        ("Untreated", 4.0, Some("Wastewater"), Some("Polluted")),
+    ];
+    vec![
+        Block {
+            heading: "",
+            plot: cascade_chart(t, w, 520.0, &rain, "L"),
+        },
+        Block {
+            heading: "The tall form: where 100 units of fresh water go",
+            plot: cascade_chart(t, w.min(560.0), 820.0, &fresh, "units"),
+        },
+    ]
 }
 
 /// Customers moving between plans.

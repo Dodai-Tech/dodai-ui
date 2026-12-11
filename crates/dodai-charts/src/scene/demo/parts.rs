@@ -25,23 +25,27 @@ pub(super) fn treemap(t: &Theme, w: f32) -> Plot {
         ("C", 9.0),
         ("Other", 6.0),
     ];
-    let mut c = Canvas::new(t, w, 214.0);
+    let mut c = Canvas::new(t, w, 224.0);
     let vals: Vec<f32> = items.iter().map(|i| i.1).collect();
-    let (gw, gh) = (w - 4.0, 210.0);
+    let (gw, gh) = (w - 4.0, 220.0);
     let on = t.palette.background;
-    for (i, (x, y, rw, rh)) in treemap_layout(&vals, gw, gh).into_iter().enumerate() {
-        let (x, y) = (x + 2.0 + 2.0, y + 2.0);
-        let fill = c.series(i).with_alpha(0.9);
-        c.rrect(fill, x, y, rw - 4.0, rh - 4.0, radius(t));
+    // Laid out in unit space, as gpui does, so the splits fall the same way.
+    for (i, (x, y, rw, rh)) in treemap_layout(&vals, 1.0, 1.0).into_iter().enumerate() {
+        let (x, y, rw, rh) = (x * gw, y * gh, rw * gw, rh * gh);
+        let (x, y) = (x + 2.0 + 1.5, y + 1.5);
+        let fill = c.series(i).with_alpha(0.8);
+        c.rrect(fill, x, y, rw - 3.0, rh - 3.0, radius(t));
         c.text(items[i].0, x + 8.0, y + 14.0, c.fs(), on, Anchor::Start);
-        c.text(
-            format!("{:.0}", items[i].1),
-            x + 8.0,
-            y + 31.0,
-            c.fs(),
-            on,
-            Anchor::Start,
-        );
+        if rh >= 44.0 {
+            c.text(
+                format!("{:.0}", items[i].1),
+                x + 8.0,
+                y + 31.0,
+                c.fs(),
+                on,
+                Anchor::Start,
+            );
+        }
     }
     c.finish()
 }
@@ -174,50 +178,65 @@ pub(super) fn circle_packing(t: &Theme, w: f32) -> Plot {
 
 /// Yearly spend, one square per item.
 pub(super) fn squares(t: &Theme, w: f32) -> Plot {
+    // The gpui showcase's data: public items first, then private ones, a colour per group.
     let items = [
-        ("Health", 1709.0, 0usize),
-        ("Pensions", 1310.0, 0),
-        ("Cloud", 980.0, 1),
+        ("Health", 1_840.0, 0usize),
+        ("Pensions", 1_310.0, 0),
         ("Schools", 760.0, 0),
-        ("Phones", 640.0, 1),
         ("Defence", 420.0, 0),
         ("Transport", 260.0, 0),
+        ("Science", 95.0, 0),
+        ("Arts", 18.0, 0),
+        ("Cloud", 980.0, 1),
+        ("Phones", 640.0, 1),
         ("Games", 210.0, 1),
-        ("Roads", 60.0, 1),
-        ("Parks", 18.0, 0),
-        ("Ferries", 6.0, 1),
+        ("Streaming", 130.0, 1),
+        ("Pet food", 72.0, 1),
+        ("Fonts", 4.0, 1),
     ];
-    let mut c = Canvas::new(t, w, 304.0);
-    let vals: Vec<f32> = items.iter().map(|i| i.1).collect();
-    let sq = crate::pack::square_pack(&vals, 0.34);
-    let on = t.palette.background;
     let s = w - 4.0;
+    let ratio = 0.5;
+    let plot_h = s * ratio;
+    let mut c = Canvas::new(t, w, plot_h + 40.0);
+    let vals: Vec<f32> = items.iter().map(|i| i.1).collect();
+    let sq = crate::pack::square_pack(&vals, ratio);
+    let gap = t.spacing.xs / 2.0;
     for (i, q) in sq.iter().enumerate() {
-        let (x, y, side) = (2.0 + q.x * s, 2.0 + q.y * s, q.side * s - 2.0);
-        c.rect(c.series(items[i].2).with_alpha(0.9), x, y, side, side);
-        if side > 34.0 {
+        let side = q.side * s;
+        let (x, y) = (2.0 + q.x * s + gap / 2.0, 2.0 + q.y * s + gap / 2.0);
+        let side = (side - gap).max(0.0);
+        let fill = c.series(items[i].2);
+        c.rect(fill.with_alpha(0.9), x, y, side, side);
+        let on = t.on(fill);
+        let line = c.fs() * 1.4;
+        let (cx, cy) = (x + side / 2.0, y + side / 2.0);
+        let fits = side - 8.0 >= items[i].0.chars().count() as f32 * c.fs() * 0.6;
+        if !fits {
+        } else if side >= line * 3.0 {
             c.text(
                 items[i].0,
-                x + side / 2.0,
-                y + side / 2.0 - 7.0,
+                cx,
+                cy - line / 2.0 + 4.0,
                 c.fs(),
                 on,
                 Anchor::Middle,
             );
             c.text(
                 format!("{:.0}bn", items[i].1),
-                x + side / 2.0,
-                y + side / 2.0 + 7.0,
+                cx,
+                cy + line / 2.0 + 4.0,
                 c.fs(),
                 on,
                 Anchor::Middle,
             );
+        } else if side >= line * 1.6 {
+            c.text(items[i].0, cx, cy + 4.0, c.fs(), on, Anchor::Middle);
         }
     }
     c.legend(
         &[("Public", c.series(0)), ("Private", c.series(1))],
         4.0,
-        262.0,
+        plot_h + 24.0,
     );
     c.finish()
 }

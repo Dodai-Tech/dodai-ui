@@ -162,6 +162,53 @@ pub fn ribbon(
     p
 }
 
+/// Gap between blocks of a row, block height and smallest ribbon drop, in px.
+pub const GAP: f32 = 6.0;
+pub const BLOCK: f32 = 46.0;
+pub const DROP: f32 = 28.0;
+/// Opacity of the ribbons and of the pass-through strips that carry an end branch down: lighter
+/// than the blocks, so blocks of one group stay apart instead of melting into one slab.
+pub const STREAM: f32 = 0.5;
+
+/// Top of level `l` and the drop between levels, for `depth` levels in `h` px (the last row
+/// keeps a line under it for amounts).
+pub fn rows(h: f32, depth: usize, foot: f32) -> (f32, impl Fn(usize) -> f32) {
+    let depth = depth.max(1);
+    let drop = if depth > 1 {
+        ((h - foot - BLOCK * depth as f32) / (depth - 1) as f32).max(DROP)
+    } else {
+        0.0
+    };
+    (drop, move |l: usize| l as f32 * (BLOCK + drop))
+}
+
+/// `nodes` with every end node carried down to the last level by pass-through copies, so
+/// all outcomes land on one bottom row. Also returns, per node, the step it shows and whether
+/// it is such a copy.
+pub fn reach_bottom(nodes: &[Node]) -> (Vec<Node>, Vec<usize>, Vec<bool>) {
+    let lv = levels(nodes);
+    let last = lv.iter().copied().max().unwrap_or(0);
+    let mut out = nodes.to_vec();
+    let mut origin: Vec<usize> = (0..nodes.len()).collect();
+    let mut pass = vec![false; nodes.len()];
+    for i in 0..nodes.len() {
+        if nodes.iter().any(|m| m.parent == Some(i)) {
+            continue;
+        }
+        let mut from = i;
+        for _ in lv[i]..last {
+            out.push(Node {
+                parent: Some(from),
+                value: nodes[i].value,
+            });
+            origin.push(i);
+            pass.push(true);
+            from = out.len() - 1;
+        }
+    }
+    (out, origin, pass)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
