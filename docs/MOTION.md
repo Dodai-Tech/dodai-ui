@@ -16,6 +16,9 @@ pace) drives every toolkit. gpui is the reference; bevy and topcoat follow it.
 The showcase loops match: easing demos 2.8 s with the end held half of it, physics lanes 2.6 s,
 one-shot mixins rest 0.9 s (`plot::cycle`, `plot::clip_time`, `MIXIN_REST`).
 
-Open: bevy entry opacity (bevy_ui has no group opacity, so an entry moves but does not fade);
-topcoat entry animation per component (only the page-change fade exists, by decision: replaying
-a CSS entry on every re-render would flicker); bevy has no hard-shadow sink on hover.
+Decided, not open:
+- Loader keyframes (spin, shimmer, comet...) are fixed loops in every toolkit; they are not transitions, so the design's motion does not drive them.
+- Press squash and select pop exist only as `motion::react` API; gpui has no scale transform on an element, so no toolkit applies them.
+- Bevy entry moves but does not fade: bevy_ui has no group opacity.
+- Topcoat entry animation is the page-change fade only; replaying a CSS entry on every re-render would flicker.
+- Bevy has no hard-shadow sink on hover.
