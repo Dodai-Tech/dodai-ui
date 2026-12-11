@@ -153,6 +153,9 @@ pub fn view(node: &Node, r: &R) -> String {
                 "align-items:flex-start".to_string()
             } else if s.axis == Axis::Column && s.centre {
                 "align-items:center;width:auto".to_string()
+            } else if s.axis == Axis::Column {
+                // As in gpui, a column fills the width of its parent (a fixed-width tile).
+                "align-self:stretch".to_string()
             } else {
                 String::new()
             };
@@ -663,6 +666,7 @@ pub fn view(node: &Node, r: &R) -> String {
         Node::Slider(s) => {
             let v = vals.num(&s.bind);
             let shown = match s.format {
+                dodai_showcase_model::node::SliderFormat::Plain if s.step.is_some_and(|st| st.fract() != 0.0) => dodai_showcase_model::node::SliderFormat::Fine.text(v),
                 dodai_showcase_model::node::SliderFormat::Plain => num_text(v, s.step),
                 f => f.text(v),
             };
