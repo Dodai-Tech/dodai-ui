@@ -443,7 +443,9 @@ pub fn view<'a>(node: &Demo, cx: &Cx) -> Element<'a, Msg> {
             let kit = if ch.elevated {
                 Kit::Elevated
             } else {
-                Kit::Chip { selected: on }
+                Kit::Chip {
+                    selected: ch.drawn_on(on),
+                }
             };
             lt.kit_button(
                 kit,

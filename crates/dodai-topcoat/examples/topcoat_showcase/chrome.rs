@@ -282,7 +282,8 @@ fn pinned(m: &Showcase, cx: &Cx) -> String {
 
 /// The whole app for `m`: the stylesheet of the current theme and the window.
 pub fn app(m: &mut Showcase) -> String {
-    let theme = m.theme();
+    // Like the gpui and bevy showcases: the old per-component scanline body stays off.
+    let theme = m.theme().with_scanlines(false);
     let cx = Cx {
         theme: &theme,
         surface: m.surface(),

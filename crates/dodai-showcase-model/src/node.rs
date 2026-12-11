@@ -1606,6 +1606,11 @@ pub mod b {
             self.removable = true;
             self
         }
+        /// Whether it draws as chosen, given its flag. A removable chip's flag only says it is
+        /// still there (a tag field), so it never draws chosen, as in gpui.
+        pub fn drawn_on(&self, on: bool) -> bool {
+            on && !self.removable
+        }
         /// As a node.
         pub fn node(self) -> Node {
             Node::Chip(self)

@@ -442,7 +442,9 @@ pub fn view(ui: &mut Ui, node: &Node, cx: &mut Cx) {
                 if ch.elevated {
                     Kit::Elevated
                 } else {
-                    Kit::Chip { selected: on }
+                    Kit::Chip {
+                        selected: ch.drawn_on(on),
+                    }
                 },
                 true,
                 |ui, fg| {

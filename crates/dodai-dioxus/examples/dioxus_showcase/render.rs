@@ -392,7 +392,9 @@ pub fn view(node: &Demo, cx: Cx) -> Element {
             let kit = if ch.elevated {
                 dodai_core::Kit::Elevated
             } else {
-                dodai_core::Kit::Chip { selected: on }
+                dodai_core::Kit::Chip {
+                    selected: ch.drawn_on(on),
+                }
             };
             let lead = if ch.filter && on {
                 Some(IconId::Check)

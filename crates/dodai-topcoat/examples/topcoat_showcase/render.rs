@@ -447,7 +447,7 @@ pub fn view(node: &Node, r: &R) -> String {
             let k = if ch.elevated {
                 Kit::Elevated
             } else {
-                Kit::Chip { selected: on }
+                Kit::Chip { selected: ch.drawn_on(on) }
             };
             let lead = if ch.filter && on {
                 Some(IconId::Check)

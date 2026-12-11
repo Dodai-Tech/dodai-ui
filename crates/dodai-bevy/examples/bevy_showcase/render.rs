@@ -634,7 +634,9 @@ pub fn spawn(p: &mut ChildSpawnerCommands, node: &Demo, cx: &Cx) {
             let k = if ch.elevated {
                 Kit::Elevated
             } else {
-                Kit::Chip { selected: on }
+                Kit::Chip {
+                    selected: ch.drawn_on(on),
+                }
             };
             let mut e = p.spawn((
                 kit_pressable(k),
