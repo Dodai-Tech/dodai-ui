@@ -420,7 +420,12 @@ pub fn theme_vars(t: &Theme) -> String {
         ),
         (
             "tab-sec-bg",
-            if filled { "var(--dodai-primary)" } else { "none" }.to_string(),
+            if filled {
+                "var(--dodai-primary)"
+            } else {
+                "none"
+            }
+            .to_string(),
         ),
         (
             "tab-sec-fg",

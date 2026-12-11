@@ -201,7 +201,7 @@ pub fn kit_class(kit: Kit) -> String {
         }
         Kit::Popup => c.push_str(" dodai-kit--popup"),
         Kit::Dot(_) => c.push_str(" dodai-kit--dot"),
-        Kit::Chip { .. } => c.push_str(" dodai-kit--chip"),
+        Kit::Chip { .. } | Kit::Row { .. } => c.push_str(" dodai-kit--chip"),
         _ => {}
     }
     c

@@ -74,6 +74,20 @@ fn span(style: &str, text: &str) -> String {
     format!("<span style=\"{style}\">{}</span>", esc(text))
 }
 
+/// The design's accent marker on a selected list row, as gpui draws it.
+fn row_marker(theme: &dodai_core::Theme, selected: bool) -> String {
+    theme
+        .list_item(dodai_core::ItemState::of(selected, false))
+        .marker
+        .map_or(String::new(), |c| {
+            format!(
+                "<span style=\"position:absolute;left:0;top:0;bottom:0;width:{}px;background:{}\"></span>",
+                theme.shape.border_width.max(2.0),
+                c.to_css()
+            )
+        })
+}
+
 fn svg_points(points: &[(f32, f32)]) -> String {
     points
         .iter()
@@ -608,7 +622,7 @@ pub fn view(node: &Node, r: &R) -> String {
                 })
                 .collect();
             format!(
-                "<svg width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\" style=\"flex:none\">{fills}{lines}{texts}</svg>",
+                "<svg width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\" style=\"flex:none;max-width:100%;height:auto\">{fills}{lines}{texts}</svg>",
                 p.w, p.h, p.w, p.h
             )
         }
@@ -716,21 +730,25 @@ pub fn view(node: &Node, r: &R) -> String {
                 if let Some(ov) = &row.overline {
                     text.push_str(&format!("<span class=\"dodai-caption\">{}</span>", esc(ov)));
                 }
-                text.push_str(&format!("<span>{}</span>", esc(&row.title)));
+                text.push_str(&format!(
+                    "<span style=\"text-transform:var(--dodai-label-case);letter-spacing:var(--dodai-tracking)\">{}</span>",
+                    esc(&row.title)
+                ));
                 if let Some(d) = &row.detail {
                     text.push_str(&format!("<span class=\"dodai-muted dodai-sm\">{}</span>", esc(d)));
                 }
                 let trail = row.trailing.as_ref().map_or(String::new(), |t| {
                     format!("<span class=\"dodai-caption\">{}</span>", esc(t))
                 });
+                let marker = row_marker(theme, row.selected);
                 o.push_str(&kit(
                     r,
                     Kit::Row {
                         selected: row.selected,
                     },
-                    "gap:var(--dodai-space-md)",
+                    "gap:var(--dodai-space-md);position:relative;",
                     None,
-                    &format!("{lead}<div class=\"dodai-grow dodai-col-text\">{text}</div>{trail}"),
+                    &format!("{lead}<div class=\"dodai-grow dodai-col-text\">{text}</div>{trail}{marker}"),
                 ));
             }
             o.push_str("</div>");
@@ -980,9 +998,13 @@ pub fn view(node: &Node, r: &R) -> String {
                     kit(
                         r,
                         Kit::Row { selected: i == at },
-                        "",
+                        "position:relative;",
                         Some(click(&wire::index(&bind.key, i))),
-                        &format!("<span>{}</span>", esc(title)),
+                        &format!(
+                            "<span style=\"text-transform:var(--dodai-label-case);letter-spacing:var(--dodai-tracking)\">{}</span>{}",
+                            esc(title),
+                            row_marker(theme, i == at)
+                        ),
                     )
                 })
                 .collect();
