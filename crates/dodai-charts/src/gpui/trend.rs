@@ -104,7 +104,7 @@ impl StackedAreaChart {
         let top = *ticks.last().unwrap_or(&1.0);
         let floats = self.offset.floats();
         let expand = self.offset == StackOffset::Expand;
-        let grid = hsla(t.palette.border);
+        let gs = t.chart_style();
         let glow = self.glow.resolve(&t);
         let cols: Vec<Hsla> = self
             .series
@@ -129,7 +129,7 @@ impl StackedAreaChart {
             let (bw, bh): (f32, f32) = (b.size.width.into(), b.size.height.into());
             for f in &tf {
                 let y = bh - f * bh;
-                stroke(w, b.origin, &[(0.0, y), (bw, y)], 1.0, grid, false);
+                crate::gpui::common::grid_line(w, b.origin, (0.0, y), (bw, y), &gs);
             }
             let x = |i: usize| (i as f32 + 0.5) / n.max(1) as f32 * bw;
             // Grow from the stack's own floor: zero, or the stream's centre line.
@@ -564,7 +564,8 @@ impl Candlestick {
         g: f32,
     ) -> gpui::Div {
         use crate::indicators::{macd, rsi};
-        let (up, down, grid) = (up_color(t), down_color(t), hsla(t.palette.border));
+        let gs = t.chart_style();
+        let (up, down) = (up_color(t), down_color(t));
         let c1 = hsla(t.palette.series[0]);
         let c2 = hsla(t.palette.series[1]);
         let glow = glow_of(t);
@@ -578,7 +579,7 @@ impl Candlestick {
                         let (bw, bh): (f32, f32) = (b.size.width.into(), b.size.height.into());
                         for lvl in [30.0f32, 70.0] {
                             let y = bh - lvl / 100.0 * bh;
-                            stroke(w, b.origin, &[(0.0, y), (bw, y)], 1.0, grid, false);
+                            crate::gpui::common::grid_line(w, b.origin, (0.0, y), (bw, y), &gs);
                         }
                         let slot = bw / n.max(1) as f32;
                         for run in runs(&r, |i, v| {
@@ -605,7 +606,7 @@ impl Candlestick {
                         let (bw, bh): (f32, f32) = (b.size.width.into(), b.size.height.into());
                         let slot = bw / n.max(1) as f32;
                         let ymid = bh / 2.0;
-                        stroke(w, b.origin, &[(0.0, ymid), (bw, ymid)], 1.0, grid, false);
+                        crate::gpui::common::grid_line(w, b.origin, (0.0, ymid), (bw, ymid), &gs);
                         let y = |v: f32| ymid - v / top * ymid * g;
                         for (i, v) in h.iter().enumerate() {
                             if let Some(v) = v {

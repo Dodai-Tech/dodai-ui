@@ -205,7 +205,7 @@ pub(super) fn candlestick(t: &Theme, w: f32) -> Vec<Block> {
 pub(super) fn renko(t: &Theme, w: f32) -> Plot {
     let mut c = Canvas::new(t, w, 250.0);
     let a = Area::new(GUTTER, 6.0, w - GUTTER - 6.0, 200.0);
-    let cl: Vec<f32> = (0..170)
+    let cl: Vec<f32> = (0..64)
         .map(|i| 101.0 + 9.0 * wave(2, i * 2) * 0.8 + 3.0 * wave(7, i * 5))
         .collect();
     let bricks = crate::renko::renko(&cl, 2.0);
@@ -320,8 +320,16 @@ pub(super) fn stack(t: &Theme, w: f32) -> Plot {
     let b = Area::new(GUTTER, 228.0, a.w, 70.0);
     c.y_axis(b, 0.0, 6.0, &[0.0, 2.0, 4.0, 6.0], &fmt_num);
     for (i, v) in [3.5_f32, 3.5, 1.0, 4.0, 6.0, 3.2].iter().enumerate() {
-        let r: f32 = 3.0 + v * 2.2;
-        c.disc(c.series(0), (b.slot(i, 6), b.bottom() - 18.0), r.min(14.0));
+        // A pill sized by its value, as the cut-cornered marks gpui draws.
+        let (x, hgt) = (b.slot(i, 6), 4.0 + v * 4.0);
+        c.rrect(
+            c.series(0),
+            x - 16.0,
+            b.bottom() - 12.0 - hgt,
+            32.0,
+            hgt,
+            8.0,
+        );
     }
     let _ = (smooth(&[]), ema(&[1.0], 1));
     c.finish()

@@ -35,8 +35,7 @@ fn spark(c: &mut Canvas<'_>, kind: Kind, x: f32, y: f32, w: f32, h: f32, seed: u
     let n = if kind == Kind::WinLoss { 24 } else { 28 };
     let vals = series_data(n, seed);
     let (lo, hi) = dodai_core::math::extent(vals.iter().copied()).unwrap_or((0.0, 1.0));
-    let col = c.series(0);
-    let ink = t.palette.text;
+    let ink = c.series(0);
     let pos = |i: usize, v: f32| {
         (
             x + w * i as f32 / (n - 1) as f32,
@@ -104,7 +103,6 @@ fn spark(c: &mut Canvas<'_>, kind: Kind, x: f32, y: f32, w: f32, h: f32, seed: u
             }
         }
     }
-    let _ = col;
 }
 
 /// The sparkline family.
@@ -173,7 +171,7 @@ pub(super) fn calendar(t: &Theme, w: f32) -> Plot {
             Anchor::End,
         );
     }
-    let ink = t.palette.text;
+    let ink = c.series(0);
     for col in 0..cols {
         for r in 0..rows {
             let v = (wave(2, col * 7 + r * 3) * 0.5 + 0.5 + 0.2 * wave(5, col + r)).clamp(0.0, 1.0);
@@ -225,7 +223,7 @@ pub(super) fn control(t: &Theme, w: f32) -> Plot {
     c.y_axis(a, lo, hi, &ticks, &|v| format!("{v:.1} g"));
     let (l1, l2) = (494.2, 506.4);
     c.rect(
-        t.palette.text_muted.with_alpha(0.14),
+        t.palette.primary.with_alpha(0.14),
         a.x,
         a.vy(l2, lo, hi),
         a.w,
@@ -242,15 +240,12 @@ pub(super) fn control(t: &Theme, w: f32) -> Plot {
         .enumerate()
         .map(|(i, v)| (a.x + a.w * (i as f32 + 0.5) / n as f32, a.vy(*v, lo, hi)))
         .collect();
-    c.line(t.palette.text, 1.2, p.clone());
+    let ink = c.series(0);
+    c.line(ink, 1.2, p.clone());
     for (i, q) in p.iter().enumerate() {
         let out = vals[i] > l2 || vals[i] < l1 || (i >= 22 && i % 2 == 0);
         c.dot(
-            if out {
-                t.palette.danger
-            } else {
-                t.palette.text
-            },
+            if out { t.palette.danger } else { ink },
             *q,
             if out { 7.0 } else { 4.5 },
         );
@@ -314,10 +309,12 @@ pub(super) fn event_timeline(t: &Theme, w: f32) -> Plot {
 
 /// Empires as spokes: how long each lasted, and its largest extent.
 pub(super) fn span_fan(t: &Theme, w: f32) -> Plot {
-    let h = 620.0;
+    // The longest spoke (262px at full size) and its label must fit the canvas: scale the fan.
+    let k = ((w / 2.0 - 100.0) / 262.0).clamp(0.3, 1.0);
+    let h = 620.0 * k.max(0.75);
     let mut c = Canvas::new(t, w, h);
-    let ctr = (w / 2.0 + 30.0, h * 0.5);
-    let rings = [(150.0, "500"), (270.0, "1000")];
+    let ctr = (w / 2.0, h * 0.5);
+    let rings = [(150.0 * k, "500"), (270.0 * k, "1000")];
     for (r, l) in rings {
         c.outline(
             c.grid_color(),
@@ -355,10 +352,10 @@ pub(super) fn span_fan(t: &Theme, w: f32) -> Plot {
         let ang = TAU * 0.40 + (f - 0.5) / 0.72 * TAU * 0.78;
         let col = c.series(i);
         let (s, co) = ang.sin_cos();
-        let inner = (ctr.0 + co * 24.0, ctr.1 + s * 24.0);
+        let inner = (ctr.0 + co * 24.0 * k, ctr.1 + s * 24.0 * k);
         let tip = (
-            ctr.0 + co * (24.0 + len * 1.25),
-            ctr.1 + s * (24.0 + len * 1.25),
+            ctr.0 + co * (24.0 + len * 1.25) * k,
+            ctr.1 + s * (24.0 + len * 1.25) * k,
         );
         c.line(col.with_alpha(0.8), 2.0, vec![inner, tip]);
         c.dot(col, tip, *size + 4.0);

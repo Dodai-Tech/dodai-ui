@@ -450,7 +450,7 @@ pub(super) fn waterfall(t: &Theme, w: f32) -> Plot {
     }
     let y0 = a.vy(level, 0.0, 80.0);
     c.rrect(
-        t.palette.text,
+        t.palette.primary,
         a.x + slot * (n - 1) as f32 + slot * 0.2,
         y0,
         slot * 0.6,

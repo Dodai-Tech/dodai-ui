@@ -399,7 +399,7 @@ impl Lollipop {
         let (lo, hi) = crate::extent_with_zero(all.iter().copied());
         let ticks = nice_ticks(lo, hi.max(lo + f32::EPSILON), 4);
         let (lo, hi) = (*ticks.first().unwrap_or(&lo), *ticks.last().unwrap_or(&hi));
-        let grid = hsla(t.palette.border);
+        let gs = t.chart_style();
         let (ca, cb) = (hsla(t.palette.series_at(0)), hsla(t.palette.series_at(1)));
         let dumbbell = !self.other.is_empty();
         let a_vals: Vec<f32> = self.items.iter().map(|i| i.1).collect();
@@ -413,7 +413,7 @@ impl Lollipop {
                 let (bw, bh): (f32, f32) = (b.size.width.into(), b.size.height.into());
                 for f in &tick_fracs {
                     let y = bh - f * bh;
-                    stroke(w, b.origin, &[(0.0, y), (bw, y)], 1.0, grid, false);
+                    crate::gpui::common::grid_line(w, b.origin, (0.0, y), (bw, y), &gs);
                 }
                 for (i, a) in a_vals.iter().enumerate() {
                     let lf = foc_c

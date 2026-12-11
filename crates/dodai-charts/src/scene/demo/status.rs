@@ -287,7 +287,7 @@ pub(super) fn gradient_scale(t: &Theme, w: f32) -> Plot {
 
 /// Four KPI tiles with a trend.
 pub(super) fn kpi_tiles(t: &Theme, w: f32) -> Plot {
-    let mut c = Canvas::new(t, w, 300.0);
+    let mut c = Canvas::new(t, w, 330.0);
     // title, value, change %, up is good, seed
     let tiles = [
         ("Revenue", "$131.9k", 17.7_f32, true, 1usize),
@@ -295,9 +295,9 @@ pub(super) fn kpi_tiles(t: &Theme, w: f32) -> Plot {
         ("Latency p95", "318 ms", 15.2, false, 3),
         ("Active users", "9412", 0.1, true, 4),
     ];
-    let cell = (w - 12.0) / 3.0;
+    let cell = (w - 12.0) / 2.0;
     for (i, (title, value, d, good_up, seed)) in tiles.iter().enumerate() {
-        let (col, row) = (i % 3, i / 3);
+        let (col, row) = (i % 2, i / 2);
         let (x, y) = (2.0 + cell * col as f32, 2.0 + row as f32 * 160.0);
         c.text(
             *title,
@@ -357,9 +357,10 @@ pub(super) fn kpi_tiles(t: &Theme, w: f32) -> Plot {
         let mut poly = pts.clone();
         poly.push((pts[9].0, y + 118.0));
         poly.push((pts[0].0, y + 118.0));
-        c.fill(t.palette.text.with_alpha(0.16), poly);
-        c.line(t.palette.text, 1.4, pts.clone());
-        c.dot(t.palette.text, pts[9], 5.0);
+        let ink = t.palette.primary;
+        c.fill(ink.with_alpha(0.16), poly);
+        c.line(ink, 1.4, pts.clone());
+        c.dot(ink, pts[9], 5.0);
         c.note("Hover for the change", x, y + 134.0, Anchor::Start);
     }
     c.finish()

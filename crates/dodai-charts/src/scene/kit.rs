@@ -84,7 +84,7 @@ pub fn smooth(pts: &[(f32, f32)]) -> Vec<(f32, f32)> {
 pub fn ramp(t: &Theme, g: crate::gradient::Gradient, f: f32) -> Color {
     match g.sample(f) {
         Some([r, gr, b]) => Color::rgba(r, gr, b, 255),
-        None => t.palette.surface.mix(t.palette.text, f.clamp(0.0, 1.0)),
+        None => t.palette.surface.mix(t.palette.primary, f.clamp(0.0, 1.0)),
     }
 }
 
@@ -153,6 +153,18 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// Hatches a polygon for series `i` (the first stays solid): background-coloured lines that
+    /// cut the fill, like gpui's pattern mode.
+    pub fn hatch(&mut self, poly: &[(f32, f32)], i: usize) {
+        let Some(kind) = crate::hatch::hatch_of(i) else {
+            return;
+        };
+        let ink = self.t.palette.background.with_alpha(0.6);
+        for seg in crate::hatch::hatch_segments(poly, kind) {
+            self.line(ink, 1.0, seg.to_vec());
+        }
+    }
+
     /// Fills a rectangle with the design's cut corner (bottom right) when it has one, else a
     /// plain one: a treemap cell, as gpui draws it.
     pub fn cut_rect(&mut self, color: Color, x: f32, y: f32, w: f32, h: f32) {
@@ -172,8 +184,12 @@ impl<'a> Canvas<'a> {
         );
     }
 
-    /// Fills a rectangle with rounded top corners (radius `r`).
+    /// Fills a bar: the design's cut corner, else a rectangle with rounded top corners (radius `r`).
     pub fn bar(&mut self, color: Color, x: f32, y: f32, w: f32, h: f32, r: f32) {
+        if self.t.shape.chamfer >= 0.5 {
+            // A chamfered design cuts its bars at the bottom right, as gpui does.
+            return self.cut_rect(color, x, y, w, h);
+        }
         let r = r.min(w / 2.0).min(h).max(0.0);
         if r < 0.5 {
             return self.rect(color, x, y, w, h);
@@ -185,8 +201,11 @@ impl<'a> Canvas<'a> {
         self.fill(color, p);
     }
 
-    /// Fills a rectangle with all four corners rounded by `r`.
+    /// Fills a rectangle with all four corners rounded by `r`, or the design's cut corner.
     pub fn rrect(&mut self, color: Color, x: f32, y: f32, w: f32, h: f32, r: f32) {
+        if self.t.shape.chamfer >= 0.5 {
+            return self.cut_rect(color, x, y, w, h);
+        }
         let r = r.min(w / 2.0).min(h / 2.0).max(0.0);
         if r < 0.5 {
             return self.rect(color, x, y, w, h);
@@ -259,6 +278,20 @@ impl<'a> Canvas<'a> {
                 points,
                 dash,
             });
+        }
+    }
+
+    /// A closed gridline loop (a radar ring), solid or dashed as the design's chart style says.
+    pub fn grid_loop(&mut self, mut points: Vec<(f32, f32)>) {
+        if let Some(&first) = points.first() {
+            points.push(first);
+        }
+        let st = self.t.chart_style();
+        let g = self.grid_color();
+        if st.grid_dashed {
+            self.dashed(g, st.grid_width, (st.grid_width * 4.0).max(4.0), points);
+        } else {
+            self.line(g, 1.0, points);
         }
     }
 

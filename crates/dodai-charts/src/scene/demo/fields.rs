@@ -58,7 +58,7 @@ pub(super) fn heatmap(t: &Theme, w: f32) -> Plot {
                 + 0.2 * (y * 9.0 - x * 5.0).cos()
                 + 0.12 * (x * 25.0).sin() * (y * 7.0).sin();
             c.rect(
-                ramp(t, Gradient::Grayscale, v.clamp(0.0, 1.0)).with_alpha(0.92),
+                ramp(t, Gradient::Theme, v.clamp(0.0, 1.0)).with_alpha(0.92),
                 a.x + cw * k as f32,
                 a.y + ch * r as f32,
                 cw + 0.4,
@@ -107,7 +107,7 @@ pub(super) fn hexbin(t: &Theme, w: f32) -> Plot {
     {
         let f = (b.count as f32 / peak).sqrt();
         c.fill(
-            ramp(t, Gradient::Grayscale, 0.15 + 0.85 * f),
+            ramp(t, Gradient::Theme, 0.15 + 0.85 * f),
             crate::hexbin::hex_corners(b.x, b.y, r - 0.6).to_vec(),
         );
     }
@@ -123,7 +123,7 @@ pub(super) fn hexbin(t: &Theme, w: f32) -> Plot {
     for k in 0..40 {
         let f = k as f32 / 39.0;
         c.rect(
-            ramp(t, Gradient::Grayscale, 0.15 + 0.85 * f),
+            ramp(t, Gradient::Theme, 0.15 + 0.85 * f),
             a.x + 40.0 + k as f32 * 2.5,
             a.bottom() + 32.0,
             2.6,
@@ -167,7 +167,7 @@ pub(super) enum Vor {
 
 /// The depots map as a Voronoi diagram.
 pub(super) fn voronoi(t: &Theme, w: f32, kind: Vor) -> Plot {
-    let h = (w * 0.47).round();
+    let h = (w * 0.75).round();
     let mut c = Canvas::new(t, w, h + 30.0);
     let sites: Vec<(f32, f32)> = DEPOTS.iter().map(|d| (d.1 * w, d.2 * h)).collect();
     let cells = if kind == Vor::Power {
@@ -255,7 +255,8 @@ pub(super) fn voronoi_pie(t: &Theme, w: f32) -> Plot {
         if cell.len() >= 3 {
             let cc = crate::shards::centroid(cell);
             let p = (ctr.0 + cc.0 * r, ctr.1 + cc.1 * r);
-            c.disc(ink, (p.0, p.1), 4.5);
+            c.disc(ink, (p.0, p.1), 5.0);
+            c.disc(c.series(items[i].2), (p.0, p.1), 3.2);
             c.text(items[i].0, p.0, p.1 - 13.0, c.fs(), ink, Anchor::Middle);
         }
     }
@@ -264,7 +265,7 @@ pub(super) fn voronoi_pie(t: &Theme, w: f32) -> Plot {
 
 /// 900 points sampled from a bright blob, drawn as cells.
 pub(super) fn voronoi_mosaic(t: &Theme, w: f32) -> Plot {
-    let h = 250.0;
+    let h = (w * 0.64).round();
     let mut c = Canvas::new(t, w, h);
     let n = 220;
     let dens: Vec<Vec<f32>> = (0..20)
@@ -367,7 +368,8 @@ pub(super) fn parallel(t: &Theme, w: f32) -> Plot {
 /// Three teams joined by a few people.
 pub(super) fn network(t: &Theme, w: f32) -> Plot {
     let mut c = Canvas::new(t, w, 330.0);
-    let u = |x: f32, y: f32| (x * w, y * 320.0 + 6.0);
+    // The nodes span x -0.015..0.98: fit them between a left margin and room for the labels.
+    let u = |x: f32, y: f32| (24.0 + (x + 0.015) / 0.995 * (w - 84.0), y * 320.0 + 6.0);
     // name, x, y, team
     let nodes = [
         ("Hal", 0.05, 0.02, 2usize),
@@ -396,11 +398,7 @@ pub(super) fn network(t: &Theme, w: f32) -> Plot {
         (8, 9),
         (7, 9),
     ];
-    let off = 0.04 * w;
-    let pos = |i: usize| {
-        let (x, y) = u(nodes[i].1, nodes[i].2);
-        (x + off, y)
-    };
+    let pos = |i: usize| u(nodes[i].1, nodes[i].2);
     for (a, b) in edges {
         c.line(
             t.palette.text_muted.with_alpha(0.7),

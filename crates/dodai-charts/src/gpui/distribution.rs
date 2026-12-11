@@ -340,7 +340,7 @@ impl BoxPlot {
         let t = theme_of(cx);
         let stats: Vec<Option<Stats>> = self.groups.iter().map(|g| quartiles(&g.1)).collect();
         let (lo, hi, ticks) = crate::tick_span(stats.iter().flatten().flat_map(|s| [s.0, s.4]), 4);
-        let grid = hsla(t.palette.border);
+        let gs = t.chart_style();
         let text = hsla(t.palette.text);
         let cols: Vec<Hsla> = (0..stats.len())
             .map(|i| hsla(t.palette.series_at(i)))
@@ -375,7 +375,7 @@ impl BoxPlot {
             let (bw, bh): (f32, f32) = (b.size.width.into(), b.size.height.into());
             for f in &tf {
                 let y = bh - f * bh;
-                stroke(w, b.origin, &[(0.0, y), (bw, y)], 1.0, grid, false);
+                crate::gpui::common::grid_line(w, b.origin, (0.0, y), (bw, y), &gs);
             }
             let slot = bw / n.max(1) as f32;
             let yr = |v: f32| bh - norm(v, lo, hi) * bh;

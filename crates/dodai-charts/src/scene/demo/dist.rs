@@ -231,29 +231,29 @@ pub(super) fn box_plot(t: &Theme, w: f32) -> Plot {
         let y = |v: f32| a.vy(v, 0.0, 15.0);
         c.line(col, 1.4, vec![(x, y(*mn)), (x, y(*mx))]);
         for v in [mn, mx] {
-            c.line(col, 1.4, vec![(x - 7.0, y(*v)), (x + 7.0, y(*v))]);
+            c.line(col, 1.4, vec![(x - 10.0, y(*v)), (x + 10.0, y(*v))]);
         }
-        c.rect(
-            col.with_alpha(0.55),
-            x - 13.0,
-            y(*q3),
-            26.0,
-            y(*q1) - y(*q3),
-        );
-        c.outline(
-            col,
-            1.4,
-            vec![
-                (x - 13.0, y(*q3)),
-                (x + 13.0, y(*q3)),
-                (x + 13.0, y(*q1)),
-                (x - 13.0, y(*q1)),
-            ],
-        );
+        // A notched box, as gpui's: the notch narrows the box around the median.
+        let (bw, ci) = (20.0, (q3 - q1) * 0.4);
+        let notch = |dy: f32| y(md + dy);
+        let shape = vec![
+            (x - bw, y(*q3)),
+            (x + bw, y(*q3)),
+            (x + bw, notch(ci)),
+            (x + bw / 2.0, y(*md)),
+            (x + bw, notch(-ci)),
+            (x + bw, y(*q1)),
+            (x - bw, y(*q1)),
+            (x - bw, notch(-ci)),
+            (x - bw / 2.0, y(*md)),
+            (x - bw, notch(ci)),
+        ];
+        c.fill(col.with_alpha(0.55), shape.clone());
+        c.outline(col, 1.4, shape);
         c.line(
             t.palette.text,
             2.0,
-            vec![(x - 13.0, y(*md)), (x + 13.0, y(*md))],
+            vec![(x - bw / 2.0, y(*md)), (x + bw / 2.0, y(*md))],
         );
         let m = (x, y(*mean));
         c.fill(
@@ -296,20 +296,19 @@ pub(super) fn violin(t: &Theme, w: f32) -> Plot {
                 hi,
             )
         };
+        let (mn, mx) = dodai_core::math::extent(vals.iter().copied()).unwrap_or((0.0, 1.0));
+        // Only the density between the smallest and the largest value, as gpui draws it.
+        let kept: Vec<usize> = (0..d.y.len())
+            .filter(|&k| {
+                let v = d.lo + (d.hi - d.lo) * k as f32 / (d.y.len() - 1) as f32;
+                v >= mn && v <= mx
+            })
+            .collect();
         let mut poly: Vec<(f32, f32)> =
-            d.y.iter()
-                .enumerate()
-                .map(|(k, v)| (x + v * maxw, y_of(k)))
-                .collect();
-        poly.extend(
-            d.y.iter()
-                .enumerate()
-                .rev()
-                .map(|(k, v)| (x - v * maxw, y_of(k))),
-        );
+            kept.iter().map(|&k| (x + d.y[k] * maxw, y_of(k))).collect();
+        poly.extend(kept.iter().rev().map(|&k| (x - d.y[k] * maxw, y_of(k))));
         c.fill(col.with_alpha(0.55), poly.clone());
         c.outline(col, 1.4, poly);
-        let (mn, mx) = dodai_core::math::extent(vals.iter().copied()).unwrap_or((0.0, 1.0));
         c.line(
             t.palette.text,
             1.0,
@@ -348,8 +347,8 @@ pub(super) fn ridgeline(t: &Theme, w: f32) -> Plot {
     let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
     let g = c.grid_color();
     for (k, m) in months.iter().enumerate() {
-        let base = a.y + 18.0 + k as f32 * 28.0;
-        let (mu, sd) = (2.0 + 3.2 * k as f32, 2.4 + 0.3 * k as f32);
+        let base = a.y + 30.0 + k as f32 * 28.0;
+        let (mu, sd) = (2.0 + 3.2 * k as f32, 1.4 + 0.15 * k as f32);
         let pts: Vec<(f32, f32)> = (0..=80)
             .map(|i| {
                 let x = lo + (hi - lo) * i as f32 / 80.0;
@@ -383,9 +382,9 @@ pub(super) fn beeswarm(t: &Theme, w: f32) -> Plot {
     let mut c = Canvas::new(t, w, 250.0);
     let a = Area::new(110.0, 4.0, w - 110.0 - 10.0, 200.0);
     let rows = [
-        ("/login", 150.0, 22.0, 0usize),
-        ("/search", 230.0, 50.0, 1),
-        ("/pay", 345.0, 32.0, 2),
+        ("/login", 150.0, 16.0, 0usize),
+        ("/search", 230.0, 36.0, 1),
+        ("/pay", 345.0, 24.0, 2),
     ];
     let g = c.grid_color();
     for k in 0..=4 {
@@ -405,10 +404,10 @@ pub(super) fn beeswarm(t: &Theme, w: f32) -> Plot {
             .map(|i| (mean + sd * gauss(i, *k as f32 + 3.0)).clamp(10.0, 399.0))
             .collect();
         let px: Vec<f32> = xs.iter().map(|x| a.x + a.w * x / 400.0).collect();
-        let rs = vec![4.2; px.len()];
+        let rs = vec![3.4; px.len()];
         let off = crate::pack::swarm_sized(&px, &rs);
         for (x, o) in px.iter().zip(off) {
-            c.dot(c.series(*k), (*x, cy + o), 8.0);
+            c.dot(c.series(*k), (*x, cy + o), 6.5);
         }
     }
     c.finish()
@@ -435,11 +434,11 @@ pub(super) fn bubble_swarm(t: &Theme, w: f32) -> Plot {
         ("Vault", 2700.0, 6.0, 2),
         ("Ledger", 1800.0, 12.0, 2),
     ];
-    let a = Area::new(40.0, 10.0, w - 80.0, 250.0);
+    let a = Area::new(40.0, 10.0, w - 80.0, 260.0);
     let xs: Vec<f32> = d.iter().map(|b| a.x + a.w * b.2 / 80.0).collect();
     let rs: Vec<f32> = d
         .iter()
-        .map(|b| 6.0 + (b.1 / 3100.0_f32).sqrt() * 34.0)
+        .map(|b| 5.0 + (b.1 / 3100.0_f32).sqrt() * 26.0)
         .collect();
     let ys = crate::pack::pile_up(&xs, &rs);
     for (i, b) in d.iter().enumerate() {
@@ -569,15 +568,12 @@ pub(super) fn error_bars(t: &Theme, w: f32) -> Plot {
     for (i, (name, lo, est, hi)) in rows.iter().enumerate() {
         let y = a.y + rh * (i as f32 + 0.5);
         c.note(*name, a.x - 12.0, y, Anchor::End);
-        c.line(t.palette.text, 1.0, vec![(x(*lo), y), (x(*hi), y)]);
+        let ink = c.series(0);
+        c.line(ink, 1.0, vec![(x(*lo), y), (x(*hi), y)]);
         for v in [lo, hi] {
-            c.line(
-                t.palette.text,
-                1.0,
-                vec![(x(*v), y - 5.0), (x(*v), y + 5.0)],
-            );
+            c.line(ink, 1.0, vec![(x(*v), y - 5.0), (x(*v), y + 5.0)]);
         }
-        c.rect(t.palette.text, x(*est) - 3.5, y - 3.5, 7.0, 7.0);
+        c.rect(ink, x(*est) - 3.5, y - 3.5, 7.0, 7.0);
     }
     c.finish()
 }

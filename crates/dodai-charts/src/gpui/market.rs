@@ -54,10 +54,10 @@ impl RenkoChart {
         let g = dodai_gpui::motion::grow(window, cx, "RenkoChart");
         let bricks = renko(&self.closes, self.brick);
         let (lo, hi, ticks) = crate::tick_span(bricks.iter().flat_map(|b| [b.lo, b.hi]), 4);
-        let (up, down, grid) = (
+        let gs = t.chart_style();
+        let (up, down) = (
             hsla(t.palette.tone(dodai_core::Tone::Success)),
             hsla(t.palette.tone(dodai_core::Tone::Danger)),
-            hsla(t.palette.border),
         );
         let tf: Vec<f32> = ticks.iter().map(|v| norm(*v, lo, hi)).collect();
         let bs = bricks.clone();
@@ -67,7 +67,7 @@ impl RenkoChart {
                 let (bw, bh): (f32, f32) = (b.size.width.into(), b.size.height.into());
                 for f in &tf {
                     let y = bh - f * bh;
-                    stroke(w, b.origin, &[(0.0, y), (bw, y)], 1.0, grid, false);
+                    crate::gpui::common::grid_line(w, b.origin, (0.0, y), (bw, y), &gs);
                 }
                 let slot = bw / bs.len().max(1) as f32;
                 for (i, k) in bs.iter().enumerate() {
@@ -177,10 +177,10 @@ impl DepthChart {
         let top = *ticks.last().unwrap_or(&top);
         let pmin = bc.last().or(ac.first()).map_or(0.0, |p| p.0);
         let pmax = ac.last().or(bc.first()).map_or(1.0, |p| p.0);
-        let (up, down, grid) = (
+        let gs = t.chart_style();
+        let (up, down) = (
             hsla(t.palette.tone(dodai_core::Tone::Success)),
             hsla(t.palette.tone(dodai_core::Tone::Danger)),
-            hsla(t.palette.border),
         );
         let glow = self.glow.resolve(&t);
         let tf: Vec<f32> = ticks.iter().map(|v| norm(*v, 0.0, top)).collect();
@@ -191,7 +191,7 @@ impl DepthChart {
                 let (bw, bh): (f32, f32) = (b.size.width.into(), b.size.height.into());
                 for f in &tf {
                     let y = bh - f * bh;
-                    stroke(w, b.origin, &[(0.0, y), (bw, y)], 1.0, grid, false);
+                    crate::gpui::common::grid_line(w, b.origin, (0.0, y), (bw, y), &gs);
                 }
                 for (c, col) in &curves {
                     // Step outline from the spread outward, then area to the floor.

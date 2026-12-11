@@ -46,6 +46,7 @@ pub mod fan;
 pub mod force;
 pub mod gantt;
 pub mod gradient;
+pub mod hatch;
 pub mod hexbin;
 pub mod hierarchy;
 pub mod horizon;

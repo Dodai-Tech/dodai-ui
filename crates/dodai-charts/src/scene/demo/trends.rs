@@ -53,7 +53,8 @@ pub(super) fn line_area(t: &Theme, w: f32) -> Plot {
         let mut poly = p.clone();
         poly.push((p[p.len() - 1].0, a.bottom()));
         poly.push((p[0].0, a.bottom()));
-        c.fill(col.with_alpha(alpha), poly);
+        c.fill(col.with_alpha(alpha), poly.clone());
+        c.hatch(&poly, k);
         if k == 0 {
             c.line(col, t.chart_style().line_width, p);
         } else {

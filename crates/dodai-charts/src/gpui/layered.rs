@@ -320,7 +320,8 @@ impl RidgelineChart {
         let m = self.groups.len().max(1);
         let overlap = self.overlap;
         let cols: Vec<Hsla> = (0..m).map(|i| hsla(t.palette.series_at(i))).collect();
-        let (bg, grid) = (hsla(t.palette.surface), hsla(t.palette.border));
+        let gs = t.chart_style();
+        let bg = hsla(t.palette.surface);
         let focus = Focus::new(window, cx, &self.follow, m);
         let looks: Vec<_> = (0..m).map(|k| focus.item(k)).collect();
         let bounds: Rc<Cell<Bounds<Pixels>>> = Default::default();
@@ -332,7 +333,7 @@ impl RidgelineChart {
             // The top row first, so each lower ridge covers the one behind it.
             for (k, d) in curves.iter().enumerate() {
                 let base = (k as f32 + overlap) * row;
-                stroke(w, b.origin, &[(0.0, base), (bw, base)], 1.0, grid, false);
+                crate::gpui::common::grid_line(w, b.origin, (0.0, base), (bw, base), &gs);
                 if d.y.len() < 2 {
                     continue;
                 }
@@ -469,7 +470,7 @@ impl HorizonChart {
         let band = horizon::band_for(&all, bands);
         let rows: Vec<Vec<f32>> = self.series.iter().map(|s| s.values.clone()).collect();
         let m = rows.len().max(1);
-        let grid = hsla(t.palette.border);
+        let gs = t.chart_style();
         // Deeper bands closer to the full colour, so the eye reads depth as colour. Opaque
         // blends with the surface: translucent columns would show seams where they meet.
         let shades = |tone: dodai_core::Tone| -> Vec<Hsla> {
@@ -495,7 +496,7 @@ impl HorizonChart {
             for (r, vals) in rows.iter().enumerate() {
                 let top = r as f32 * strip;
                 if r > 0 {
-                    stroke(w, b.origin, &[(0.0, top), (bw, top)], 1.0, grid, false);
+                    crate::gpui::common::grid_line(w, b.origin, (0.0, top), (bw, top), &gs);
                 }
                 let n = vals.len().max(1);
                 let cw = bw / n as f32;

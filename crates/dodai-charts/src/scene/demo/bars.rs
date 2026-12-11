@@ -60,7 +60,7 @@ pub(super) fn bullet(t: &Theme, w: f32) -> Plot {
                 28.0,
             );
         }
-        c.rect(t.palette.text, a.x, y - 4.5, a.w * v / mx, 9.0);
+        c.rect(t.palette.primary, a.x, y - 6.0, a.w * v / mx, 12.0);
         let tx = a.x + a.w * tg / mx;
         c.line(t.palette.text, 2.0, vec![(tx, y - 12.0), (tx, y + 12.0)]);
         c.note(*l, a.right() + 14.0, y, Anchor::Start);
@@ -81,7 +81,7 @@ pub(super) fn paired(t: &Theme, w: f32) -> Plot {
     for (i, (name, q1, q2, d, up)) in rows.iter().enumerate() {
         let y = a.y + rh * i as f32;
         c.note(*name, 2.0, y + rh / 2.0, Anchor::Start);
-        let mx = 180.0;
+        let mx = f32::max(*q1, *q2);
         c.rect(c.series(0), a.x, y + 6.0, a.w * q1 / mx, 11.0);
         c.rect(c.series(1), a.x, y + 18.0, a.w * q2 / mx, 11.0);
         c.text(
@@ -255,7 +255,7 @@ pub(super) fn radar(t: &Theme, w: f32) -> Plot {
     let g = c.grid_color();
     for ring in [0.25, 0.5, 0.75, 1.0] {
         let p: Vec<(f32, f32)> = (0..5).map(|i| at(i, ring)).collect();
-        c.outline(g, 1.0, p);
+        c.grid_loop(p);
     }
     for (i, name) in axes.iter().enumerate() {
         c.line(g, 1.0, vec![ctr, at(i, 1.0)]);
