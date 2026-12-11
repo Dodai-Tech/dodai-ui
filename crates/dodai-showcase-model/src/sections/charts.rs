@@ -16,13 +16,44 @@ fn now() -> f32 {
     crate::widgets::elapsed()
 }
 
+/// The value key of the series colours choice.
+const MONO: &str = "charts:mono";
+
+/// Whether the charts draw their series as a grey ramp.
+fn monochrome(c: &Ctx) -> bool {
+    c.values.index_of(MONO, 0) == 1
+}
+
+/// The choice between coloured and grey series, with what it does (first section only).
+fn series_colours() -> Vec<Node> {
+    vec![
+        row(vec![
+            label("Series colours"),
+            Node::Choice(choice(MONO, &["Colour", "Monochrome"], 0).connected()),
+        ]),
+        muted("Monochrome reads by lightness alone, for print or colour-blind viewing. Applies to every chart."),
+    ]
+}
+
 /// One section: its note, its charts under their headings, its hint.
 fn demo(c: &Ctx, e: &Entry) -> Node {
     let mut items = Vec::new();
+    if e.title == DEMOS[0].title {
+        items.extend(series_colours());
+    }
     if !e.note.is_empty() {
         items.push(muted(e.note));
     }
-    for b in (e.build)(c.theme, now(), WIDTH) {
+    let grey;
+    let theme = if monochrome(c) {
+        let mut t = c.theme.clone();
+        t.palette = t.palette.monochrome();
+        grey = t;
+        &grey
+    } else {
+        c.theme
+    };
+    for b in (e.build)(theme, now(), WIDTH) {
         if !b.heading.is_empty() {
             // A chart's own title, in the body face and as typed, like the gpui chart title.
             let ty = &c.theme.typography;

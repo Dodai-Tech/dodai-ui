@@ -412,10 +412,15 @@ impl<'a> Canvas<'a> {
 
     /// A small label chip: text on a filled rounded box (as gpui's annotations).
     pub fn chip(&mut self, s: &str, x: f32, y: f32) {
+        self.chip_ink(s, x, y, self.t.palette.text);
+    }
+
+    /// [`Self::chip`] with the label in `ink`.
+    pub fn chip_ink(&mut self, s: &str, x: f32, y: f32, ink: Color) {
         let w = s.chars().count() as f32 * 6.2 + 12.0;
         let bg = self.t.palette.surface_raised.with_alpha(0.9);
         self.rect(bg, x, y - 8.0, w, 16.0);
-        let c = self.t.palette.text;
+        let c = ink;
         let fs = self.fs();
         self.text(s, x + 6.0, y, fs, c, Anchor::Start);
     }

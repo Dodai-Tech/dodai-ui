@@ -39,7 +39,7 @@ pub(super) fn line_area(t: &Theme, w: f32) -> Plot {
     let cost = [8.0, 11.0, 13.0, 15.0, 17.0, 16.0];
     let (x2, x3) = (a.slot(2, 6), a.slot(3, 6));
     c.rect(t.palette.primary.with_alpha(0.14), x2, a.y, x3 - x2, a.h);
-    c.chip("Launch", x2, a.y + 10.0);
+    c.chip_ink("Launch", x2, a.y + 10.0, t.palette.primary);
     let ty = a.vy(20.0, lo, hi);
     c.dashed(
         t.palette.text_muted,
