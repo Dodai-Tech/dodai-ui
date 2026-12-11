@@ -296,7 +296,13 @@ impl<'a> Canvas<'a> {
         let g = self.grid_color();
         for &v in ticks {
             let y = a.vy(v, lo, hi);
-            self.line(g, 1.0, vec![(a.x, y), (a.right(), y)]);
+            let st = self.t.chart_style();
+            let (gw, pts) = (st.grid_width, vec![(a.x, y), (a.right(), y)]);
+            if st.grid_dashed {
+                self.dashed(g, gw, (gw * 4.0).max(4.0), pts);
+            } else {
+                self.line(g, 1.0, pts);
+            }
             self.note(fmt(v), a.x - 8.0, y, Anchor::End);
         }
     }
