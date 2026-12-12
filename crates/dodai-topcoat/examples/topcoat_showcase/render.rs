@@ -396,28 +396,54 @@ pub fn view(node: &Node, r: &R) -> String {
             floating,
             vibrant,
             icons,
+            vertical,
+            selected,
         } => {
-            let k = Kit::Toolbar {
-                floating: *floating,
-                vibrant: *vibrant,
-            };
-            let width = if *floating { "fit-content" } else { "100%" };
-            let btn = Btn {
-                variant: Some(ButtonVariant::Ghost),
-                icon_only: true,
-                ..Btn::default()
-            };
-            let inner: String = icons
-                .iter()
-                .map(|ic| html::button(&r.cx, &btn, &Surface::default(), "", &icon(r, *ic, 18)))
-                .collect();
-            kit(
-                r,
-                k,
-                &format!("width:{width};gap:var(--dodai-space-xs);flex:none"),
-                None,
-                &inner,
-            )
+            use dodai_topcoat::components::{Render, Toolbar, ToolbarItem};
+            let mut bar = Toolbar::new();
+            if *floating {
+                bar = bar.floating();
+            }
+            if *vibrant {
+                bar = bar.vibrant();
+            }
+            if *vertical {
+                bar = bar.vertical();
+            }
+            for (i, ic) in icons.iter().enumerate() {
+                bar = bar.item(ToolbarItem::new(*ic, "").selected(*selected == Some(i)));
+            }
+            bar.html(&r.cx)
+        }
+        Node::StatusBar { leading, trailing } => {
+            use dodai_topcoat::components::{Render, StatusBar};
+            let mut bar = StatusBar::new();
+            for l in leading {
+                bar = bar.item(l.clone());
+            }
+            for t in trailing {
+                bar = bar.trailing(t.clone());
+            }
+            bar.html(&r.cx)
+        }
+        Node::PropertyGrid { rows } => {
+            use dodai_topcoat::components::{PropertyGrid, Render};
+            let mut grid = PropertyGrid::new();
+            for (l, v) in rows {
+                grid = grid.row(l.clone(), v.clone());
+            }
+            grid.html(&r.cx)
+        }
+        Node::MenuBar { menus, width } => {
+            use dodai_topcoat::components::{MenuBar, MenuItem, Render};
+            let mut bar = MenuBar::new().width(*width);
+            for (title, items) in menus {
+                bar = bar.menu(
+                    title.clone(),
+                    items.iter().map(|i| MenuItem::new(i.clone())),
+                );
+            }
+            format!("<div style=\"width:{width}px\">{}</div>", bar.html(&r.cx))
         }
         Node::Choice(ch) if ch.connected => {
             let key = ch.bind.key.clone();

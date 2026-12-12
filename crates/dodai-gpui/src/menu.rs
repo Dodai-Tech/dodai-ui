@@ -53,6 +53,17 @@ impl MenuItem {
         self.children = items.into_iter().collect();
         self
     }
+    /// This row as the shared core data (label, shortcut, flags), for rules that work on rows.
+    pub(crate) fn row(&self) -> dodai_core::menu::MenuRow {
+        dodai_core::menu::MenuRow {
+            label: self.label.to_string(),
+            shortcut: self.shortcut.as_ref().map(ToString::to_string),
+            disabled: self.disabled,
+            danger: self.danger,
+            checked: self.checked,
+            separator: self.separator,
+        }
+    }
     /// Horizontal rule between groups.
     pub fn separator() -> Self {
         Self {

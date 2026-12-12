@@ -382,6 +382,8 @@ pub fn view(ui: &mut Ui, node: &Node, cx: &mut Cx) {
             floating,
             vibrant,
             icons,
+            vertical,
+            ..
         } => {
             kit_box(
                 ui,
@@ -391,13 +393,68 @@ pub fn view(ui: &mut Ui, node: &Node, cx: &mut Cx) {
                 },
                 false,
                 |ui, fg| {
-                    ui.horizontal(|ui| {
+                    let draw = |ui: &mut egui::Ui| {
                         for i in icons {
                             ui.add(Icon::new(*i).size(18.0).color(fg));
                         }
-                    });
+                    };
+                    if *vertical {
+                        ui.vertical(draw);
+                    } else {
+                        ui.horizontal(draw);
+                    }
                 },
             );
+        }
+        Node::StatusBar { leading, trailing } => {
+            kit_box(ui, Kit::StatusBar, false, |ui, fg| {
+                ui.horizontal(|ui| {
+                    for l in leading {
+                        ui.label(egui::RichText::new(l).color(fg).size(t.typography.size_sm));
+                    }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        for tr in trailing.iter().rev() {
+                            ui.label(egui::RichText::new(tr).color(fg).size(t.typography.size_sm));
+                        }
+                    });
+                });
+            });
+        }
+        Node::PropertyGrid { rows } => {
+            kit_box(ui, Kit::PropertyGrid, false, |ui, fg| {
+                egui::Grid::new("property-grid")
+                    .num_columns(2)
+                    .show(ui, |ui| {
+                        for (l, v) in rows {
+                            ui.label(
+                                egui::RichText::new(l)
+                                    .color(color32(t.palette.text_muted))
+                                    .size(t.typography.size_sm),
+                            );
+                            ui.label(egui::RichText::new(v).color(fg).size(t.typography.size_sm));
+                            ui.end_row();
+                        }
+                    });
+            });
+        }
+        Node::MenuBar { menus, width } => {
+            let titles: Vec<f32> = menus
+                .iter()
+                .map(|(m, _)| {
+                    dodai_core::menubar::title_width(m, t.typography.size_sm, t.spacing.lg)
+                })
+                .collect();
+            let overflow =
+                dodai_core::menubar::title_width("⋯", t.typography.size_sm, t.spacing.lg);
+            let shown = dodai_core::menubar::fit(&titles, t.spacing.xs, *width, overflow);
+            ui.horizontal(|ui| {
+                for (m, _) in menus.iter().take(shown) {
+                    ui.add(Button::new(m).variant(ButtonVariant::Ghost));
+                }
+                if shown < menus.len() {
+                    ui.add(Button::new("⋯").variant(ButtonVariant::Ghost));
+                }
+            });
         }
         Node::Choice(ch) => {
             let at = cx.vals.index(&ch.bind);

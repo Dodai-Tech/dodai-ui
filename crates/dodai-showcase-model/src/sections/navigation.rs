@@ -9,7 +9,7 @@ use crate::node::{Bind, Node};
 
 const CAT: &str = "Navigation";
 
-pub(crate) const SECTIONS: [Section; 15] = [
+pub(crate) const SECTIONS: [Section; 16] = [
     Section::new(
         CAT,
         "Popover · Hover card · Context menu · Dropdown menu",
@@ -17,6 +17,7 @@ pub(crate) const SECTIONS: [Section; 15] = [
     )
     .heading("Popover · Hover card · Context menu · Dropdown"),
     Section::new(CAT, "Menu · Sub-menu", menu),
+    Section::new(CAT, "Menu bar · Status bar · Property grid", app_chrome),
     Section::new(CAT, "Tabs", tabs),
     Section::new(CAT, "Tabs · Icon", tab_icons),
     Section::new(CAT, "Tabs · Position", tab_positions),
@@ -951,5 +952,52 @@ fn snap_stack(c: &Ctx) -> Node {
                 ],
             }),
         ]),
+    ])
+}
+
+/// The strips of a desktop window: the menu bar (wide and squeezed, where the last menus fold
+/// into one overflow menu), the status bar and the property grid.
+fn app_chrome(_: &Ctx) -> Node {
+    let menus = |n: usize| -> Vec<(String, Vec<String>)> {
+        [
+            ("File", vec!["New", "Open", "Save"]),
+            ("Edit", vec!["Undo", "Redo", "Cut", "Copy", "Paste"]),
+            ("View", vec!["Zoom in", "Zoom out"]),
+            ("Window", vec!["Minimise", "Tile"]),
+            ("Help", vec!["Guide", "About"]),
+        ]
+        .into_iter()
+        .take(n)
+        .map(|(t, i)| (t.to_string(), i.into_iter().map(String::from).collect()))
+        .collect()
+    };
+    col(vec![
+        muted("Menu bar"),
+        Node::MenuBar {
+            menus: menus(5),
+            width: 480.0,
+        },
+        muted("Squeezed: the titles that do not fit fold into one overflow menu"),
+        Node::MenuBar {
+            menus: menus(5),
+            width: 200.0,
+        },
+        muted("Status bar"),
+        Node::StatusBar {
+            leading: vec!["Ready".into(), "Ln 12, Col 4".into()],
+            trailing: vec!["UTF-8".into(), "Rust".into()],
+        },
+        muted("Property grid"),
+        Node::PropertyGrid {
+            rows: [
+                ("Name", "Wall-01"),
+                ("Layer", "Structure"),
+                ("Length", "4.20 m"),
+                ("Height", "2.60 m"),
+            ]
+            .into_iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect(),
+        },
     ])
 }

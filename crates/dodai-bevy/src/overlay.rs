@@ -435,6 +435,89 @@ pub struct UiCombobox {
     pub open: bool,
     /// The option the arrow keys are on, if any.
     pub highlight: Option<Entity>,
+    /// The app ranks and filters the options itself: none is hidden by the typed text.
+    pub ranked: bool,
+}
+
+/// Names an option row of a command palette: a stable id the app chose, so a handler reading
+/// a `ControlKind::Run` can tell which command it was whatever the order of the rows.
+#[derive(Component, Debug, Clone, PartialEq, Eq)]
+pub struct UiCommandId(pub String);
+
+/// One option of a combobox or command list.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ComboRow {
+    pub(crate) label: String,
+    pub(crate) hint: Option<String>,
+    pub(crate) id: Option<String>,
+}
+
+/// The row of an option: its name, the hint at the end and its id.
+fn option_row(row: ComboRow) -> impl Bundle {
+    let mut later = crate::deferred::Later::default();
+    if let Some(h) = row.hint {
+        later.child((
+            text(h, TextRole::Caption),
+            Node {
+                margin: UiRect::left(Val::Auto),
+                ..default()
+            },
+        ));
+    }
+    let id = row.id;
+    later.then(move |e| {
+        if let Some(id) = id {
+            e.insert(UiCommandId(id));
+        }
+    });
+    (
+        ComboOption(row.label.clone()),
+        navigation_item(row.label, false),
+        later.into_deferred(),
+    )
+}
+
+/// Replaces the rows of the command palette `palette` (the entity of its bundle) with
+/// `commands`, in this order. Used with [`CommandPalette::ranked`], where the app ranks the
+/// results itself from what is typed.
+#[derive(Message, Debug, Clone)]
+pub struct CommandResults {
+    /// The palette.
+    pub palette: Entity,
+    /// The new rows, best first.
+    pub commands: Vec<crate::builders_items::Command>,
+}
+
+pub(crate) fn replace_command_rows(
+    mut commands: Commands,
+    mut results: MessageReader<CommandResults>,
+    kids: Query<&Children>,
+    lists: Query<(), With<ComboList>>,
+    mut roots: Query<&mut UiCombobox>,
+) {
+    for r in results.read() {
+        let Some(list) = kids
+            .iter_descendants(r.palette)
+            .find(|e| lists.get(*e).is_ok())
+        else {
+            continue;
+        };
+        if let Ok(old) = kids.get(list) {
+            for o in old.iter() {
+                commands.entity(o).despawn();
+            }
+        }
+        for c in &r.commands {
+            let row = c.row();
+            let kid = commands.spawn(option_row(row)).id();
+            commands.entity(list).add_child(kid);
+        }
+        for e in kids.iter_descendants(r.palette) {
+            if let Ok(mut root) = roots.get_mut(e) {
+                root.highlight = None;
+            }
+        }
+    }
 }
 
 /// An option of a [`UiCombobox`].
@@ -449,27 +532,33 @@ pub(crate) struct ComboList;
 
 fn combo(options: Vec<String>, placeholder: String, always_open: bool) -> impl Bundle {
     combo_with(
-        options.into_iter().map(|o| (o, None)).collect(),
+        options
+            .into_iter()
+            .map(|label| ComboRow { label, ..default() })
+            .collect(),
         placeholder,
         always_open,
         false,
         None,
+        false,
     )
 }
 
 /// A [`combo`] whose options may carry a hint; `open` starts it open, `max_rows` caps the list.
 pub(crate) fn combo_with(
-    options: Vec<(String, Option<String>)>,
+    options: Vec<ComboRow>,
     placeholder: String,
     always_open: bool,
     open: bool,
     max_rows: Option<usize>,
+    ranked: bool,
 ) -> impl Bundle {
     (
         UiCombobox {
             always_open,
             open: always_open || open,
             highlight: None,
+            ranked,
         },
         Node {
             align_self: AlignSelf::Stretch,
@@ -501,22 +590,8 @@ pub(crate) fn combo_with(
                 },
                 crate::data::UiScrollArea,
                 Children::spawn(SpawnWith(move |l: &mut Spawner| {
-                    for (o, hint) in options {
-                        let mut later = crate::deferred::Later::default();
-                        if let Some(h) = hint {
-                            later.child((
-                                text(h, TextRole::Caption),
-                                Node {
-                                    margin: UiRect::left(Val::Auto),
-                                    ..default()
-                                },
-                            ));
-                        }
-                        l.spawn((
-                            ComboOption(o.clone()),
-                            navigation_item(o, false),
-                            later.into_deferred(),
-                        ));
+                    for row in options {
+                        l.spawn(option_row(row));
                     }
                 })),
             ));
@@ -596,7 +671,7 @@ pub(crate) fn combobox_filter(
                 }
                 for item in items.iter() {
                     if let (Ok(o), Ok(mut n)) = (options.get(item), nodes.get_mut(item)) {
-                        let d = if matches(&o.0, &query) {
+                        let d = if root.ranked || matches(&o.0, &query) {
                             Display::Flex
                         } else {
                             Display::None
@@ -911,7 +986,7 @@ pub fn dodai_tooltip(label: impl Into<String>) -> impl Bundle {
 
 /// Registers the systems above.
 pub(crate) fn add(app: &mut App) {
-    app.add_systems(
+    app.add_message::<CommandResults>().add_systems(
         Update,
         (
             close_on_select,
@@ -920,6 +995,7 @@ pub(crate) fn add(app: &mut App) {
             combobox_filter,
             combobox_keys,
             combobox_pick,
+            replace_command_rows,
         )
             .chain()
             .after(crate::kit::press_input),
@@ -1102,6 +1178,54 @@ mod tests {
         assert_eq!(at(&app), Some(2), "down jumps over the disabled entry");
         key(&mut app, Key::ArrowUp, KeyCode::ArrowUp);
         assert_eq!(at(&app), Some(0), "and so does up");
+    }
+
+    #[test]
+    fn a_ranked_palette_hides_nothing_and_takes_results_from_the_app_with_their_ids() {
+        use crate::builders_items::{Command, CommandPalette};
+        let mut app = crate::testing::component_app();
+        let palette = app
+            .world_mut()
+            .spawn(
+                CommandPalette::new()
+                    .ranked(true)
+                    .commands([Command::new("Save").id("file.save")])
+                    .bundle(),
+            )
+            .id();
+        app.update();
+        app.update();
+        let ids = |app: &mut App| -> Vec<String> {
+            let mut q = app
+                .world_mut()
+                .query::<(&ComboOption, Option<&UiCommandId>)>();
+            q.iter(app.world())
+                .map(|(o, i)| format!("{}={}", o.0, i.map_or("", |i| i.0.as_str())))
+                .collect()
+        };
+        assert_eq!(ids(&mut app), ["Save=file.save"]);
+        app.world_mut().write_message(CommandResults {
+            palette,
+            commands: vec![
+                Command::new("Open recent").id("file.recent"),
+                Command::new("Save as")
+                    .id("file.save-as")
+                    .hint("Ctrl+Shift+S"),
+            ],
+        });
+        app.update();
+        app.update();
+        assert_eq!(
+            ids(&mut app),
+            ["Open recent=file.recent", "Save as=file.save-as"],
+            "the app's results replace the rows, in its order"
+        );
+        let root = app
+            .world_mut()
+            .query::<&UiCombobox>()
+            .single(app.world())
+            .unwrap();
+        assert!(root.ranked);
     }
 
     #[test]

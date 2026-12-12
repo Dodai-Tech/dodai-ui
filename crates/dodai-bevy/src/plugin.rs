@@ -101,10 +101,13 @@ impl Plugin for DodaiUiPlugin {
         )
         .add_message::<ControlEvent>()
         .add_message::<crate::menu::MenuEvent>()
+        .add_message::<crate::menu::MenuUpdate>()
         .add_systems(
             Update,
             (
                 crate::menu::build_bars,
+                crate::menu::fit_titles,
+                crate::menu::update_menus,
                 crate::menu::menu_keys,
                 crate::menu::show_menu_cursor,
                 crate::menu::drive_menus,

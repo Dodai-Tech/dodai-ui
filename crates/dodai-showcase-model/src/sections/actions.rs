@@ -167,17 +167,30 @@ fn toolbar(_: &Ctx) -> Node {
             floating: false,
             vibrant: false,
             icons: vec![Edit, Copy],
+            vertical: false,
+            selected: None,
         },
         row(vec![
             Node::Toolbar {
                 floating: true,
                 vibrant: false,
                 icons: vec![Edit, Copy, Heart],
+                vertical: false,
+                selected: None,
+            },
+            Node::Toolbar {
+                floating: false,
+                vibrant: false,
+                icons: vec![Edit, Copy, Heart],
+                vertical: true,
+                selected: Some(1),
             },
             Node::Toolbar {
                 floating: true,
                 vibrant: true,
                 icons: vec![Edit, Copy],
+                vertical: false,
+                selected: None,
             },
         ]),
         Node::Snackbar {

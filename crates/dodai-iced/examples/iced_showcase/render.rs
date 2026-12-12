@@ -367,18 +367,33 @@ pub fn view<'a>(node: &Demo, cx: &Cx) -> Element<'a, Msg> {
             floating,
             vibrant,
             icons,
+            vertical,
+            selected,
         } => {
-            let items = row(icons.iter().map(|&i| {
+            let buttons = icons.iter().enumerate().map(|(n, &i)| {
                 lt.button_sized(
                     "",
                     Some(icon(cx, i, 18.0)),
-                    V::Ghost,
+                    if *selected == Some(n) {
+                        V::Secondary
+                    } else {
+                        V::Ghost
+                    },
                     ControlSize::Medium,
                     Some(Msg::Noop),
                 )
-            }))
-            .spacing(sp.xs)
-            .align_y(alignment::Vertical::Center);
+            });
+            let items: Element<'_, Msg> = if *vertical {
+                column(buttons)
+                    .spacing(sp.xs)
+                    .align_x(alignment::Horizontal::Center)
+                    .into()
+            } else {
+                row(buttons)
+                    .spacing(sp.xs)
+                    .align_y(alignment::Vertical::Center)
+                    .into()
+            };
             let bar = lt.kit_box(
                 Kit::Toolbar {
                     floating: *floating,
@@ -386,11 +401,67 @@ pub fn view<'a>(node: &Demo, cx: &Cx) -> Element<'a, Msg> {
                 },
                 items,
             );
-            if *floating {
+            if *floating || *vertical {
                 bar
             } else {
                 container(bar).width(Length::Fill).into()
             }
+        }
+        Demo::StatusBar { leading, trailing } => {
+            let group = |items: &[String]| {
+                row(items.iter().map(|t| txt(cx, t, Role::Caption)))
+                    .spacing(sp.md)
+                    .align_y(alignment::Vertical::Center)
+            };
+            let items = row![
+                group(leading),
+                container(Space::new()).width(Length::Fill),
+                group(trailing)
+            ]
+            .align_y(alignment::Vertical::Center);
+            container(lt.kit_box(Kit::StatusBar, items))
+                .width(Length::Fill)
+                .into()
+        }
+        Demo::PropertyGrid { rows } => {
+            let col = rows.iter().fold(column![].spacing(sp.xs), |c, (l, v)| {
+                c.push(
+                    row![
+                        container(txt(cx, l, Role::Muted)).width(Length::FillPortion(2)),
+                        container(txt(cx, v, Role::Body)).width(Length::FillPortion(3)),
+                    ]
+                    .spacing(sp.md),
+                )
+            });
+            lt.kit_box(Kit::PropertyGrid, col)
+        }
+        Demo::MenuBar { menus, width } => {
+            let titles: Vec<f32> = menus
+                .iter()
+                .map(|(t, _)| dodai_core::menubar::title_width(t, th.typography.size_sm, sp.lg))
+                .collect();
+            let overflow = dodai_core::menubar::title_width("⋯", th.typography.size_sm, sp.lg);
+            let shown = dodai_core::menubar::fit(&titles, sp.xs, *width, overflow);
+            let mut bar = row![].spacing(sp.xs).align_y(alignment::Vertical::Center);
+            for (t, _) in menus.iter().take(shown) {
+                bar = bar.push(lt.button_sized(
+                    t,
+                    None,
+                    V::Ghost,
+                    ControlSize::Small,
+                    Some(Msg::Noop),
+                ));
+            }
+            if shown < menus.len() {
+                bar = bar.push(lt.button_sized(
+                    "⋯",
+                    None,
+                    V::Ghost,
+                    ControlSize::Small,
+                    Some(Msg::Noop),
+                ));
+            }
+            container(bar).width(Length::Fixed(*width)).into()
         }
         Demo::Choice(ch) if ch.connected => {
             let key = ch.bind.key.clone();

@@ -45,6 +45,7 @@ pub struct Toolbar {
     surface: dodai_core::Surface,
     floating: bool,
     vibrant: bool,
+    vertical: bool,
 }
 
 crate::corners_setter!(Toolbar);
@@ -60,7 +61,14 @@ impl Toolbar {
             trailing: None,
             floating: false,
             vibrant: false,
+            vertical: false,
         }
+    }
+    /// Stack the actions top to bottom: a tool rail down a window edge. A rule between groups
+    /// (a [`crate::Divider`]) is drawn by the caller; the bar hugs its content across.
+    pub fn vertical(mut self, on: bool) -> Self {
+        self.vertical = on;
+        self
     }
     /// Material 3 Expressive floating toolbar: a lifted pill that hugs its content, instead of
     /// the docked full-width bar.
@@ -113,11 +121,18 @@ impl Toolbar {
             .flex()
             .items_center()
             .gap(px(t.spacing.xs))
-            .px(px(t.spacing.sm))
-            .py(px(t.spacing.xs))
             .text_color(fg)
             .children(self.items);
-        if tonal {
+        bar = if self.vertical {
+            bar.flex_col()
+                .px(px(t.spacing.xs))
+                .py(px(t.spacing.sm))
+                .flex_none()
+                .w_auto()
+        } else {
+            bar.px(px(t.spacing.sm)).py(px(t.spacing.xs))
+        };
+        if tonal && !self.vertical {
             // Docked: 64 px tall; floating: 64 px pill.
             bar = bar.h(px(t.scale(dodai_core::Scale::Wide)));
             if self.floating {

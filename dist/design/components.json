@@ -917,6 +917,16 @@
       ]
     },
     {
+      "name": "MenuBar",
+      "doc": "A bar of menu titles, a dropdown under each. When the bar is too narrow the last titles fold into one `⋯` menu that lists them under their names (the rule is [`dodai_core::menubar::fit`]). `on_select` gets the menu and the item index, also for items reached through the overflow menu.",
+      "behaviour": false,
+      "toolkits": [
+        "gpui",
+        "bevy",
+        "topcoat"
+      ]
+    },
+    {
       "name": "MenuItem",
       "doc": "One row of a [`Menu`].",
       "behaviour": false,
@@ -1123,6 +1133,16 @@
         "egui",
         "leptos",
         "yew"
+      ]
+    },
+    {
+      "name": "PropertyGrid",
+      "doc": "Labelled values: a muted label column beside a value column, a hairline between rows. A value is any element, so a row can hold an inline editor (a [`crate::TextInput`], a toggle).",
+      "behaviour": false,
+      "toolkits": [
+        "gpui",
+        "bevy",
+        "topcoat"
       ]
     },
     {
@@ -1455,6 +1475,17 @@
         "topcoat",
         "leptos",
         "yew"
+      ]
+    },
+    {
+      "name": "StatusBar",
+      "doc": "A docked footer strip: status text at the start and at the end, small and muted, a rule above it, square corners. Children go at the start; [`trailing`](Self::trailing) ones at the end. What the text says is the app's business.",
+      "behaviour": false,
+      "toolkits": [
+        "gpui",
+        "bevy",
+        "topcoat",
+        "tui"
       ]
     },
     {

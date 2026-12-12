@@ -340,9 +340,9 @@ Themes (modes): `swiss-cyan-dark`, `swiss-cyan`, `swiss-dark`, `swiss-signal-dar
 
 `primary-idle`, `primary-hovered`, `primary-pressed`, `primary-focused`, `primary-disabled`, `secondary-idle`, `secondary-hovered`, `secondary-pressed`, `secondary-focused`, `secondary-disabled`, `outline-idle`, `outline-hovered`, `outline-pressed`, `outline-focused`, `outline-disabled`, `outlinesecondary-idle`, `outlinesecondary-hovered`, `outlinesecondary-pressed`, `outlinesecondary-focused`, `outlinesecondary-disabled`, `danger-idle`, `danger-hovered`, `danger-pressed`, `danger-focused`, `danger-disabled`, `scrim-idle`, `scrim-hovered`, `scrim-pressed`, `scrim-focused`, `scrim-disabled`, `ghost-idle`, `ghost-hovered`, `ghost-pressed`, `ghost-focused`, `ghost-disabled`
 
-## Surface families (Kit, 22)
+## Surface families (Kit, 24)
 
-`card`, `snackbar`, `avatar`, `code`, `tooltip`, `step`, `dot`, `skeleton`, `popup`, `select`, `table`, `fab`, `elevated`, `segmented`, `toolbar`, `chip`, `row`, `page`, `segment`, `alert`, `count`, `progress`
+`card`, `snackbar`, `avatar`, `code`, `tooltip`, `step`, `dot`, `skeleton`, `popup`, `select`, `table`, `fab`, `elevated`, `segmented`, `status`, `property`, `toolbar`, `chip`, `row`, `page`, `segment`, `alert`, `count`, `progress`
 
 ## Charts (63 )
 
@@ -724,6 +724,8 @@ Content: `input`.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
+| `ranked` | property | flag | The commands arrive already filtered and ranked by the app (its own search, recents first): show them as given, in order, and do not filter by the query again. |
+| `run_id` | event | text | Called with the `id` of the command run (commands without an id are only reported by `on_run`). |
 | `commands` | property | list of Command | The commands to offer. |
 | `max_rows` | property | integer | Most rows shown before scrolling. |
 | `run` | event | integer | Called when a command is run, with the index. |
@@ -1140,6 +1142,14 @@ Content: `src`.
 | `select_sub` | event | integer | Called with `(parent index, child index)` when a sub-menu item is chosen. |
 | `select` | event | integer | Called when an item is chosen, with the index. |
 
+### MenuBar
+
+| property | kind | value | description |
+| --- | --- | --- | --- |
+| `menu` | property | text, list of MenuItem | Add a menu: its title and its items. |
+| `width` | property | number | How wide the bar may be, in px; by default the window's width. |
+| `select` | event | integer | Called with the menu index and the item index when an item is chosen. |
+
 ### MenuItem
 
 Content: `label`.
@@ -1289,6 +1299,13 @@ Content: `value`.
 | `style` | property | ProgressStyle | Draw the bar the way a design does (see `ProgressStyle`). |
 | `weight` | property | m3::Weight | Thickness of the Material 3 indicator: default (4 dp) or thick (8 dp). |
 | `wavy` | property | flag | Material 3 Expressive wavy indicator: the active part is a travelling sine wave. Other design systems draw their usual bar. |
+
+### PropertyGrid
+
+| property | kind | value | description |
+| --- | --- | --- | --- |
+| `row` | property | text, impl IntoElement | A row: its label and its value (text or an editor). |
+| `label_width` | property | number | The share of the width the label column takes, 0.1 to 0.9 (0.4 by default). |
 
 ### Radio
 
@@ -1529,6 +1546,13 @@ Content: `ratio`.
 | `second` | property | impl IntoElement | The second pane. |
 | `change` | event | number | Called when the value changes, with the new value. |
 
+### StatusBar
+
+| property | kind | value | description |
+| --- | --- | --- | --- |
+| `trailing` | property | impl IntoElement | An item at the end. |
+| `separators` | property | flag | Thin rules between the items (on by default). |
+
 ### Stepper
 
 Content: `steps`, `current`.
@@ -1700,6 +1724,7 @@ Content: ``.
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
+| `vertical` | property | flag | Stack the actions top to bottom: a tool rail down a window edge. A rule between groups (a `Divider`) is drawn by the caller; the bar hugs its content across. |
 | `floating` | property | flag | Material 3 Expressive floating toolbar: a lifted pill that hugs its content, instead of the docked full-width bar. |
 | `vibrant` | property | flag | Vibrant colour scheme (primary container) instead of the standard surface one. |
 | `trailing` | property | impl IntoElement | Element pinned to the right end (e.g. a `Fab`). |
@@ -2544,7 +2569,7 @@ Content: `points`.
 | `title` | property | text | Title above the chart. |
 | `format` | property | text | Custom number formatter for labels and tooltips. |
 
-## Components (130)
+## Components (133)
 
 | component | summary | toolkits |
 | --- | --- | --- |
@@ -2614,6 +2639,7 @@ Content: `points`.
 | LoadingIndicator | Material 3 expressive loading indicator: a 48 px container with a 38 px shape that morphs and turns. `contained` draws it on a filled pill/circle. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Markdown | Rich text from Markdown source. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Menu | Floating action list. `on_select` receives the index into the item list. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
+| MenuBar | A bar of menu titles, a dropdown under each. When the bar is too narrow the last titles fold into one `⋯` menu that lists them under their names (the rule is `fit`). `on_select` gets the menu and the item index, also for items reached through the overflow menu. | gpui, bevy, topcoat |
 | MenuItem | One row of a Menu. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | ModalDrawer | Modal navigation drawer: a `NavigationDrawer` sliding over the page from the left edge with a scrim; picking an item or clicking the scrim dismisses it. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Mono |  | gpui, iced, dioxus, bevy, topcoat, freya, leptos, yew |
@@ -2629,6 +2655,7 @@ Content: `points`.
 | Panel | Shaped card with optional title; focused border/glow; hard shadow from tokens. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, xilem |
 | Popover | Click-to-open panel anchored to a trigger. Closes on outside click or `Esc`. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | ProgressBar | Horizontal progress bar (`0.0..=1.0`). | gpui, iced, dioxus, bevy, topcoat, egui, leptos, yew |
+| PropertyGrid | Labelled values: a muted label column beside a value column, a hairline between rows. A value is any element, so a row can hold an inline editor (a `TextInput`, a toggle). | gpui, bevy, topcoat |
 | Radio | Radio button; `on_change` is called with `true` when selected. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew |
 | RangeSlider | Two-thumb slider (controlled), horizontal or vertical. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Rating | Star rating (`value` of `max`). With `half` it also takes half stars: the left half of a star is `n - 0.5`, the right half is `n`. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
@@ -2653,6 +2680,7 @@ Content: `points`.
 | Spinner | Indeterminate spinner: a row of bars with a travelling highlight. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew |
 | SplitButton | A button with a trailing menu toggle: `[ Label / ▾ ]`. `on_click` runs the main action, `on_toggle` opens or closes the menu (rendered by the caller, e.g. a `DropdownMenu`). `crop(Left)` cuts the lead's outer corner, `crop(Right)` the menu's. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | SplitPane | Two panes with a draggable divider (controlled ratio of the first pane). | gpui, dioxus, bevy, topcoat, leptos, yew |
+| StatusBar | A docked footer strip: status text at the start and at the end, small and muted, a rule above it, square corners. Children go at the start; `trailing` ones at the end. What the text says is the app's business. | gpui, bevy, topcoat, tui |
 | Stepper | Multi-step progress: numbered nodes joined by lines. Done steps show ✓. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Stopwatch | Chronometer: start/stop, lap, reset; shows the newest laps with splits. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | TabItem | One tab: an optional label, an optional icon (stacked above the label, or alone) and whether it can be picked. | gpui, bevy, topcoat |
@@ -2749,6 +2777,7 @@ Content: `points`.
 | LoadingIndicator | `crates/dodai-gpui/src/expressive.rs` |
 | Markdown | `crates/dodai-gpui/src/markdown.rs` |
 | Menu | `crates/dodai-gpui/src/menu.rs` |
+| MenuBar | `crates/dodai-gpui/src/chrome.rs` |
 | MenuItem | `crates/dodai-gpui/src/menu.rs` |
 | ModalDrawer | `crates/dodai-gpui/src/sheets.rs` |
 | Mono | `crates/dodai-gpui/src/text.rs` |
@@ -2764,6 +2793,7 @@ Content: `points`.
 | Panel | `crates/dodai-gpui/src/panel.rs` |
 | Popover | `crates/dodai-gpui/src/popover.rs` |
 | ProgressBar | `crates/dodai-gpui/src/controls/bars.rs` |
+| PropertyGrid | `crates/dodai-gpui/src/chrome.rs` |
 | Radio | `-` |
 | RangeSlider | `crates/dodai-gpui/src/range.rs` |
 | Rating | `crates/dodai-gpui/src/extras.rs` |
@@ -2788,6 +2818,7 @@ Content: `points`.
 | Spinner | `crates/dodai-gpui/src/feedback.rs` |
 | SplitButton | `crates/dodai-gpui/src/expressive.rs` |
 | SplitPane | `crates/dodai-gpui/src/layout.rs` |
+| StatusBar | `crates/dodai-gpui/src/chrome.rs` |
 | Stepper | `crates/dodai-gpui/src/nav.rs` |
 | Stopwatch | `crates/dodai-gpui/src/time/stopwatch.rs` |
 | TabItem | `crates/dodai-gpui/src/tabs.rs` |

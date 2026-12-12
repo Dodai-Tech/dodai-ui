@@ -711,10 +711,11 @@ impl IconBadge {
 // ------------------------------------------------------------------ commands
 
 /// One command of a palette: a label with an optional hint at the end.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Command {
     label: String,
     hint: Option<String>,
+    id: Option<String>,
 }
 
 impl Command {
@@ -723,6 +724,21 @@ impl Command {
         Self {
             label: label.into(),
             hint: None,
+            id: None,
+        }
+    }
+    /// A stable id the app chose: the row carries a `UiCommandId`, so a handler reading a
+    /// `ControlKind::Run` can tell which command it was whatever the order of the rows.
+    #[must_use]
+    pub fn id(mut self, id: impl Into<String>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+    pub(crate) fn row(&self) -> crate::overlay::ComboRow {
+        crate::overlay::ComboRow {
+            label: self.label.clone(),
+            hint: self.hint.clone(),
+            id: self.id.clone(),
         }
     }
     /// Secondary text at the end (a shortcut).
@@ -760,6 +776,7 @@ impl From<&str> for Command {
 pub struct CommandPalette {
     commands: Vec<Command>,
     max_rows: Option<usize>,
+    ranked: bool,
 }
 
 impl CommandPalette {
@@ -768,7 +785,16 @@ impl CommandPalette {
         Self {
             commands: Vec::new(),
             max_rows: None,
+            ranked: false,
         }
+    }
+    /// The app ranks and filters the results itself (its own search, recents first): the
+    /// typed text hides no row. Send a `CommandResults` message to replace the rows as the
+    /// text changes.
+    #[must_use]
+    pub fn ranked(mut self, on: bool) -> Self {
+        self.ranked = on;
+        self
     }
     /// The commands to offer.
     #[must_use]
@@ -785,11 +811,7 @@ impl CommandPalette {
     /// The bundle to spawn. Pressing a row (or Enter) sends `ControlKind::Run(index)`;
     /// Escape sends `ControlKind::Dismiss` and closes it.
     pub fn bundle(self) -> impl Bundle {
-        let items = self
-            .commands
-            .into_iter()
-            .map(|c| (c.label, c.hint))
-            .collect();
+        let items = self.commands.iter().map(Command::row).collect();
         (
             Node {
                 position_type: PositionType::Absolute,
@@ -814,6 +836,7 @@ impl CommandPalette {
                     true,
                     true,
                     self.max_rows,
+                    self.ranked,
                 )],
             )],
         )
@@ -863,11 +886,18 @@ impl Combobox {
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         crate::overlay::combo_with(
-            self.options.into_iter().map(|o| (o, None)).collect(),
+            self.options
+                .into_iter()
+                .map(|label| crate::overlay::ComboRow {
+                    label,
+                    ..Default::default()
+                })
+                .collect(),
             self.placeholder,
             false,
             self.open,
             None,
+            false,
         )
     }
 }

@@ -537,32 +537,61 @@ pub fn spawn(p: &mut ChildSpawnerCommands, node: &Demo, cx: &Cx) {
             floating,
             vibrant,
             icons,
+            vertical,
+            selected,
         } => {
+            use dodai_bevy::builders_nav::{Toolbar, ToolbarItem};
             let k = Kit::Toolbar {
                 floating: *floating,
                 vibrant: *vibrant,
             };
-            let mut e = p.spawn((
-                kit(k),
-                Node {
-                    width: if *floating {
-                        Val::Auto
-                    } else {
-                        Val::Percent(100.0)
-                    },
-                    column_gap: Val::Px(theme.spacing.xs),
-                    align_self: AlignSelf::FlexStart,
-                    ..default()
-                },
-            ));
+            let mut bar = Toolbar::new()
+                .floating(*floating)
+                .vibrant(*vibrant)
+                .vertical(*vertical);
+            for (n, &i) in icons.iter().enumerate() {
+                bar = bar.item(ToolbarItem::new(i, "").id(n.to_string()));
+            }
+            if let Some(n) = selected {
+                bar = bar.selected_id(n.to_string());
+            }
+            let mut e = p.spawn(bar.bundle());
             if let Some(sh) = lift(theme, k) {
                 e.insert(sh);
             }
-            e.with_children(|c| {
-                for &i in icons {
-                    c.spawn(ButtonSpec::new("", ButtonVariant::Ghost).icon(i).bundle());
-                }
-            });
+        }
+        Demo::StatusBar { leading, trailing } => {
+            let mut bar = dodai_bevy::chrome::StatusBar::new();
+            for l in leading {
+                bar = bar.item(l.clone());
+            }
+            for t in trailing {
+                bar = bar.trailing(t.clone());
+            }
+            p.spawn(bar.bundle());
+        }
+        Demo::PropertyGrid { rows } => {
+            let mut grid = dodai_bevy::chrome::PropertyGrid::new();
+            for (l, v) in rows {
+                grid = grid.row(l.clone(), v.clone());
+            }
+            p.spawn(grid.bundle());
+        }
+        Demo::MenuBar { menus, width } => {
+            use dodai_bevy::prelude::{menu_bar_within, MenuItem, MenuSpec};
+            let specs = menus
+                .iter()
+                .map(|(title, items)| {
+                    MenuSpec::new(
+                        title.clone(),
+                        items
+                            .iter()
+                            .map(|i| MenuItem::new(format!("{title}-{i}"), i.clone()))
+                            .collect(),
+                    )
+                })
+                .collect();
+            p.spawn(menu_bar_within(specs, Some(*width)));
         }
         Demo::Choice(ch) if ch.connected => {
             segmented(p, theme, &ch.labels, vals.index(&ch.bind), |i| {

@@ -32,6 +32,7 @@ pub mod builders_more;
 pub mod builders_nav;
 pub mod builders_props;
 pub mod charts;
+pub mod chrome;
 pub mod components;
 pub mod data;
 pub mod deferred;
@@ -82,6 +83,7 @@ pub mod prelude {
         ProgressBar, Radio, RangeSlider, Slider, Spinner, Tag, Toggle,
     };
     pub use crate::builders_chart::{KpiChip, KpiTile, PieChart, Sparkline, UiPieSlice};
+    pub use crate::chrome::{PropertyGrid, StatusBar};
     pub use crate::components::*;
     pub use crate::data::*;
     pub use crate::effects::*;
@@ -92,7 +94,8 @@ pub mod prelude {
     pub use crate::kit::{kit, kit_pressable, Kit, UiKit, UiPress};
     pub use crate::knob::{knob, UiKnob};
     pub use crate::menu::{
-        menu_bar, MenuEvent, MenuItem, MenuSpec, UiMenuBar, UiMenuEntry, UiMenuPanel, UiMenuTitle,
+        menu_bar, menu_bar_within, MenuEvent, MenuItem, MenuSpec, MenuUpdate, UiMenuBar,
+        UiMenuEntry, UiMenuPanel, UiMenuTitle,
     };
     pub use crate::nav::*;
     pub use crate::overlay::*;

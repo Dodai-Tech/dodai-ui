@@ -173,6 +173,8 @@ pub mod button;
 #[cfg(feature = "components")]
 pub mod carousel;
 #[cfg(feature = "components")]
+pub mod chrome;
+#[cfg(feature = "components")]
 pub mod command;
 #[cfg(feature = "components")]
 pub mod content;
@@ -292,6 +294,8 @@ pub use button::{
 };
 #[cfg(feature = "components")]
 pub use carousel::{layout_widths, window_start, Carousel, CarouselLayout, SMALL_ITEM};
+#[cfg(feature = "components")]
+pub use chrome::{MenuBar, PropertyGrid, StatusBar};
 #[cfg(feature = "components")]
 pub use command::{fuzzy_filter, Combobox, Command, CommandPalette};
 #[cfg(feature = "components")]

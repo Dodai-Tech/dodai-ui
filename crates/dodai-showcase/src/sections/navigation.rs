@@ -9,6 +9,7 @@ impl Showcase {
         vec![
             Self::popovers_section,
             Self::menu_section,
+            Self::chrome_section,
             Self::tabs_section,
             Self::tree_section,
             Self::gizmo_section,
@@ -155,6 +156,53 @@ impl Showcase {
                 )
                 .into_any_element(),
             "Menu · Sub-menu",
+        )]
+    }
+
+    fn chrome_section(&mut self, cx: &mut Context<Self>) -> Vec<Section> {
+        use dodai_gpui::{MenuBar, MenuItem, PropertyGrid, StatusBar};
+        let menus = |id: &'static str, n: usize, width: f32| {
+            let all: [(&str, &[&str]); 5] = [
+                ("File", &["New", "Open", "Save"]),
+                ("Edit", &["Undo", "Redo", "Cut", "Copy", "Paste"]),
+                ("View", &["Zoom in", "Zoom out"]),
+                ("Window", &["Minimise", "Tile"]),
+                ("Help", &["Guide", "About"]),
+            ];
+            all.into_iter()
+                .take(n)
+                .fold(MenuBar::new(id).width(width), |bar, (title, items)| {
+                    bar.menu(title, items.iter().map(|i| MenuItem::new(*i)))
+                })
+        };
+        vec![(
+            "Navigation",
+            "Menu bar · Status bar · Property grid",
+            self.section("Menu bar · Status bar · Property grid", cx)
+                .child(Muted::new("Menu bar"))
+                .child(menus("mb-wide", 5, 480.0))
+                .child(Muted::new(
+                    "Squeezed: the titles that do not fit fold into one overflow menu",
+                ))
+                .child(menus("mb-narrow", 5, 200.0))
+                .child(Muted::new("Status bar"))
+                .child(
+                    StatusBar::new("status")
+                        .child("Ready")
+                        .child("Ln 12, Col 4")
+                        .trailing("UTF-8")
+                        .trailing("Rust"),
+                )
+                .child(Muted::new("Property grid"))
+                .child(
+                    PropertyGrid::new("props")
+                        .row("Name", "Wall-01")
+                        .row("Layer", "Structure")
+                        .row("Length", "4.20 m")
+                        .row("Height", "2.60 m"),
+                )
+                .into_any_element(),
+            "Menu bar · Status bar · Property grid",
         )]
     }
 

@@ -734,3 +734,11 @@ figure{position:relative}
 .dodai-contained:has(.dodai-morph){background:var(--dodai-primary-container)}
 .dodai-wp-stop{fill:var(--dodai-primary)}
 @media (prefers-reduced-motion:reduce){:root:root{--dodai-motion:0s}}
+
+/* Status bar and property grid: the rows sit inside a kit box that carries the colours. */
+.dodai-status-bar__group{display:flex;align-items:center;gap:var(--dodai-space-md);min-width:0}
+.dodai-status-bar__rule{align-self:stretch;width:var(--dodai-border-width);background:var(--kd,var(--dodai-border))}
+.dodai-property-grid__row{display:flex;align-items:center;gap:var(--dodai-space-md);padding:var(--ky,0) var(--kx,0);border-bottom:var(--dodai-border-width) solid var(--kd,var(--dodai-border))}
+.dodai-property-grid__row:last-child{border-bottom:0}
+.dodai-property-grid__label{color:var(--dodai-text-muted);min-width:0}
+.dodai-property-grid__value{flex:1;min-width:0}

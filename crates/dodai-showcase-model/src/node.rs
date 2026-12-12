@@ -763,6 +763,30 @@ pub enum Node {
         vibrant: bool,
         /// The actions.
         icons: Vec<IconId>,
+        /// Stacked top to bottom (a tool rail) instead of left to right.
+        vertical: bool,
+        /// The action shown pressed in (an index into `icons`).
+        selected: Option<usize>,
+    },
+    /// A docked footer strip of status text.
+    StatusBar {
+        /// Text at the start.
+        leading: Vec<String>,
+        /// Text at the end.
+        trailing: Vec<String>,
+    },
+    /// Labelled values: a muted label column beside a value column.
+    PropertyGrid {
+        /// `(label, value)` rows.
+        rows: Vec<(String, String)>,
+    },
+    /// A bar of menu titles with a dropdown under each; the titles that do not fit in `width`
+    /// px collapse into one overflow menu.
+    MenuBar {
+        /// `(title, item labels)` per menu.
+        menus: Vec<(String, Vec<String>)>,
+        /// How wide the bar is allowed to be.
+        width: f32,
     },
     /// A choice strip (button group or segmented control).
     Choice(Choice),

@@ -36,6 +36,7 @@ mod knob;
 pub mod markdown;
 pub mod math;
 pub mod menu;
+pub mod menubar;
 pub mod orientation;
 pub mod overscroll;
 pub mod paging;

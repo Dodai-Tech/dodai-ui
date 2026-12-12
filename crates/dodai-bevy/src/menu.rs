@@ -78,6 +78,8 @@ impl MenuItem {
 /// One menu: its title and its items.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MenuSpec {
+    /// Names the menu for [`MenuUpdate`] (the label unless set with [`MenuSpec::id`]).
+    pub id: String,
     /// The title on the bar.
     pub label: String,
     /// The items of its dropdown.
@@ -87,20 +89,86 @@ pub struct MenuSpec {
 impl MenuSpec {
     /// A menu.
     pub fn new(label: impl Into<String>, items: Vec<MenuItem>) -> Self {
+        let label = label.into();
         Self {
-            label: label.into(),
+            id: label.clone(),
+            label,
             items,
         }
+    }
+
+    /// Names the menu, so [`MenuUpdate`] finds it when its label changes (a translated title).
+    pub fn id(mut self, id: impl Into<String>) -> Self {
+        self.id = id.into();
+        self
     }
 }
 
 /// The bar. Spawn it with [`menu_bar`]; its titles are made the frame after.
-#[derive(Component, Debug, Clone, PartialEq, Eq)]
+#[derive(Component, Debug, Clone, PartialEq)]
 pub struct UiMenuBar {
     /// The menus, left to right.
     pub menus: Vec<MenuSpec>,
-    /// Which dropdown is open.
+    /// Which dropdown is open. The index one past the last menu is the overflow menu.
     pub open: Option<usize>,
+    /// How wide the bar may be in px; `None` takes the width of the bar's own node when that
+    /// is not `auto`, and shows every title otherwise.
+    pub width: Option<f32>,
+    /// How many titles are shown; the rest are in the overflow menu (kept by [`fit_titles`]).
+    pub shown: usize,
+}
+
+impl UiMenuBar {
+    /// What an open dropdown holds, each item with the index of the menu it belongs to. The
+    /// index one past the last menu is the overflow menu: every hidden menu under a disabled
+    /// heading, divided by rules.
+    pub fn entries(&self, at: usize) -> Vec<(MenuItem, usize)> {
+        if let Some(m) = self.menus.get(at) {
+            return m.items.iter().map(|i| (i.clone(), at)).collect();
+        }
+        let rows: Vec<(String, Vec<dodai_core::menu::MenuRow>)> = self
+            .menus
+            .iter()
+            .map(|m| (m.label.clone(), rows(&m.items)))
+            .collect();
+        let (flat, map) = dodai_core::menubar::overflow_rows(&rows, self.shown);
+        // A rule is not an item: it is a line above the next one.
+        let mut out: Vec<(MenuItem, usize)> = Vec::new();
+        let mut rule = false;
+        for (r, at) in flat.iter().zip(&map) {
+            let (mut item, m) = match at {
+                Some((m, i)) => (self.menus[*m].items[*i].clone(), *m),
+                None if r.separator => {
+                    rule = true;
+                    continue;
+                }
+                None => (
+                    MenuItem::new("", r.label.clone()).disabled(true),
+                    self.shown,
+                ),
+            };
+            if rule {
+                item.separator_before = true;
+                rule = false;
+            }
+            out.push((item, m));
+        }
+        out
+    }
+}
+
+/// Replaces the items of the menu named `menu` (its [`MenuSpec::id`]) on `bar`. When that menu
+/// is open its dropdown is rebuilt in place and the keyboard highlight stays on the same item
+/// id (or goes, when the item is gone), so a menu can follow the app's state (Undo greys out,
+/// a recent-files list grows) without closing under the user.
+#[derive(Message, Debug, Clone, PartialEq, Eq)]
+pub struct MenuUpdate {
+    /// The bar.
+    pub bar: Entity,
+    /// The menu's id.
+    pub menu: String,
+    /// Its new items.
+    pub items: Vec<MenuItem>,
 }
 
 /// A title on the bar.
@@ -135,12 +203,25 @@ pub struct MenuEvent {
 
 /// A menu bar for `menus`.
 pub fn menu_bar(menus: Vec<MenuSpec>) -> impl Bundle {
+    menu_bar_within(menus, None)
+}
+
+/// A menu bar for `menus` that is at most `width` px wide: the titles that do not fit fold
+/// into a `⋯` menu (the rule is `dodai_core::menubar::fit`, the one gpui and topcoat use).
+pub fn menu_bar_within(menus: Vec<MenuSpec>, width: Option<f32>) -> impl Bundle {
+    let shown = menus.len();
     (
-        UiMenuBar { menus, open: None },
+        UiMenuBar {
+            menus,
+            open: None,
+            width,
+            shown,
+        },
         Node {
             flex_direction: FlexDirection::Row,
             align_items: AlignItems::Center,
             column_gap: Val::Px(2.0),
+            width: width.map_or(Val::Auto, Val::Px),
             ..default()
         },
         FocusPolicy::Pass,
@@ -182,15 +263,144 @@ pub(crate) fn build_bars(
                 .id();
             commands.entity(bar).add_child(title);
         }
+        let overflow = commands
+            .spawn((
+                ButtonSpec::new("⋯", ButtonVariant::Ghost)
+                    .square(true)
+                    .size(ControlSize::XSmall)
+                    .bundle(),
+                UiMenuTitle(spec.menus.len()),
+            ))
+            .id();
+        commands.entity(bar).add_child(overflow);
     }
 }
 
-fn spawn_panel(commands: &mut Commands, title: Entity, menu: usize, items: &[MenuItem]) {
+/// How many titles fit, from the bar's width; hides the rest and shows the `⋯` title when some
+/// are hidden. A dropdown of a title that just got hidden closes.
+pub(crate) fn fit_titles(
+    theme: Res<crate::theme::DodaiTheme>,
+    mut commands: Commands,
+    mut bars: Query<(&mut UiMenuBar, &Node, &ComputedNode, &Children)>,
+    mut titles: Query<(&UiMenuTitle, &mut Node), Without<UiMenuBar>>,
+    panels: Query<Entity, With<UiMenuPanel>>,
+) {
+    for (mut spec, node, computed, kids) in &mut bars {
+        let available = spec.width.or_else(|| {
+            (node.width != Val::Auto && computed.size().x > 0.0)
+                .then(|| computed.size().x * computed.inverse_scale_factor())
+        });
+        let n = spec.menus.len();
+        let shown = available.map_or(n, |w| {
+            let widths: Vec<f32> = spec
+                .menus
+                .iter()
+                .map(|m| {
+                    dodai_core::menubar::title_width(
+                        &m.label,
+                        theme.typography.size_sm,
+                        theme.spacing.lg,
+                    )
+                })
+                .collect();
+            let gap = match node.column_gap {
+                Val::Px(g) => g,
+                _ => 0.0,
+            };
+            let overflow =
+                dodai_core::menubar::title_width("⋯", theme.typography.size_sm, theme.spacing.lg);
+            dodai_core::menubar::fit(&widths, gap, w, overflow)
+        });
+        if shown != spec.shown {
+            spec.shown = shown;
+            if spec.open.is_some_and(|o| o >= shown) {
+                spec.open = None;
+                for p in &panels {
+                    commands.entity(p).despawn();
+                }
+            }
+        }
+        for k in kids.iter() {
+            let Ok((t, mut n_)) = titles.get_mut(k) else {
+                continue;
+            };
+            let visible = if t.0 == n { shown < n } else { t.0 < shown };
+            let want = if visible {
+                Display::Flex
+            } else {
+                Display::None
+            };
+            if n_.display != want {
+                n_.display = want;
+            }
+        }
+    }
+}
+
+/// Applies [`MenuUpdate`]s, rebuilding an open dropdown in place.
+pub(crate) fn update_menus(
+    mut commands: Commands,
+    mut updates: MessageReader<MenuUpdate>,
+    mut bars: Query<&mut UiMenuBar>,
+    titles: Query<(Entity, &UiMenuTitle, &ChildOf)>,
+    panels: Query<(Entity, &MenuCursor, &Children), With<UiMenuPanel>>,
+    entries: Query<&UiMenuEntry>,
+) {
+    for u in updates.read() {
+        let Ok(mut spec) = bars.get_mut(u.bar) else {
+            continue;
+        };
+        let Some(at) = spec.menus.iter().position(|m| m.id == u.menu) else {
+            continue;
+        };
+        // The highlighted item's id, before the old items go.
+        let was_open = spec.open;
+        let keep = (was_open == Some(at))
+            .then(|| {
+                panels.iter().find_map(|(_, cur, kids)| {
+                    let i = cur.0?;
+                    let ids: Vec<&str> = kids
+                        .iter()
+                        .filter_map(|k| entries.get(k).ok().map(|e| e.id.as_str()))
+                        .collect();
+                    ids.get(i).map(|s| (*s).to_string())
+                })
+            })
+            .flatten();
+        spec.menus[at].items = u.items.clone();
+        // Rebuild the open dropdown: the one of this menu, or the overflow when it lists it.
+        if let Some(open) = was_open {
+            if open == at || (open == spec.menus.len() && at >= spec.shown) {
+                for (p, _, _) in &panels {
+                    commands.entity(p).despawn();
+                }
+                if let Some((title, _, _)) = titles
+                    .iter()
+                    .find(|(_, t, parent)| t.0 == open && parent.parent() == u.bar)
+                {
+                    let items = spec.entries(open);
+                    let cursor = keep.and_then(|id| {
+                        items.iter().position(|(i, _)| !id.is_empty() && i.id == id)
+                    });
+                    spawn_panel(&mut commands, title, open, &items, cursor);
+                }
+            }
+        }
+    }
+}
+
+fn spawn_panel(
+    commands: &mut Commands,
+    title: Entity,
+    _open: usize,
+    items: &[(MenuItem, usize)],
+    cursor: Option<usize>,
+) {
     let panel = commands
         .spawn((
             crate::widgets::panel_untitled(),
             UiMenuPanel,
-            MenuCursor::default(),
+            MenuCursor(cursor),
             Node {
                 position_type: PositionType::Absolute,
                 top: Val::Percent(100.0),
@@ -206,7 +416,7 @@ fn spawn_panel(commands: &mut Commands, title: Entity, menu: usize, items: &[Men
         ))
         .id();
     commands.entity(title).add_child(panel);
-    for item in items {
+    for (item, menu) in items.iter().map(|(i, m)| (i, *m)) {
         if item.separator_before {
             let d = commands.spawn(divider()).id();
             commands.entity(panel).add_child(d);
@@ -273,8 +483,8 @@ pub(crate) fn menu_keys(
         return;
     };
     let (bar, at) = open;
-    let items = &bar.menus[at].items;
-    let rows = rows(items);
+    let items: Vec<MenuItem> = bar.entries(at).into_iter().map(|(i, _)| i).collect();
+    let rows = rows(&items);
     for k in keys.read() {
         if !k.state.is_pressed() {
             continue;
@@ -326,11 +536,11 @@ pub(crate) fn show_menu_cursor(
         let Some(open) = bar.open else { continue };
         for (cur, kids) in &panels {
             let Some(at) = cur.0 else { continue };
-            let id = &bar.menus[open].items[at].id;
+            let id = bar.entries(open)[at].0.id.clone();
             for c in kids.iter() {
                 let Ok(e) = entries.get(c) else { continue };
                 if let Ok(mut p) = pointers.get_mut(c) {
-                    let want = if &e.id == id {
+                    let want = if e.id == id {
                         ControlPointer::Hovered
                     } else {
                         ControlPointer::None
@@ -407,7 +617,8 @@ pub(crate) fn drive_menus(
                 if let Some((title, _, _, _)) =
                     titles.iter().find(|(e, t, _, _)| in_bar(*e) && t.0 == i)
                 {
-                    spawn_panel(&mut commands, title, i, &spec.menus[i].items);
+                    let items = spec.entries(i);
+                    spawn_panel(&mut commands, title, i, &items, None);
                 }
             }
         }
@@ -434,10 +645,19 @@ mod tests {
         app.insert_resource(DodaiTheme::new())
             .add_message::<ControlEvent>()
             .add_message::<MenuEvent>()
+            .add_message::<MenuUpdate>()
             .add_message::<KeyboardInput>()
             .add_systems(
                 Update,
-                (build_bars, menu_keys, show_menu_cursor, drive_menus).chain(),
+                (
+                    build_bars,
+                    fit_titles,
+                    update_menus,
+                    menu_keys,
+                    show_menu_cursor,
+                    drive_menus,
+                )
+                    .chain(),
             );
         app
     }
@@ -552,7 +772,8 @@ mod tests {
                 .query::<&UiMenuTitle>()
                 .iter(app.world())
                 .count(),
-            2
+            3,
+            "two menus and the (hidden) overflow title"
         );
         assert_eq!(
             app.world_mut()
@@ -632,6 +853,125 @@ mod tests {
                 .count(),
             0
         );
+    }
+
+    fn five_menus() -> Vec<MenuSpec> {
+        ["File", "Edit", "View", "Window", "Help"]
+            .into_iter()
+            .map(|t| {
+                MenuSpec::new(
+                    t,
+                    vec![
+                        MenuItem::new(format!("{t}-a"), "A"),
+                        MenuItem::new(format!("{t}-b"), "B"),
+                    ],
+                )
+            })
+            .collect()
+    }
+
+    fn display(app: &App, e: Entity) -> Display {
+        app.world().get::<Node>(e).unwrap().display
+    }
+
+    #[test]
+    fn a_narrow_bar_folds_the_last_titles_into_an_overflow_menu_that_reports_the_real_menu() {
+        let mut app = app();
+        let bar = app
+            .world_mut()
+            .spawn(menu_bar_within(five_menus(), Some(150.0)))
+            .id();
+        app.update();
+        app.update();
+        let shown = app.world().get::<UiMenuBar>(bar).unwrap().shown;
+        assert!(
+            (1..5).contains(&shown),
+            "some titles stay, some fold: {shown}"
+        );
+        let t = |app: &mut App, i| title(app, i);
+        let first = t(&mut app, 0);
+        let last = t(&mut app, 4);
+        let overflow = t(&mut app, 5);
+        assert_eq!(display(&app, first), Display::Flex);
+        assert_eq!(display(&app, last), Display::None);
+        assert_eq!(display(&app, overflow), Display::Flex);
+        press(&mut app, overflow);
+        // Hidden menus' items, each reporting the menu it belongs to.
+        let help = entry(&mut app, "Help-b");
+        press(&mut app, help);
+        assert_eq!(
+            messages(&mut app),
+            vec![MenuEvent {
+                id: "Help-b".into(),
+                menu: 4
+            }]
+        );
+    }
+
+    #[test]
+    fn a_wide_bar_shows_every_title_and_hides_the_overflow() {
+        let mut app = app();
+        let bar = app
+            .world_mut()
+            .spawn(menu_bar_within(five_menus(), Some(2000.0)))
+            .id();
+        app.update();
+        app.update();
+        assert_eq!(app.world().get::<UiMenuBar>(bar).unwrap().shown, 5);
+        let overflow = title(&mut app, 5);
+        assert_eq!(display(&app, overflow), Display::None);
+    }
+
+    #[test]
+    fn updating_an_open_menu_rebuilds_it_in_place_and_keeps_the_highlighted_item() {
+        let mut app = app();
+        let bar = app
+            .world_mut()
+            .spawn(menu_bar(vec![MenuSpec::new(
+                "Edit",
+                vec![MenuItem::new("undo", "Undo"), MenuItem::new("redo", "Redo")],
+            )]))
+            .id();
+        app.update();
+        let edit = title(&mut app, 0);
+        press(&mut app, edit);
+        app.world_mut()
+            .query::<&mut MenuCursor>()
+            .single_mut(app.world_mut())
+            .unwrap()
+            .0 = Some(1);
+        app.world_mut().write_message(MenuUpdate {
+            bar,
+            menu: "Edit".into(),
+            items: vec![
+                MenuItem::new("copy", "Copy"),
+                MenuItem::new("undo", "Undo").disabled(true),
+                MenuItem::new("redo", "Redo"),
+            ],
+        });
+        app.update();
+        app.update();
+        let panels = app
+            .world_mut()
+            .query::<&UiMenuPanel>()
+            .iter(app.world())
+            .count();
+        assert_eq!(panels, 1, "still open");
+        let ids: Vec<String> = app
+            .world_mut()
+            .query::<&UiMenuEntry>()
+            .iter(app.world())
+            .map(|e| e.id.clone())
+            .collect();
+        assert_eq!(ids.len(), 3);
+        assert!(ids.contains(&"copy".to_string()));
+        let cur = app
+            .world_mut()
+            .query::<&MenuCursor>()
+            .single(app.world())
+            .unwrap()
+            .0;
+        assert_eq!(cur, Some(2), "the highlight follows Redo to its new place");
     }
 
     #[test]

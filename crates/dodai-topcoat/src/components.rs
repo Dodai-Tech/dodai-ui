@@ -2010,6 +2010,17 @@ impl MenuItem {
             ..Self::default()
         }
     }
+    /// This row as the shared core data, for rules that work on rows.
+    pub(crate) fn row(&self) -> dodai_core::menu::MenuRow {
+        dodai_core::menu::MenuRow {
+            label: self.label.clone(),
+            shortcut: self.shortcut.clone(),
+            disabled: self.disabled,
+            danger: self.danger,
+            checked: self.checked,
+            separator: self.separator,
+        }
+    }
     /// A rule between groups.
     pub fn separator() -> Self {
         Self {
@@ -3123,6 +3134,8 @@ pub struct Toolbar {
     trailing: Option<String>,
     floating: bool,
     vibrant: bool,
+    vertical: bool,
+    selected_id: Option<String>,
     icons: Vec<ToolbarItem>,
 }
 
@@ -3131,6 +3144,7 @@ pub struct Toolbar {
 pub struct ToolbarItem {
     icon: Option<IconId>,
     tooltip: String,
+    id: Option<String>,
     selected: bool,
     disabled: bool,
 }
@@ -3141,9 +3155,17 @@ impl ToolbarItem {
         Self {
             icon: Some(icon),
             tooltip: tooltip.into(),
+            id: None,
             selected: false,
             disabled: false,
         }
+    }
+    /// Names the action: it carries `data-id`, which a page script can read, and
+    /// [`Toolbar::selected_id`] can select it.
+    #[must_use]
+    pub fn id(mut self, id: impl Into<String>) -> Self {
+        self.id = Some(id.into());
+        self
     }
     /// Shown pressed in, for a tool that is on.
     #[must_use]
@@ -3176,6 +3198,18 @@ impl Toolbar {
         self.vibrant = true;
         self
     }
+    /// Stack the actions top to bottom (a tool rail down a window edge).
+    #[must_use]
+    pub fn vertical(mut self) -> Self {
+        self.vertical = true;
+        self
+    }
+    /// The action with this [`ToolbarItem::id`] is shown pressed in, the others not.
+    #[must_use]
+    pub fn selected_id(mut self, id: impl Into<String>) -> Self {
+        self.selected_id = Some(id.into());
+        self
+    }
     /// Add an action without a tooltip.
     #[must_use]
     pub fn action(mut self, icon: IconId) -> Self {
@@ -3195,6 +3229,7 @@ impl Toolbar {
         self.icons.push(ToolbarItem {
             icon: None,
             tooltip: String::new(),
+            id: None,
             selected: false,
             disabled: false,
         });
@@ -3221,10 +3256,20 @@ impl Toolbar {
             .iter()
             .map(|item| {
                 let Some(icon) = item.icon else {
-                    return "<span class=\"dodai-divider\" role=\"separator\" style=\"width:1px;height:20px;margin:0 6px;background:var(--dodai-border)\"></span>".to_owned();
+                    let (w, h, m) = if self.vertical {
+                        ("20px", "1px", "6px 0")
+                    } else {
+                        ("1px", "20px", "0 6px")
+                    };
+                    return format!("<span class=\"dodai-divider\" role=\"separator\" style=\"width:{w};height:{h};margin:{m};background:var(--dodai-border)\"></span>");
                 };
+                let on = item.selected
+                    || item
+                        .id
+                        .as_deref()
+                        .is_some_and(|i| self.selected_id.as_deref() == Some(i));
                 let btn = html::Btn {
-                    variant: Some(if item.selected {
+                    variant: Some(if on {
                         ButtonVariant::Secondary
                     } else {
                         ButtonVariant::Ghost
@@ -3233,7 +3278,7 @@ impl Toolbar {
                     disabled: item.disabled,
                     ..html::Btn::default()
                 };
-                let attrs = if item.tooltip.is_empty() {
+                let mut attrs = if item.tooltip.is_empty() {
                     String::new()
                 } else {
                     format!(
@@ -3241,6 +3286,12 @@ impl Toolbar {
                         html::esc(&item.tooltip)
                     )
                 };
+                if let Some(id) = &item.id {
+                    attrs.push_str(&format!(" data-id=\"{}\"", html::esc(id)));
+                }
+                if on {
+                    attrs.push_str(" aria-pressed=\"true\"");
+                }
                 html::button(
                     cx,
                     &btn,
@@ -3250,17 +3301,30 @@ impl Toolbar {
                 )
             })
             .collect();
-        let width = if self.floating { "fit-content" } else { "100%" };
+        let width = if self.floating || self.vertical {
+            "fit-content"
+        } else {
+            "100%"
+        };
+        let dir = if self.vertical {
+            ";flex-direction:column;align-self:flex-start"
+        } else {
+            ""
+        };
         html::kit_box(
             cx,
             Kit::Toolbar {
                 floating: self.floating,
                 vibrant: self.vibrant,
             },
-            &format!("width:{width};gap:var(--dodai-space-xs);flex:none"),
+            &format!("width:{width};gap:var(--dodai-space-xs);flex:none{dir}"),
             &Surface::default(),
             false,
-            "role=\"toolbar\"",
+            if self.vertical {
+                "role=\"toolbar\" aria-orientation=\"vertical\""
+            } else {
+                "role=\"toolbar\""
+            },
             &format!(
                 "{inner}{}",
                 self.trailing.as_deref().map_or(String::new(), |t| format!(
@@ -3268,6 +3332,310 @@ impl Toolbar {
                 ))
             ),
         )
+    }
+}
+
+/// A bar of menu titles, a dropdown under each. With a [`width`](Self::width) the titles that
+/// do not fit fold into one `⋯` menu (the rule is `dodai_core::menubar::fit`); the page renders
+/// the bar again at the width it has, as the markup is static. Rows carry
+/// `data-menu` and `data-item` (also in the overflow menu), which a page script reads.
+#[derive(Clone)]
+pub struct MenuBar {
+    ex: crate::props::Extras,
+    menus: Vec<(String, Vec<MenuItem>)>,
+    width: Option<f32>,
+}
+
+impl MenuBar {
+    /// An empty bar.
+    pub fn new() -> Self {
+        Self {
+            ex: crate::props::Extras::default(),
+            menus: Vec::new(),
+            width: None,
+        }
+    }
+    /// Add a menu: its title and its items.
+    #[must_use]
+    pub fn menu<I: Into<MenuItem>>(
+        mut self,
+        title: impl Into<String>,
+        items: impl IntoIterator<Item = I>,
+    ) -> Self {
+        self.menus
+            .push((title.into(), items.into_iter().map(Into::into).collect()));
+        self
+    }
+    /// How wide the bar may be, in px; without it every title is shown.
+    #[must_use]
+    pub fn width(mut self, px: f32) -> Self {
+        self.width = Some(px);
+        self
+    }
+}
+
+impl Default for MenuBar {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Render for MenuBar {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl MenuBar {
+    fn markup(&self, cx: &Cx) -> String {
+        let t = &cx.theme;
+        let size = t.typography.size_sm;
+        let widths: Vec<f32> = self
+            .menus
+            .iter()
+            .map(|(l, _)| dodai_core::menubar::title_width(l, size, t.spacing.lg))
+            .collect();
+        let overflow_w = dodai_core::menubar::title_width("⋯", size, t.spacing.lg);
+        let shown = self.width.map_or(self.menus.len(), |w| {
+            dodai_core::menubar::fit(&widths, t.spacing.xs, w, overflow_w)
+        });
+        let tag = |menu: usize, items: Vec<MenuItem>| -> Menu {
+            let mut at = 0usize;
+            let mut idx: Vec<Option<usize>> = Vec::new();
+            for it in &items {
+                idx.push(if it.row().separator {
+                    None
+                } else {
+                    at += 1;
+                    Some(at - 1)
+                });
+            }
+            Menu::new().width(220).items(items).on_select(move |r| {
+                format!(
+                    "data-menu=\"{menu}\" data-item=\"{}\"",
+                    idx.get(r).copied().flatten().unwrap_or(r)
+                )
+            })
+        };
+        let button = |label: &str| {
+            html::button(
+                cx,
+                &html::Btn {
+                    variant: Some(ButtonVariant::Ghost),
+                    ..html::Btn::default()
+                },
+                &Surface::default(),
+                "",
+                &html::esc(label),
+            )
+        };
+        let mut inner = String::new();
+        for (m, (title, items)) in self.menus.iter().enumerate().take(shown) {
+            inner.push_str(
+                &Popover::new(button(title), tag(m, items.clone()).html(cx))
+                    .bare()
+                    .close_on_pick()
+                    .html(cx),
+            );
+        }
+        if shown < self.menus.len() {
+            let rows: Vec<(String, Vec<dodai_core::menu::MenuRow>)> = self
+                .menus
+                .iter()
+                .map(|(l, i)| (l.clone(), i.iter().map(MenuItem::row).collect()))
+                .collect();
+            let (rows, map) = dodai_core::menubar::overflow_rows(&rows, shown);
+            let items: Vec<MenuItem> = rows
+                .iter()
+                .zip(&map)
+                .map(|(r, at)| match at {
+                    Some((m, i)) => self.menus[*m].1[*i].clone(),
+                    None if r.separator => MenuItem::separator(),
+                    None => MenuItem::new(r.label.clone()).disabled(),
+                })
+                .collect();
+            let menu = Menu::new().width(220).items(items).on_select(move |r| {
+                match map.get(r).copied().flatten() {
+                    Some((m, i)) => format!("data-menu=\"{m}\" data-item=\"{i}\""),
+                    None => String::new(),
+                }
+            });
+            inner.push_str(
+                &Popover::new(button("⋯"), menu.html(cx))
+                    .bare()
+                    .close_on_pick()
+                    .html(cx),
+            );
+        }
+        format!(
+            "<div class=\"dodai-menubar\" role=\"menubar\" style=\"display:flex;align-items:center;gap:var(--dodai-space-xs);font-size:var(--dodai-size-sm)\">{inner}</div>"
+        )
+    }
+}
+
+/// A docked footer strip: status text at the start and at the end, small and muted, a rule
+/// above it. What the text says is the app's business.
+#[derive(Clone, Debug)]
+pub struct StatusBar {
+    ex: crate::props::Extras,
+    leading: Vec<String>,
+    trailing: Vec<String>,
+    separators: bool,
+}
+
+impl StatusBar {
+    /// An empty bar.
+    pub fn new() -> Self {
+        Self {
+            ex: crate::props::Extras::default(),
+            leading: Vec::new(),
+            trailing: Vec::new(),
+            separators: true,
+        }
+    }
+    /// A text item at the start.
+    #[must_use]
+    pub fn item(mut self, text: impl Into<String>) -> Self {
+        self.leading.push(html::esc(&text.into()));
+        self
+    }
+    /// A text item at the end.
+    #[must_use]
+    pub fn trailing(mut self, text: impl Into<String>) -> Self {
+        self.trailing.push(html::esc(&text.into()));
+        self
+    }
+    /// Markup at the start (a progress bar, a button).
+    #[must_use]
+    pub fn item_html(mut self, markup: impl Into<String>) -> Self {
+        self.leading.push(markup.into());
+        self
+    }
+    /// Markup at the end.
+    #[must_use]
+    pub fn trailing_html(mut self, markup: impl Into<String>) -> Self {
+        self.trailing.push(markup.into());
+        self
+    }
+    /// Thin rules between the items (on by default).
+    #[must_use]
+    pub fn separators(mut self, on: bool) -> Self {
+        self.separators = on;
+        self
+    }
+}
+
+impl Default for StatusBar {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Render for StatusBar {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl StatusBar {
+    fn markup(&self, cx: &Cx) -> String {
+        let group = |items: &[String]| -> String {
+            let sep = if self.separators {
+                "<span class=\"dodai-status-bar__rule\" role=\"separator\"></span>"
+            } else {
+                ""
+            };
+            format!(
+                "<span class=\"dodai-status-bar__group\">{}</span>",
+                items.join(sep)
+            )
+        };
+        html::kit_box(
+            cx,
+            Kit::StatusBar,
+            "width:100%;flex:none;justify-content:space-between;border-width:var(--dodai-border-width) 0 0 0;border-radius:0;font-size:var(--dodai-size-sm)",
+            &Surface::default(),
+            false,
+            "role=\"status\"",
+            &format!("{}{}", group(&self.leading), group(&self.trailing)),
+        )
+        .replacen("class=\"dodai-kit", "class=\"dodai-status-bar dodai-kit", 1)
+    }
+}
+
+/// Labelled values: a muted label column beside a value column, a hairline between rows. A
+/// value is escaped text, or markup (an input, a switch) for an inline editor.
+#[derive(Clone, Debug)]
+pub struct PropertyGrid {
+    ex: crate::props::Extras,
+    rows: Vec<(String, String)>,
+    label_width: u32,
+}
+
+impl PropertyGrid {
+    /// An empty grid.
+    pub fn new() -> Self {
+        Self {
+            ex: crate::props::Extras::default(),
+            rows: Vec::new(),
+            label_width: 40,
+        }
+    }
+    /// A row of plain text.
+    #[must_use]
+    pub fn row(mut self, label: impl Into<String>, value: impl Into<String>) -> Self {
+        self.rows.push((label.into(), html::esc(&value.into())));
+        self
+    }
+    /// A row whose value is markup (an inline editor).
+    #[must_use]
+    pub fn row_html(mut self, label: impl Into<String>, markup: impl Into<String>) -> Self {
+        self.rows.push((label.into(), markup.into()));
+        self
+    }
+    /// The percentage of the width the label column takes, 10 to 90 (40 by default).
+    #[must_use]
+    pub fn label_width(mut self, percent: u32) -> Self {
+        self.label_width = percent.clamp(10, 90);
+        self
+    }
+}
+
+impl Default for PropertyGrid {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Render for PropertyGrid {
+    fn html(&self, cx: &Cx) -> String {
+        self.ex.apply(cx, self.markup(cx))
+    }
+}
+
+impl PropertyGrid {
+    fn markup(&self, cx: &Cx) -> String {
+        let rows: String = self
+            .rows
+            .iter()
+            .map(|(l, v)| {
+                format!(
+                    "<div class=\"dodai-property-grid__row\" role=\"row\"><span class=\"dodai-property-grid__label\" role=\"rowheader\" style=\"flex:0 0 {}%\">{}</span><span class=\"dodai-property-grid__value\" role=\"cell\">{v}</span></div>",
+                    self.label_width,
+                    html::esc(l)
+                )
+            })
+            .collect();
+        html::kit_box(
+            cx,
+            Kit::PropertyGrid,
+            "width:100%;flex-direction:column;align-items:stretch;gap:0;padding:0;border:0;font-size:var(--dodai-size-sm)",
+            &Surface::default(),
+            false,
+            "role=\"table\"",
+            &rows,
+        )
+        .replacen("class=\"dodai-kit", "class=\"dodai-property-grid dodai-kit", 1)
     }
 }
 

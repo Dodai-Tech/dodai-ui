@@ -59,6 +59,9 @@ pub struct Command {
     pub label: SharedString,
     /// Right-aligned hint such as a shortcut.
     pub hint: Option<SharedString>,
+    /// A stable id the app chose (`on_run_id` reports it; the list index changes as the
+    /// results are filtered or re-ranked).
+    pub id: Option<SharedString>,
 }
 
 impl Command {
@@ -67,7 +70,13 @@ impl Command {
         Self {
             label: label.into(),
             hint: None,
+            id: None,
         }
+    }
+    /// A stable id for the command.
+    pub fn id(mut self, id: impl Into<SharedString>) -> Self {
+        self.id = Some(id.into());
+        self
     }
     /// Secondary hint text.
     pub fn hint(mut self, h: impl Into<SharedString>) -> Self {
@@ -77,6 +86,7 @@ impl Command {
 }
 
 type IndexFn = Rc<dyn Fn(usize, &mut Window, &mut App)>;
+type IdFn = Rc<dyn Fn(SharedString, &mut Window, &mut App)>;
 type DismissFn = Rc<dyn Fn(&mut Window, &mut App)>;
 
 /// Modal launcher: query input on top, filtered commands below. `on_run`
@@ -88,6 +98,8 @@ pub struct CommandPalette {
     commands: Vec<Command>,
     max_rows: usize,
     on_run: Option<IndexFn>,
+    on_run_id: Option<IdFn>,
+    ranked: bool,
     on_dismiss: Option<DismissFn>,
     corners: Option<dodai_core::Corners>,
 }
@@ -104,8 +116,22 @@ impl CommandPalette {
             commands: Vec::new(),
             max_rows: 8,
             on_run: None,
+            on_run_id: None,
+            ranked: false,
             on_dismiss: None,
         }
+    }
+    /// The commands arrive already filtered and ranked by the app (its own search, recents
+    /// first): show them as given, in order, and do not filter by the query again.
+    pub fn ranked(mut self, on: bool) -> Self {
+        self.ranked = on;
+        self
+    }
+    /// Called with the [`Command::id`] of the command run (commands without an id are only
+    /// reported by `on_run`).
+    pub fn on_run_id(mut self, f: impl Fn(SharedString, &mut Window, &mut App) + 'static) -> Self {
+        self.on_run_id = Some(Rc::new(f));
+        self
     }
     /// The commands to offer.
     pub fn commands(mut self, c: impl IntoIterator<Item = Command>) -> Self {
@@ -133,9 +159,28 @@ impl RenderOnce for CommandPalette {
         let t = theme_of(cx);
         let query = self.input.read(cx).text().to_string();
         let labels: Vec<&str> = self.commands.iter().map(|c| c.label.as_ref()).collect();
-        let hits = fuzzy_filter(&query, &labels);
+        let hits = if self.ranked {
+            (0..labels.len()).collect()
+        } else {
+            fuzzy_filter(&query, &labels)
+        };
+        let run: IndexFn = {
+            let on_run = self.on_run.clone();
+            let on_id = self.on_run_id.clone();
+            let ids: Vec<Option<SharedString>> =
+                self.commands.iter().map(|c| c.id.clone()).collect();
+            Rc::new(move |i, w, cx| {
+                if let Some(f) = &on_run {
+                    f(i, w, cx);
+                }
+                if let (Some(f), Some(Some(id))) = (&on_id, ids.get(i)) {
+                    f(id.clone(), w, cx);
+                }
+            })
+        };
         // Enter runs the highlighted (first) match.
-        if let (Some(&first), Some(f)) = (hits.first(), self.on_run.clone()) {
+        if let Some(&first) = hits.first() {
+            let f = run.clone();
             self.input
                 .update(cx, |i, _| i.set_on_submit(move |_, w, cx| f(first, w, cx)));
         }
@@ -173,9 +218,8 @@ impl RenderOnce for CommandPalette {
                         .bg(m),
                 );
             }
-            if let Some(f) = self.on_run.clone() {
-                row = row.on_click(move |_, w, cx| f(ci, w, cx));
-            }
+            let f = run.clone();
+            row = row.on_click(move |_, w, cx| f(ci, w, cx));
             list = list.child(row);
         }
         if hits.is_empty() {

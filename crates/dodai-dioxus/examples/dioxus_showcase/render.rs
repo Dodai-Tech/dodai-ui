@@ -339,18 +339,76 @@ pub fn view(node: &Demo, cx: Cx) -> Element {
             floating,
             vibrant,
             icons,
+            vertical,
+            selected,
         } => {
             let kit = dodai_core::Kit::Toolbar {
                 floating: *floating,
                 vibrant: *vibrant,
             };
-            let width = if *floating { "fit-content" } else { "100%" };
+            let width = if *floating || *vertical {
+                "fit-content"
+            } else {
+                "100%"
+            };
+            let dir = if *vertical {
+                ";flex-direction:column;align-self:flex-start"
+            } else {
+                ""
+            };
+            let sel = *selected;
             rsx! {
-                KitBox { kit, style: format!("width:{width};gap:var(--dodai-space-xs);flex:none"),
+                KitBox { kit, style: format!("width:{width};gap:var(--dodai-space-xs);flex:none{dir}"),
                     for (i, ic) in icons.iter().enumerate() {
-                        Button { key: "{i}", variant: dodai_core::ButtonVariant::Ghost, icon_only: true,
+                        Button { key: "{i}",
+                            variant: if sel == Some(i) { dodai_core::ButtonVariant::Secondary } else { dodai_core::ButtonVariant::Ghost },
+                            icon_only: true,
                             Icon { icon: *ic, size: 18, theme: theme.clone() } }
                     }
+                }
+            }
+        }
+        Demo::StatusBar { leading, trailing } => {
+            rsx! {
+                KitBox { kit: dodai_core::Kit::StatusBar,
+                    style: "width:100%;flex:none;justify-content:space-between;border-width:var(--dodai-border-width) 0 0 0;border-radius:0;font-size:var(--dodai-size-sm)",
+                    span { style: "display:flex;gap:var(--dodai-space-md)",
+                        for (i, l) in leading.iter().enumerate() { span { key: "{i}", "{l}" } } }
+                    span { style: "display:flex;gap:var(--dodai-space-md)",
+                        for (i, l) in trailing.iter().enumerate() { span { key: "{i}", "{l}" } } }
+                }
+            }
+        }
+        Demo::PropertyGrid { rows } => {
+            rsx! {
+                KitBox { kit: dodai_core::Kit::PropertyGrid,
+                    style: "width:100%;flex-direction:column;align-items:stretch;gap:var(--dodai-space-xs);font-size:var(--dodai-size-sm)",
+                    for (i, (l, v)) in rows.iter().enumerate() {
+                        div { key: "{i}", style: "display:flex;gap:var(--dodai-space-md)",
+                            span { style: "flex:0 0 40%;color:var(--dodai-text-muted)", "{l}" }
+                            span { "{v}" } }
+                    }
+                }
+            }
+        }
+        Demo::MenuBar { menus, width } => {
+            let t = &theme;
+            let titles: Vec<f32> = menus
+                .iter()
+                .map(|(m, _)| {
+                    dodai_core::menubar::title_width(m, t.typography.size_sm, t.spacing.lg)
+                })
+                .collect();
+            let overflow =
+                dodai_core::menubar::title_width("⋯", t.typography.size_sm, t.spacing.lg);
+            let shown = dodai_core::menubar::fit(&titles, t.spacing.xs, *width, overflow);
+            let hidden = shown < menus.len();
+            rsx! {
+                div { style: "display:flex;gap:var(--dodai-space-xs);width:{width}px",
+                    for (i, (m, _)) in menus.iter().take(shown).enumerate() {
+                        Button { key: "{i}", variant: dodai_core::ButtonVariant::Ghost, "{m}" }
+                    }
+                    if hidden { Button { variant: dodai_core::ButtonVariant::Ghost, "⋯" } }
                 }
             }
         }

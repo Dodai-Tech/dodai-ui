@@ -65,6 +65,11 @@ pub enum Kit {
         /// Primary container colours.
         vibrant: bool,
     },
+    /// A docked footer strip: status text at the start and end, small and muted, a rule above.
+    StatusBar,
+    /// A list of labelled values: a muted label column and a value column, a hairline between
+    /// rows.
+    PropertyGrid,
     /// A floating action button (`extended` = with a label).
     Fab {
         /// Carries a label next to the icon.
@@ -91,7 +96,7 @@ impl Kit {
             Self::Card(_) | Self::Code => Some(C::Card),
             Self::Popup | Self::Tooltip { .. } => Some(C::Panel),
             Self::Alert { .. } => Some(C::Card),
-            Self::Toolbar { .. } => Some(C::Bar),
+            Self::Toolbar { .. } | Self::StatusBar => Some(C::Bar),
             Self::Snackbar => Some(C::Panel),
             Self::Chip { .. } => Some(C::Tag),
             Self::Fab { .. } | Self::Elevated => Some(C::Button),
@@ -151,6 +156,8 @@ impl Kit {
                 if floating { "-floating" } else { "" },
                 if vibrant { "-vibrant" } else { "" }
             ),
+            Kit::StatusBar => "status-bar".into(),
+            Kit::PropertyGrid => "property-grid".into(),
             Kit::Fab { extended } => if extended { "fab-extended" } else { "fab" }.into(),
             Kit::Elevated => "elevated".into(),
             Kit::Segmented => "segmented".into(),
@@ -184,6 +191,8 @@ impl Kit {
             Kit::Fab { extended: true },
             Kit::Elevated,
             Kit::Segmented,
+            Kit::StatusBar,
+            Kit::PropertyGrid,
         ];
         for floating in [false, true] {
             for vibrant in [false, true] {
@@ -381,6 +390,40 @@ impl Theme {
                     lift: tonal && floating,
                 }
             }
+            Kit::StatusBar => {
+                let tonal = theme.look().tonal;
+                let panel = theme.panel(false);
+                KitStyle {
+                    fill: Some(if tonal {
+                        p.roles.surface_container
+                    } else {
+                        panel.background
+                    }),
+                    border: Some(if tonal {
+                        p.roles.outline_variant
+                    } else {
+                        panel.border
+                    }),
+                    fg: p.text_muted,
+                    glow: false,
+                    pill: false,
+                    padding: (sp.md, sp.xs),
+                    lift: false,
+                }
+            }
+            Kit::PropertyGrid => KitStyle {
+                fill: None,
+                border: Some(if theme.look().tonal {
+                    p.roles.outline_variant
+                } else {
+                    p.border
+                }),
+                fg: p.text,
+                glow: false,
+                pill: false,
+                padding: (sp.md, sp.xs),
+                lift: false,
+            },
             Kit::Fab { extended } => button(
                 theme.fab(crate::ButtonVariant::Primary, state),
                 (if extended { sp.lg } else { sp.md }, sp.md),
@@ -1701,7 +1744,7 @@ mod tests {
         // 4 selectable kinds x 2, 4 tones x 4.
         assert_eq!(
             n,
-            3 + 3 + 2 + 3 + 1 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 4 + 8 + 16
+            3 + 3 + 2 + 3 + 1 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 2 + 4 + 8 + 16
         );
     }
 

@@ -228,12 +228,26 @@ impl Showcase {
             .vibrant(true)
             .child(IconButton::new("tbv1", "✎").icon(IconName::Edit))
             .child(IconButton::new("tbv2", "⎘").icon(IconName::Copy));
+        let w_toolbar_rail = Toolbar::new()
+            .vertical(true)
+            .child(IconButton::new("tbr1", "✎").icon(IconName::Edit))
+            .child(
+                IconButton::new("tbr2", "⎘")
+                    .icon(IconName::Copy)
+                    .selected(true),
+            )
+            .child(IconButton::new("tbr3", "♥").icon(IconName::Heart));
         out.push((
             "Actions",
             "Toolbar · Snackbar",
             self.section("Toolbar · Snackbar", cx)
                 .child(w_toolbar)
-                .child(row().child(w_toolbar_float).child(w_toolbar_vibrant))
+                .child(
+                    row()
+                        .child(w_toolbar_float)
+                        .child(w_toolbar_rail)
+                        .child(w_toolbar_vibrant),
+                )
                 .child(w_snack)
                 .into_any_element(),
             "Toolbar · Snackbar",
