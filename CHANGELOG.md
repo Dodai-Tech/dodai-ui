@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.5] - 2026-12-12
+### ✨ Features
+- ToolbarItem::id and UiToolbarId, so a click handler can tell which toolbar action was pressed
+### 📚 Documentation
+- record the decided motion gaps
+- chart look rules in the design spec, gaps, README; skill updated
+- chart parity status
+### 🔄 CI
+- tell the website to rebuild its showcase on every push that touches the crates
+- nushell tests install rustfmt (dodai-gen --check needs it on the Gitea runner); dioxus scopes the reduced-motion rule
+**Full Changelog**: https://github.com/Dodai-Tech/dodai-ui/compare/v0.2.4...v0.2.5
 ## [0.2.4] - 2026-12-09
 ### ♻️  Refactor
 - radiance and maths come from the pixshade crates shared with Fusuma
