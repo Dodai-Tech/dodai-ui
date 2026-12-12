@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.8] - 2026-12-13
+### ✨ Features
+- `StatusBar` and `PropertyGrid` (spec `Kit`s; gpui, topcoat, bevy and the showcase model)
+- `MenuBar` that folds the titles that do not fit into one overflow menu (`dodai_core::menubar::fit`; gpui, topcoat, bevy); bevy `MenuUpdate` rebuilds an open menu in place and keeps the highlighted item
+- vertical `Toolbar` (gpui, topcoat, bevy), bevy `Toolbar::selected_id` and `UiToolbarSelected` move the active tool without rebuilding the rail
+- command palette: stable command ids (`Command::id`, `on_run_id` in gpui, `UiCommandId` in bevy) and app-ranked results (`ranked`, bevy `CommandResults`)
+### 🐛 Fixes
+- bevy charts: translucent fills no longer come out too bright (compensated for the GPU's linear-light blend)
+### 🔄 CI
+- the Codeberg mirror forces tags so a moved tag no longer fails the mirror
+
 ## [0.2.7] - 2026-12-13
 ### 🔧 Changes
 - gpui 0.3 (platform backend chosen per target), wgpu 31, compatible dependency updates
