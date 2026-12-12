@@ -143,9 +143,43 @@ pub fn canvas(plot: &dodai_charts::scene::Plot, key: u64) -> impl Bundle {
     )
 }
 
+fn to_linear(c: u8) -> f32 {
+    let c = f32::from(c) / 255.0;
+    if c <= 0.04045 {
+        c / 12.92
+    } else {
+        ((c + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+fn to_srgb(l: f32) -> u8 {
+    let l = l.clamp(0.0, 1.0);
+    let c = if l <= 0.003_130_8 {
+        l * 12.92
+    } else {
+        1.055 * l.powf(1.0 / 2.4) - 0.055
+    };
+    (c * 255.0).round() as u8
+}
+
+/// A straight-alpha pixel `c` at alpha `a` that, blended by the GPU in linear light over `bg`,
+/// lands where the same pixel blended in sRGB (as the other toolkits do) would. Without this a
+/// translucent fill over a dark surface comes out far brighter than in gpui or the browser.
+fn linear_blend_colour(c: u8, a: u8, bg: u8) -> u8 {
+    let al = f32::from(a) / 255.0;
+    let target = (f32::from(c) * al + f32::from(bg) * (1.0 - al)).round() as u8;
+    let l = (to_linear(target) - to_linear(bg) * (1.0 - al)) / al;
+    to_srgb(l)
+}
+
 /// The scene as straight-alpha RGBA8 pixels at `scale` device px per plot px: `(w, h, bytes)`.
-/// `None` for an empty plot. Pure.
-pub fn rasterize(p: &dodai_charts::scene::Plot, scale: f32) -> Option<(u32, u32, Vec<u8>)> {
+/// `surface` is what the image is shown over (the translucent edges are compensated for the
+/// GPU blending in linear light). `None` for an empty plot. Pure.
+pub fn rasterize(
+    p: &dodai_charts::scene::Plot,
+    scale: f32,
+    surface: dodai_core::Color,
+) -> Option<(u32, u32, Vec<u8>)> {
     use tiny_skia::{FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke, Transform};
     let (w, h) = ((p.w * scale).ceil() as u32, (p.h * scale).ceil() as u32);
     let mut pm = Pixmap::new(w.max(1), h.max(1))?;
@@ -206,8 +240,10 @@ pub fn rasterize(p: &dodai_charts::scene::Plot, scale: f32) -> Option<(u32, u32,
     for px in data.as_chunks_mut::<4>().0 {
         let a = u32::from(px[3]);
         if a > 0 && a < 255 {
-            for c in &mut px[..3] {
-                *c = ((u32::from(*c) * 255 + a / 2) / a).min(255) as u8;
+            let bg = [surface.r, surface.g, surface.b];
+            for (c, bg) in px[..3].iter_mut().zip(bg) {
+                let straight = ((u32::from(*c) * 255 + a / 2) / a).min(255) as u8;
+                *c = linear_blend_colour(straight, a as u8, bg);
             }
         }
     }
@@ -220,6 +256,7 @@ pub fn paint_canvases(
     q: Query<(Entity, &PlotCanvas), Changed<PlotCanvas>>,
     windows: Query<&Window>,
     ui_scale: Res<bevy::ui::UiScale>,
+    theme: Res<crate::theme::DodaiTheme>,
     mut images: ResMut<Assets<Image>>,
     mut cache: ResMut<PlotImages>,
 ) {
@@ -227,7 +264,7 @@ pub fn paint_canvases(
     use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
     let scale = windows.iter().next().map_or(1.0, Window::scale_factor) * ui_scale.0;
     for (e, c) in &q {
-        let Some((w, h, data)) = rasterize(&c.plot, scale) else {
+        let Some((w, h, data)) = rasterize(&c.plot, scale, theme.palette.surface) else {
             continue;
         };
         let size = Extent3d {
@@ -322,7 +359,7 @@ mod tests {
             }],
             texts: vec![],
         };
-        let (w, h, d) = rasterize(&p, 2.0).unwrap();
+        let (w, h, d) = rasterize(&p, 2.0, dodai_core::Color::rgba(0, 0, 0, 255)).unwrap();
         assert_eq!((w, h, d.len()), (20, 20, 20 * 20 * 4));
         assert_eq!(&d[..4], &[200, 40, 40, 255]);
         let mid = (10 * 20 + 10) * 4;
@@ -358,7 +395,7 @@ mod tests {
     }
 
     #[test]
-    fn a_translucent_fill_keeps_its_colour_not_a_darker_one() {
+    fn a_translucent_fill_looks_the_same_blended_in_linear_light() {
         use dodai_charts::scene::{Plot, Poly};
         let p = Plot {
             w: 4.0,
@@ -370,8 +407,11 @@ mod tests {
             lines: vec![],
             texts: vec![],
         };
-        let (_, _, d) = rasterize(&p, 1.0).unwrap();
-        assert!((i32::from(d[0]) - 100).abs() <= 2 && (i32::from(d[2]) - 250).abs() <= 2);
+        let (_, _, d) = rasterize(&p, 1.0, dodai_core::Color::rgba(0, 0, 0, 255)).unwrap();
         assert!((i32::from(d[3]) - 128).abs() <= 1);
+        // Blended in linear light over black it must look like the sRGB blend: 50% of 100 is 50.
+        let seen = |c: u8| to_srgb(to_linear(c) * f32::from(d[3]) / 255.0);
+        assert!((i32::from(seen(d[0])) - 50).abs() <= 2, "{}", seen(d[0]));
+        assert!((i32::from(seen(d[2])) - 125).abs() <= 2, "{}", seen(d[2]));
     }
 }
