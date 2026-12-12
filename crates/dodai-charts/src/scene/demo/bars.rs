@@ -27,7 +27,7 @@ const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 fn bar_annotated(t: &Theme, w: f32) -> Plot {
     let mut c = Canvas::new(t, w, 262.0);
     let a = Area::new(GUTTER, 6.0, w - GUTTER - 6.0, 200.0);
-    let (lo, hi) = c.nice_y(a, 0.0, 30.0, &fmt_num);
+    let (lo, hi) = c.nice_y(a, 0.0, 36.0, &fmt_num);
     let slot = a.w / 6.0;
     let (y1, y2) = (a.vy(20.0, lo, hi), a.vy(10.0, lo, hi));
     c.rect(t.palette.primary.with_alpha(0.14), a.x, y1, a.w, y2 - y1);
