@@ -232,11 +232,11 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .dodai-kit--card{flex-direction:column;align-items:stretch;gap:var(--dodai-space-sm);min-width:180px}
 .dodai-kit--popup{box-shadow:var(--dodai-hard-x) var(--dodai-hard-y) 0 var(--dodai-border-strong),0 8px 24px rgba(0,0,0,.18)}
 .dodai-kit--block{display:flex}
-.dodai-kit--chip,.dodai-tagfield{clip-path:var(--dodai-clip-sm)}
+.dodai-kit--outlined,.dodai-kit--chip,.dodai-tagfield{clip-path:var(--dodai-clip-sm)}
 /* The cut corner's edge: a ring over the clipped box (nothing on a design without cut corners). */
-.dodai-kit--chip,.dodai-tagfield{position:relative}
+.dodai-kit--outlined,.dodai-kit--chip,.dodai-tagfield{position:relative}
 .dodai-kit--popup>.dodai-stack--col>.dodai-stack--row,.dodai-kit--popup>.dodai-stack--col>.dodai-anchor>.dodai-stack--row{padding:var(--dodai-space-sm) var(--dodai-space-md)}
-.dodai-kit--chip::before,.dodai-tagfield::before{content:"";position:absolute;inset:calc(-1*var(--dodai-border-width));background:var(--kd,var(--dodai-border));clip-path:var(--dodai-clip-ring-sm);pointer-events:none}
+.dodai-kit--outlined::before,.dodai-kit--chip::before,.dodai-tagfield::before{content:"";position:absolute;inset:calc(-1*var(--dodai-border-width));background:var(--kd,var(--dodai-border));clip-path:var(--dodai-clip-ring-sm);pointer-events:none}
 .dodai-kit--col{flex-direction:column;align-items:stretch}
 
 /* Layout helpers used by the showcase and the stack node */

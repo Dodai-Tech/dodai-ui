@@ -198,6 +198,9 @@ pub fn kit_class(kit: Kit) -> String {
             if v == CardVariant::Elevated {
                 c.push_str(" dodai-kit--elevated");
             }
+            if v == CardVariant::Outlined {
+                c.push_str(" dodai-kit--outlined");
+            }
         }
         Kit::Popup => c.push_str(" dodai-kit--popup"),
         Kit::Dot(_) => c.push_str(" dodai-kit--dot"),
