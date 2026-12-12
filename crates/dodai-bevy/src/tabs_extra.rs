@@ -10,8 +10,8 @@ use crate::widgets::{TabDisabled, TabSecondary, UiTab};
 pub struct UiTabsExtra {
     /// Indices of the tabs that cannot be picked.
     pub disabled: Vec<usize>,
-    /// One icon per tab, above its label.
-    pub icons: Vec<dodai_icons::IconId>,
+    /// The icon of each tab (if any), above its label.
+    pub icons: Vec<Option<dodai_icons::IconId>>,
     /// Underlined, on-surface sub-navigation tabs.
     pub secondary: bool,
     /// Natural-width tabs in a strip that scrolls sideways.
@@ -143,7 +143,7 @@ pub(crate) fn apply_tab_extras(
             if extra.disabled.contains(&i) {
                 e.insert((TabDisabled, crate::disabled::UiDisabled(true)));
             }
-            if let Some(icon) = extra.icons.get(i) {
+            if let Some(Some(icon)) = extra.icons.get(i) {
                 e.insert_if_new(Node::default());
                 e.queue(|mut w: EntityWorldMut| {
                     if let Some(mut n) = w.get_mut::<Node>() {
@@ -163,7 +163,7 @@ pub(crate) fn apply_tab_extras(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::builders::Tabs;
+    use crate::builders::{TabItem, Tabs};
     use crate::testing::component_app;
 
     fn strip(app: &mut App, tabs: Tabs) -> (Entity, Vec<Entity>) {
@@ -184,7 +184,14 @@ mod tests {
     #[test]
     fn a_disabled_tab_is_marked_and_the_others_are_not() {
         let mut app = component_app();
-        let (_, tabs) = strip(&mut app, Tabs::new(["A", "B", "C"]).disabled([1]));
+        let (_, tabs) = strip(
+            &mut app,
+            Tabs::new([
+                TabItem::new("A"),
+                TabItem::new("B").disabled(true),
+                TabItem::new("C"),
+            ]),
+        );
         assert_eq!(tabs.len(), 3);
         let has = |e: Entity| app.world().get::<TabDisabled>(e).is_some();
         assert_eq!(
@@ -228,7 +235,10 @@ mod tests {
         let mut app = component_app();
         let (_, tabs) = strip(
             &mut app,
-            Tabs::new(["A", "B"]).icons([dodai_icons::IconId::Star]),
+            Tabs::new([
+                TabItem::new("A").icon(dodai_icons::IconId::Star),
+                TabItem::new("B"),
+            ]),
         );
         let kids = |e: Entity| app.world().get::<Children>(e).map_or(0, |c| c.len());
         assert_eq!(kids(tabs[0]), kids(tabs[1]) + 1);

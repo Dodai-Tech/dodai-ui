@@ -207,7 +207,7 @@ impl Showcase {
                         let sel = list.iter().position(|x| *x == fx.texture).unwrap_or(0);
                         Tabs::new("sfx-tex")
                             .scrollable(true)
-                            .labels(list.iter().map(|x| x.label()))
+                            .items(list.iter().map(|x| x.label()))
                             .selected(sel)
                             .on_select(move |i, _, cx| {
                                 let mut f = dodai_gpui::resolved_surface(&dodai_gpui::theme_of(cx));
@@ -257,7 +257,7 @@ impl Showcase {
                             .unwrap_or(0);
                         Tabs::new("sfx-ctex")
                             .scrollable(true)
-                            .labels(list.iter().map(|x| x.label()))
+                            .items(list.iter().map(|x| x.label()))
                             .selected(sel)
                             .on_select(move |i, _, cx| {
                                 let mut f = dodai_gpui::resolved_surface(&dodai_gpui::theme_of(cx));

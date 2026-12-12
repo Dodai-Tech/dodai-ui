@@ -13,6 +13,7 @@
 //! are adjectives) and drawn with [`Render::html`]. Events are the `on_*` methods: the page's
 //! script decides what the raw attribute string they take means (see [`crate::html`]).
 
+pub use crate::html::TabItem;
 use crate::html::{self, Cx};
 use dodai_core::{
     BubblePlacement, ButtonCrop, ButtonVariant, CardVariant, ControlSize, ImageFit, Kit,
@@ -1069,11 +1070,9 @@ impl Button {
 #[derive(Clone)]
 pub struct Tabs {
     ex: crate::props::Extras,
-    labels: Vec<String>,
+    items: Vec<TabItem>,
     selected: usize,
     secondary: bool,
-    disabled: Vec<usize>,
-    icons: Vec<IconId>,
     select: ItemAttrs,
     closable: bool,
     close: Option<ItemAttrs>,
@@ -1082,15 +1081,13 @@ pub struct Tabs {
 }
 
 impl Tabs {
-    /// Tabs with these labels, the first selected.
-    pub fn new<I: Into<String>>(labels: impl IntoIterator<Item = I>) -> Self {
+    /// These tabs (a plain string is a tab with just that label), the first selected.
+    pub fn new<I: Into<TabItem>>(items: impl IntoIterator<Item = I>) -> Self {
         Self {
             ex: crate::props::Extras::default(),
-            labels: labels.into_iter().map(Into::into).collect(),
+            items: items.into_iter().map(Into::into).collect(),
             selected: 0,
             secondary: false,
-            disabled: Vec::new(),
-            icons: Vec::new(),
             select: Rc::new(|_| String::new()),
             closable: false,
             close: None,
@@ -1108,18 +1105,6 @@ impl Tabs {
     #[must_use]
     pub fn secondary(mut self) -> Self {
         self.secondary = true;
-        self
-    }
-    /// Tabs (by index) that cannot be chosen.
-    #[must_use]
-    pub fn disabled(mut self, which: impl IntoIterator<Item = usize>) -> Self {
-        self.disabled = which.into_iter().collect();
-        self
-    }
-    /// One icon per tab.
-    #[must_use]
-    pub fn icons(mut self, icons: impl IntoIterator<Item = IconId>) -> Self {
-        self.icons = icons.into_iter().collect();
         self
     }
     /// Attributes of tab `i`, for the page's script to handle a choice.
@@ -1176,10 +1161,10 @@ impl Tabs {
         self.position = p.into();
         self
     }
-    /// Tab labels in order.
+    /// Replaces the tabs.
     #[must_use]
-    pub fn labels<I: Into<String>>(mut self, labels: impl IntoIterator<Item = I>) -> Self {
-        self.labels = labels.into_iter().map(Into::into).collect();
+    pub fn items<I: Into<TabItem>>(mut self, items: impl IntoIterator<Item = I>) -> Self {
+        self.items = items.into_iter().map(Into::into).collect();
         self
     }
 }
@@ -1203,11 +1188,9 @@ impl Tabs {
         };
         html::tabs_editable(
             cx,
-            &self.labels,
+            &self.items,
             self.selected,
             self.secondary,
-            &self.disabled,
-            &self.icons,
             &*self.select,
             close.map(|c| &**c as &dyn Fn(usize) -> String),
             self.add.as_deref(),
@@ -7949,13 +7932,29 @@ mod tests {
     }
 
     #[test]
+    fn a_tab_item_carries_its_own_icon_and_disabled_state() {
+        let t = page(|c| {
+            Tabs::new([
+                TabItem::new("a").icon(IconId::Star),
+                TabItem::new("b").disabled(true),
+            ])
+            .html(c)
+        });
+        assert_eq!(t.matches("dodai-tab--icon").count(), 1);
+        assert_eq!(t.matches("dodai-tab--disabled").count(), 1);
+    }
+
+    #[test]
     fn tabs_and_segmented_mark_the_selection_and_ask_for_attrs_per_item() {
         let t = page(|c| {
-            Tabs::new(["a", "b", "c"])
-                .selected(1)
-                .disabled([2])
-                .on_select(|i| format!("data-i={i}"))
-                .html(c)
+            Tabs::new([
+                TabItem::new("a"),
+                TabItem::new("b"),
+                TabItem::new("c").disabled(true),
+            ])
+            .selected(1)
+            .on_select(|i| format!("data-i={i}"))
+            .html(c)
         });
         assert!(t.contains("data-i=0") && t.contains("data-i=2"));
         let seg = page(|c| {
@@ -9409,7 +9408,7 @@ console.log(closed);
             (
                 "Tabs.labels",
                 Tabs::new(["a"]).html(&cx),
-                Tabs::new(["a"]).labels(["b", "c"]).html(&cx),
+                Tabs::new(["a"]).items(["b", "c"]).html(&cx),
             ),
             (
                 "Tabs.scrollable",

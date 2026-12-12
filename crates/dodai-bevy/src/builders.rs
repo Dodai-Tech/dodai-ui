@@ -555,14 +555,49 @@ impl Stepper {
     }
 }
 
+/// One tab: a label, an optional icon above it, and whether it can be picked.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TabItem {
+    label: String,
+    icon: Option<dodai_icons::IconId>,
+    disabled: bool,
+}
+
+impl TabItem {
+    /// A tab with this label.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            icon: None,
+            disabled: false,
+        }
+    }
+    /// An icon above the label.
+    #[must_use]
+    pub fn icon(mut self, icon: dodai_icons::IconId) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+    /// Can't be picked: dimmed, ignoring the pointer.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
+}
+
+impl<S: Into<String>> From<S> for TabItem {
+    fn from(label: S) -> Self {
+        Self::new(label)
+    }
+}
+
 /// A tab strip.
 pub struct Tabs {
-    disabled: Vec<usize>,
-    labels: Vec<String>,
+    items: Vec<TabItem>,
     selected: usize,
     closable: bool,
     add: bool,
-    icons: Vec<dodai_icons::IconId>,
     secondary: bool,
     scrollable: bool,
     position: Option<dodai_core::TabPosition>,
@@ -571,15 +606,13 @@ pub struct Tabs {
 }
 
 impl Tabs {
-    /// Tabs labelled `labels`.
-    pub fn new<S: Into<String>>(labels: impl IntoIterator<Item = S>) -> Self {
+    /// These tabs; a plain string is a tab with just that label.
+    pub fn new<I: Into<TabItem>>(items: impl IntoIterator<Item = I>) -> Self {
         Self {
-            disabled: Vec::new(),
-            labels: labels.into_iter().map(Into::into).collect(),
+            items: items.into_iter().map(Into::into).collect(),
             selected: 0,
             closable: false,
             add: false,
-            icons: Vec::new(),
             secondary: false,
             scrollable: false,
             position: None,
@@ -587,10 +620,10 @@ impl Tabs {
             motion: None,
         }
     }
-    /// Tab labels in order.
+    /// Replaces the tabs.
     #[must_use]
-    pub fn labels<S: Into<String>>(mut self, labels: impl IntoIterator<Item = S>) -> Self {
-        self.labels = labels.into_iter().map(Into::into).collect();
+    pub fn items<I: Into<TabItem>>(mut self, items: impl IntoIterator<Item = I>) -> Self {
+        self.items = items.into_iter().map(Into::into).collect();
         self
     }
     /// Give every tab a close cross; the app despawns the tab on the `Close` event.
@@ -610,18 +643,6 @@ impl Tabs {
     #[must_use]
     pub fn selected(mut self, i: usize) -> Self {
         self.selected = i;
-        self
-    }
-    /// The tabs (by index) that cannot be picked: dimmed, ignoring the pointer.
-    #[must_use]
-    pub fn disabled(mut self, tabs: impl IntoIterator<Item = usize>) -> Self {
-        self.disabled = tabs.into_iter().collect();
-        self
-    }
-    /// One icon per tab, above its label.
-    #[must_use]
-    pub fn icons(mut self, icons: impl IntoIterator<Item = dodai_icons::IconId>) -> Self {
-        self.icons = icons.into_iter().collect();
         self
     }
     /// Secondary tabs: an underline in the primary colour, for sub-navigation.
@@ -659,12 +680,14 @@ impl Tabs {
     }
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
-        let l: Vec<&str> = self.labels.iter().map(String::as_str).collect();
+        let l: Vec<&str> = self.items.iter().map(|i| i.label.as_str()).collect();
         (
             widgets::tabs_editable(&l, self.selected, self.closable, self.add),
             crate::tabs_extra::UiTabsExtra {
-                disabled: self.disabled,
-                icons: self.icons,
+                disabled: (0..self.items.len())
+                    .filter(|&i| self.items[i].disabled)
+                    .collect(),
+                icons: self.items.iter().map(|i| i.icon).collect(),
                 secondary: self.secondary,
                 scrollable: self.scrollable,
                 position: self.position,

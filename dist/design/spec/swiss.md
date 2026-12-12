@@ -309,6 +309,7 @@ Themes (modes): `swiss-cyan-dark`, `swiss-cyan`, `swiss-dark`, `swiss-signal-dar
 | `cut-corners` | `false` |
 | `accent-border` | `false` |
 | `segmented-tabs` | `false` |
+| `tab-position` | `top` |
 | `progress-segments` | `0` |
 | `icons` | `stroked` |
 
@@ -1555,14 +1556,13 @@ Content: `steps`, `current`.
 | --- | --- | --- | --- |
 | `closable` | property | flag | Give every tab a close button (a cross after the label). Controlled: the app drops the label in `close`; the tab is not removed here. |
 | `add` | event | — | Show a "+" button after the last tab; the app adds the tab in the handler. |
-| `disabled` | property | list of integer | Tabs (by index) that can't be picked: dimmed, skipped by the arrow keys. |
 | `animation` | property | selection animation | How the selection moves between tabs. `None` (the default) is the design's own (`selection`). |
 | `motion` | property | motion | Pace, easing and travel of the tab animations. Defaults to the design's motion. |
 | `scrollable` | property | flag | Scrollable tabs: keep every tab at its natural width and scroll the strip sideways when it overflows (instead of squeezing the labels). |
-| `icons` | property | list of icon | One icon per tab, stacked above the label (icon-only when there are no labels). |
 | `secondary` | property | flag | Secondary tabs: an on-surface label and a full-width underline, for sub-navigation. |
 | `position` | property | TabPosition | Which side of its content the strip sits on: `Top`, `Bottom`, or `Start` / `End` for a vertical rail. The active indicator is the edge facing the content; the arrow keys follow the strip's direction. `None` (the default) is the design's own (`tab_position`). Vertical strips do not scroll. |
-| `labels` | property | list of text | Tab labels in order. |
+| `items` | property | list of text | The tabs, in order. A plain string is a tab with just that label. |
+| `item` | property | TabItem | Adds one tab at the end. |
 | `selected` | property | integer | Index of the active tab. |
 | `select` | event | integer | Called with the clicked tab index. |
 | `close` | event | integer | Called with the index of the tab whose close button was clicked. Setting it also makes every tab closable. |

@@ -419,7 +419,7 @@ pub use surfaces::{
 #[cfg(feature = "components")]
 pub use switcher::ThemeSwitcherBar;
 #[cfg(feature = "components")]
-pub use tabs::Tabs;
+pub use tabs::{TabItem, Tabs};
 #[cfg(feature = "components")]
 pub use tag::Tag;
 pub use text::{Heading, Label, Mono, Muted, Text};

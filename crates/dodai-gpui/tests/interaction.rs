@@ -1076,7 +1076,7 @@ fn tabs_switch_without_a_controlling_parent(cx: &mut TestAppContext) {
     let vcx = mount(cx, move |_, _| {
         let s = s.clone();
         Tabs::new("tabs")
-            .labels(["One", "Two", "Three"])
+            .items(["One", "Two", "Three"])
             .selected(0)
             .on_select(move |i, _, _| s.borrow_mut().push(i))
             .into_any_element()
@@ -1096,7 +1096,7 @@ fn tabs_move_with_the_arrow_keys(cx: &mut TestAppContext) {
     let vcx = mount(cx, move |_, _| {
         let s = s.clone();
         Tabs::new("tabs")
-            .labels(["One", "Two", "Three"])
+            .items(["One", "Two", "Three"])
             .selected(0)
             .on_select(move |i, _, _| s.borrow_mut().push(i))
             .into_any_element()
@@ -1133,7 +1133,7 @@ fn every_selection_animation_lands_on_the_chosen_item(cx: &mut TestAppContext) {
                             .into_any_element()
                     } else {
                         Tabs::new("tabs")
-                            .labels(["One", "Two", "Three"])
+                            .items(["One", "Two", "Three"])
                             .animation(kind)
                             .on_select(pick)
                             .into_any_element()
@@ -1684,8 +1684,11 @@ fn tab_keys_skip_a_disabled_tab(cx: &mut TestAppContext) {
     let vcx = mount(cx, move |_, _| {
         let l = l2.clone();
         Tabs::new("tk")
-            .labels(["One", "Two", "Three"])
-            .disabled([1])
+            .items([
+                TabItem::new("One"),
+                TabItem::new("Two").disabled(true),
+                TabItem::new("Three"),
+            ])
             .on_select(move |i, _, _| l.borrow_mut().push(i))
             .into_any_element()
     });

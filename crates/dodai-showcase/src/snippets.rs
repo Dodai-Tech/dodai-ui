@@ -64,7 +64,7 @@ fn range() -> impl IntoElement {
 // snippet: Tabs
 fn tabs() -> impl IntoElement {
     Tabs::new("tabs")
-        .labels(["Overview", "Billing", "Settings"])
+        .items(["Overview", "Billing", "Settings"])
         .selected(0)
         .on_select(|i, _, _| println!("tab {i}"))
 }

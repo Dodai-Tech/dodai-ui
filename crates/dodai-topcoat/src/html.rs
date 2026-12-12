@@ -285,19 +285,52 @@ pub fn tag(tone: Tone, soft: bool, text: &str) -> String {
     )
 }
 
+/// One tab: a label, an optional icon before it, and whether it can be picked.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TabItem {
+    label: String,
+    icon: Option<IconId>,
+    disabled: bool,
+}
+
+impl TabItem {
+    /// A tab with this label.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            icon: None,
+            disabled: false,
+        }
+    }
+    /// An icon before the label.
+    #[must_use]
+    pub fn icon(mut self, icon: IconId) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+    /// Can't be picked: dimmed, skipped by the arrow keys.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
+}
+
+impl<S: Into<String>> From<S> for TabItem {
+    fn from(label: S) -> Self {
+        Self::new(label)
+    }
+}
+
 /// Tabs; `attrs(i)` are the attributes of tab `i`.
 pub fn tabs(
     cx: &Cx,
-    labels: &[String],
+    items: &[TabItem],
     active: usize,
     secondary: bool,
-    disabled: &[usize],
-    icons: &[IconId],
     attrs: &dyn Fn(usize) -> String,
 ) -> String {
-    tabs_editable(
-        cx, labels, active, secondary, disabled, icons, attrs, None, None,
-    )
+    tabs_editable(cx, items, active, secondary, attrs, None, None)
 }
 
 /// One row of a [`menu`].
@@ -375,14 +408,11 @@ pub fn menu(cx: &Cx, rows: &[MenuRow], attrs: &dyn Fn(usize) -> String) -> Strin
 /// [`tabs`] with editing: `close_attrs(i)` (when `Some`) gives every tab a close cross carrying
 /// those attributes, and `add_attrs` (when `Some`) appends a "+" button. The page removes or
 /// adds the tab itself.
-#[allow(clippy::too_many_arguments)]
 pub fn tabs_editable(
     cx: &Cx,
-    labels: &[String],
+    items: &[TabItem],
     active: usize,
     secondary: bool,
-    disabled: &[usize],
-    icons: &[IconId],
     attrs: &dyn Fn(usize) -> String,
     close_attrs: Option<&dyn Fn(usize) -> String>,
     add_attrs: Option<&str>,
@@ -395,26 +425,26 @@ pub fn tabs_editable(
             "dodai-tabs"
         }
     );
-    for (i, t) in labels.iter().enumerate() {
+    for (i, item) in items.iter().enumerate() {
         let mut class = String::from("dodai-tab");
         if i == active {
             class.push_str(" dodai-tab--active");
         }
-        if disabled.contains(&i) {
+        if item.disabled {
             class.push_str(" dodai-tab--disabled");
         }
-        if icons.get(i).is_some() {
+        if item.icon.is_some() {
             class.push_str(" dodai-tab--icon");
         }
-        let ic = icons
-            .get(i)
-            .map_or(String::new(), |ic| icon(cx, *ic, 18, false));
+        let ic = item
+            .icon
+            .map_or(String::new(), |ic| icon(cx, ic, 18, false));
         o.push_str(&format!(
             "<a class=\"{class}\" role=\"tab\" aria-selected=\"{}\" aria-disabled=\"{}\" href=\"#\" {}>{ic}<span>{}</span>{}</a>",
             i == active,
-            disabled.contains(&i),
+            item.disabled,
             attrs(i),
-            esc(t),
+            esc(&item.label),
             close_attrs.map_or(String::new(), |c| format!(
                 "<span class=\"dodai-tab__close\" role=\"button\" tabindex=\"0\" aria-label=\"Close tab\" {}>{}</span>",
                 c(i),

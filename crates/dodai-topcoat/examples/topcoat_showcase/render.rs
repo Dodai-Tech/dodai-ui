@@ -451,10 +451,15 @@ pub fn view(node: &Node, r: &R) -> String {
         }
         Node::Tabs(ch) => {
             let key = ch.bind.key.clone();
-            let mut tabs = dodai_topcoat::components::Tabs::new(ch.labels.iter().cloned())
+            let items = ch.labels.iter().enumerate().map(|(i, l)| {
+                let mut it = html::TabItem::new(l.clone()).disabled(ch.disabled.contains(&i));
+                if let Some(&ic) = ch.icons.get(i) {
+                    it = it.icon(ic);
+                }
+                it
+            });
+            let mut tabs = dodai_topcoat::components::Tabs::new(items)
                 .selected(vals.index(&ch.bind))
-                .disabled(ch.disabled.iter().copied())
-                .icons(ch.icons.iter().copied())
                 .position(ch.position)
                 .on_select(move |i| click(&wire::index(&key, i)));
             if ch.secondary {

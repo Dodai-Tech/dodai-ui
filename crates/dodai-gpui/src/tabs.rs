@@ -30,23 +30,67 @@ pub fn tab_style(theme: &Theme, active: bool, hovered: bool) -> (ShapeStyle, Hsl
     )
 }
 
+/// One tab: an optional label, an optional icon (stacked above the label, or alone) and whether
+/// it can be picked.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TabItem {
+    label: Option<SharedString>,
+    icon: Option<crate::icons::IconName>,
+    disabled: bool,
+}
+
+impl TabItem {
+    /// A tab with this label.
+    pub fn new(label: impl Into<SharedString>) -> Self {
+        Self {
+            label: Some(label.into()),
+            icon: None,
+            disabled: false,
+        }
+    }
+    /// A tab with only an icon.
+    pub fn icon_only(icon: crate::icons::IconName) -> Self {
+        Self {
+            label: None,
+            icon: Some(icon),
+            disabled: false,
+        }
+    }
+    /// An icon, stacked above the label.
+    #[must_use]
+    pub fn icon(mut self, icon: crate::icons::IconName) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+    /// Can't be picked: dimmed, skipped by the arrow keys.
+    #[must_use]
+    pub fn disabled(mut self, on: bool) -> Self {
+        self.disabled = on;
+        self
+    }
+}
+
+impl<S: Into<SharedString>> From<S> for TabItem {
+    fn from(label: S) -> Self {
+        Self::new(label)
+    }
+}
+
 type SelectHandler = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 
 /// Tab strip. Controlled: pass `selected` and update it in `on_select`.
 #[derive(IntoElement)]
 pub struct Tabs {
     id: ElementId,
-    labels: Vec<SharedString>,
+    items: Vec<TabItem>,
     active: usize,
     on_select: Option<SelectHandler>,
     corners: Option<dodai_core::Corners>,
-    icons: Vec<crate::icons::IconName>,
     secondary: bool,
     position: Option<dodai_core::TabPosition>,
     scrollable: bool,
     animation: Option<SelectionMotion>,
     motion: Option<Motion>,
-    disabled: Vec<usize>,
     closable: bool,
     on_close: Option<SelectHandler>,
     on_add: Option<AddHandler>,
@@ -63,16 +107,14 @@ impl Tabs {
         Self {
             corners: None,
             id: id.into(),
-            labels: Vec::new(),
+            items: Vec::new(),
             active: 0,
             on_select: None,
-            icons: Vec::new(),
             secondary: false,
             position: None,
             scrollable: false,
             animation: None,
             motion: None,
-            disabled: Vec::new(),
             closable: false,
             on_close: None,
             on_add: None,
@@ -87,11 +129,6 @@ impl Tabs {
     /// Show a "+" button after the last tab; the app adds the tab in the handler.
     pub fn on_add(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
         self.on_add = Some(Rc::new(f));
-        self
-    }
-    /// Tabs (by index) that can't be picked: dimmed, skipped by the arrow keys.
-    pub fn disabled(mut self, tabs: impl IntoIterator<Item = usize>) -> Self {
-        self.disabled = tabs.into_iter().collect();
         self
     }
     /// How the selection moves between tabs. `None` (the default) is the design's own
@@ -111,11 +148,6 @@ impl Tabs {
         self.scrollable = on;
         self
     }
-    /// One icon per tab, stacked above the label (icon-only when there are no labels).
-    pub fn icons(mut self, icons: impl IntoIterator<Item = crate::icons::IconName>) -> Self {
-        self.icons = icons.into_iter().collect();
-        self
-    }
     /// Secondary tabs: an on-surface label and a full-width underline, for sub-navigation.
     pub fn secondary(mut self, on: bool) -> Self {
         self.secondary = on;
@@ -129,9 +161,14 @@ impl Tabs {
         self.position = p.into();
         self
     }
-    /// Tab labels in order.
-    pub fn labels<S: Into<SharedString>>(mut self, labels: impl IntoIterator<Item = S>) -> Self {
-        self.labels = labels.into_iter().map(Into::into).collect();
+    /// The tabs, in order. A plain string is a tab with just that label.
+    pub fn items<I: Into<TabItem>>(mut self, items: impl IntoIterator<Item = I>) -> Self {
+        self.items = items.into_iter().map(Into::into).collect();
+        self
+    }
+    /// Adds one tab at the end.
+    pub fn item(mut self, item: impl Into<TabItem>) -> Self {
+        self.items.push(item.into());
         self
     }
     /// Index of the active tab.
@@ -163,7 +200,8 @@ impl Tabs {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let label = self.labels.get(i);
+        let item = self.items.get(i);
+        let label = item.and_then(|x| x.label.as_ref());
         let id: ElementId = (self.id.clone(), i.to_string()).into();
         let st = use_interact(&id, window, cx);
         let hovered = st.read(cx).hovered;
@@ -175,7 +213,7 @@ impl Tabs {
             if active { 1.0 } else { 0.0 },
             self.motion_of(cx),
         );
-        let off = self.disabled.contains(&i);
+        let off = item.is_some_and(|x| x.disabled);
         let (mut style, fg, indicator) = tab_style(t, active, hovered && !off);
         let (on_s, on_fg, _) = tab_style(t, true, hovered);
         let (off_s, off_fg, _) = tab_style(t, false, hovered);
@@ -216,7 +254,7 @@ impl Tabs {
         } else {
             fg
         };
-        let stacked = label.is_some() && self.icons.get(i).is_some();
+        let stacked = label.is_some() && item.is_some_and(|x| x.icon.is_some());
         let height = if stacked && !self.secondary {
             t.scale(dodai_core::Scale::Wide)
         } else if t.look().segmented_tabs {
@@ -246,7 +284,7 @@ impl Tabs {
         } else {
             tab = tab.gap(px(t.spacing.sm));
         }
-        if let Some(icon) = self.icons.get(i) {
+        if let Some(icon) = item.and_then(|x| x.icon.as_ref()) {
             tab = tab.child(
                 crate::icons::Icon::new(*icon)
                     .size(t.sizes().icon_sm)
@@ -438,8 +476,8 @@ impl Tabs {
             .read(cx)
             .clone();
         let keys = {
-            let (n, f) = (self.labels.len(), self.on_select.clone());
-            let disabled = self.disabled.clone();
+            let (n, f) = (self.items.len(), self.on_select.clone());
+            let disabled: Vec<usize> = (0..n).filter(|&i| self.items[i].disabled).collect();
             move |e: &gpui::KeyDownEvent, w: &mut Window, cx: &mut App| {
                 // The live selection: several keys can land before the next render.
                 let at = current.read(cx).1;
@@ -500,7 +538,7 @@ impl Tabs {
             let marker = SelectionMarker::fill(shape, style);
             row = row.child(track.indicator(self.active, kind, motion, marker, window, cx));
         }
-        let count = self.labels.len().max(self.icons.len());
+        let count = self.items.len();
         for i in 0..count {
             let pan = scroll.as_ref().map(|s| s.read(cx).pan.clone());
             row = row.child(self.tab(&t, i, pan, track.as_ref(), window, cx));

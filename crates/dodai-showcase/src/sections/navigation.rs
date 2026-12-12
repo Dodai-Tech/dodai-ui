@@ -1,6 +1,7 @@
 //! The "Navigation" category sections.
 
 use super::super::*;
+use dodai_gpui::TabItem;
 
 impl Showcase {
     /// The builders of this category, one per group of sections (built lazily).
@@ -165,7 +166,7 @@ impl Showcase {
         let with_animation = move |tabs: Tabs| tabs.animation(animation);
         let picker = self.animation_picker("tabs-animation", cx);
         let tabs = with_animation(Tabs::new("tabs"))
-            .labels(["Overview", "Activity", "Billing", "Settings"])
+            .items(["Overview", "Activity", "Billing", "Settings"])
             .selected(self.tab)
             .on_select(move |i, _, cx| {
                 me_tab.update(cx, |s, cx| {
@@ -181,7 +182,7 @@ impl Showcase {
                 gpui::ElementId::from("tabs-position"),
                 gpui::SharedString::from(p.name()),
             )))
-            .labels(["Overview", "Activity", "Billing"])
+            .items(["Overview", "Activity", "Billing"])
             .selected(self.tab % 3)
             .position(p)
             .on_select(move |i, _, cx| {
@@ -216,22 +217,26 @@ impl Showcase {
                 .child(Muted::new("Secondary"))
                 .child(
                     with_animation(Tabs::new("tabs-secondary"))
-                        .labels(["Overview", "Activity", "Billing", "Settings"])
+                        .items(["Overview", "Activity", "Billing", "Settings"])
                         .selected(self.tab)
                         .secondary(true),
                 )
                 .child(Muted::new("Disabled tab (skipped by the arrow keys)"))
                 .child(
                     with_animation(Tabs::new("tabs-disabled"))
-                        .labels(["Overview", "Activity", "Billing", "Settings"])
-                        .selected(self.tab)
-                        .disabled([2]),
+                        .items([
+                            TabItem::new("Overview"),
+                            TabItem::new("Activity"),
+                            TabItem::new("Billing").disabled(true),
+                            TabItem::new("Settings"),
+                        ])
+                        .selected(self.tab),
                 )
                 .child(Muted::new("Scrollable"))
                 .child(
                     div().w_full().max_w(px(360.0)).child(
                         with_animation(Tabs::new("tabs-scroll"))
-                            .labels([
+                            .items([
                                 "Overview", "Activity", "Billing", "Settings", "Contacts", "Gigs",
                                 "Archive", "Help",
                             ])
@@ -242,8 +247,11 @@ impl Showcase {
                 .child(Muted::new("With icons"))
                 .child(
                     with_animation(Tabs::new("tabs-icons"))
-                        .labels(["Home", "Saved", "Search"])
-                        .icons([IconName::Home, IconName::Heart, IconName::Search])
+                        .items([
+                            TabItem::new("Home").icon(IconName::Home),
+                            TabItem::new("Saved").icon(IconName::Heart),
+                            TabItem::new("Search").icon(IconName::Search),
+                        ])
                         .selected(self.tab % 3),
                 )
                 .child(Muted::new(format!("active tab: {}", self.tab)))
