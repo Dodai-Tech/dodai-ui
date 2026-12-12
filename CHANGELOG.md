@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.6] - 2026-12-12
+### ✨ Features
+- tab position (top, bottom, start, end): `Look::tab_position`, `Tabs::position`, in gpui, bevy and topcoat
+- tab icon placement (top, bottom, start, end): `Look::tab_icon`, `Tabs::icon_placement`, in gpui, bevy and topcoat
+- `TabItem` (label, icon, disabled) replaces the parallel labels, icons and disabled lists on `Tabs` (breaking)
+**Full Changelog**: https://github.com/Dodai-Tech/dodai-ui/compare/v0.2.5...v0.2.6
+
 ## [0.2.5] - 2026-12-12
 ### ✨ Features
 - ToolbarItem::id and UiToolbarId, so a click handler can tell which toolbar action was pressed
