@@ -213,6 +213,7 @@ impl Plugin for DodaiUiPlugin {
         );
         crate::interact::add(app);
         crate::nav::add(app);
+        crate::glitch::add(app);
         crate::data::add(app);
         crate::form::add(app);
         crate::overlay::add(app);

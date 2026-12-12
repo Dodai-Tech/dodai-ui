@@ -41,6 +41,7 @@ pub mod follow;
 pub mod form;
 pub mod gizmo;
 pub mod glass;
+pub mod glitch;
 pub mod interact;
 pub mod kit;
 pub mod knob;
