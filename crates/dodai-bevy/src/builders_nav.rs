@@ -24,6 +24,7 @@ pub struct NavigationItem {
     expanded: Option<bool>,
     icon: Option<IconId>,
     badge: Option<String>,
+    chevron: bool,
 }
 
 impl NavigationItem {
@@ -36,6 +37,7 @@ impl NavigationItem {
             expanded: None,
             icon: None,
             badge: None,
+            chevron: true,
         }
     }
     /// The active destination.
@@ -55,6 +57,12 @@ impl NavigationItem {
     #[must_use]
     pub fn expanded(mut self, open: bool) -> Self {
         self.expanded = Some(open);
+        self
+    }
+    /// Whether a branch (see [`expanded`](Self::expanded)) shows its chevron; on by default.
+    #[must_use]
+    pub fn chevron(mut self, shown: bool) -> Self {
+        self.chevron = shown;
         self
     }
     /// Leading icon.
@@ -78,7 +86,7 @@ impl NavigationItem {
         if let Some(badge) = self.badge {
             later.child(text(badge, TextRole::ControlSmall));
         }
-        if let Some(open) = self.expanded {
+        if let Some(open) = self.expanded.filter(|_| self.chevron) {
             later.child(glyph(
                 if open {
                     Glyph::ChevronDown
