@@ -19,6 +19,9 @@ pub struct UiTabsExtra {
     /// Which side of its content the strip sits on; `None` is the design's own
     /// (`Look::tab_position`).
     pub position: Option<dodai_core::TabPosition>,
+    /// Where each tab's icon sits relative to its label; `None` is the design's own
+    /// (`Look::tab_icon`).
+    pub icon_placement: Option<dodai_core::IconPlacement>,
 }
 
 /// A tab, not a strip.
@@ -115,8 +118,21 @@ pub(crate) fn add(app: &mut App) {
     );
 }
 
+/// The flex direction that lays an icon (the first child) out where `place` says. Bevy does not
+/// mirror layouts, so `Start` is the left.
+pub fn icon_direction(place: dodai_core::IconPlacement) -> FlexDirection {
+    use dodai_core::IconPlacement as I;
+    match place {
+        I::Top => FlexDirection::Column,
+        I::Bottom => FlexDirection::ColumnReverse,
+        I::Start => FlexDirection::Row,
+        I::End => FlexDirection::RowReverse,
+    }
+}
+
 /// Applies a strip's [`UiTabsExtra`] to its tabs.
 pub(crate) fn apply_tab_extras(
+    theme: Res<crate::DodaiTheme>,
     mut commands: Commands,
     strips: Query<(Entity, &UiTabsExtra, &Children), Added<UiTabsExtra>>,
     tabs: Query<(), With<UiTab>>,
@@ -145,10 +161,16 @@ pub(crate) fn apply_tab_extras(
             }
             if let Some(Some(icon)) = extra.icons.get(i) {
                 e.insert_if_new(Node::default());
-                e.queue(|mut w: EntityWorldMut| {
+                let place = if extra.secondary {
+                    dodai_core::IconPlacement::Start
+                } else {
+                    extra.icon_placement.unwrap_or(theme.look().tab_icon)
+                };
+                e.queue(move |mut w: EntityWorldMut| {
                     if let Some(mut n) = w.get_mut::<Node>() {
-                        n.flex_direction = FlexDirection::Column;
+                        n.flex_direction = icon_direction(place);
                         n.row_gap = Val::Px(2.0);
+                        n.column_gap = Val::Px(6.0);
                     }
                 });
                 let icon = *icon;
@@ -246,6 +268,27 @@ mod tests {
             app.world().get::<Node>(tabs[0]).unwrap().flex_direction,
             FlexDirection::Column
         );
+    }
+
+    #[test]
+    fn the_icon_placement_sets_the_direction_of_the_tab() {
+        use dodai_core::IconPlacement as I;
+        for (p, want) in [
+            (I::Top, FlexDirection::Column),
+            (I::Bottom, FlexDirection::ColumnReverse),
+            (I::Start, FlexDirection::Row),
+            (I::End, FlexDirection::RowReverse),
+        ] {
+            let mut app = component_app();
+            let (_, tabs) = strip(
+                &mut app,
+                Tabs::new([TabItem::new("A").icon(dodai_icons::IconId::Star)]).icon_placement(p),
+            );
+            assert_eq!(
+                app.world().get::<Node>(tabs[0]).unwrap().flex_direction,
+                want
+            );
+        }
     }
 
     fn indicator(app: &App, tab: Entity) -> Node {

@@ -619,10 +619,17 @@ pub fn spawn(p: &mut ChildSpawnerCommands, node: &Demo, cx: &Cx) {
                     if let Some(&ic) = ch.icons.get(i) {
                         let icon = e.commands().spawn(icon_node(ic, 18)).id();
                         e.insert(Node {
-                            flex_direction: FlexDirection::Column,
+                            flex_direction: dodai_bevy::tabs_extra::icon_direction(
+                                if ch.secondary {
+                                    dodai_core::IconPlacement::Start
+                                } else {
+                                    ch.icon_placement.unwrap_or(theme.look().tab_icon)
+                                },
+                            ),
                             align_items: AlignItems::Center,
                             justify_content: JustifyContent::Center,
                             row_gap: Val::Px(theme.spacing.xs),
+                            column_gap: Val::Px(theme.spacing.sm),
                             ..default()
                         })
                         .insert_children(0, &[icon]);

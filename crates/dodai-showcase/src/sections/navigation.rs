@@ -258,6 +258,40 @@ impl Showcase {
                 .into_any_element(),
             "Tabs",
         ));
+        let mut icons = div().flex().flex_col().gap(px(t.spacing.sm));
+        for p in dodai_core::IconPlacement::ALL {
+            let me_icon = me.clone();
+            icons = icons.child(Muted::new(p.name())).child(
+                with_animation(Tabs::new((
+                    gpui::ElementId::from("tabs-icon"),
+                    gpui::SharedString::from(p.name()),
+                )))
+                .items([
+                    TabItem::new("Home").icon(IconName::Home),
+                    TabItem::new("Saved").icon(IconName::Heart),
+                    TabItem::new("Search").icon(IconName::Search),
+                ])
+                .selected(self.tab % 3)
+                .icon_placement(p)
+                .on_select(move |i, _, cx| {
+                    me_icon.update(cx, |s, cx| {
+                        s.tab = i;
+                        cx.notify();
+                    })
+                }),
+            );
+        }
+        out.push((
+            "Navigation",
+            "Tabs · Icon",
+            self.section("Tabs · Icon", cx)
+                .child(Muted::new(
+                    "The icon above, below, before or after the label",
+                ))
+                .child(icons)
+                .into_any_element(),
+            "Tabs · Icon",
+        ));
         out.push((
             "Navigation",
             "Tabs · Position",

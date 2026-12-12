@@ -310,6 +310,7 @@ Themes (modes): `neobrutalism-dark`, `neobrutalism-green-dark`, `neobrutalism-gr
 | `accent-border` | `false` |
 | `segmented-tabs` | `false` |
 | `tab-position` | `top` |
+| `tab-icon` | `top` |
 | `progress-segments` | `0` |
 | `icons` | `bold` |
 
@@ -1561,6 +1562,7 @@ Content: `steps`, `current`.
 | `scrollable` | property | flag | Scrollable tabs: keep every tab at its natural width and scroll the strip sideways when it overflows (instead of squeezing the labels). |
 | `secondary` | property | flag | Secondary tabs: an on-surface label and a full-width underline, for sub-navigation. |
 | `position` | property | TabPosition | Which side of its content the strip sits on: `Top`, `Bottom`, or `Start` / `End` for a vertical rail. The active indicator is the edge facing the content; the arrow keys follow the strip's direction. `None` (the default) is the design's own (`tab_position`). Vertical strips do not scroll. |
+| `icon_placement` | property | IconPlacement | Where each tab's icon sits relative to its label: `Top` (stacked above), `Bottom`, or `Start` / `End` beside it. `None` (the default) is the design's own (`tab_icon`). Secondary tabs always lay the two side by side. |
 | `items` | property | list of text | The tabs, in order. A plain string is a tab with just that label. |
 | `item` | property | TabItem | Adds one tab at the end. |
 | `selected` | property | integer | Index of the active tab. |

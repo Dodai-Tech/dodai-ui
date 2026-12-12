@@ -367,6 +367,8 @@ pub struct Choice {
     pub secondary: bool,
     /// Tabs: which side of its content the strip sits on (`None`: the design's own).
     pub position: Option<dodai_core::TabPosition>,
+    /// Tabs: where the icon sits relative to the label (`None`: the design's own).
+    pub icon_placement: Option<dodai_core::IconPlacement>,
 }
 
 /// Switch, checkbox or radio.
@@ -1320,6 +1322,7 @@ pub mod b {
             icons: Vec::new(),
             secondary: false,
             position: None,
+            icon_placement: None,
         }
     }
 
@@ -1342,6 +1345,11 @@ pub mod b {
         /// Tabs: the side of the content the strip sits on.
         pub fn position(mut self, p: dodai_core::TabPosition) -> Self {
             self.position = Some(p);
+            self
+        }
+        /// Tabs: where the icon sits relative to the label.
+        pub fn icon_placement(mut self, p: dodai_core::IconPlacement) -> Self {
+            self.icon_placement = Some(p);
             self
         }
         /// One connected strip.

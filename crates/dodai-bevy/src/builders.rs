@@ -601,6 +601,7 @@ pub struct Tabs {
     secondary: bool,
     scrollable: bool,
     position: Option<dodai_core::TabPosition>,
+    icon_placement: Option<dodai_core::IconPlacement>,
     animation: Option<dodai_core::motion::SelectionMotion>,
     motion: Option<dodai_core::motion::Motion>,
 }
@@ -616,6 +617,7 @@ impl Tabs {
             secondary: false,
             scrollable: false,
             position: None,
+            icon_placement: None,
             animation: None,
             motion: None,
         }
@@ -666,6 +668,14 @@ impl Tabs {
         self.position = Some(p);
         self
     }
+    /// Where each tab's icon sits relative to its label: above (the default), below, or
+    /// before / after it (left and right here: bevy does not mirror layouts). Unset, it is the
+    /// design's own (`Look::tab_icon`).
+    #[must_use]
+    pub fn icon_placement(mut self, p: dodai_core::IconPlacement) -> Self {
+        self.icon_placement = Some(p);
+        self
+    }
     /// How the selection changes between tabs: `Glitch` and `Lift` jump, the others fade.
     #[must_use]
     pub fn animation(mut self, a: dodai_core::motion::SelectionMotion) -> Self {
@@ -691,6 +701,7 @@ impl Tabs {
                 secondary: self.secondary,
                 scrollable: self.scrollable,
                 position: self.position,
+                icon_placement: self.icon_placement,
             },
             crate::pace::UiMotion(self.motion),
             crate::pace::UiAnimation(self.animation),

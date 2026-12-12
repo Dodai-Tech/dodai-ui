@@ -9,7 +9,7 @@ use crate::node::{Bind, Node};
 
 const CAT: &str = "Navigation";
 
-pub(crate) const SECTIONS: [Section; 14] = [
+pub(crate) const SECTIONS: [Section; 15] = [
     Section::new(
         CAT,
         "Popover · Hover card · Context menu · Dropdown menu",
@@ -18,6 +18,7 @@ pub(crate) const SECTIONS: [Section; 14] = [
     .heading("Popover · Hover card · Context menu · Dropdown"),
     Section::new(CAT, "Menu · Sub-menu", menu),
     Section::new(CAT, "Tabs", tabs),
+    Section::new(CAT, "Tabs · Icon", tab_icons),
     Section::new(CAT, "Tabs · Position", tab_positions),
     Section::new(CAT, "Tree", tree_section),
     Section::new(CAT, "Axis gizmo", gizmo),
@@ -62,6 +63,26 @@ fn tabs(c: &Ctx) -> Node {
             choice("tab", &["Home", "Saved", "Search"], at % 3).icons(&[Home, Heart, Search]),
         ),
         muted(format!("active tab: {at}")),
+    ])
+}
+
+fn tab_icons(c: &Ctx) -> Node {
+    use dodai_core::IconPlacement as P;
+    use IconId::*;
+    let at = c.values.index_of("tab-icon", 0);
+    let strip = |p: P| {
+        Node::Tabs(
+            choice("tab-icon", &["Home", "Saved", "Search"], at)
+                .icons(&[Home, Heart, Search])
+                .icon_placement(p),
+        )
+    };
+    col(vec![
+        muted("The icon above, below, before or after the label"),
+        col(P::ALL
+            .iter()
+            .flat_map(|&p| [muted(p.name().to_string()), strip(p)])
+            .collect()),
     ])
 }
 

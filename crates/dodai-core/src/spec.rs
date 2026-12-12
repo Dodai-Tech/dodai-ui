@@ -117,6 +117,8 @@ pub struct Look {
     pub segmented_tabs: bool,
     /// Where a strip of tabs sits relative to its content unless the control says otherwise.
     pub tab_position: crate::TabPosition,
+    /// Where a tab's icon sits relative to its label unless the strip says otherwise.
+    pub tab_icon: crate::IconPlacement,
     /// How the selection moves between tabs and segments.
     pub selection: crate::motion::SelectionMotion,
     /// The shape of the spinner.

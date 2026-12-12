@@ -252,6 +252,51 @@ impl TabPosition {
     }
 }
 
+/// Where a tab's icon sits relative to its label.
+///
+/// `Start` and `End` are logical: before and after the label in reading order, so they swap in
+/// a right-to-left layout. `Top` and `Bottom` stack the two.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum IconPlacement {
+    /// Above the label (the default).
+    #[default]
+    Top,
+    /// Below the label.
+    Bottom,
+    /// Before the label (left in left-to-right).
+    Start,
+    /// After the label (right in left-to-right).
+    End,
+}
+
+impl IconPlacement {
+    /// Every placement, in a fixed order.
+    pub const ALL: [IconPlacement; 4] = [Self::Top, Self::Bottom, Self::Start, Self::End];
+
+    /// Icon and label stack (one above the other) instead of sitting side by side.
+    #[must_use]
+    pub fn is_stacked(self) -> bool {
+        matches!(self, Self::Top | Self::Bottom)
+    }
+
+    /// The icon comes before the label in the order the two are laid out (above, or before).
+    #[must_use]
+    pub fn icon_first(self) -> bool {
+        matches!(self, Self::Top | Self::Start)
+    }
+
+    /// Lower-case name, as used in token and class names.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Top => "top",
+            Self::Bottom => "bottom",
+            Self::Start => "start",
+            Self::End => "end",
+        }
+    }
+}
+
 /// Toggle / checkbox / radio tokens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ToggleTokens {
@@ -1256,6 +1301,28 @@ impl Theme {
             placeholder: p.text_disabled,
             selection: p.selection,
         }
+    }
+}
+
+#[cfg(test)]
+mod icon_placement_tests {
+    use super::IconPlacement;
+
+    #[test]
+    fn top_and_bottom_stack_and_start_and_end_do_not() {
+        let s: Vec<_> = IconPlacement::ALL.iter().map(|p| p.is_stacked()).collect();
+        assert_eq!(s, [true, true, false, false]);
+    }
+
+    #[test]
+    fn the_icon_leads_for_top_and_start() {
+        let f: Vec<_> = IconPlacement::ALL.iter().map(|p| p.icon_first()).collect();
+        assert_eq!(f, [true, false, true, false]);
+    }
+
+    #[test]
+    fn it_defaults_to_top() {
+        assert_eq!(IconPlacement::default(), IconPlacement::Top);
     }
 }
 

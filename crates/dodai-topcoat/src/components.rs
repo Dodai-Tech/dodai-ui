@@ -1078,6 +1078,7 @@ pub struct Tabs {
     close: Option<ItemAttrs>,
     add: Option<String>,
     position: Option<dodai_core::TabPosition>,
+    icon_placement: Option<dodai_core::IconPlacement>,
 }
 
 impl Tabs {
@@ -1093,6 +1094,7 @@ impl Tabs {
             close: None,
             add: None,
             position: None,
+            icon_placement: None,
         }
     }
     /// The selected tab.
@@ -1161,6 +1163,15 @@ impl Tabs {
         self.position = p.into();
         self
     }
+    /// Where each tab's icon sits relative to its label: `Top` (stacked above), `Bottom`, or
+    /// `Start` / `End` beside it (swapped in right-to-left). `None` (the default) is the
+    /// design's own ([`Look::tab_icon`](dodai_core::Look::tab_icon)). Secondary tabs always lay
+    /// the two side by side.
+    #[must_use]
+    pub fn icon_placement(mut self, p: impl Into<Option<dodai_core::IconPlacement>>) -> Self {
+        self.icon_placement = p.into();
+        self
+    }
     /// Replaces the tabs.
     #[must_use]
     pub fn items<I: Into<TabItem>>(mut self, items: impl IntoIterator<Item = I>) -> Self {
@@ -1174,6 +1185,8 @@ impl Render for Tabs {
         let mut ex = self.ex.clone();
         let at = self.position.unwrap_or(cx.theme.look().tab_position);
         ex.data("position", at.name());
+        let ip = self.icon_placement.unwrap_or(cx.theme.look().tab_icon);
+        ex.data("icon", ip.name());
         ex.apply(cx, self.markup(cx))
     }
 }

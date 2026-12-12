@@ -461,6 +461,7 @@ pub fn view(node: &Node, r: &R) -> String {
             let mut tabs = dodai_topcoat::components::Tabs::new(items)
                 .selected(vals.index(&ch.bind))
                 .position(ch.position)
+                .icon_placement(ch.icon_placement)
                 .on_select(move |i| click(&wire::index(&key, i)));
             if ch.secondary {
                 tabs = tabs.secondary();

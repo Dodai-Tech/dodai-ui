@@ -56,7 +56,7 @@ impl TabItem {
             disabled: false,
         }
     }
-    /// An icon, stacked above the label.
+    /// An icon, placed by [`Tabs::icon_placement`] (above the label unless set).
     #[must_use]
     pub fn icon(mut self, icon: crate::icons::IconName) -> Self {
         self.icon = Some(icon);
@@ -88,6 +88,7 @@ pub struct Tabs {
     corners: Option<dodai_core::Corners>,
     secondary: bool,
     position: Option<dodai_core::TabPosition>,
+    icon_placement: Option<dodai_core::IconPlacement>,
     scrollable: bool,
     animation: Option<SelectionMotion>,
     motion: Option<Motion>,
@@ -112,6 +113,7 @@ impl Tabs {
             on_select: None,
             secondary: false,
             position: None,
+            icon_placement: None,
             scrollable: false,
             animation: None,
             motion: None,
@@ -159,6 +161,14 @@ impl Tabs {
     /// ([`Look::tab_position`](dodai_core::Look::tab_position)). Vertical strips do not scroll.
     pub fn position(mut self, p: impl Into<Option<dodai_core::TabPosition>>) -> Self {
         self.position = p.into();
+        self
+    }
+    /// Where each tab's icon sits relative to its label: `Top` (stacked above), `Bottom`, or
+    /// `Start` / `End` beside it. `None` (the default) is the design's own
+    /// ([`Look::tab_icon`](dodai_core::Look::tab_icon)). Secondary tabs always lay the two side
+    /// by side.
+    pub fn icon_placement(mut self, p: impl Into<Option<dodai_core::IconPlacement>>) -> Self {
+        self.icon_placement = p.into();
         self
     }
     /// The tabs, in order. A plain string is a tab with just that label.
@@ -254,7 +264,9 @@ impl Tabs {
         } else {
             fg
         };
-        let stacked = label.is_some() && item.is_some_and(|x| x.icon.is_some());
+        let place = self.icon_placement_of(t);
+        let stacked =
+            label.is_some() && item.is_some_and(|x| x.icon.is_some()) && place.is_stacked();
         let height = if stacked && !self.secondary {
             t.scale(dodai_core::Scale::Wide)
         } else if t.look().segmented_tabs {
@@ -284,15 +296,19 @@ impl Tabs {
         } else {
             tab = tab.gap(px(t.spacing.sm));
         }
-        if let Some(icon) = item.and_then(|x| x.icon.as_ref()) {
-            tab = tab.child(
-                crate::icons::Icon::new(*icon)
-                    .size(t.sizes().icon_sm)
-                    .color(fg),
-            );
-        }
-        if let Some(label) = label {
-            tab = tab.child(format_label(&t.typography, label));
+        let glyph = item.and_then(|x| x.icon.as_ref()).map(|icon| {
+            crate::icons::Icon::new(*icon)
+                .size(t.sizes().icon_sm)
+                .color(fg)
+        });
+        let text = label.map(|label| format_label(&t.typography, label));
+        // Side by side, the row is not mirrored here: `Start` is before the label in reading
+        // order, which is the right in a right-to-left layout.
+        let glyph_first = place.icon_first() != (!place.is_stacked() && crate::is_rtl());
+        if glyph_first {
+            tab = tab.children(glyph).children(text);
+        } else {
+            tab = tab.children(text).children(glyph);
         }
         if let (true, Some(f)) = (
             self.closable || self.on_close.is_some(),
@@ -616,6 +632,12 @@ impl Tabs {
         self.position
             .unwrap_or(t.look().tab_position)
             .physical(crate::is_rtl())
+    }
+    fn icon_placement_of(&self, t: &Theme) -> dodai_core::IconPlacement {
+        if self.secondary {
+            return dodai_core::IconPlacement::Start;
+        }
+        self.icon_placement.unwrap_or(t.look().tab_icon)
     }
     fn animation_of(&self, t: &Theme) -> SelectionMotion {
         self.animation.unwrap_or(t.look().selection)

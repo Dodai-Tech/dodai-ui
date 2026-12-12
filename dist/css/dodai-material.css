@@ -168,6 +168,10 @@ code,pre,.dodai-mono{font-family:var(--dodai-font-mono)}
 .dodai-tab--add{background:none;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;opacity:.8}
 .dodai-tab--add:hover{opacity:1}
 .dodai-tab--icon{display:inline-flex;flex-direction:column;align-items:center;gap:var(--dodai-space-xs)}
+.dodai-tabs[data-icon=bottom] .dodai-tab--icon{flex-direction:column-reverse}
+.dodai-tabs[data-icon=start] .dodai-tab--icon{flex-direction:row;gap:var(--dodai-space-sm)}
+.dodai-tabs[data-icon=end] .dodai-tab--icon{flex-direction:row-reverse;gap:var(--dodai-space-sm)}
+.dodai-tabs--secondary .dodai-tab--icon{flex-direction:row;gap:var(--dodai-space-sm)}
 
 /* Tables */
 .dodai-table{width:100%;border-collapse:collapse}

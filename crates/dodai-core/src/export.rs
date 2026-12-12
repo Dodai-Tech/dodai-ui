@@ -324,6 +324,7 @@ fn look_tokens(t: &Theme) -> Vec<(String, String)> {
             "tab-position".into(),
             tok("string", js(l.tab_position.name())),
         ),
+        ("tab-icon".into(), tok("string", js(l.tab_icon.name()))),
         (
             "progress-segments".into(),
             tok("number", t.progress(None).segments.to_string()),
