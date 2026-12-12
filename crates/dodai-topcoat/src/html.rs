@@ -857,7 +857,7 @@ pub struct TreeItem {
     pub disabled: bool,
 }
 
-fn tree_branch(cx: &Cx, it: &TreeItem) -> String {
+fn tree_branch(cx: &Cx, it: &TreeItem, depth: usize) -> String {
     let lead = if it.children.is_empty() {
         "<span style=\"width:14px\"></span>".to_string()
     } else {
@@ -872,7 +872,7 @@ fn tree_branch(cx: &Cx, it: &TreeItem) -> String {
         Kit::Row {
             selected: it.selected,
         },
-        "",
+        &format!("padding-left:calc(var(--kx) + {}px);", depth * 18),
         &Surface::default(),
         false,
         if it.disabled {
@@ -887,7 +887,10 @@ fn tree_branch(cx: &Cx, it: &TreeItem) -> String {
     if it.children.is_empty() {
         return row;
     }
-    let kids: String = it.children.iter().map(|c| tree_branch(cx, c)).collect();
+    let kids: String = it.children
+        .iter()
+        .map(|c| tree_branch(cx, c, depth + 1))
+        .collect();
     format!(
         "<details{}><summary>{row}</summary><div class=\"dodai-tree__children\">{kids}</div></details>",
         if it.open { " open" } else { "" }
@@ -896,7 +899,7 @@ fn tree_branch(cx: &Cx, it: &TreeItem) -> String {
 
 /// A tree view.
 pub fn tree(cx: &Cx, items: &[TreeItem]) -> String {
-    let inner: String = items.iter().map(|i| tree_branch(cx, i)).collect();
+    let inner: String = items.iter().map(|i| tree_branch(cx, i, 0)).collect();
     format!("<div class=\"dodai-tree\">{inner}</div>")
 }
 
