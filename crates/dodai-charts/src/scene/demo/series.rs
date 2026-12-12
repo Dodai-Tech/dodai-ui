@@ -464,8 +464,9 @@ pub(super) fn bubble_timeline(t: &Theme, w: f32) -> Plot {
     let mut placed: Vec<(f32, f32, f32)> = Vec::new();
     let mut order: Vec<usize> = (0..data.len()).collect();
     order.sort_by(|a, b| data[*b].2.total_cmp(&data[*a].2));
+    let mut spots: Vec<(f32, f32)> = Vec::new();
     for &i in &order {
-        let (name, year, v, reg) = data[i];
+        let (_, year, v, _) = data[i];
         let r = rad(v);
         let x = yr(year);
         let mut y = base - r;
@@ -479,6 +480,12 @@ pub(super) fn bubble_timeline(t: &Theme, w: f32) -> Plot {
             y = base - r - step;
         }
         placed.push((x, y, r));
+        spots.push((x, y));
+    }
+    for (k, &i) in order.iter().enumerate() {
+        let (name, _, v, reg) = data[i];
+        let r = rad(v);
+        let (x, y) = spots[k];
         let col = c.series(reg);
         c.disc(col.with_alpha(0.9), (x, y), r);
         let inside = r > 22.0 && r * 2.0 > name.chars().count() as f32 * c.fs() * 0.6 + 6.0;
@@ -504,15 +511,23 @@ pub(super) fn bubble_timeline(t: &Theme, w: f32) -> Plot {
             let len = name.chars().count() as f32 * c.fs() * 0.6;
             let clear = |lx: f32, ly: f32| {
                 let (x0, x1) = (lx.min(lx + len), lx.max(lx + len));
-                !placed.iter().take(placed.len() - 1).any(|(px, py, pr)| {
+                !placed.iter().enumerate().any(|(j, (px, py, pr))| {
+                    if j == k {
+                        return false;
+                    }
                     let nx = px.clamp(x0, x1);
                     (px - nx).powi(2) + (py - ly).powi(2) < pr * pr
                 })
             };
-            if clear(x + r + 4.0, y) || !clear(x - r - 4.0 - len, y) {
+            let above = clear(x - len / 2.0, y - r - 8.0);
+            if clear(x + r + 4.0, y) {
                 c.text(name, x + r + 4.0, y, c.fs(), t.palette.text, Anchor::Start);
-            } else {
+            } else if clear(x - r - 4.0 - len, y) {
                 c.text(name, x - r - 4.0, y, c.fs(), t.palette.text, Anchor::End);
+            } else if above {
+                c.text(name, x, y - r - 4.0, c.fs(), t.palette.text, Anchor::Middle);
+            } else {
+                c.text(name, x + r + 4.0, y, c.fs(), t.palette.text, Anchor::Start);
             }
         }
     }
