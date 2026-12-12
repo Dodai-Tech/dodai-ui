@@ -117,34 +117,15 @@ fn row(c: &Ctx, e: Entry, width: f32) -> Node {
         Entry::Item(it) => it,
     };
     if !it.children.is_empty() {
+        // The row looks like any other (icon, label, chevron); pressing it floats the sub-menu.
         let key = format!("menu:{}", it.label);
-        let mut open = button(&it.label, V::Ghost)
-            .plain()
-            .size(dodai_core::ControlSize::XSmall)
-            .counter(flip(&key, false));
-        if let Some(i) = it.icon {
-            open = open.icon(i);
-        }
-        let shown = c.values.flag(&Bind::new(&key, false));
-        let mut rows = vec![open.node()];
-        if shown {
-            // The sub-menu opens under its row, indented, so it never covers the rows below.
-            let indent = c.theme.sizes().icon_sm + c.theme.spacing.half();
-            rows.extend(it.children.into_iter().map(|ch| {
-                line(vec![
-                    Node::Space(indent),
-                    row(c, ch.entry(), width - indent),
-                ])
-            }));
-        }
-        return Node::Stack(Stack {
-            axis: Axis::Column,
-            wrap: false,
-            gap: Gap::Xs,
-            centre: false,
-            width: None,
-            items: rows,
-        });
+        let children: Vec<Entry> = it.children.iter().cloned().map(Item::entry).collect();
+        let trigger = plain_row(c, it, width);
+        return Node::Anchor {
+            open: Bind::new(&key, false),
+            trigger: Box::new(trigger),
+            panel: Box::new(menu(c, width * 0.8, children)),
+        };
     }
     if it.keep_open {
         let key = format!("menu:{}", it.label);
@@ -158,6 +139,10 @@ fn row(c: &Ctx, e: Entry, width: f32) -> Node {
         }
         return b.node();
     }
+    plain_row(c, it, width)
+}
+
+fn plain_row(c: &Ctx, it: Item, width: f32) -> Node {
     let ty = &c.theme.typography;
     let ink = if it.disabled {
         Ink::Disabled

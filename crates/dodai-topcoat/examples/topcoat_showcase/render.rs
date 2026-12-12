@@ -958,7 +958,7 @@ pub fn view(node: &Node, r: &R) -> String {
                 String::new()
             };
             format!(
-                "<div style=\"position:relative;display:inline-flex\" {attrs}>{}{pop}</div>",
+                "<div class=\"dodai-anchor\" style=\"position:relative;display:inline-flex\" {attrs}>{}{pop}</div>",
                 view(trigger, r)
             )
         }
