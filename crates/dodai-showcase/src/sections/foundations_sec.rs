@@ -504,7 +504,7 @@ const TILE_NAME_CHARS: usize = 13;
 /// `name` cut to `max` characters with an ellipsis when longer.
 fn shortened(name: &str, max: usize) -> SharedString {
     if name.chars().count() <= max {
-        return SharedString::new(name.to_string());
+        return SharedString::new(name);
     }
     let mut s: String = name.chars().take(max.saturating_sub(1)).collect();
     s.push('…');

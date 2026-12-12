@@ -212,7 +212,7 @@ impl Knob {
             .on_mouse_up_out(MouseButton::Left, move |_, _, cx| {
                 up2.update(cx, |s, _| s.anchor = None)
             })
-            .on_scroll_wheel(move |e, w, cx| {
+            .on_scroll(move |e, w, cx| {
                 if disabled {
                     return;
                 }

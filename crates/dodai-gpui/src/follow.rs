@@ -674,7 +674,7 @@ mod tests {
         vcx.simulate_resize(size(px(100.0), px(100.0)));
         vcx.run_until_parked();
         for _ in 0..3 {
-            vcx.update(|w, cx| w.draw(cx).clear());
+            vcx.update(|w, cx| w.draw(cx).clear(cx));
             vcx.run_until_parked();
         }
         let all = KEYS.with(|k| k.borrow().clone());

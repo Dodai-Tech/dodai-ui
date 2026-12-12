@@ -60,18 +60,21 @@ pub fn bind_keys(cx: &mut App) {
     ]);
     cx.on_action(|_: &FocusNext, cx| {
         if let Some(w) = cx.active_window() {
-            let _ = w.update(cx, |_, window, _| window.focus_next());
+            let _ = w.update(cx, |_, window, c| window.focus_next(c));
         }
     });
     cx.on_action(|_: &FocusPrev, cx| {
         if let Some(w) = cx.active_window() {
-            let _ = w.update(cx, |_, window, _| window.focus_prev());
+            let _ = w.update(cx, |_, window, c| window.focus_prev(c));
         }
     });
-    let m = if cfg!(target_os = "macos") {
-        "cmd"
-    } else {
-        "ctrl"
+    // The primary modifier: a literal per platform, because key bindings take `'static` text.
+    let key = |mac: &'static str, other: &'static str| {
+        if cfg!(target_os = "macos") {
+            mac
+        } else {
+            other
+        }
     };
     let ctx = Some("DodaiTextInput");
     cx.bind_keys([
@@ -86,16 +89,16 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("home", Home, ctx),
         KeyBinding::new("end", End, ctx),
         KeyBinding::new("enter", Enter, ctx),
-        KeyBinding::new(&format!("{m}-a"), SelectAll, ctx),
-        KeyBinding::new(&format!("{m}-v"), Paste, ctx),
-        KeyBinding::new(&format!("{m}-c"), Copy, ctx),
-        KeyBinding::new(&format!("{m}-x"), Cut, ctx),
+        KeyBinding::new(key("cmd-a", "ctrl-a"), SelectAll, ctx),
+        KeyBinding::new(key("cmd-v", "ctrl-v"), Paste, ctx),
+        KeyBinding::new(key("cmd-c", "ctrl-c"), Copy, ctx),
+        KeyBinding::new(key("cmd-x", "ctrl-x"), Cut, ctx),
     ]);
     // Read-only selectable text (code blocks).
     let code = Some("DodaiCode");
     cx.bind_keys([
-        KeyBinding::new(&format!("{m}-a"), SelectAll, code),
-        KeyBinding::new(&format!("{m}-c"), Copy, code),
+        KeyBinding::new(key("cmd-a", "ctrl-a"), SelectAll, code),
+        KeyBinding::new(key("cmd-c", "ctrl-c"), Copy, code),
     ]);
 }
 
@@ -640,13 +643,6 @@ struct TextElement {
     input: Entity<TextInput>,
 }
 
-impl IntoElement for TextElement {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for TextElement {
     type RequestLayoutState = ();
     type PrepaintState = Prepaint;
@@ -822,6 +818,8 @@ impl Element for TextElement {
             let _ = line.paint(
                 point(bounds.origin.x, bounds.origin.y + lh * i as f32),
                 lh,
+                gpui::TextAlign::Left,
+                None,
                 window,
                 cx,
             );

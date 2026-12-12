@@ -408,7 +408,7 @@ impl DataTable {
             h = if i == last {
                 h.flex_1().min_w(px(MIN_COL))
             } else {
-                h.w(px(w_of(i))).flex_shrink().min_w(px(MIN_COL))
+                h.w(px(w_of(i))).flex_shrink(1.0).min_w(px(MIN_COL))
             };
             if c.right {
                 h = h.justify_end();
@@ -476,7 +476,7 @@ impl DataTable {
             .relative()
             .h(px(self.height))
             .overflow_hidden()
-            .on_scroll_wheel({
+            .on_scroll({
                 let st2 = st.clone();
                 move |e, window, cx| {
                     let dy = f32::from(e.delta.pixel_delta(px(row_h)).y);
@@ -560,7 +560,7 @@ impl DataTable {
                 cell = if i == last {
                     cell.flex_1().min_w(px(MIN_COL))
                 } else {
-                    cell.w(px(w_of(i))).flex_shrink().min_w(px(MIN_COL))
+                    cell.w(px(w_of(i))).flex_shrink(1.0).min_w(px(MIN_COL))
                 };
                 if c.right {
                     cell = cell.justify_end();

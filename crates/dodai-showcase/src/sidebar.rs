@@ -52,22 +52,22 @@ impl Showcase {
             // Tab works too); Enter / Space activate the focused row through its click.
             .on_key_down(cx.listener(|s, e: &KeyDownEvent, window, cx| {
                 match e.keystroke.key.as_str() {
-                    "down" => window.focus_next(),
-                    "up" => window.focus_prev(),
+                    "down" => window.focus_next(cx),
+                    "up" => window.focus_prev(cx),
                     "home" | "end" => {
                         let down = e.keystroke.key == "end";
                         for _ in 0..512 {
                             let before = window.focused(cx);
                             if down {
-                                window.focus_next();
+                                window.focus_next(cx);
                             } else {
-                                window.focus_prev();
+                                window.focus_prev(cx);
                             }
                             if !s.side_focus.contains_focused(window, cx) {
                                 if down {
-                                    window.focus_prev();
+                                    window.focus_prev(cx);
                                 } else {
-                                    window.focus_next();
+                                    window.focus_next(cx);
                                 }
                                 break;
                             }
@@ -87,9 +87,9 @@ impl Showcase {
                 // The sidebar's tab stops are bracketed by other controls: don't leave it.
                 if !s.side_focus.contains_focused(window, cx) {
                     if e.keystroke.key == "up" {
-                        window.focus_next();
+                        window.focus_next(cx);
                     } else if e.keystroke.key == "down" {
-                        window.focus_prev();
+                        window.focus_prev(cx);
                     }
                 }
                 cx.stop_propagation();

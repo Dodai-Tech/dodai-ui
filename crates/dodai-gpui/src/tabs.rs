@@ -414,9 +414,9 @@ impl Tabs {
             &handle,
         )
         .overflow_x_scroll();
-        let el = gpui::InteractiveElement::on_scroll_wheel(el, move |ev, window, cx| {
+        let el = gpui::InteractiveElement::on_scroll(el, move |ev, window, cx| {
             let d = ev.delta.pixel_delta(window.line_height());
-            let max = wheel.max_offset().width;
+            let max = wheel.max_offset().x;
             if max > gpui::Pixels::ZERO && d.y.abs() > d.x.abs() {
                 let mut o = wheel.offset();
                 o.x = (o.x - d.y).clamp(-max, gpui::Pixels::ZERO);
@@ -449,7 +449,7 @@ impl Tabs {
                 p.moved = true;
             }
             if p.moved {
-                let max = f32::from(drag.0.max_offset().width);
+                let max = f32::from(drag.0.max_offset().x);
                 let mut o = drag.0.offset();
                 o.x = px((o0 + dx).clamp(-max, 0.0));
                 drag.0.set_offset(o);
@@ -521,7 +521,7 @@ impl Tabs {
         );
         row = gpui::InteractiveElement::on_mouse_down(row, gpui::MouseButton::Left, {
             let focus = focus.clone();
-            move |_, w, _| w.focus(&focus)
+            move |_, w, cx| w.focus(&focus, cx)
         });
         // One indicator slides between tabs when the design underlines the active tab.
         let tokens = t.tab(dodai_core::ItemState::SELECTED);

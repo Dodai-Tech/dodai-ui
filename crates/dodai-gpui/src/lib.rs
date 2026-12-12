@@ -826,6 +826,7 @@ pub trait DodaiStyled: Styled + Sized {
                 offset: gpui::point(px(0.0), px(0.0)),
                 blur_radius: px(t.effects.glow_radius()),
                 spread_radius: px(0.0),
+                inset: false,
             }])
         } else {
             s

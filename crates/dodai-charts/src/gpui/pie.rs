@@ -878,9 +878,9 @@ impl PieChart {
             use dodai_gpui::follow::PopupPlacement::{Above, Beside, Over};
             // Beside: right of the slice's anchor point, flipping left near the window edge.
             let (left, top, corner) = match p_place {
-                Over => (mx, my, gpui::Corner::TopLeft),
-                Above => (mx, my, gpui::Corner::BottomLeft),
-                Beside => (mx + 6.0, my, gpui::Corner::TopLeft),
+                Over => (mx, my, gpui::Anchor::TopLeft),
+                Above => (mx, my, gpui::Anchor::BottomLeft),
+                Beside => (mx + 6.0, my, gpui::Anchor::TopLeft),
             };
             gpui::deferred(
                 div().absolute().left(px(left)).top(px(top)).size_0().child(

@@ -333,16 +333,14 @@ impl Mesh {
     }
 
     fn paint(&self, w: &mut gpui::Window, o: gpui::Point<Pixels>, color: Hsla) {
-        let Some(first) = self.0.first() else {
-            return;
-        };
         let at = |(x, y): (f32, f32)| gpui::point(o.x + px(x), o.y + px(y));
-        let solid = gpui::point(0.0, 1.0);
-        let mut path = gpui::Path::new(at(first[0]));
+        let mut path = gpui::PathBuilder::fill();
         for [a, b, c] in &self.0 {
-            path.push_triangle((at(*a), at(*b), at(*c)), (solid, solid, solid));
+            path.add_polygon(&[at(*a), at(*b), at(*c)], true);
         }
-        w.paint_path(path, color);
+        if let Ok(path) = path.build() {
+            w.paint_path(path, color);
+        }
     }
 }
 

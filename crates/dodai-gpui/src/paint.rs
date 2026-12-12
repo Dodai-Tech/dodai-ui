@@ -774,6 +774,7 @@ fn shaped_base(shape: &Shape, style: ShapeStyle) -> Div {
                     offset: point(px(off * style.shadow_dir.0), px(off * style.shadow_dir.1)),
                     blur_radius: gpui::Pixels::ZERO,
                     spread_radius: gpui::Pixels::ZERO,
+                    inset: false,
                 });
             }
             if let Some((c, r)) = style.glow {
@@ -782,6 +783,7 @@ fn shaped_base(shape: &Shape, style: ShapeStyle) -> Div {
                     offset: point(gpui::Pixels::ZERO, gpui::Pixels::ZERO),
                     blur_radius: px(r),
                     spread_radius: gpui::Pixels::ZERO,
+                    inset: false,
                 });
             }
             if let Some((level, c)) = style.elevation {
@@ -815,6 +817,7 @@ fn shaped_base(shape: &Shape, style: ShapeStyle) -> Div {
                         offset: point(gpui::Pixels::ZERO, px(y)),
                         blur_radius: px(blur),
                         spread_radius: px(spread),
+                        inset: false,
                     });
                 }
             }

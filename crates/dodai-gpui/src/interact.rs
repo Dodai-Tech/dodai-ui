@@ -189,7 +189,7 @@ where
             }
         });
         if mine.is_some_and(|h| h.is_focused(window)) {
-            window.blur();
+            window.blur(cx);
         }
     })
 }

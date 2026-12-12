@@ -305,9 +305,9 @@ impl RenderOnce for OtpInput {
             .track_focus(&focus)
             .on_click({
                 let focus = focus.clone();
-                move |_, w, _| {
+                move |_, w, cx| {
                     if !disabled {
-                        w.focus(&focus)
+                        w.focus(&focus, cx)
                     }
                 }
             })

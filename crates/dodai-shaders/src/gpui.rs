@@ -233,7 +233,7 @@ impl RenderOnce for ShaderView {
                     s.image.clone().map(|i| (i, None))
                 });
                 if let Some((image, old)) = shown {
-                    let _ = w.paint_image(b, Corners::all(px(rounded)), image, 0, false);
+                    let _ = w.paint_image(b, b, Corners::all(px(rounded)), image, 0, false);
                     // Free the replaced GPU texture so animation does not leak.
                     if let Some(old) = old {
                         let _ = w.drop_image(old);

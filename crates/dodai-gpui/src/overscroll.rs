@@ -22,7 +22,7 @@ const LINE_CAP: f32 = 24.0;
 /// both, so either direction stretches it).
 pub fn edges(handle: &ScrollHandle) -> (bool, bool) {
     let off = f32::from(handle.offset().y);
-    let max: Pixels = handle.max_offset().height;
+    let max: Pixels = handle.max_offset().y;
     let max = f32::from(max);
     (off >= -0.5, -off >= max - 0.5)
 }

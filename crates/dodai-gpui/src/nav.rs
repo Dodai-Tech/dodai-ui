@@ -306,7 +306,7 @@ impl Stepper {
                     .when_else(
                         status == StepStatus::Current,
                         |d| d.flex_none(),
-                        |d| d.flex_shrink(),
+                        |d| d.flex_shrink(1.0),
                     )
                     .child(
                         shaped(&node_shape, style)

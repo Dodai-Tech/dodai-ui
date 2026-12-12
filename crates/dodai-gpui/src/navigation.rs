@@ -490,7 +490,7 @@ fn ellipsize(
     };
     let mut f = gpui::font(first_family(fam));
     f.weight = gpui::FontWeight(s.weight as f32);
-    let mut runs = vec![gpui::TextRun {
+    let runs = vec![gpui::TextRun {
         len: text.len(),
         font: f.clone(),
         color: gpui::Hsla::default(),
@@ -499,7 +499,15 @@ fn ellipsize(
         strikethrough: None,
     }];
     let mut wrapper = cx.text_system().line_wrapper(f, px(s.size));
-    wrapper.truncate_line(text, px(max_w.max(0.0)), "…", &mut runs)
+    wrapper
+        .truncate_line(
+            text,
+            px(max_w.max(0.0)),
+            "…",
+            &runs,
+            gpui::TruncateFrom::End,
+        )
+        .0
 }
 
 impl Default for NavigationDrawer {

@@ -245,7 +245,7 @@ impl TreeView {
         col = InteractiveElement::on_key_down(InteractiveElement::track_focus(col, &focus), keys);
         col = InteractiveElement::on_mouse_down(col, MouseButton::Left, {
             let focus = focus.clone();
-            move |_, w, _| w.focus(&focus)
+            move |_, w, cx| w.focus(&focus, cx)
         });
         for row in rows {
             let key = row

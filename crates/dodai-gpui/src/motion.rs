@@ -641,13 +641,6 @@ impl EntryScope {
     }
 }
 
-impl IntoElement for EntryScope {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl gpui::Element for EntryScope {
     type RequestLayoutState = ();
     type PrepaintState = ();

@@ -241,7 +241,7 @@ pub(crate) fn paint_under(
         ShapeKind::Rounded => shape.radius.min(w.min(h) / 2.0).max(0.0),
         _ => 0.0,
     };
-    let _ = window.paint_image(bounds, Corners::all(px(r)), image, 0, false);
+    let _ = window.paint_image(bounds, bounds, Corners::all(px(r)), image, 0, false);
 }
 
 /// The blurred backdrop and its key, starting the blur off the UI thread when it is missing.
@@ -281,7 +281,7 @@ fn soft_backdrop(cx: &mut App, layer: &FrostLayer, view_w: f32) -> Option<(u64, 
                             size: reduced.size,
                         }),
                     );
-                    let _ = acx.update(|cx| cx.refresh_windows());
+                    acx.update(|cx| cx.refresh_windows());
                 })
                 .detach();
                 None

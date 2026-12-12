@@ -18,7 +18,7 @@ struct Host {
 impl Render for Host {
     fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // shrink-wrapped, top-left anchored, so bounds are those of the component
-        div().flex().child(
+        div().flex().items_start().child(
             div()
                 .debug_selector(|| "target".into())
                 .flex_none()

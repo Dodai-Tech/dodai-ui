@@ -58,13 +58,6 @@ impl Lazy {
     }
 }
 
-impl IntoElement for Lazy {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl gpui::Element for Lazy {
     /// `true` while the child is realised.
     type RequestLayoutState = bool;

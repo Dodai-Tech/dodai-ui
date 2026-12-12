@@ -284,7 +284,7 @@ impl Slider {
                 if disabled {
                     return;
                 }
-                w.focus(&focus);
+                w.focus(&focus, cx);
                 down.update(cx, |s, _| s.dragging = true);
                 apply_down(e.position, w, cx);
             })

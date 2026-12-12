@@ -105,7 +105,7 @@ impl Table {
         let cell = |i: usize, text: SharedString| {
             div()
                 .flex_basis(gpui::Pixels::ZERO)
-                .flex_grow()
+                .flex_grow(1.0)
                 .min_w(gpui::Pixels::ZERO)
                 .overflow_hidden()
                 .whitespace_nowrap()

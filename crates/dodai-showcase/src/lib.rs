@@ -34,8 +34,8 @@ use dodai_gpui::{
 };
 use gpui::{actions, AnimationExt, SharedString};
 use gpui::{
-    div, prelude::*, px, size, App, Application, Bounds, Context, Entity, FocusHandle,
-    KeyDownEvent, Window, WindowBounds, WindowOptions,
+    div, prelude::*, px, size, App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, Window,
+    WindowBounds, WindowOptions,
 };
 use std::time::Duration;
 
@@ -331,7 +331,7 @@ impl Render for Showcase {
             .track_scroll(&self.scroll)
             .relative()
             // Scroll-spy reads layout, so repaint on scroll even on static pages.
-            .on_scroll_wheel(cx.listener(|s, _: &gpui::ScrollWheelEvent, _, cx| {
+            .on_scroll(cx.listener(|s, _: &gpui::ScrollEvent, _, cx| {
                 s.pin.release();
                 s.quiet = true;
                 s.scrolled_at = Some(std::time::Instant::now());
@@ -557,7 +557,7 @@ impl Render for Showcase {
         self.spy = spy;
         // A page that got shorter (a narrower filter, a look with fewer rows) must not stay
         // scrolled past its new end, which shows an empty screen.
-        let max = self.scroll.max_offset().height;
+        let max = self.scroll.max_offset().y;
         if self.scroll.offset().y < -max {
             let o = self.scroll.offset();
             self.scroll.set_offset(gpui::point(o.x, -max));
@@ -643,7 +643,7 @@ impl Render for Showcase {
             });
             if f == 20 {
                 for _ in 0..n {
-                    window.focus_next();
+                    window.focus_next(cx);
                 }
             }
             if f < 40 {
@@ -660,7 +660,7 @@ impl Render for Showcase {
             self.scrolled_at = Some(std::time::Instant::now());
             self.scroll.set_offset(gpui::point(
                 px(0.0),
-                -self.scroll.max_offset().height.max(px(1.0)) * tri,
+                -self.scroll.max_offset().y.max(px(1.0)) * tri,
             ));
             self.next_frame_quiet(window, cx);
             // (window start, frames, last frame, slowest gap, frames over 12 ms)
@@ -950,9 +950,23 @@ pub const APP_ID: &str = "dodai-ui";
 #[cfg(target_os = "macos")]
 const DOCK_ICON: &[u8] = include_bytes!("../assets/dodai-macos-512.png");
 
+/// The gpui application on this platform's backend (a separate crate per target since gpui 0.3).
+pub fn application() -> gpui::Application {
+    #[cfg(target_os = "macos")]
+    let platform: std::rc::Rc<dyn gpui::Platform> =
+        std::rc::Rc::new(gpui_platform_macos::MacPlatform::new(false));
+    #[cfg(target_os = "linux")]
+    let platform = gpui_platform_linux::current_platform(false);
+    #[cfg(target_os = "windows")]
+    let platform: std::rc::Rc<dyn gpui::Platform> = std::rc::Rc::new(
+        gpui_platform_windows::WindowsPlatform::new(false).expect("failed to start the platform"),
+    );
+    gpui::Application::with_platform(platform)
+}
+
 /// Opens the showcase window and runs until it is closed.
 pub fn run() {
-    Application::new().run(|cx: &mut App| {
+    application().run(|cx: &mut App| {
         #[cfg(target_os = "macos")]
         macos::set_dock_icon(DOCK_ICON);
         // Running animations redraw at most 60 times a second (DODAI_FPS=0 lifts the cap).
@@ -1148,40 +1162,42 @@ pub fn run() {
             })
             .unwrap_or((DEFAULT_W, DEFAULT_H));
         let bounds = Bounds::centered(None, size(px(dw), px(dh)), cx);
-        let win = cx
-            .open_window(
-                WindowOptions {
-                    window_bounds: Some(WindowBounds::Windowed(bounds)),
-                    window_min_size: Some(size(px(420.0), px(360.0))),
-                    app_id: Some(APP_ID.to_owned()),
-                    // Debug: DODAI_FLOAT=1 keeps the window above the others, so a screenshot run
-                    // gets frames even when another app holds the focus.
-                    kind: if std::env::var_os("DODAI_FLOAT").is_some() {
-                        gpui::WindowKind::PopUp
-                    } else {
-                        gpui::WindowKind::Normal
-                    },
-                    ..Default::default()
+        let opening = cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                window_min_size: Some(size(px(420.0), px(360.0))),
+                app_id: Some(APP_ID.to_owned()),
+                // Debug: DODAI_FLOAT=1 keeps the window above the others, so a screenshot run
+                // gets frames even when another app holds the focus.
+                kind: if std::env::var_os("DODAI_FLOAT").is_some() {
+                    gpui::WindowKind::PopUp
+                } else {
+                    gpui::WindowKind::Normal
                 },
-                |_, cx| new_showcase(cx),
-            )
-            .expect("open window");
-        win.update(cx, |s, w, cx| {
-            w.focus(&s.focus);
-            if std::env::var("DODAI_WINDOW_BLUR").is_ok() {
-                dodai_gpui::set_window_blur(w, cx, true);
-            }
-            // Light or dark like the OS, unless a theme was asked for.
-            if !pinned_theme {
-                dodai_gpui::follow_system_appearance(w, cx);
-            }
-            // Like GitKraft: open at the default size, and maximise at boot.
-            if !windowed {
-                w.zoom_window();
-            }
+                ..Default::default()
+            },
+            |_, cx| new_showcase(cx),
+        );
+        cx.spawn(async move |cx| {
+            let win = opening.await.expect("open window");
+            win.update(cx, |s, w, cx| {
+                w.focus(&s.focus, cx);
+                if std::env::var("DODAI_WINDOW_BLUR").is_ok() {
+                    dodai_gpui::set_window_blur(w, cx, true);
+                }
+                // Light or dark like the OS, unless a theme was asked for.
+                if !pinned_theme {
+                    dodai_gpui::follow_system_appearance(w, cx);
+                }
+                // Like GitKraft: open at the default size, and maximise at boot.
+                if !windowed {
+                    w.zoom_window();
+                }
+            })
+            .ok();
+            cx.update(|cx| cx.activate(true));
         })
-        .ok();
-        cx.activate(true);
+        .detach();
     });
 }
 

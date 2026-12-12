@@ -18,7 +18,7 @@ struct Host {
 impl Render for Host {
     fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // shrink-wrapped, top-left anchored, so bounds are those of the component
-        div().flex().child(
+        div().flex().items_start().child(
             div()
                 .debug_selector(|| "target".into())
                 .flex_none()
@@ -200,7 +200,7 @@ fn input_page(
     cx.update(|cx| install(cx, dodai_core::Theme::default()));
     let (input, vcx) = cx.add_window_view(|_, cx| make(cx));
     vcx.simulate_resize(size(px(600.0), px(300.0)));
-    vcx.update(|w, cx| input.focus_handle(cx).focus(w));
+    vcx.update(|w, cx| input.focus_handle(cx).focus(w, cx));
     vcx.run_until_parked();
     (input, vcx)
 }
@@ -284,7 +284,7 @@ fn command_palette_runs_first_match_on_enter_and_clicked_row(cx: &mut TestAppCon
     });
     vcx.simulate_resize(size(px(900.0), px(700.0)));
     let input = host.read_with(vcx, |h, _| h.input.clone());
-    vcx.update(|w, cx| input.focus_handle(cx).focus(w));
+    vcx.update(|w, cx| input.focus_handle(cx).focus(w, cx));
     vcx.run_until_parked();
     vcx.simulate_keystrokes("p a");
     vcx.simulate_keystrokes("enter");
@@ -651,7 +651,7 @@ fn scroll_spy_follows_scroll_and_reaches_the_last_section(cx: &mut TestAppContex
     vcx.run_until_parked();
     assert_eq!(spy.current(&handle, &SPY_ITEMS, 0.0), Some('b'));
     // scrolled to the very end: 'd' top (y=900) never reaches the viewport top
-    let max = handle.max_offset().height;
+    let max = handle.max_offset().y;
     handle.set_offset(point(px(0.0), -max));
     vcx.run_until_parked();
     assert_eq!(
@@ -688,7 +688,7 @@ impl Render for Stretchy {
                 .top(px(self.over.offset()))
                 .overflow_y_scroll()
                 .size_full()
-                .on_scroll_wheel(cx.listener(|s, e: &gpui::ScrollWheelEvent, _, cx| {
+                .on_scroll(cx.listener(|s, e: &gpui::ScrollEvent, _, cx| {
                     let dy = dodai_gpui::overscroll::wheel_dy(&e.delta);
                     let (top, bottom) = dodai_gpui::overscroll::edges(&s.scroll);
                     s.over.on_wheel(dy, top, bottom, std::time::Instant::now());
@@ -706,11 +706,12 @@ impl Render for Stretchy {
 }
 
 fn wheel(vcx: &mut VisualTestContext, dy: f32) {
-    vcx.simulate_event(gpui::ScrollWheelEvent {
+    vcx.simulate_event(gpui::ScrollEvent {
         position: point(px(100.0), px(100.0)),
         delta: gpui::ScrollDelta::Pixels(point(px(0.0), px(dy))),
         modifiers: Modifiers::none(),
         touch_phase: gpui::TouchPhase::Moved,
+        source: gpui::ScrollSource::Pointer,
     });
     vcx.run_until_parked();
 }
@@ -1324,11 +1325,12 @@ fn carousel_follows_a_trackpad_swipe(cx: &mut TestAppContext) {
     let (x, y, w, _) = target(vcx);
     let at = point(px(x + w / 2.0), px(y + 14.0));
     let send = |vcx: &mut VisualTestContext, delta: gpui::ScrollDelta, phase: gpui::TouchPhase| {
-        vcx.simulate_event(gpui::ScrollWheelEvent {
+        vcx.simulate_event(gpui::ScrollEvent {
             position: at,
             delta,
             modifiers: Modifiers::none(),
             touch_phase: phase,
+            source: gpui::ScrollSource::Pointer,
         });
         vcx.run_until_parked();
     };

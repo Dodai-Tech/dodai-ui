@@ -221,9 +221,9 @@ impl Focus {
         // A zero-size spot on the item; `anchored` keeps the bubble inside the window by
         // switching to the other side (right of the item, else its left).
         let (spot, corner) = match self.placement {
-            Over => (div().left_1_2(), gpui::Corner::TopLeft),
-            Above => (div().left_1_2(), gpui::Corner::BottomLeft),
-            Beside => (div().left_full(), gpui::Corner::TopLeft),
+            Over => (div().left_1_2(), gpui::Anchor::TopLeft),
+            Above => (div().left_1_2(), gpui::Anchor::BottomLeft),
+            Beside => (div().left_full(), gpui::Anchor::TopLeft),
         };
         let tip = dodai_gpui::panel::DodaiTooltip::view(text.to_string(), cx);
         let pop = gpui::anchored()

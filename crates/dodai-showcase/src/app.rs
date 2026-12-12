@@ -54,6 +54,7 @@ pub(crate) fn window_shortcuts(cx: &mut App) {
         Menu {
             name: "Dodai".into(),
             items: vec![MenuItem::action("Quit", Quit)],
+            disabled: false,
         },
         Menu {
             name: "Window".into(),
@@ -68,6 +69,7 @@ pub(crate) fn window_shortcuts(cx: &mut App) {
                 MenuItem::separator(),
                 MenuItem::action("Close", CloseWindow),
             ],
+            disabled: false,
         },
     ]);
 }

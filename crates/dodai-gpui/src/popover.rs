@@ -165,7 +165,7 @@ impl RenderOnce for Popover {
                         let st = st.clone();
                         let focus = focus.clone();
                         move |_, w, cx| {
-                            w.focus(&focus);
+                            w.focus(&focus, cx);
                             st.update(cx, |s, cx| {
                                 s.open = !s.open;
                                 cx.notify();

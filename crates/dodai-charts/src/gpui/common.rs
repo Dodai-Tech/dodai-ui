@@ -398,7 +398,14 @@ impl CanvasText {
             at.0 + ux * lw / 2.0 - lw / 2.0,
             at.1 + uy * lh / 2.0 - lh / 2.0,
         );
-        let _ = line.paint(gpui::point(o.x + px(x), o.y + px(y)), px(lh), w, cx);
+        let _ = line.paint(
+            gpui::point(o.x + px(x), o.y + px(y)),
+            px(lh),
+            gpui::TextAlign::Left,
+            None,
+            w,
+            cx,
+        );
     }
 
     /// Like [`Self::beside`], but only where the label's box misses every box in `taken`
@@ -446,6 +453,8 @@ impl CanvasText {
         let _ = line.paint(
             gpui::point(o.x + px(r[0] + 2.0), o.y + px(r[1])),
             px(lh),
+            gpui::TextAlign::Left,
+            None,
             w,
             cx,
         );
@@ -475,6 +484,8 @@ impl CanvasText {
         let _ = line.paint(
             gpui::point(o.x + px(at.0 - lw / 2.0), o.y + px(at.1 - lh / 2.0)),
             px(lh),
+            gpui::TextAlign::Left,
+            None,
             w,
             cx,
         );
@@ -686,7 +697,8 @@ pub(crate) fn slot_labels(t: &Theme, labels: Vec<SharedString>) -> gpui::Div {
                     }
                     free_from = x + lw + gap;
                     let at = gpui::point(b.origin.x + px(x), b.origin.y);
-                    let _ = line.paint(at, px(text.size_line()), w, cx);
+                    let _ =
+                        line.paint(at, px(text.size_line()), gpui::TextAlign::Left, None, w, cx);
                 }
             },
         )

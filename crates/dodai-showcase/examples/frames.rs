@@ -13,7 +13,7 @@ use dodai_gpui::{
     Segmented, Skeleton, Stepper, Tag, Toast, Toggle,
 };
 use gpui::prelude::*;
-use gpui::{div, px, size, AnyElement, App, Application, Bounds, Context, Window, WindowOptions};
+use gpui::{div, px, size, AnyElement, App, Bounds, Context, Window, WindowOptions};
 
 /// Space between cells and around the grid, in points.
 const GAP: f32 = 24.0;
@@ -261,7 +261,7 @@ fn main() {
     for (name, _, x, y, _, _) in &lay.cells {
         println!("{name}\t{x}\t{y}");
     }
-    Application::new().run(move |cx: &mut App| {
+    dodai_showcase::application().run(move |cx: &mut App| {
         let mut sw = dodai_core::switcher();
         if let Ok(id) = std::env::var("DODAI_THEME") {
             sw.select(&id);
@@ -286,7 +286,7 @@ fn main() {
             },
             |_, cx| cx.new(|_| Grid),
         )
-        .expect("open window");
+        .detach();
         cx.activate(true);
     });
 }

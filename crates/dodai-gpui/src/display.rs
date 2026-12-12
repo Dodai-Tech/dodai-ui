@@ -527,7 +527,7 @@ impl RenderOnce for ScrollArea {
         let bounds = handle.bounds().size;
         let (view_h, view_w) = (f32::from(bounds.height), f32::from(bounds.width));
         let max = handle.max_offset();
-        let (max_y, max_x) = (f32::from(max.height), f32::from(max.width));
+        let (max_y, max_x) = (f32::from(max.y), f32::from(max.x));
         let off = handle.offset();
         let (off_y, off_x) = (-f32::from(off.y), -f32::from(off.x));
         if view_h <= 0.0 {

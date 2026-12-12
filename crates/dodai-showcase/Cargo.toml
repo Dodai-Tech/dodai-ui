@@ -28,3 +28,15 @@ gpui = { workspace = true, features = ["test-support"] }
 objc2            = { workspace = true }
 objc2-app-kit    = { workspace = true }
 objc2-foundation = { workspace = true }
+
+# The platform backend (window system, renderer) is its own crate per target since gpui 0.3. The
+# umbrella `gpui_platform` crate also pulls the web backend, whose `unicode-properties =0.1.3` pin
+# cannot share a workspace with egui, so each target names its backend.
+[target.'cfg(target_os = "macos")'.dependencies.gpui_platform_macos]
+version = "0.3"
+features = ["font-kit"]
+[target.'cfg(target_os = "linux")'.dependencies.gpui_platform_linux]
+version = "0.3"
+features = ["wayland", "x11"]
+[target.'cfg(target_os = "windows")'.dependencies.gpui_platform_windows]
+version = "0.3"

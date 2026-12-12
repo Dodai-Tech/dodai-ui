@@ -7,7 +7,7 @@ use dodai_core::motion::{fling_to, overscroll};
 use gpui::{
     div, px, AnyElement, App, CursorStyle, DispatchPhase, ElementId, Entity, InteractiveElement,
     IntoElement, MouseButton, MouseMoveEvent, MouseUpEvent, ParentElement, ScrollDelta,
-    ScrollWheelEvent, Styled, TouchPhase, Window,
+    ScrollEvent, Styled, TouchPhase, Window,
 };
 use std::rc::Rc;
 
@@ -400,7 +400,7 @@ impl Carousel {
         // Two fingers sideways drag the row like a hand and throw it when lifted; the
         // trackpad's own momentum afterwards is ignored (the throw coasts instead). A wheel
         // notch sideways turns one page. Up-and-down scrolling passes to the page.
-        let on_wheel = move |e: &ScrollWheelEvent, w: &mut Window, cx: &mut App| {
+        let on_wheel = move |e: &ScrollEvent, w: &mut Window, cx: &mut App| {
             if off {
                 return;
             }
@@ -495,7 +495,7 @@ impl Carousel {
                             grab.update(cx, |p, _| p.hand = Some(Hand::new(x, from, at, false)));
                             w.refresh();
                         })
-                        .on_scroll_wheel(on_wheel)
+                        .on_scroll(on_wheel)
                         .child(if widths.is_empty() {
                             div()
                                 .w(px(

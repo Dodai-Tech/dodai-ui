@@ -361,8 +361,8 @@ impl RenderOnce for List {
             gpui::InteractiveElement::track_focus(col, &focus),
             keys,
         );
-        gpui::InteractiveElement::on_mouse_down(col, gpui::MouseButton::Left, move |_, w, _| {
-            w.focus(&focus)
+        gpui::InteractiveElement::on_mouse_down(col, gpui::MouseButton::Left, move |_, w, cx| {
+            w.focus(&focus, cx)
         })
     }
 }

@@ -246,7 +246,7 @@ impl Menu {
         );
         col = gpui::InteractiveElement::on_mouse_down(col, gpui::MouseButton::Left, {
             let focus = focus.clone();
-            move |_, w, _| w.focus(&focus)
+            move |_, w, cx| w.focus(&focus, cx)
         });
         for (i, item) in self.items.iter().enumerate() {
             if item.separator {

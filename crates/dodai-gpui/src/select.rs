@@ -325,7 +325,7 @@ impl Select {
                     let focus = focus.clone();
                     let sel = self.selected;
                     move |_, w, cx| {
-                        w.focus(&focus);
+                        w.focus(&focus, cx);
                         st.update(cx, |s, cx| {
                             s.open = !s.open;
                             if s.open {

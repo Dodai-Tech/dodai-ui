@@ -226,7 +226,7 @@ impl CodeBlock {
                     (sel.clone(), selecting.clone(), focus.clone(), at.clone());
                 let line_text = text.to_string();
                 move |e, window, cx| {
-                    window.focus(&focus);
+                    window.focus(&focus, cx);
                     let here = (i, at(e.position));
                     // Double-click selects a word, triple-click the line.
                     let picked = match e.click_count {

@@ -51,7 +51,7 @@ impl<K: Copy + PartialEq> ScrollSpy<K> {
                 (*k, y)
             })
             .collect();
-        let max: Pixels = handle.max_offset().height;
+        let max: Pixels = handle.max_offset().y;
         let at_end = f32::from(max) > 1.0 && f32::from(-off) >= f32::from(max) - 1.0;
         pick(
             &tops,

@@ -6,7 +6,7 @@ use dodai_core::motion::{overscroll, Easing, Travel};
 use gpui::{
     div, px, AnyElement, App, DispatchPhase, ElementId, InteractiveElement, IntoElement,
     MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, ScrollDelta,
-    ScrollWheelEvent, Styled, TouchPhase, Window,
+    ScrollEvent, Styled, TouchPhase, Window,
 };
 use std::time::Duration;
 
@@ -249,7 +249,7 @@ impl SnapStack {
             crate::motion::next_frame(window);
         }
         let (wheel, wheel_select) = (roller.clone(), select.clone());
-        let on_wheel = move |e: &ScrollWheelEvent, w: &mut Window, cx: &mut App| {
+        let on_wheel = move |e: &ScrollEvent, w: &mut Window, cx: &mut App| {
             match e.delta {
                 // A notch turns one page; past either end it scrolls on.
                 ScrollDelta::Lines(d) => {
@@ -341,7 +341,7 @@ impl SnapStack {
             .id(self.id.clone())
             .relative()
             .h(px(h))
-            .on_scroll_wheel(on_wheel)
+            .on_scroll(on_wheel)
             .on_mouse_down(MouseButton::Left, on_down)
             .child(
                 div().h(px(h)).overflow_hidden().child(
