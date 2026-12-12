@@ -1,7 +1,8 @@
 name: Mirror to Codeberg
 
 # Codeberg is a read-only mirror of this repository: the default branch and the tags are
-# pushed there after every push to GitHub (fast-forward only). No CI, secrets or releases
+# pushed there after every push to GitHub (the branch fast-forward only; tags are forced,
+# so a tag moved on GitHub is moved on Codeberg too). No CI, secrets or releases
 # run on Codeberg.
 # Secret: CODEBERG_TOKEN, a Codeberg access token with write:repository. Without it the job
 # only prints a notice.
@@ -44,4 +45,4 @@ jobs:
           echo "::add-mask::$basic"
           git -c "http.extraheader=Authorization: Basic $basic" push \
             "https://codeberg.org/${GITHUB_REPOSITORY}.git" \
-            "refs/remotes/origin/${BRANCH}:refs/heads/${BRANCH}" --tags
+            "refs/remotes/origin/${BRANCH}:refs/heads/${BRANCH}" "+refs/tags/*:refs/tags/*"
