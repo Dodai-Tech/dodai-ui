@@ -2,12 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.7] - 2026-12-13
+### 🔧 Changes
+- gpui 0.3 (platform backend chosen per target), wgpu 31, compatible dependency updates
+
 ## [0.2.6] - 2026-12-12
 ### ✨ Features
 - tab position (top, bottom, start, end): `Look::tab_position`, `Tabs::position`, in gpui, bevy and topcoat
 - tab icon placement (top, bottom, start, end): `Look::tab_icon`, `Tabs::icon_placement`, in gpui, bevy and topcoat
 - `TabItem` (label, icon, disabled) replaces the parallel labels, icons and disabled lists on `Tabs` (breaking)
-**Full Changelog**: https://github.com/Dodai-Tech/dodai-ui/compare/v0.2.5...v0.2.6
 
 ## [0.2.5] - 2026-12-12
 ### ✨ Features
