@@ -887,7 +887,8 @@ fn tree_branch(cx: &Cx, it: &TreeItem, depth: usize) -> String {
     if it.children.is_empty() {
         return row;
     }
-    let kids: String = it.children
+    let kids: String = it
+        .children
         .iter()
         .map(|c| tree_branch(cx, c, depth + 1))
         .collect();
