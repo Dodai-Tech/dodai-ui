@@ -1539,6 +1539,16 @@ Content: `steps`, `current`.
 | --- | --- | --- | --- |
 | `max_laps` | property | integer | How many of the newest laps to list (default 5). |
 
+### TabItem
+
+Content: `label`.
+
+| property | kind | value | description |
+| --- | --- | --- | --- |
+| `icon_only` | property | icon | A tab with only an icon. |
+| `icon` | property | icon | An icon, placed by `icon_placement` (above the label unless set). |
+| `disabled` | property | flag | Can't be picked: dimmed, skipped by the arrow keys. |
+
 ### Table
 
 | property | kind | value | description |
@@ -2534,7 +2544,7 @@ Content: `points`.
 | `title` | property | text | Title above the chart. |
 | `format` | property | text | Custom number formatter for labels and tooltips. |
 
-## Components (129)
+## Components (130)
 
 | component | summary | toolkits |
 | --- | --- | --- |
@@ -2632,7 +2642,7 @@ Content: `points`.
 | Segmented | Exclusive option group in one bordered strip. Controlled. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Select | Dropdown list. Controlled: pass `selected` and update it in `on_select`. Keyboard (trigger focused): ↑/↓ move, Enter/Space open or choose, Esc close. | gpui, dioxus, bevy, topcoat, freya, leptos, yew |
 | SelectOption | One entry of a Select. | gpui, dioxus, bevy, topcoat, leptos, yew |
-| SelectionMarker |  | gpui, dioxus, bevy, topcoat, leptos, yew |
+| SelectionMarker | What the indicator looks like. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | SelectionTrack | The travelling indicator of one row of choices. Cheap to clone; keyed by its id. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Shimmer | Shimmer sweep painted by shaped over any shape. | gpui, dioxus, bevy, topcoat, leptos, yew |
 | SideSheet | Sheet attached to the left or right edge with a header and close button. | gpui, dioxus, bevy, topcoat, leptos, yew |
@@ -2645,6 +2655,7 @@ Content: `points`.
 | SplitPane | Two panes with a draggable divider (controlled ratio of the first pane). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Stepper | Multi-step progress: numbered nodes joined by lines. Done steps show ✓. | gpui, iced, dioxus, bevy, topcoat, leptos, yew |
 | Stopwatch | Chronometer: start/stop, lap, reset; shows the newest laps with splits. | gpui, dioxus, bevy, topcoat, leptos, yew |
+| TabItem | One tab: an optional label, an optional icon (stacked above the label, or alone) and whether it can be picked. | gpui, bevy, topcoat |
 | Table | Data table: header + rows, optional selected row. Cells are text. Column `i` gets flex weight `weights[i]` (default 1). | gpui, dioxus, bevy, topcoat, leptos, yew |
 | Tabs | Tab strip. Controlled: pass `selected` and update it in `on_select`. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui, xilem |
 | Tag | Small status badge. | gpui, iced, dioxus, bevy, topcoat, egui, slint, leptos, yew, tui, xilem |
@@ -2779,6 +2790,7 @@ Content: `points`.
 | SplitPane | `crates/dodai-gpui/src/layout.rs` |
 | Stepper | `crates/dodai-gpui/src/nav.rs` |
 | Stopwatch | `crates/dodai-gpui/src/time/stopwatch.rs` |
+| TabItem | `crates/dodai-gpui/src/tabs.rs` |
 | Table | `crates/dodai-gpui/src/data.rs` |
 | Tabs | `crates/dodai-gpui/src/tabs.rs` |
 | Tag | `crates/dodai-gpui/src/tag.rs` |

@@ -1308,7 +1308,7 @@
     },
     {
       "name": "SelectionMarker",
-      "doc": "",
+      "doc": "What the indicator looks like.",
       "behaviour": false,
       "toolkits": [
         "gpui",
@@ -1482,6 +1482,16 @@
         "topcoat",
         "leptos",
         "yew"
+      ]
+    },
+    {
+      "name": "TabItem",
+      "doc": "One tab: an optional label, an optional icon (stacked above the label, or alone) and whether it can be picked.",
+      "behaviour": false,
+      "toolkits": [
+        "gpui",
+        "bevy",
+        "topcoat"
       ]
     },
     {
