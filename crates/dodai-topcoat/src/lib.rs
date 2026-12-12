@@ -363,6 +363,12 @@ pub fn theme_vars(t: &Theme) -> String {
     // the others as a ruled strip with square-topped tabs (the gpui `Tabs` does the same).
     let seg = look.segmented_tabs;
     let r = t.shape.radius;
+    // The underline of the chosen tab: a tonal design's 3 px bar, else the border width.
+    let band = if look.tonal {
+        t.shape.border_width.max(3.0)
+    } else {
+        t.shape.border_width
+    };
     // gpui: a secondary tab only differs when the design's selected tab has no fill.
     let filled = t.tab(dodai_core::ItemState::SELECTED).background.is_some();
     for (k, val) in [
@@ -406,22 +412,44 @@ pub fn theme_vars(t: &Theme) -> String {
             },
         ),
         (
+            "tab-radius-bottom",
+            if seg {
+                format!("{r}px")
+            } else {
+                format!("0 0 {r}px {r}px")
+            },
+        ),
+        (
+            "tab-radius-start",
+            if seg {
+                format!("{r}px")
+            } else {
+                format!("{r}px 0 0 {r}px")
+            },
+        ),
+        (
+            "tab-radius-end",
+            if seg {
+                format!("{r}px")
+            } else {
+                format!("0 {r}px {r}px 0")
+            },
+        ),
+        (
             "tab-mb",
             if seg {
-                "0px"
+                "0px".to_string()
             } else {
-                "calc(var(--dodai-border-width) * -1)"
-            }
-            .to_string(),
+                format!("-{band}px")
+            },
         ),
         (
             "tab-bb",
             if seg {
-                "0px"
+                "0px".to_string()
             } else {
-                "var(--dodai-border-width)"
-            }
-            .to_string(),
+                format!("{band}px")
+            },
         ),
         (
             "tab-minh",
@@ -432,7 +460,7 @@ pub fn theme_vars(t: &Theme) -> String {
             },
         ),
         (
-            "tab-sec-bg",
+            "tab-on-bg",
             if filled {
                 "var(--dodai-primary)"
             } else {
@@ -441,7 +469,7 @@ pub fn theme_vars(t: &Theme) -> String {
             .to_string(),
         ),
         (
-            "tab-sec-fg",
+            "tab-on-fg",
             if filled {
                 "var(--dodai-on-primary)"
             } else {
@@ -460,6 +488,20 @@ pub fn theme_vars(t: &Theme) -> String {
         ),
     ] {
         v(k, val);
+    }
+    for (k, edge) in [
+        ("tab-sec-ul-bottom", "0 2px"),
+        ("tab-sec-ul-start", "-2px 0"),
+        ("tab-sec-ul-end", "2px 0"),
+    ] {
+        v(
+            k,
+            if filled {
+                "0 0 0 0 transparent".to_string()
+            } else {
+                format!("inset {edge} var(--dodai-primary)")
+            },
+        );
     }
     v(
         "label-case",
@@ -750,8 +792,10 @@ pub const TABS_SCRIPT: &str = "(function(){document.addEventListener('keydown',f
 var s=e.target.closest&&e.target.closest('.dodai-tabs');if(!s||e.target.closest('.dodai-tab__close'))return;\
 var t=[].slice.call(s.querySelectorAll('.dodai-tab:not(.dodai-tab--add)')),\
 on=function(i){return !t[i].classList.contains('dodai-tab--disabled')},\
-at=t.indexOf(e.target.closest('.dodai-tab')),rtl=getComputedStyle(s).direction==='rtl',k=e.key;\
-if(at<0)return;if(rtl&&(k==='ArrowLeft'||k==='ArrowRight'))k=k==='ArrowLeft'?'ArrowRight':'ArrowLeft';\
+at=t.indexOf(e.target.closest('.dodai-tab')),rtl=getComputedStyle(s).direction==='rtl',k=e.key,\
+p=s.getAttribute('data-position'),v=p==='start'||p==='end';\
+if(at<0)return;if(v)k=k==='ArrowDown'?'ArrowRight':k==='ArrowUp'?'ArrowLeft':k==='ArrowLeft'||k==='ArrowRight'?'':k;\
+else if(rtl&&(k==='ArrowLeft'||k==='ArrowRight'))k=k==='ArrowLeft'?'ArrowRight':'ArrowLeft';\
 var to=-1,i;if(k==='ArrowRight'){for(i=at+1;i<t.length;i++)if(on(i)){to=i;break}}\
 else if(k==='ArrowLeft'){for(i=at-1;i>=0;i--)if(on(i)){to=i;break}}\
 else if(k==='Home'){for(i=0;i<t.length;i++)if(on(i)){to=i;break}}\

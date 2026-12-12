@@ -565,6 +565,7 @@ pub struct Tabs {
     icons: Vec<dodai_icons::IconId>,
     secondary: bool,
     scrollable: bool,
+    position: Option<dodai_core::TabPosition>,
     animation: Option<dodai_core::motion::SelectionMotion>,
     motion: Option<dodai_core::motion::Motion>,
 }
@@ -581,6 +582,7 @@ impl Tabs {
             icons: Vec::new(),
             secondary: false,
             scrollable: false,
+            position: None,
             animation: None,
             motion: None,
         }
@@ -634,6 +636,15 @@ impl Tabs {
         self.scrollable = on;
         self
     }
+    /// Which side of its content the strip sits on: `Top`, `Bottom`, or `Start` / `End` for a
+    /// vertical rail (the left and right here: bevy does not mirror layouts). The indicator is
+    /// the edge facing the content, and the arrow keys follow the strip's direction. Unset, it is
+    /// the design's own (`Look::tab_position`).
+    #[must_use]
+    pub fn position(mut self, p: dodai_core::TabPosition) -> Self {
+        self.position = Some(p);
+        self
+    }
     /// How the selection changes between tabs: `Glitch` and `Lift` jump, the others fade.
     #[must_use]
     pub fn animation(mut self, a: dodai_core::motion::SelectionMotion) -> Self {
@@ -656,6 +667,7 @@ impl Tabs {
                 icons: self.icons,
                 secondary: self.secondary,
                 scrollable: self.scrollable,
+                position: self.position,
             },
             crate::pace::UiMotion(self.motion),
             crate::pace::UiAnimation(self.animation),

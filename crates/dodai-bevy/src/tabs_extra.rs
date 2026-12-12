@@ -16,6 +16,103 @@ pub struct UiTabsExtra {
     pub secondary: bool,
     /// Natural-width tabs in a strip that scrolls sideways.
     pub scrollable: bool,
+    /// Which side of its content the strip sits on; `None` is the design's own
+    /// (`Look::tab_position`).
+    pub position: Option<dodai_core::TabPosition>,
+}
+
+/// A tab, not a strip.
+type TabOnly = (With<UiTab>, Without<crate::widgets::UiTabs>);
+/// An indicator bar, not a tab or a strip.
+type BarOnly = (
+    With<crate::widgets::TabIndicator>,
+    Without<UiTab>,
+    Without<crate::widgets::UiTabs>,
+);
+
+/// Lays each strip out for its [`TabPosition`](dodai_core::TabPosition): `Start` and `End` stack
+/// the tabs top to bottom, and every tab's indicator moves to its edge facing the content. Bevy
+/// does not mirror layouts, so `Start` is the left.
+pub(crate) fn place_tabs(
+    theme: Res<crate::DodaiTheme>,
+    mut strips: Query<(&Children, Option<&UiTabsExtra>, &mut Node), With<crate::widgets::UiTabs>>,
+    mut tabs: Query<(&Children, &mut Node), TabOnly>,
+    mut bars: Query<&mut Node, BarOnly>,
+) {
+    use dodai_core::TabPosition as P;
+    fn set<T: PartialEq>(slot: &mut T, v: T) {
+        if *slot != v {
+            *slot = v;
+        }
+    }
+    for (kids, extra, mut strip) in &mut strips {
+        let at = extra
+            .and_then(|e| e.position)
+            .unwrap_or(theme.look().tab_position);
+        let vertical = at.is_vertical();
+        if vertical || strip.flex_direction == FlexDirection::Column {
+            set(
+                &mut strip.flex_direction,
+                if vertical {
+                    FlexDirection::Column
+                } else {
+                    FlexDirection::Row
+                },
+            );
+            set(
+                &mut strip.align_self,
+                if vertical {
+                    AlignSelf::FlexStart
+                } else {
+                    AlignSelf::Auto
+                },
+            );
+        }
+        for tab in kids.iter() {
+            let Ok((inner, mut node)) = tabs.get_mut(tab) else {
+                continue;
+            };
+            if vertical || node.justify_content == JustifyContent::FlexStart {
+                set(
+                    &mut node.justify_content,
+                    if vertical {
+                        JustifyContent::FlexStart
+                    } else {
+                        JustifyContent::Center
+                    },
+                );
+            }
+            for bar in inner.iter() {
+                let Ok(mut b) = bars.get_mut(bar) else {
+                    continue;
+                };
+                let (zero, thick, auto) = (Val::Px(0.0), Val::Px(2.0), Val::Auto);
+                // left, right, top, bottom, width, height
+                let want = match at.indicator_edge() {
+                    P::Bottom => (zero, zero, auto, zero, auto, thick),
+                    P::Top => (zero, zero, zero, auto, auto, thick),
+                    P::Start => (zero, auto, zero, zero, thick, auto),
+                    P::End => (auto, zero, zero, zero, thick, auto),
+                };
+                set(&mut b.left, want.0);
+                set(&mut b.right, want.1);
+                set(&mut b.top, want.2);
+                set(&mut b.bottom, want.3);
+                set(&mut b.width, want.4);
+                set(&mut b.height, want.5);
+            }
+        }
+    }
+}
+
+/// Registers the tab systems that are not in the main set (which is at its size limit).
+pub(crate) fn add(app: &mut App) {
+    app.add_systems(
+        Update,
+        place_tabs
+            .after(apply_tab_extras)
+            .in_set(crate::plugin::DodaiSet),
+    );
 }
 
 /// Applies a strip's [`UiTabsExtra`] to its tabs.
@@ -70,7 +167,7 @@ mod tests {
     use crate::testing::component_app;
 
     fn strip(app: &mut App, tabs: Tabs) -> (Entity, Vec<Entity>) {
-        app.add_systems(Update, apply_tab_extras);
+        app.add_systems(Update, (apply_tab_extras, place_tabs).chain());
         let id = app.world_mut().spawn(tabs.bundle()).id();
         app.update();
         app.update();
@@ -139,5 +236,75 @@ mod tests {
             app.world().get::<Node>(tabs[0]).unwrap().flex_direction,
             FlexDirection::Column
         );
+    }
+
+    fn indicator(app: &App, tab: Entity) -> Node {
+        let kids = app.world().get::<Children>(tab).unwrap();
+        kids.iter()
+            .find(|k| {
+                app.world()
+                    .get::<crate::widgets::TabIndicator>(*k)
+                    .is_some()
+            })
+            .and_then(|k| app.world().get::<Node>(k).cloned())
+            .expect("a tab has an indicator")
+    }
+
+    #[test]
+    fn a_top_strip_is_a_row_with_the_indicator_under_each_tab() {
+        let mut app = component_app();
+        let (id, tabs) = strip(
+            &mut app,
+            Tabs::new(["A", "B"]).position(dodai_core::TabPosition::Top),
+        );
+        assert_eq!(
+            app.world().get::<Node>(id).unwrap().flex_direction,
+            FlexDirection::Row
+        );
+        let n = indicator(&app, tabs[0]);
+        assert_eq!(
+            (n.bottom, n.top, n.height),
+            (Val::Px(0.0), Val::Auto, Val::Px(2.0))
+        );
+    }
+
+    #[test]
+    fn a_bottom_strip_puts_the_indicator_on_top() {
+        let mut app = component_app();
+        let (_, tabs) = strip(
+            &mut app,
+            Tabs::new(["A"]).position(dodai_core::TabPosition::Bottom),
+        );
+        let n = indicator(&app, tabs[0]);
+        assert_eq!((n.top, n.bottom), (Val::Px(0.0), Val::Auto));
+    }
+
+    #[test]
+    fn a_start_strip_is_a_column_with_the_indicator_on_the_inner_side() {
+        let mut app = component_app();
+        let (id, tabs) = strip(
+            &mut app,
+            Tabs::new(["A", "B"]).position(dodai_core::TabPosition::Start),
+        );
+        assert_eq!(
+            app.world().get::<Node>(id).unwrap().flex_direction,
+            FlexDirection::Column
+        );
+        let n = indicator(&app, tabs[1]);
+        assert_eq!(
+            (n.right, n.left, n.width, n.height),
+            (Val::Px(0.0), Val::Auto, Val::Px(2.0), Val::Auto)
+        );
+    }
+
+    #[test]
+    fn an_end_strip_puts_the_indicator_on_its_left() {
+        let mut app = component_app();
+        let (_, tabs) = strip(
+            &mut app,
+            Tabs::new(["A"]).position(dodai_core::TabPosition::End),
+        );
+        let n = indicator(&app, tabs[0]);
+        assert_eq!((n.left, n.right), (Val::Px(0.0), Val::Auto));
     }
 }

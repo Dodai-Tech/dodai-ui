@@ -1423,11 +1423,13 @@ Content: `label`.
 | --- | --- | --- | --- |
 | `fill` | property | Shape, ShapeStyle | A filled shape behind the chosen item (a pill, a block). |
 | `underline` | property | colour | The design's underline band at the foot of the chosen item. |
+| `edge` | event | — | An underline on this edge of the item instead of its foot (`Top`, `Start`, `End`): the side of a vertical strip of tabs, or the head of one below its content. Physical: `Start` is the left. |
 
 ### SelectionTrack
 
 | property | kind | value | description |
 | --- | --- | --- | --- |
+| `vertical` | property | flag | The row runs top to bottom: the marker travels along y (a rail of tabs). |
 | `container` | property | flag | Goes in the row (it must be `relative`): records where the row sits. |
 | `item` | property | integer | Goes in item `i` (it must be `relative`): records where the item sits. |
 
@@ -1559,6 +1561,7 @@ Content: `steps`, `current`.
 | `scrollable` | property | flag | Scrollable tabs: keep every tab at its natural width and scroll the strip sideways when it overflows (instead of squeezing the labels). |
 | `icons` | property | list of icon | One icon per tab, stacked above the label (icon-only when there are no labels). |
 | `secondary` | property | flag | Secondary tabs: an on-surface label and a full-width underline, for sub-navigation. |
+| `position` | property | TabPosition | Which side of its content the strip sits on: `Top`, `Bottom`, or `Start` / `End` for a vertical rail. The active indicator is the edge facing the content; the arrow keys follow the strip's direction. `None` (the default) is the design's own (`tab_position`). Vertical strips do not scroll. |
 | `labels` | property | list of text | Tab labels in order. |
 | `selected` | property | integer | Index of the active tab. |
 | `select` | event | integer | Called with the clicked tab index. |

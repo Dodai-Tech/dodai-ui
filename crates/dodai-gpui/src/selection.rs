@@ -11,14 +11,20 @@
 
 use crate::hsla;
 use crate::motion::{Glitch, Motion, SelectionMotion};
-use crate::paint::{bottom_band_slide, shaped_id, ShapeStyle};
-use dodai_core::{Shape, Theme};
+use crate::paint::{edge_band_slide, shaped_id, ShapeStyle};
+use dodai_core::{Shape, TabPosition, Theme};
 use gpui::{div, px, AnyElement, App, ElementId, Hsla, IntoElement, ParentElement, Styled, Window};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// What the indicator looks like.
-pub struct SelectionMarker(Look);
+pub struct SelectionMarker {
+    look: Look,
+    /// The edge an underline sits on (the foot of the item by default).
+    edge: TabPosition,
+    /// The row runs top to bottom, so the marker travels along y.
+    vertical: bool,
+}
 
 enum Look {
     Fill(Box<(Shape, ShapeStyle)>),
@@ -28,14 +34,29 @@ enum Look {
 impl SelectionMarker {
     /// A filled shape behind the chosen item (a pill, a block).
     pub fn fill(shape: Shape, style: ShapeStyle) -> Self {
-        Self(Look::Fill(Box::new((shape, style))))
+        Self::of(Look::Fill(Box::new((shape, style))))
     }
     /// The design's underline band at the foot of the chosen item.
     pub fn underline(colour: Hsla) -> Self {
-        Self(Look::Underline(colour))
+        Self::of(Look::Underline(colour))
+    }
+    fn of(look: Look) -> Self {
+        Self {
+            look,
+            edge: TabPosition::Bottom,
+            vertical: false,
+        }
+    }
+    /// An underline on this edge of the item instead of its foot (`Top`, `Start`, `End`): the
+    /// side of a vertical strip of tabs, or the head of one below its content. Physical:
+    /// `Start` is the left.
+    #[must_use]
+    pub fn on_edge(mut self, edge: TabPosition) -> Self {
+        self.edge = edge;
+        self
     }
     fn colour(&self, t: &Theme) -> Hsla {
-        match &self.0 {
+        match &self.look {
             Look::Fill(f) => f.1.fill.unwrap_or_else(|| hsla(t.palette.primary)),
             Look::Underline(c) => *c,
         }
@@ -56,6 +77,7 @@ struct Layout {
 pub struct SelectionTrack {
     id: ElementId,
     layout: Rc<Layout>,
+    vertical: bool,
 }
 
 impl SelectionTrack {
@@ -68,7 +90,18 @@ impl SelectionTrack {
             })
             .read(cx)
             .clone();
-        Self { id, layout }
+        Self {
+            id,
+            layout,
+            vertical: false,
+        }
+    }
+
+    /// The row runs top to bottom: the marker travels along y (a rail of tabs).
+    #[must_use]
+    pub fn vertical(mut self, on: bool) -> Self {
+        self.vertical = on;
+        self
     }
 
     /// Goes in the row (it must be `relative`): records where the row sits.
@@ -135,23 +168,41 @@ impl SelectionTrack {
         active: usize,
         kind: SelectionMotion,
         motion: Motion,
-        marker: SelectionMarker,
+        mut marker: SelectionMarker,
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
         let t = crate::theme_of(cx);
+        marker.vertical = self.vertical;
         let from = self.left(active);
-        let Some([x, y, w, h]) = self.rect(active) else {
+        let Some([rx, ry, rw, rh]) = self.rect(active) else {
             crate::motion::next_frame(window);
             return div().into_any_element();
+        };
+        // Along the row (`x`, `w`) and across it (`y`, `h`).
+        let ((x, w), (y, h)) = if self.vertical {
+            ((ry, rh), (rx, rw))
+        } else {
+            ((rx, rw), (ry, rh))
         };
         let colour = marker.colour(&t);
         let key = |tag: &'static str| ElementId::from((self.id.clone(), tag));
         let body = match kind {
+            // The colour-split slices jitter sideways: in a vertical row the marker just moves.
+            SelectionMotion::Glitch if self.vertical => {
+                let at = crate::motion::stretch(window, cx, key("span"), (x, w), motion);
+                draw(&t, &self.id, &marker, at, colour, "marker")
+            }
             SelectionMotion::Glitch => {
                 // Twice the design's duration: long enough to read as a glitch.
                 let clip = || Glitch::clip(&motion.speed(0.5));
-                let old = self.rect(from).map(|r| (r[0], r[2]));
+                let old = self.rect(from).map(|r| {
+                    if self.vertical {
+                        (r[1], r[3])
+                    } else {
+                        (r[0], r[2])
+                    }
+                });
                 match crate::motion::play_on_change(window, cx, key("glitch"), active, clip) {
                     Some(g) => glitch(&t, &self.id, &marker, g, (x, w), old, colour),
                     None => draw(&t, &self.id, &marker, (x, w), colour, "marker"),
@@ -168,15 +219,15 @@ impl SelectionTrack {
             }
             SelectionMotion::Lift => draw(&t, &self.id, &marker, (x, w), colour, "marker"),
         };
-        // The marker's band: the chosen item's height, the row's width.
-        div()
-            .absolute()
-            .left_0()
-            .w_full()
-            .top(px(y))
-            .h(px(h))
-            .child(body)
-            .into_any_element()
+        // The marker's band: the chosen item's height and the row's width (its width and the
+        // row's height in a vertical row).
+        let band = div().absolute().child(body);
+        if self.vertical {
+            band.top_0().h_full().left(px(y)).w(px(h))
+        } else {
+            band.left_0().w_full().top(px(y)).h(px(h))
+        }
+        .into_any_element()
     }
 }
 
@@ -199,29 +250,52 @@ fn draw(
     colour: Hsla,
     tag: &'static str,
 ) -> AnyElement {
-    match &marker.0 {
+    match &marker.look {
         Look::Fill(f) => {
             let mut st = f.1;
             st.fill = Some(colour);
-            shaped_id((id.clone(), tag), &f.0, st)
-                .absolute()
-                .top_0()
-                .left(px(x))
-                .w(px(w))
-                .h_full()
-                .into_any_element()
+            let el = shaped_id((id.clone(), tag), &f.0, st).absolute();
+            if marker.vertical {
+                el.left_0().top(px(x)).h(px(w)).w_full()
+            } else {
+                el.top_0().left(px(x)).w(px(w)).h_full()
+            }
+            .into_any_element()
         }
-        Look::Underline(_) if t.look().tonal => div()
-            .absolute()
-            .left(px(x))
-            .bottom_0()
-            .w(px(w))
-            .h(px(underline_band(t)))
-            .rounded_t(px(underline_band(t)))
-            .bg(colour)
-            .into_any_element(),
+        Look::Underline(_) if t.look().tonal => {
+            let band = underline_band(t);
+            let el = div().absolute().bg(colour);
+            match marker.edge {
+                TabPosition::Bottom => el
+                    .left(px(x))
+                    .bottom_0()
+                    .w(px(w))
+                    .h(px(band))
+                    .rounded_t(px(band)),
+                TabPosition::Top => el
+                    .left(px(x))
+                    .top_0()
+                    .w(px(w))
+                    .h(px(band))
+                    .rounded_b(px(band)),
+                TabPosition::Start => el
+                    .top(px(x))
+                    .left_0()
+                    .h(px(w))
+                    .w(px(band))
+                    .rounded_r(px(band)),
+                TabPosition::End => el
+                    .top(px(x))
+                    .right_0()
+                    .h(px(w))
+                    .w(px(band))
+                    .rounded_l(px(band)),
+            }
+            .into_any_element()
+        }
         Look::Underline(_) => {
-            bottom_band_slide(&t.shape, underline_band(t), colour, x, w).into_any_element()
+            edge_band_slide(&t.shape, underline_band(t), colour, (x, w), marker.edge)
+                .into_any_element()
         }
     }
 }
@@ -258,7 +332,7 @@ fn glitch(
     if let (Some(o), true) = (old, g.trace() > 0.0) {
         layer = layer.child(draw(t, id, marker, o, colour.opacity(g.trace()), "trace"));
     }
-    let Look::Fill(f) = &marker.0 else {
+    let Look::Fill(f) = &marker.look else {
         let at = (x + g.slice_dx(0, AMP), w);
         return layer
             .child(draw(t, id, marker, at, colour, "marker"))

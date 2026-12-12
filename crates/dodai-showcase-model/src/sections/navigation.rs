@@ -9,7 +9,7 @@ use crate::node::{Bind, Node};
 
 const CAT: &str = "Navigation";
 
-pub(crate) const SECTIONS: [Section; 13] = [
+pub(crate) const SECTIONS: [Section; 14] = [
     Section::new(
         CAT,
         "Popover · Hover card · Context menu · Dropdown menu",
@@ -18,6 +18,7 @@ pub(crate) const SECTIONS: [Section; 13] = [
     .heading("Popover · Hover card · Context menu · Dropdown"),
     Section::new(CAT, "Menu · Sub-menu", menu),
     Section::new(CAT, "Tabs", tabs),
+    Section::new(CAT, "Tabs · Position", tab_positions),
     Section::new(CAT, "Tree", tree_section),
     Section::new(CAT, "Axis gizmo", gizmo),
     Section::new(CAT, "Collapsible sidebar", sidebar),
@@ -61,6 +62,21 @@ fn tabs(c: &Ctx) -> Node {
             choice("tab", &["Home", "Saved", "Search"], at % 3).icons(&[Home, Heart, Search]),
         ),
         muted(format!("active tab: {at}")),
+    ])
+}
+
+fn tab_positions(c: &Ctx) -> Node {
+    use dodai_core::TabPosition as P;
+    let three = ["Overview", "Activity", "Billing"];
+    let at = c.values.index_of("tab-position", 0);
+    let strip = |p: P| Node::Tabs(choice("tab-position", &three, at).position(p));
+    let body = |p: P| muted(format!("{} · content", p.name()));
+    col(vec![
+        muted("Top, bottom, start and end: the indicator is the edge facing the content"),
+        col(vec![strip(P::Top), body(P::Top)]),
+        col(vec![body(P::Bottom), strip(P::Bottom)]),
+        row(vec![strip(P::Start), body(P::Start)]),
+        row(vec![body(P::End), strip(P::End)]),
     ])
 }
 

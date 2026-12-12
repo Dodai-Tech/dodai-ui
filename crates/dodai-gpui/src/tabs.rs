@@ -2,7 +2,7 @@
 
 use crate::interact::{track, use_interact};
 use crate::motion::{Motion, MotionExt, SelectionMotion};
-use crate::paint::{bottom_band_canvas, shaped_id, ShapeStyle};
+use crate::paint::{edge_band_canvas, shaped_id, ShapeStyle};
 use crate::selection::{SelectionMarker, SelectionTrack};
 use crate::text::{first_family, format_label};
 use crate::{hsla, theme_of};
@@ -42,6 +42,7 @@ pub struct Tabs {
     corners: Option<dodai_core::Corners>,
     icons: Vec<crate::icons::IconName>,
     secondary: bool,
+    position: Option<dodai_core::TabPosition>,
     scrollable: bool,
     animation: Option<SelectionMotion>,
     motion: Option<Motion>,
@@ -67,6 +68,7 @@ impl Tabs {
             on_select: None,
             icons: Vec::new(),
             secondary: false,
+            position: None,
             scrollable: false,
             animation: None,
             motion: None,
@@ -117,6 +119,14 @@ impl Tabs {
     /// Secondary tabs: an on-surface label and a full-width underline, for sub-navigation.
     pub fn secondary(mut self, on: bool) -> Self {
         self.secondary = on;
+        self
+    }
+    /// Which side of its content the strip sits on: `Top`, `Bottom`, or `Start` / `End` for a
+    /// vertical rail. The active indicator is the edge facing the content; the arrow keys follow
+    /// the strip's direction. `None` (the default) is the design's own
+    /// ([`Look::tab_position`](dodai_core::Look::tab_position)). Vertical strips do not scroll.
+    pub fn position(mut self, p: impl Into<Option<dodai_core::TabPosition>>) -> Self {
+        self.position = p.into();
         self
     }
     /// Tab labels in order.
@@ -273,7 +283,12 @@ impl Tabs {
             );
         }
         if let Some(c) = indicator {
-            tab = tab.child(bottom_band_canvas(&t.shape, t.shape.border_width, c));
+            tab = tab.child(edge_band_canvas(
+                &t.shape,
+                t.shape.border_width,
+                c,
+                self.position_of(t).indicator_edge(),
+            ));
         }
         if let Some(m) = measure {
             // Report where this tab sits so the shared indicator can travel to it.
@@ -293,9 +308,15 @@ impl Tabs {
         }
         if self.animation_of(t) == SelectionMotion::Lift {
             // Nothing slides: the chosen tab rises off the page and the old one drops back.
-            tab = tab
-                .relative()
-                .top(px(-(t.shape.border_width * 2.0).max(2.0) * p));
+            use dodai_core::TabPosition as P;
+            let d = (t.shape.border_width * 2.0).max(2.0) * p;
+            tab = tab.relative();
+            tab = match self.position_of(t) {
+                P::Top => tab.top(px(-d)),
+                P::Bottom => tab.top(px(d)),
+                P::Start => tab.left(px(d)),
+                P::End => tab.left(px(-d)),
+            };
         }
         tab
     }
@@ -407,6 +428,8 @@ impl Tabs {
         let t = theme_of(cx);
         let t = crate::apply_corners(t, self.corners);
         let strip = t.look().segmented_tabs;
+        let position = self.position_of(&t);
+        let vertical = position.is_vertical();
         // Arrow keys, Home and End move the selection once the strip has focus.
         let focus = window
             .use_keyed_state((self.id.clone(), "focus"), cx, |_, cx| {
@@ -422,7 +445,11 @@ impl Tabs {
                 let at = current.read(cx).1;
                 let to = crate::roving::next(
                     e.keystroke.key.as_str(),
-                    crate::roving::Axis::Horizontal,
+                    if vertical {
+                        crate::roving::Axis::Vertical
+                    } else {
+                        crate::roving::Axis::Horizontal
+                    },
                     at,
                     n,
                     |i| !disabled.contains(&i),
@@ -433,6 +460,7 @@ impl Tabs {
             }
         };
         let row = div().relative().flex().gap(px(t.spacing.xs));
+        let row = if vertical { row.flex_col() } else { row };
         let mut row = gpui::InteractiveElement::on_key_down(
             gpui::InteractiveElement::track_focus(row, &focus),
             keys,
@@ -447,9 +475,9 @@ impl Tabs {
         let kind = self.animation_of(&t);
         let travels = kind != SelectionMotion::Lift;
         let track = (travels && (pill || (!tokens.outline && tokens.indicator.is_some())))
-            .then(|| SelectionTrack::new(self.id.clone(), window, cx));
+            .then(|| SelectionTrack::new(self.id.clone(), window, cx).vertical(vertical));
         // Scrollable strips pan with the pointer too: a swipe or drag moves them sideways.
-        let scroll = self.scrollable.then(|| {
+        let scroll = (self.scrollable && !vertical).then(|| {
             window.use_keyed_state((self.id.clone(), "scroll"), cx, |_, _| ScrollState {
                 handle: gpui::ScrollHandle::new(),
                 seen: usize::MAX,
@@ -500,7 +528,7 @@ impl Tabs {
         }
         if let (false, Some(track)) = (pill, &track) {
             let colour = tab_style(&t, true, false).2.unwrap_or_default();
-            let marker = SelectionMarker::underline(colour);
+            let marker = SelectionMarker::underline(colour).on_edge(position.indicator_edge());
             row = row.child(track.indicator(self.active, kind, motion, marker, window, cx));
         }
         let inner = match scroll {
@@ -545,6 +573,12 @@ struct ScrollState {
 crate::entry_render!(Tabs);
 
 impl Tabs {
+    /// Where the strip sits, with `Start` / `End` made physical for the layout direction.
+    fn position_of(&self, t: &Theme) -> dodai_core::TabPosition {
+        self.position
+            .unwrap_or(t.look().tab_position)
+            .physical(crate::is_rtl())
+    }
     fn animation_of(&self, t: &Theme) -> SelectionMotion {
         self.animation.unwrap_or(t.look().selection)
     }

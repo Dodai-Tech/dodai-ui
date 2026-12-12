@@ -449,15 +449,19 @@ pub fn view(node: &Node, r: &R) -> String {
             o.push_str("</div>");
             o
         }
-        Node::Tabs(ch) => html::tabs(
-            &r.cx,
-            &ch.labels,
-            vals.index(&ch.bind),
-            ch.secondary,
-            &ch.disabled,
-            &ch.icons,
-            &|i| click(&wire::index(&ch.bind.key, i)),
-        ),
+        Node::Tabs(ch) => {
+            let key = ch.bind.key.clone();
+            let mut tabs = dodai_topcoat::components::Tabs::new(ch.labels.iter().cloned())
+                .selected(vals.index(&ch.bind))
+                .disabled(ch.disabled.iter().copied())
+                .icons(ch.icons.iter().copied())
+                .position(ch.position)
+                .on_select(move |i| click(&wire::index(&key, i)));
+            if ch.secondary {
+                tabs = tabs.secondary();
+            }
+            dodai_topcoat::components::Render::html(&tabs, &r.cx)
+        }
         Node::Tag { label, tone, solid } => html::tag(*tone, !*solid, label),
         Node::Chip(ch) => {
             let on = vals.flag(&ch.bind);

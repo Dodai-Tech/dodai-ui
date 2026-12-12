@@ -115,6 +115,8 @@ pub struct Look {
     /// Tabs sit in a bordered strip with a filled pill on the active one (like a segmented
     /// control) instead of an underline.
     pub segmented_tabs: bool,
+    /// Where a strip of tabs sits relative to its content unless the control says otherwise.
+    pub tab_position: crate::TabPosition,
     /// How the selection moves between tabs and segments.
     pub selection: crate::motion::SelectionMotion,
     /// The shape of the spinner.

@@ -166,7 +166,7 @@ pub(crate) fn tab_input(
 /// End pick the next enabled tab by the shared rule of `dodai-core`, like a click on it.
 pub(crate) fn tab_keys(
     mut keys: MessageReader<KeyboardInput>,
-    rows: Query<&Children, With<UiTabs>>,
+    rows: Query<(&Children, &Node), With<UiTabs>>,
     pointers: Query<&ControlPointer>,
     mut tabs: Query<(&mut UiTab, Has<TabDisabled>, Has<TabAdd>)>,
     mut out: MessageWriter<ControlEvent>,
@@ -178,11 +178,13 @@ pub(crate) fn tab_keys(
         let name = match k.logical_key {
             Key::ArrowLeft => "left",
             Key::ArrowRight => "right",
+            Key::ArrowUp => "up",
+            Key::ArrowDown => "down",
             Key::Home => "home",
             Key::End => "end",
             _ => continue,
         };
-        for children in &rows {
+        for (children, node) in &rows {
             if !children
                 .iter()
                 .any(|c| pointers.get(c).is_ok_and(|p| *p != ControlPointer::None))
@@ -201,7 +203,11 @@ pub(crate) fn tab_keys(
             };
             let to = dodai_core::roving::next(
                 name,
-                dodai_core::roving::Axis::Horizontal,
+                if node.flex_direction == FlexDirection::Column {
+                    dodai_core::roving::Axis::Vertical
+                } else {
+                    dodai_core::roving::Axis::Horizontal
+                },
                 at,
                 items.len(),
                 |i| !items[i].2,

@@ -187,6 +187,71 @@ pub struct TabTokens {
     pub outline: bool,
 }
 
+/// Which side of its content a strip of tabs sits on.
+///
+/// `Start` and `End` are logical: the left and right in a left-to-right layout, swapped in a
+/// right-to-left one. The strip runs along the side it sits on, so `Start` and `End` give a
+/// vertical strip (a rail of tabs); `Top` and `Bottom` give the usual horizontal one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum TabPosition {
+    /// Above the content (the default): the indicator is the strip's lower edge.
+    #[default]
+    Top,
+    /// Below the content: the indicator is the strip's upper edge.
+    Bottom,
+    /// Before the content (left in left-to-right): a vertical strip, the indicator on its
+    /// inner (content-facing) edge.
+    Start,
+    /// After the content (right in left-to-right): a vertical strip, the indicator on its inner
+    /// edge.
+    End,
+}
+
+impl TabPosition {
+    /// Every position, in a fixed order.
+    pub const ALL: [TabPosition; 4] = [Self::Top, Self::Bottom, Self::Start, Self::End];
+
+    /// The strip runs top to bottom.
+    #[must_use]
+    pub fn is_vertical(self) -> bool {
+        matches!(self, Self::Start | Self::End)
+    }
+
+    /// The edge of a tab that carries the active indicator: the one facing the content, which
+    /// is the side opposite the position.
+    #[must_use]
+    pub fn indicator_edge(self) -> Self {
+        match self {
+            Self::Top => Self::Bottom,
+            Self::Bottom => Self::Top,
+            Self::Start => Self::End,
+            Self::End => Self::Start,
+        }
+    }
+
+    /// The same position with `Start` and `End` swapped when `rtl` (physical left/right in a
+    /// right-to-left layout).
+    #[must_use]
+    pub fn physical(self, rtl: bool) -> Self {
+        match (self, rtl) {
+            (Self::Start, true) => Self::End,
+            (Self::End, true) => Self::Start,
+            _ => self,
+        }
+    }
+
+    /// Lower-case name, as used in token and class names.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Top => "top",
+            Self::Bottom => "bottom",
+            Self::Start => "start",
+            Self::End => "end",
+        }
+    }
+}
+
 /// Toggle / checkbox / radio tokens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ToggleTokens {
@@ -1191,5 +1256,37 @@ impl Theme {
             placeholder: p.text_disabled,
             selection: p.selection,
         }
+    }
+}
+
+#[cfg(test)]
+mod tab_position_tests {
+    use super::TabPosition;
+
+    #[test]
+    fn the_indicator_faces_the_content() {
+        assert_eq!(TabPosition::Top.indicator_edge(), TabPosition::Bottom);
+        assert_eq!(TabPosition::Bottom.indicator_edge(), TabPosition::Top);
+        assert_eq!(TabPosition::Start.indicator_edge(), TabPosition::End);
+        assert_eq!(TabPosition::End.indicator_edge(), TabPosition::Start);
+    }
+
+    #[test]
+    fn only_the_sides_are_vertical() {
+        let v: Vec<_> = TabPosition::ALL.iter().map(|p| p.is_vertical()).collect();
+        assert_eq!(v, [false, false, true, true]);
+    }
+
+    #[test]
+    fn right_to_left_swaps_start_and_end_only() {
+        assert_eq!(TabPosition::Start.physical(true), TabPosition::End);
+        assert_eq!(TabPosition::End.physical(true), TabPosition::Start);
+        assert_eq!(TabPosition::Top.physical(true), TabPosition::Top);
+        assert_eq!(TabPosition::Start.physical(false), TabPosition::Start);
+    }
+
+    #[test]
+    fn the_default_is_the_top() {
+        assert_eq!(TabPosition::default(), TabPosition::Top);
     }
 }

@@ -127,9 +127,23 @@ code,pre,.dodai-mono{font-family:var(--dodai-font-mono)}
 .dodai-tab{padding:var(--dodai-space-sm) var(--dodai-space-md);color:var(--dodai-text-muted);font-family:var(--dodai-font-display);text-transform:var(--dodai-label-case);letter-spacing:var(--dodai-tracking);text-decoration:none;
   min-height:var(--dodai-tab-minh,0);display:inline-flex;align-items:center;border-bottom:var(--dodai-tab-bb,var(--dodai-border-width)) solid transparent;margin-bottom:var(--dodai-tab-mb,calc(var(--dodai-border-width) * -1));border-radius:var(--dodai-tab-radius,var(--dodai-radius) var(--dodai-radius) 0 0);clip-path:var(--dodai-clip-sm);transition:background var(--dodai-motion),color var(--dodai-motion)}
 .dodai-tab:hover{background:var(--dodai-surface-raised);color:var(--dodai-text);text-decoration:none}
-.dodai-tab--active,.dodai-tab[aria-current=page],.dodai-tab--active:hover{background:var(--dodai-primary);color:var(--dodai-on-primary);border-bottom-color:var(--dodai-primary)}
-.dodai-tabs--secondary .dodai-tab--active,.dodai-tabs--secondary .dodai-tab--active:hover{background:var(--dodai-tab-sec-bg,none);color:var(--dodai-tab-sec-fg,var(--dodai-primary));box-shadow:var(--dodai-tab-sec-ul,inset 0 -2px var(--dodai-primary))}
+.dodai-tab--active,.dodai-tab[aria-current=page],.dodai-tab--active:hover{background:var(--dodai-tab-on-bg,var(--dodai-primary));color:var(--dodai-tab-on-fg,var(--dodai-on-primary));border-bottom-color:var(--dodai-primary)}
+.dodai-tabs--secondary .dodai-tab--active,.dodai-tabs--secondary .dodai-tab--active:hover{background:var(--dodai-tab-on-bg,none);color:var(--dodai-tab-on-fg,var(--dodai-primary));box-shadow:var(--dodai-tab-sec-ul,inset 0 -2px var(--dodai-primary))}
 .dodai-tab--disabled{opacity:.45;pointer-events:none}
+/* Position: the indicator is the tab's edge facing the content. */
+.dodai-tabs[data-position=bottom] .dodai-tab{border-bottom:0;margin-bottom:0;border-top:var(--dodai-tab-bb,var(--dodai-border-width)) solid transparent;margin-top:var(--dodai-tab-mb,calc(var(--dodai-border-width) * -1));border-radius:var(--dodai-tab-radius-bottom)}
+.dodai-tabs[data-position=bottom] .dodai-tab--active,.dodai-tabs[data-position=bottom] .dodai-tab--active:hover{border-bottom-color:transparent;border-top-color:var(--dodai-primary)}
+.dodai-tabs[data-position=bottom].dodai-tabs--secondary .dodai-tab--active{box-shadow:var(--dodai-tab-sec-ul-bottom,inset 0 2px var(--dodai-primary))}
+.dodai-tabs[data-position=start],.dodai-tabs[data-position=end]{flex-direction:column;width:fit-content;max-width:100%;overflow-x:visible}
+.dodai-tabs[data-position=start] .dodai-tab,.dodai-tabs[data-position=end] .dodai-tab{border-bottom:0;margin-bottom:0}
+.dodai-tabs[data-position=start] .dodai-tab{border-inline-end:var(--dodai-tab-bb,var(--dodai-border-width)) solid transparent;margin-inline-end:var(--dodai-tab-mb,calc(var(--dodai-border-width) * -1));border-radius:var(--dodai-tab-radius-start)}
+.dodai-tabs[data-position=end] .dodai-tab{border-inline-start:var(--dodai-tab-bb,var(--dodai-border-width)) solid transparent;margin-inline-start:var(--dodai-tab-mb,calc(var(--dodai-border-width) * -1));border-radius:var(--dodai-tab-radius-end)}
+.dodai-tabs[data-position=start] .dodai-tab--active,.dodai-tabs[data-position=start] .dodai-tab--active:hover{border-inline-end-color:var(--dodai-primary)}
+.dodai-tabs[data-position=end] .dodai-tab--active,.dodai-tabs[data-position=end] .dodai-tab--active:hover{border-inline-start-color:var(--dodai-primary)}
+.dodai-tabs[data-position=start].dodai-tabs--secondary .dodai-tab--active{box-shadow:var(--dodai-tab-sec-ul-start,inset -2px 0 var(--dodai-primary))}
+.dodai-tabs[data-position=end].dodai-tabs--secondary .dodai-tab--active{box-shadow:var(--dodai-tab-sec-ul-end,inset 2px 0 var(--dodai-primary))}
+.dodai-tabs[data-position=start].dodai-tabs--secondary:dir(rtl) .dodai-tab--active{box-shadow:var(--dodai-tab-sec-ul-end)}
+.dodai-tabs[data-position=end].dodai-tabs--secondary:dir(rtl) .dodai-tab--active{box-shadow:var(--dodai-tab-sec-ul-start)}
 .dodai-tab__close{display:inline-flex;align-items:center;justify-content:center;width:var(--dodai-sz-icon-sm,18px);height:var(--dodai-sz-icon-sm,18px);margin-left:var(--dodai-space-sm);border-radius:var(--dodai-radius);opacity:.7;cursor:pointer;vertical-align:middle}
 .dodai-tab__close:hover,.dodai-tab__close:focus-visible{opacity:1;background:color-mix(in srgb,currentColor 18%,transparent)}
 .dodai-tab--add{background:none;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;opacity:.8}

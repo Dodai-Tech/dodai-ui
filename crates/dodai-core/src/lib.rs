@@ -81,8 +81,8 @@ pub use color::Color;
 pub use component::{
     nav_entries, AppBarKind, AppBarTokens, ButtonTokens, ButtonVariant, CardVariant, ControlSize,
     ControlState, InputTokens, ItemState, ListItemTokens, NavigationTokens, PanelTokens,
-    ProgressTokens, SizeMetrics, StepState, StepTokens, SurfaceTokens, TabTokens, TagTokens,
-    ToggleKind, ToggleTokens, TypeRole, TypeStyle,
+    ProgressTokens, SizeMetrics, StepState, StepTokens, SurfaceTokens, TabPosition, TabTokens,
+    TagTokens, ToggleKind, ToggleTokens, TypeRole, TypeStyle,
 };
 pub use dodai_fx::{
     EffectSet, PressStyle, ResolvedSurface, Surface, SurfaceClass, SurfaceTargets, SurfaceTuning,

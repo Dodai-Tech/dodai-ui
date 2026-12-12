@@ -593,6 +593,10 @@ pub fn spawn(p: &mut ChildSpawnerCommands, node: &Demo, cx: &Cx) {
             let at = vals.index(&ch.bind);
             p.spawn((
                 UiTabs,
+                dodai_bevy::tabs_extra::UiTabsExtra {
+                    position: ch.position,
+                    ..default()
+                },
                 Node {
                     flex_direction: FlexDirection::Row,
                     ..default()

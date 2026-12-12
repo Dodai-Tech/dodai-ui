@@ -1078,6 +1078,7 @@ pub struct Tabs {
     closable: bool,
     close: Option<ItemAttrs>,
     add: Option<String>,
+    position: Option<dodai_core::TabPosition>,
 }
 
 impl Tabs {
@@ -1094,6 +1095,7 @@ impl Tabs {
             closable: false,
             close: None,
             add: None,
+            position: None,
         }
     }
     /// The selected tab.
@@ -1165,6 +1167,15 @@ impl Tabs {
         }
         self
     }
+    /// Which side of its content the strip sits on: `Top`, `Bottom`, or `Start` / `End` for a
+    /// vertical rail. The indicator is the edge facing the content; the arrow keys follow the
+    /// strip's direction. `None` (the default) is the design's own
+    /// ([`Look::tab_position`](dodai_core::Look::tab_position)).
+    #[must_use]
+    pub fn position(mut self, p: impl Into<Option<dodai_core::TabPosition>>) -> Self {
+        self.position = p.into();
+        self
+    }
     /// Tab labels in order.
     #[must_use]
     pub fn labels<I: Into<String>>(mut self, labels: impl IntoIterator<Item = I>) -> Self {
@@ -1175,7 +1186,10 @@ impl Tabs {
 
 impl Render for Tabs {
     fn html(&self, cx: &Cx) -> String {
-        self.ex.apply(cx, self.markup(cx))
+        let mut ex = self.ex.clone();
+        let at = self.position.unwrap_or(cx.theme.look().tab_position);
+        ex.data("position", at.name());
+        ex.apply(cx, self.markup(cx))
     }
 }
 

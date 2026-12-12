@@ -365,6 +365,8 @@ pub struct Choice {
     pub icons: Vec<IconId>,
     /// Tabs: the secondary style (an underline, no fill).
     pub secondary: bool,
+    /// Tabs: which side of its content the strip sits on (`None`: the design's own).
+    pub position: Option<dodai_core::TabPosition>,
 }
 
 /// Switch, checkbox or radio.
@@ -1317,6 +1319,7 @@ pub mod b {
             disabled: Vec::new(),
             icons: Vec::new(),
             secondary: false,
+            position: None,
         }
     }
 
@@ -1334,6 +1337,11 @@ pub mod b {
         /// Tabs: the secondary style.
         pub fn secondary(mut self) -> Self {
             self.secondary = true;
+            self
+        }
+        /// Tabs: the side of the content the strip sits on.
+        pub fn position(mut self, p: dodai_core::TabPosition) -> Self {
+            self.position = Some(p);
             self
         }
         /// One connected strip.

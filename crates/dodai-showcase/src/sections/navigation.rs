@@ -173,6 +173,39 @@ impl Showcase {
                     cx.notify();
                 })
             });
+        let t = theme_of(cx);
+        let mut positions = div().flex().flex_wrap().gap(px(t.spacing.lg));
+        for p in dodai_core::TabPosition::ALL {
+            let me_pos = me.clone();
+            let tabs = with_animation(Tabs::new((
+                gpui::ElementId::from("tabs-position"),
+                gpui::SharedString::from(p.name()),
+            )))
+            .labels(["Overview", "Activity", "Billing"])
+            .selected(self.tab % 3)
+            .position(p)
+            .on_select(move |i, _, cx| {
+                me_pos.update(cx, |s, cx| {
+                    s.tab = i;
+                    cx.notify();
+                })
+            });
+            let body = div()
+                .p(px(t.spacing.sm))
+                .child(Muted::new(format!("{} · content", p.name())));
+            let frame = div().flex().gap(px(t.spacing.xs));
+            let frame = if p.is_vertical() {
+                frame
+            } else {
+                frame.flex_col()
+            };
+            positions = positions.child(match p {
+                dodai_core::TabPosition::Top | dodai_core::TabPosition::Start => {
+                    frame.child(tabs).child(body)
+                }
+                _ => frame.child(body).child(tabs),
+            });
+        }
         out.push((
             "Navigation",
             "Tabs",
@@ -216,6 +249,17 @@ impl Showcase {
                 .child(Muted::new(format!("active tab: {}", self.tab)))
                 .into_any_element(),
             "Tabs",
+        ));
+        out.push((
+            "Navigation",
+            "Tabs · Position",
+            self.section("Tabs · Position", cx)
+                .child(Muted::new(
+                    "Top, bottom, start and end: the indicator is the edge facing the content",
+                ))
+                .child(positions)
+                .into_any_element(),
+            "Tabs · Position",
         ));
         out
     }

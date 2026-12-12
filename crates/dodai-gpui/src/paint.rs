@@ -315,15 +315,52 @@ pub fn bottom_band(shape: &Shape, w: f32, h: f32, band: f32) -> Vec<(f32, f32)> 
     vec![(a0, top), (a1, top), (b1, h), (b0, h)]
 }
 
-/// Fill the bottom `band` px of `shape` with `color` (absolute canvas child).
-pub fn bottom_band_canvas(shape: &Shape, band: f32, color: Hsla) -> impl gpui::IntoElement {
+/// Polygon of the `band` px of `shape` along `edge` in a `w`×`h` box (follows cut corners):
+/// the foot of a tab for `Bottom`, its head for `Top`, its left or right side for `Start` and
+/// `End` (physical here: `Start` is the left).
+pub fn edge_band(
+    shape: &Shape,
+    w: f32,
+    h: f32,
+    band: f32,
+    edge: dodai_core::TabPosition,
+) -> Vec<(f32, f32)> {
+    use dodai_core::TabPosition as P;
+    let span = |y: f32| row_span(shape, w, h, y).unwrap_or((0.0, w));
+    match edge {
+        P::Bottom => bottom_band(shape, w, h, band),
+        P::Top => {
+            let (a0, a1) = span(0.0);
+            let (b0, b1) = span(band.min(h));
+            vec![(a0, 0.0), (a1, 0.0), (b1, band), (b0, band)]
+        }
+        P::Start => {
+            let (a, _) = span(0.0);
+            let (b, _) = span(h);
+            vec![(a, 0.0), (a + band, 0.0), (b + band, h), (b, h)]
+        }
+        P::End => {
+            let (_, a) = span(0.0);
+            let (_, b) = span(h);
+            vec![(a - band, 0.0), (a, 0.0), (b, h), (b - band, h)]
+        }
+    }
+}
+
+/// Fill the `band` px of `shape` along `edge` with `color` (absolute canvas child).
+pub fn edge_band_canvas(
+    shape: &Shape,
+    band: f32,
+    color: Hsla,
+    edge: dodai_core::TabPosition,
+) -> impl gpui::IntoElement {
     let shape = shape.clone();
     canvas(
         |_, _, _| (),
         move |b, _, window, _| {
             let w: f32 = b.size.width.into();
             let h: f32 = b.size.height.into();
-            let pts = poly(b.origin, &bottom_band(&shape, w, h, band), (0.0, 0.0));
+            let pts = poly(b.origin, &edge_band(&shape, w, h, band, edge), (0.0, 0.0));
             let mut pb = PathBuilder::fill();
             pb.add_polygon(&pts, true);
             if let Ok(p) = pb.build() {
@@ -337,22 +374,27 @@ pub fn bottom_band_canvas(shape: &Shape, band: f32, color: Hsla) -> impl gpui::I
     .size_full()
 }
 
-/// The bottom band of a tab, drawn at horizontal offset `x` with width `w` inside the element it
-/// is a child of (so one indicator can slide between tabs).
-pub fn bottom_band_slide(
+/// The band along `edge` of a tab that sits `at` px along the strip and is `len` px long (across
+/// for a vertical strip), drawn inside the element it is a child of, so one indicator can slide
+/// between tabs.
+pub fn edge_band_slide(
     shape: &Shape,
     band: f32,
     color: Hsla,
-    x: f32,
-    w: f32,
+    (at, len): (f32, f32),
+    edge: dodai_core::TabPosition,
 ) -> impl gpui::IntoElement {
     let shape = shape.clone();
     canvas(
         |_, _, _| (),
         move |b, _, window, _| {
-            let h: f32 = b.size.height.into();
-            let origin = gpui::point(b.origin.x + px(x), b.origin.y);
-            let pts = poly(origin, &bottom_band(&shape, w, h, band), (0.0, 0.0));
+            let (w, h): (f32, f32) = (b.size.width.into(), b.size.height.into());
+            let (origin, w, h) = if edge.is_vertical() {
+                (gpui::point(b.origin.x, b.origin.y + px(at)), w, len)
+            } else {
+                (gpui::point(b.origin.x + px(at), b.origin.y), len, h)
+            };
+            let pts = poly(origin, &edge_band(&shape, w, h, band, edge), (0.0, 0.0));
             let mut pb = PathBuilder::fill();
             pb.add_polygon(&pts, true);
             if let Ok(p) = pb.build() {
@@ -1207,6 +1249,23 @@ mod tests {
         assert_eq!(b[0], (0.0, 38.0));
         assert!(b[2].0 < 91.0, "bottom-right edge must be cut: {:?}", b[2]);
         assert_eq!(b[3], (0.0, 40.0));
+    }
+
+    #[test]
+    fn edge_bands_hug_their_own_edge() {
+        use dodai_core::TabPosition as P;
+        let sh = dodai_core::themes::cyberpunk::yellow().shape;
+        let at = |e| edge_band(&sh, 100.0, 40.0, 3.0, e);
+        let top = at(P::Top);
+        assert!(top.iter().all(|p| p.1 <= 3.0), "{top:?}");
+        let bottom = at(P::Bottom);
+        assert!(bottom.iter().all(|p| p.1 >= 37.0), "{bottom:?}");
+        let start = at(P::Start);
+        assert!(start.iter().all(|p| p.0 <= 3.0 + sh.chamfer), "{start:?}");
+        let end = at(P::End);
+        assert!(end.iter().all(|p| p.0 >= 97.0 - sh.chamfer), "{end:?}");
+        // A vertical band spans the whole height.
+        assert_eq!((start[0].1, start[2].1), (0.0, 40.0));
     }
 
     use crate::testing::{light_rounded, square};
