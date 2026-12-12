@@ -503,6 +503,34 @@ impl Default for BottomAppBar {
 #[derive(Component, Clone, Debug, PartialEq, Eq)]
 pub struct UiToolbarId(pub String);
 
+/// On a [`Toolbar`]: the id of the one item shown pressed in (a tool palette's active tool).
+/// Change it at runtime and the items follow; the rail is not rebuilt. `None` clears all.
+#[derive(Component, Clone, Debug, Default, PartialEq, Eq)]
+pub struct UiToolbarSelected(pub Option<String>);
+
+/// Makes the items of a toolbar whose [`UiToolbarSelected`] changed match it.
+pub(crate) fn sync_toolbar_selection(
+    bars: Query<(&UiToolbarSelected, &Children), Changed<UiToolbarSelected>>,
+    mut items: Query<(&UiToolbarId, &mut crate::widgets::UiButton)>,
+) {
+    for (sel, kids) in &bars {
+        for k in kids.iter() {
+            let Ok((id, mut b)) = items.get_mut(k) else {
+                continue;
+            };
+            let on = sel.0.as_deref().is_some_and(|s| s == id.0);
+            let v = if on {
+                ButtonVariant::Secondary
+            } else {
+                ButtonVariant::Ghost
+            };
+            if b.variant != v {
+                b.variant = v;
+            }
+        }
+    }
+}
+
 pub struct ToolbarItem {
     icon: IconId,
     tooltip: String,
@@ -567,6 +595,8 @@ pub struct Toolbar {
     floating: bool,
     vibrant: bool,
     docked: bool,
+    vertical: bool,
+    selected: Option<String>,
     later: Later,
 }
 
@@ -577,8 +607,24 @@ impl Toolbar {
             floating: false,
             vibrant: false,
             docked: false,
+            vertical: false,
+            selected: None,
             later: Later::default(),
         }
+    }
+    /// Stack the items top to bottom (a tool rail down a window edge). Rules between groups
+    /// turn horizontal.
+    #[must_use]
+    pub fn vertical(mut self, vertical: bool) -> Self {
+        self.vertical = vertical;
+        self
+    }
+    /// The item with this id is pressed in and the rest are not; change the bar's
+    /// [`UiToolbarSelected`] later to move it.
+    #[must_use]
+    pub fn selected_id(mut self, id: impl Into<String>) -> Self {
+        self.selected = Some(id.into());
+        self
     }
     /// A lifted pill that hugs its content, not the docked full-width bar.
     #[must_use]
@@ -605,17 +651,37 @@ impl Toolbar {
         self.later.child(item.bundle());
         self
     }
+    /// Like [`item`](Self::item) for a whole list.
+    #[must_use]
+    pub fn items(mut self, items: impl IntoIterator<Item = ToolbarItem>) -> Self {
+        for i in items {
+            self.later.child(i.bundle());
+        }
+        self
+    }
     /// A thin rule between groups of buttons.
     #[must_use]
     pub fn divider(mut self) -> Self {
+        let vertical = self.vertical;
         self.later.child((
-            widgets::UiDivider { vertical: true },
+            widgets::UiDivider {
+                vertical: !vertical,
+            },
             BackgroundColor::default(),
-            Node {
-                width: Val::Px(1.0),
-                height: Val::Px(20.0),
-                margin: UiRect::horizontal(Val::Px(6.0)),
-                ..default()
+            if vertical {
+                Node {
+                    width: Val::Px(20.0),
+                    height: Val::Px(1.0),
+                    margin: UiRect::vertical(Val::Px(6.0)),
+                    ..default()
+                }
+            } else {
+                Node {
+                    width: Val::Px(1.0),
+                    height: Val::Px(20.0),
+                    margin: UiRect::horizontal(Val::Px(6.0)),
+                    ..default()
+                }
             },
         ));
         self
@@ -635,12 +701,24 @@ impl Toolbar {
     /// The bundle to spawn.
     pub fn bundle(self) -> impl Bundle {
         let docked = self.docked;
+        let vertical = self.vertical;
+        let selected = self.selected;
         let mut later = self.later;
         later.then(move |e| {
             if let Some(mut n) = e.get_mut::<Node>() {
                 n.align_items = AlignItems::Center;
-                n.padding = UiRect::axes(Val::Px(8.0), Val::Px(2.0));
-                n.column_gap = Val::Px(2.0);
+                if vertical {
+                    n.flex_direction = FlexDirection::Column;
+                    n.align_self = AlignSelf::FlexStart;
+                    n.padding = UiRect::axes(Val::Px(2.0), Val::Px(8.0));
+                    n.row_gap = Val::Px(2.0);
+                } else {
+                    n.padding = UiRect::axes(Val::Px(8.0), Val::Px(2.0));
+                    n.column_gap = Val::Px(2.0);
+                }
+            }
+            if let Some(id) = selected {
+                e.insert(UiToolbarSelected(Some(id)));
             }
             if docked {
                 e.insert(crate::surface::SurfaceShape {
@@ -1039,6 +1117,40 @@ impl FullScreenDialog {
 mod toolbar_tests {
     use super::*;
     use crate::widgets::{UiButton, UiDivider, UiTooltip};
+
+    #[test]
+    fn a_vertical_toolbar_stacks_and_moves_its_selection_by_id() {
+        let mut app = crate::testing::component_app();
+        let bar = app
+            .world_mut()
+            .spawn(
+                Toolbar::new()
+                    .vertical(true)
+                    .selected_id("line")
+                    .items([
+                        ToolbarItem::new(IconId::Home, "Select").id("select"),
+                        ToolbarItem::new(IconId::Close, "Line").id("line"),
+                    ])
+                    .divider()
+                    .bundle(),
+            )
+            .id();
+        app.update();
+        app.update();
+        assert_eq!(
+            app.world().get::<Node>(bar).unwrap().flex_direction,
+            FlexDirection::Column
+        );
+        let kids: Vec<Entity> = app.world().get::<Children>(bar).unwrap().iter().collect();
+        let variant = |app: &App, e: Entity| app.world().get::<UiButton>(e).unwrap().variant;
+        assert_eq!(variant(&app, kids[0]), ButtonVariant::Ghost);
+        assert_eq!(variant(&app, kids[1]), ButtonVariant::Secondary);
+        assert!(!app.world().get::<UiDivider>(kids[2]).unwrap().vertical);
+        app.world_mut().get_mut::<UiToolbarSelected>(bar).unwrap().0 = Some("select".into());
+        app.update();
+        assert_eq!(variant(&app, kids[0]), ButtonVariant::Secondary);
+        assert_eq!(variant(&app, kids[1]), ButtonVariant::Ghost);
+    }
 
     #[test]
     fn a_toolbar_spawns_tooltipped_buttons_and_rules_in_order() {

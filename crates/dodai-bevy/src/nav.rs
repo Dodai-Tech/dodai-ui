@@ -893,7 +893,8 @@ pub(crate) fn add(app: &mut App) {
         )
             .after(crate::kit::press_input),
     )
-    .add_systems(Update, (style_navigation, style_sheet_handle));
+    .add_systems(Update, (style_navigation, style_sheet_handle))
+    .add_systems(Update, crate::builders_nav::sync_toolbar_selection);
 }
 
 #[cfg(test)]
