@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.9] - 2026-12-13
+### 🐛 Fixes
+- docs: bevy rustdoc no longer links to a private item or an out-of-scope path (the docs job failed on 0.2.8)
+### 🧪 Tests
+- status bar, property grid, menu bar overflow and vertical toolbar in topcoat; status bar rules in gpui
+
 ## [0.2.8] - 2026-12-13
 ### ✨ Features
 - `StatusBar` and `PropertyGrid` (spec `Kit`s; gpui, topcoat, bevy and the showcase model)
