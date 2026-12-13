@@ -114,7 +114,7 @@ pub struct UiMenuBar {
     /// How wide the bar may be in px; `None` takes the width of the bar's own node when that
     /// is not `auto`, and shows every title otherwise.
     pub width: Option<f32>,
-    /// How many titles are shown; the rest are in the overflow menu (kept by [`fit_titles`]).
+    /// How many titles are shown; the rest are in the overflow menu (kept by the `fit_titles` system).
     pub shown: usize,
 }
 

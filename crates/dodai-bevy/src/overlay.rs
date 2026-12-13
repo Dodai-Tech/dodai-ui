@@ -478,7 +478,7 @@ fn option_row(row: ComboRow) -> impl Bundle {
 }
 
 /// Replaces the rows of the command palette `palette` (the entity of its bundle) with
-/// `commands`, in this order. Used with [`CommandPalette::ranked`], where the app ranks the
+/// `commands`, in this order. Used with `CommandPalette::ranked`, where the app ranks the
 /// results itself from what is typed.
 #[derive(Message, Debug, Clone)]
 pub struct CommandResults {

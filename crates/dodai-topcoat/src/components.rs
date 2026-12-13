@@ -8230,6 +8230,75 @@ mod tests {
     }
 
     #[test]
+    fn a_status_bar_escapes_text_and_rules_sit_between_items_only() {
+        let h = page(|c| {
+            StatusBar::new()
+                .item("<b>")
+                .item("Ln 1")
+                .trailing("UTF-8")
+                .html(c)
+        });
+        assert!(h.contains("&lt;b&gt;") && !h.contains("<b>"));
+        assert_eq!(h.matches("dodai-status-bar__rule").count(), 1);
+        let plain = page(|c| {
+            StatusBar::new()
+                .item("a")
+                .item("b")
+                .separators(false)
+                .html(c)
+        });
+        assert!(!plain.contains("dodai-status-bar__rule"));
+    }
+
+    #[test]
+    fn a_property_grid_clamps_the_label_column_and_escapes_plain_values() {
+        let h = page(|c| {
+            PropertyGrid::new()
+                .label_width(500)
+                .row("Name", "<x>")
+                .row_html("On", "<input>")
+                .html(c)
+        });
+        assert!(h.contains("flex:0 0 90%"));
+        assert!(h.contains("&lt;x&gt;") && h.contains("<input>"));
+        assert_eq!(h.matches("dodai-property-grid__row").count(), 2);
+    }
+
+    #[test]
+    fn a_menu_bar_folds_what_does_not_fit_into_one_overflow_title() {
+        let bar = |w: Option<f32>| {
+            let mut b = MenuBar::new()
+                .menu("File", ["New"])
+                .menu("Edit", ["Undo"])
+                .menu("View", ["Zoom"]);
+            if let Some(w) = w {
+                b = b.width(w);
+            }
+            page(|c| b.html(c))
+        };
+        assert!(!bar(None).contains('⋯'));
+        let narrow = bar(Some(60.0));
+        assert!(narrow.contains('⋯'));
+        // the folded menu still reaches the hidden items, under data-menu of their own menu
+        assert!(narrow.contains("Zoom") && narrow.contains("data-menu=\"2\""));
+    }
+
+    #[test]
+    fn a_vertical_toolbar_marks_only_the_selected_id_pressed() {
+        let h = page(|c| {
+            Toolbar::new()
+                .vertical()
+                .selected_id("b")
+                .item(ToolbarItem::new(IconId::Check, "a").id("a"))
+                .item(ToolbarItem::new(IconId::Check, "b").id("b"))
+                .html(c)
+        });
+        assert!(h.contains("flex-direction:column"));
+        assert_eq!(h.matches("aria-pressed=\"true\"").count(), 1);
+        assert!(h.contains("data-id=\"a\"") && h.contains("data-id=\"b\""));
+    }
+
+    #[test]
     fn a_tag_is_soft_until_solid() {
         assert!(page(|c| Tag::new("a").html(c)).contains("dodai-tag--soft"));
         assert!(!page(|c| Tag::new("a").solid().html(c)).contains("dodai-tag--soft"));

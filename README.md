@@ -179,3 +179,7 @@ All crates share one version. Releases run through CI only (`.github/workflows/r
 ## License
 
 MIT
+
+## Desktop-app chrome
+
+`MenuBar` (titles that do not fit fold into one `⋯` menu), `StatusBar`, `PropertyGrid`, a vertical `Toolbar` rail and a `CommandPalette` with stable command ids and app-ranked results are in the spec, gpui, topcoat and bevy. What the menus, commands and status text say, and how results are ranked, stays in your app.

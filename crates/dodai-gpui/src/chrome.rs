@@ -308,3 +308,27 @@ impl RenderOnce for PropertyGrid {
         grid
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui::hsla;
+
+    fn items(n: usize) -> Vec<AnyElement> {
+        (0..n).map(|_| div().into_any_element()).collect()
+    }
+
+    #[test]
+    fn a_rule_goes_between_items_never_before_the_first_or_after_the_last() {
+        let rule = hsla(0.0, 0.0, 0.5, 1.0);
+        assert_eq!(with_rules(items(3), rule, true, (1.0, 8.0)).len(), 5);
+        assert_eq!(with_rules(items(1), rule, true, (1.0, 8.0)).len(), 1);
+        assert_eq!(with_rules(items(0), rule, true, (1.0, 8.0)).len(), 0);
+    }
+
+    #[test]
+    fn no_rules_when_separators_are_off() {
+        let rule = hsla(0.0, 0.0, 0.5, 1.0);
+        assert_eq!(with_rules(items(3), rule, false, (1.0, 8.0)).len(), 3);
+    }
+}
