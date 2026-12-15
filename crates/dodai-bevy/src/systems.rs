@@ -227,6 +227,64 @@ pub(crate) fn tab_keys(
     }
 }
 
+/// Arrow keys, Home and End for the list under the pointer (bevy has no list focus): the
+/// selection moves by the shared rule of `dodai-core`, like a click on that row.
+pub(crate) fn list_keys(
+    mut keys: MessageReader<KeyboardInput>,
+    pointers: Query<&ControlPointer>,
+    mut rows: Query<(Entity, &mut UiListItem, &ChildOf)>,
+    mut out: MessageWriter<ControlEvent>,
+) {
+    for k in keys.read() {
+        if !k.state.is_pressed() {
+            continue;
+        }
+        let name = match k.logical_key {
+            Key::ArrowUp => "up",
+            Key::ArrowDown => "down",
+            Key::Home => "home",
+            Key::End => "end",
+            _ => continue,
+        };
+        let hovered: Vec<Entity> = rows
+            .iter()
+            .filter(|(e, _, _)| pointers.get(*e).is_ok_and(|p| *p != ControlPointer::None))
+            .map(|(_, _, p)| p.parent())
+            .collect();
+        let Some(&list) = hovered.first() else {
+            continue;
+        };
+        let items: Vec<(Entity, bool)> = rows
+            .iter()
+            .filter(|(_, _, p)| p.parent() == list)
+            .map(|(e, r, _)| (e, r.selected))
+            .collect();
+        let at = items.iter().position(|(_, sel)| *sel).unwrap_or(0);
+        let to = if items.iter().any(|(_, sel)| *sel) {
+            dodai_core::roving::next(
+                name,
+                dodai_core::roving::Axis::Vertical,
+                at,
+                items.len(),
+                |_| true,
+            )
+        } else {
+            (!items.is_empty()).then_some(if name == "end" { items.len() - 1 } else { 0 })
+        };
+        if let Some(to) = to {
+            for (i, (e, _)) in items.iter().enumerate() {
+                if let Ok((_, mut r, _)) = rows.get_mut(*e) {
+                    r.selected = i == to;
+                }
+            }
+            out.write(ControlEvent {
+                entity: items[to].0,
+                kind: ControlKind::Select,
+            });
+        }
+    }
+}
+
 /// The close cross and the "+" of an editable tab row: report them, change nothing.
 pub(crate) fn tab_edit_input(
     closers: Query<(&ControlPointer, &ChildOf), (Changed<ControlPointer>, With<TabClose>)>,
@@ -1742,6 +1800,57 @@ mod vertical_slider_tests {
         app.update();
         assert!(app.world().get::<UiTab>(kids[2]).unwrap().active);
         assert!(!app.world().get::<UiTab>(kids[0]).unwrap().active);
+    }
+
+    #[test]
+    fn arrow_keys_move_the_hovered_list_selection_and_stop_at_the_ends() {
+        use bevy::input::{keyboard::KeyCode, ButtonState};
+        let mut app = App::new();
+        app.add_message::<ControlEvent>()
+            .add_message::<KeyboardInput>()
+            .add_systems(Update, list_keys);
+        let rows: Vec<Entity> = {
+            let w = app.world_mut();
+            let list = w.spawn(Node::default()).id();
+            (0..3)
+                .map(|i| {
+                    w.spawn((UiListItem { selected: i == 0 }, ChildOf(list)))
+                        .id()
+                })
+                .collect()
+        };
+        let press = |w: &mut World, key: Key, code: KeyCode| {
+            w.write_message(KeyboardInput {
+                key_code: code,
+                logical_key: key,
+                state: ButtonState::Pressed,
+                text: None,
+                repeat: false,
+                window: Entity::PLACEHOLDER,
+            });
+        };
+        let sel = |app: &App| -> Vec<bool> {
+            rows.iter()
+                .map(|e| app.world().get::<UiListItem>(*e).unwrap().selected)
+                .collect()
+        };
+        // Not hovered: nothing moves.
+        press(app.world_mut(), Key::ArrowDown, KeyCode::ArrowDown);
+        app.update();
+        assert_eq!(sel(&app), [true, false, false]);
+        *app.world_mut().get_mut::<ControlPointer>(rows[2]).unwrap() = ControlPointer::Hovered;
+        press(app.world_mut(), Key::ArrowDown, KeyCode::ArrowDown);
+        app.update();
+        assert_eq!(sel(&app), [false, true, false]);
+        press(app.world_mut(), Key::End, KeyCode::End);
+        app.update();
+        assert_eq!(sel(&app), [false, false, true]);
+        press(app.world_mut(), Key::ArrowDown, KeyCode::ArrowDown);
+        app.update();
+        assert_eq!(sel(&app), [false, false, true]);
+        press(app.world_mut(), Key::Home, KeyCode::Home);
+        app.update();
+        assert_eq!(sel(&app), [true, false, false]);
     }
 
     #[test]
