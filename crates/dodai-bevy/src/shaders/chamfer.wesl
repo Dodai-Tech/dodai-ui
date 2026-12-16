@@ -34,7 +34,7 @@ fn scale() -> f32 {
     return select(params.w, 1.0, params.w <= 0.0);
 }
 
-// The quad grows towards the shadow so the offset copy is drawn outside the node too.
+// The quad grows towards the shadow and glow so they are drawn outside the node too.
 @vertex
 fn vertex(
     @location(0) vertex_position: vec3<f32>,
@@ -52,7 +52,12 @@ fn vertex(
     if glow.a > 0.0 { pad = notch.w * scale(); }
     let lo = min(o, vec2<f32>(0.0)) - vec2<f32>(pad);
     let hi = size + max(o, vec2<f32>(0.0)) + vec2<f32>(pad);
-    let q2 = select(lo, hi, vertex_uv > vec2<f32>(0.5));
+    // Only the quad's own corners grow. A vertex the UI clip made (a scroll area's edge) has an
+    // inner uv and stays put, or the clipped quad would jump to the far side of the node.
+    let q2 = vec2<f32>(
+        select(select(q.x, lo.x, vertex_uv.x <= 0.0), hi.x, vertex_uv.x >= 1.0),
+        select(select(q.y, lo.y, vertex_uv.y <= 0.0), hi.y, vertex_uv.y >= 1.0),
+    );
     out.uv = q2 / max(size, vec2<f32>(1.0));
     out.position = view.clip_from_world * vec4<f32>(vertex_position.xy + (q2 - q), vertex_position.z, 1.0);
     out.size = size;
