@@ -56,6 +56,12 @@ def "test design build: classic segmented rejects tonal check and missing fill" 
     assert equal $result.exit_code 0
 }
 
+def "test design build: kbd fixture detects wrong geometry and bindings" [] {
+    let js = 'const fs=require("fs"); const check=new Function("figma",fs.readFileSync("scripts/design/check-kbd.js","utf8")); const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"]; const collections=systems.map(s=>({name:s.toLowerCase(),id:s,defaultModeId:"base"})); const data={"shape/radius":5,"shape/chamfer":0,"shape/chamfered-corners":"0000","size/chip-height":22,"size/chip-pad":6,"font/size/xs":11,"shape/border-width":1,"color/surface-raised":0,"color/border-strong":0,"color/text-muted":0}; const vars=collections.flatMap(c=>Object.entries(data).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}}))); const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}]; const page=s=>({name:s+" / Components",children:[{name:"Kbd",type:"FRAME",height:22,paddingLeft:6,paddingRight:6,cornerRadius:5,strokeWeight:1,fills:paint(s,"color/surface-raised"),strokes:paint(s,"color/border-strong"),children:[{type:"TEXT",characters:"⌘ K",fontSize:11,fills:paint(s,"color/text-muted")}]}]}); const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(page)}}; if(check(figma).length) process.exit(1); figma.root.children[0].children[0].height=20; if(!check(figma).some(e=>e.startsWith("Cyberpunk"))) process.exit(2); figma.root.children[1].children[0].children[0].fills=paint("Dodai","color/surface-raised"); if(!check(figma).some(e=>e.startsWith("Dodai"))) process.exit(3); const cyber=figma.root.children[0].children[0]; cyber.height=22; vars.find(v=>v.id==="Cyberpunkshape/chamfer").valuesByMode.base=16; vars.find(v=>v.id==="Cyberpunkshape/chamfered-corners").valuesByMode.base="0010"; if(!check(figma).some(e=>e.startsWith("Cyberpunk"))) process.exit(4); cyber.children.push({type:"VECTOR",strokeWeight:1,fills:paint("Cyberpunk","color/surface-raised"),strokes:paint("Cyberpunk","color/border-strong")}); if(check(figma).some(e=>e.startsWith("Cyberpunk"))) process.exit(5);'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
 def "test design verify: workflow test jobs install node before running tests" [] {
     for host in [.github .forgejo] {
         for entry in [{file: ci, job: nu-tests}, {file: release, job: gate}, {file: deps-update, job: update}] {

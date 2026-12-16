@@ -514,8 +514,8 @@ function buildSystem(sys, label) {
   // A role's four corner tokens (`shape/<role>-corner-*`) drawn on frame `f`: a cut or scoop
   // becomes one vector polygon behind the content (plus scanlines where the design has them),
   // a round or square corner sets the frame's own radius.
-  const shapeFrame = (f, role, fill, stroke, sw) => {
-    const corners = ['tl', 'tr', 'br', 'bl'].map((q) => {
+  const shapeFrame = (f, role, fill, stroke, sw, overrideCorners = null) => {
+    const corners = overrideCorners ?? ['tl', 'tr', 'br', 'bl'].map((q) => {
       const [kind, size] = String(num(`shape/${role}-corner-${q}`)).split(':');
       return { kind, r: Number(size) || 0 };
     });
@@ -746,7 +746,17 @@ function buildSystem(sys, label) {
   put('Skeleton', box({ w: 200, h: 14, gap: 0, fill: 'color/surface-raised', round: 3.5, cut: 'button' }));
   put('Skeleton examples', box({ dir: 'V', align: 'MIN', gap: 8 }, bar(200, 14, 'color/surface-raised', 3.5), bar(140, 14, 'color/surface-raised', 3.5), bar(200, 64, 'color/surface-raised', 8)));
   put('Divider', bar(200, sz('hairline'), 'color/border', 0));
-  put('Kbd', box({ pad: [8, 3], fill: 'color/surface-container-high', stroke: 'color/border-strong', round: 4 }, T('⌘ K', 12)));
+  // gpui uses the base shape (not a role shape), with rounded radius capped for a small control.
+  const kbdHeight = sz('chip-height');
+  const kbdRadius = Math.min(num('shape/radius'), (kbdHeight - 2) / 4);
+  const kbdChamfer = num('shape/chamfer');
+  const kbdSides = String(num('shape/chamfered-corners'));
+  const kbdCorners = [...kbdSides].map((enabled) => kbdChamfer > 0 && enabled === '1'
+    ? { kind: 'cut', r: kbdChamfer }
+    : { kind: kbdRadius > 0 ? 'round' : 'square', r: kbdRadius });
+  const kbd = box({ h: kbdHeight, pad: [sz('chip-pad'), 0], fill: 'color/surface-raised', stroke: 'color/border-strong', sw: num('shape/border-width') }, T('⌘ K', num('font/size/xs'), 'color/text-muted'));
+  shapeFrame(kbd, null, 'color/surface-raised', 'color/border-strong', num('shape/border-width'), kbdCorners);
+  put('Kbd', kbd);
   put('List', box({ dir: 'V', align: 'MIN', w: 280, gap: 0 }, ...['One', 'Two'].map((s) => box({ w: 280, h: 56, pad: [16, 0], gap: 16, stroke: 'color/border' }, dot(32, 'color/primary-container'), box({ dir: 'V', align: 'MIN', gap: 0 }, T(s, 15), T('Supporting text', 12, 'color/text-muted'))))));
   put('Table', box({ dir: 'V', align: 'MIN', w: 320, stroke: 'color/border', round: true, gap: 0 }, box({ w: 320, h: 36, pad: [12, 0], fill: 'color/surface-container', main: 'SPACE_BETWEEN' }, T('Name', 12, 'color/text-muted'), T('Qty', 12, 'color/text-muted')), ...['Alpha|3', 'Beta|9'].map((r) => { const [a, b] = r.split('|'); return box({ w: 320, h: 40, pad: [12, 0], main: 'SPACE_BETWEEN' }, T(a, 14), T(b, 14)); })));
   put('Timeline', box({ dir: 'V', align: 'MIN', gap: 0 }, ...['Created', 'Shipped', 'Delivered'].map((s, i) => box({ gap: 12, align: 'MIN' }, box({ dir: 'V', gap: 0, align: 'CENTER' }, dot(12, i < 2 ? 'color/primary' : 'color/outline'), ...(i < 2 ? [bar(2, 24, 'color/outline-variant', 0)] : [])), T(s, 14, i < 2 ? 'color/text' : 'color/text-muted')))));

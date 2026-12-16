@@ -16,7 +16,7 @@ differ from gpui and require visual comparison.
 | `dist/design/dodai.fig` | design file for [OpenPencil](https://github.com/open-pencil/open-pencil) (also opens in Figma-compatible tools) | no, build it |
 | `scripts/design.nu`, `scripts/design/build.js` | the generator | yes |
 
-The four systems are Cyberpunk, Material, Neo-Brutalism and Dodai.
+The five systems are Cyberpunk, Material, Neo-Brutalism, Dodai and Swiss.
 
 ## The design file
 
@@ -83,6 +83,8 @@ component without drawing it (or listing it as behaviour in `scripts/lib/parity.
 
 ## Limits of the format
 
+- Component text currently uses Inter in the generated file, including Kbd's mono label. gpui uses
+  each theme's font stacks, so text metrics and glyphs can differ.
 - Motion is drawn as curves and keyframe poses. The OpenPencil engine has no prototype
   interactions (no `reactions`), so nothing in the file can play; `motion.json` is the playable source.
 - The Surfaces & glass page bakes the glass (blur, saturation and tint, by `dodai-frost`, the code
@@ -115,5 +117,6 @@ the captures. Run `nu scripts/compare-frames.nu --design cyberpunk --probe` to c
 on the current display. The default 100% threshold is exploratory, not a parity gate. The Skeleton and
 IndeterminateBar fixtures use stopped playback; the design shows the static base of Skeleton,
 not its shimmer. `build` checks their fixture geometry and the Cyberpunk/Material progress geometry
-with `scripts/design/check-loading.js`, and the classic Cyberpunk/Dodai/Swiss segmented states with
-`check-segmented.js`; these are not full visual or behaviour checks.
+with `scripts/design/check-loading.js`, the classic Cyberpunk/Dodai/Swiss segmented states with
+`check-segmented.js`, and Kbd token geometry and colours with `check-kbd.js`; these are not full
+visual or behaviour checks.

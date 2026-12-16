@@ -77,7 +77,7 @@ def "main build" [--out: string = "dist/design/dodai.fig"] {
     } | str join ",")
     let js = $"const SHADERS_BY = {($shaders)};\nconst SURFACES = {($surfaces)};\nconst ICONS = {($icons)};\nconst CATALOG = (open --raw dist/design/components.json);\nconst MOTION = (open --raw dist/design/motion.json);\nconst PLOTS = {($plots)};\n(open --raw scripts/design/build.js)"
     print ($js | ^bunx @open-pencil/cli eval $fig --stdin --write)
-    for check in [loading segmented] {
+    for check in [loading segmented kbd] {
         let errors = (open --raw $"scripts/design/check-($check).js" | ^bunx @open-pencil/cli eval $fig --stdin | from json)
         if ($errors | is-not-empty) { error make { msg: $"($check) fixture mismatch: ($errors | str join '; ')" } }
     }
