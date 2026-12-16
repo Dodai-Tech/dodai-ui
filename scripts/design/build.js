@@ -592,6 +592,11 @@ function buildSystem(sys, label) {
   // A design whose spec sets `font/label-case` to uppercase (Cyberpunk) sets its labels in capitals.
   const upper = (t) => { if (labelCase === 'uppercase') t.textCase = 'UPPER'; return t; };
   const T = (s, size = 14, fill = 'color/text') => text(s, size, fill);
+  // gpui's default TextStyle line height is phi() relative to the font size.
+  const gpuiLine = (node) => {
+    node.lineHeight = { unit: 'PERCENT', value: (1 + Math.sqrt(5)) * 50 };
+    return node;
+  };
   const dot = (d, fill, stroke) => { const e = figma.createEllipse(); e.resize(d, d); bindFill(e, fill); if (stroke) bindStroke(e, stroke); return e; };
   // A progress track in the design's own track, fill and outline colours: the fill sits inside the
   // outline, like the toolkits draw it (Neo-Brutalism's thick black outline, Material's none).
@@ -810,7 +815,11 @@ function buildSystem(sys, label) {
   put('Scanlines', (() => { const g = box({ w: 160, h: 80, fill: 'color/surface', round: true }); g.layoutMode = 'NONE'; g.clipsContent = true; for (let y = 0; y < 80; y += 4) { const l = bar(160, 1, 'color/text', 0); l.opacity = 0.18; g.appendChild(l); l.y = y; } const t = T('Scan', 18); g.appendChild(t); t.x = 16; t.y = 28; return g; })());
   put('FrostedScene', (() => { const g = box({ w: 220, h: 110, round: true }); g.layoutMode = 'NONE'; g.clipsContent = true; const a = bar(220, 110, 'color/tertiary-container', 0); g.appendChild(a); const b = bar(220, 40, 'color/primary-container', 0); g.appendChild(b); b.y = 70; const pane = figma.createRectangle(); pane.resize(120, 60); pane.cornerRadius = 12; bindFill(pane, 'color/surface'); pane.fills = pane.fills.map((p) => ({ ...p, opacity: 0.45 })); pane.effects = [{ type: 'BACKGROUND_BLUR', radius: 20, visible: true }]; g.appendChild(pane); pane.x = 50; pane.y = 25; return g; })());
   // Typography.
-  put('Heading / Text / Label', box({ dir: 'V', align: 'MIN', gap: 4 }, T('Heading', 28), T('Body text', 16), T('Label', 12, 'color/text-muted'), T('Mono 0x2A', 13, 'color/text-muted')));
+  put('Heading / Text / Label', box({ dir: 'V', align: 'MIN', gap: 0 },
+    gpuiLine(upper(T('Heading', num('font/size/xxl')))),
+    gpuiLine(upper(T('Body text', num('font/size/sm')))),
+    gpuiLine(T('Label', num('font/size/sm'), 'color/text-muted')),
+    gpuiLine(T('Mono 0x2A', num('font/size/sm')))));
   put('Icon', box({ gap: 12 }, ico('heart', 26), ico('star', 26, 'color/warning'), ico('check', 26, 'color/success')));
   put('TreeItem / TreeRow', box({ dir: 'V', align: 'MIN', gap: 0, w: 220 }, box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_down', 14, 'color/text-muted'), T('Folder', 14)), box({ w: 220, h: 32, pad: [28, 0], fill: 'color/selection', round: 6 }, T('file.txt', 14))));
   put('NavigationItem', box({ w: 200, h: 48, pad: [16, 0], gap: 12, fill: 'color/secondary-container', round: 999 }, ico('home', 16, 'color/on-secondary-container'), T('Home', 14, 'color/on-secondary-container')));
@@ -818,7 +827,9 @@ function buildSystem(sys, label) {
   put('TimelineEvent', box({ gap: 12, align: 'MIN' }, dot(12, 'color/primary'), box({ dir: 'V', align: 'MIN', gap: 0 }, T('Shipped', 14), T('2 days ago', 12, 'color/text-muted'))));
   put('SelectionMarker', box({ gap: 8 }, box({ w: 22, h: 22, main: 'CENTER', fill: 'color/primary', round: 4 }, ico('check', 16, 'color/on-primary')), box({ w: 22, h: 22, stroke: 'color/outline', round: 4 })));
   put('Pagination (compact)', box({ gap: 12 }, ico('chevron_left', 18), T('3 / 12', 14), ico('chevron_right', 18)));
-  put('Mono / Muted', box({ dir: 'V', align: 'MIN', gap: 2 }, T('fn main()', 13), T('muted caption', 12, 'color/text-muted')));
+  put('Mono / Muted', box({ dir: 'V', align: 'MIN', gap: 0 },
+    gpuiLine(T('fn main()', num('font/size/sm'))),
+    gpuiLine(T('muted caption', num('font/size/sm'), 'color/text-muted'))));
   // States of the interactive parts: default, hover (state layer), focus (ring), error, disabled.
   const layer = (n) => { const o = figma.createRectangle(); o.resize(n.width, n.height); bindFill(o, 'color/text'); o.opacity = 0.08; n.layoutMode === 'NONE' || n.appendChild(o); o.layoutPositioning = 'ABSOLUTE'; o.x = 0; o.y = 0; return n; };
   const dim = (n) => { n.opacity = 0.38; return n; };
@@ -873,7 +884,11 @@ function buildSystem(sys, label) {
   put('InputBox', box({ w: 260, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, gap: 8 }, T('$', 14, 'color/text-muted'), T('120.00', 14), bar(8, 1, 'color/surface', 0), T('USD', 12, 'color/text-muted')));
   put('ListItem', box({ w: 280, h: 56, pad: [16, 0], gap: 16, fill: 'color/list-selected', round: 8 }, ico('folder', 22, 'color/primary'), box({ dir: 'V', align: 'MIN', gap: 0 }, T('Selected row', 15), T('Supporting text', 12, 'color/text-muted'))));
   put('ProgressBar', progressTrack(220, 140));
-  put('Tag', box({ gap: 8 }, ...[['info', 'Info'], ['success', 'Done'], ['warning', 'Wait'], ['danger', 'Error']].map(([r, s]) => box({ pad: [num('space/sm') - 1.1, num('space/xs') / 2 + 0.5], fill: `color/${r}`, round: 999, cut: 'tag' }, upper(T(s, num('font/size/xs'), outlined ? 'color/text' : 'color/background'))))));
+  put('Tag', box({ gap: 8 }, ...[['info', 'Info'], ['success', 'Done'], ['warning', 'Wait'], ['danger', 'Error']].map(([r, s]) => {
+    const tag = box({ pad: [num('space/sm'), num('space/xs') / 2], fill: `color/${r}` }, gpuiLine(upper(T(s, num('font/size/xs'), outlined ? 'color/text' : 'color/background'))));
+    shapeFrame(tag, 'tag', `color/${r}`, null, num('shape/border-width'));
+    return tag;
+  })));
   put('TreeNavigation', box({ dir: 'V', align: 'MIN', gap: 0, w: 220 }, box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_down', 14, 'color/text-muted'), T('Designs', 14)), box({ w: 220, h: 32, pad: [28, 0], gap: 6, fill: 'color/selection', round: 6 }, T('Dodai', 14, 'color/primary')), box({ w: 220, h: 32, pad: [28, 0], gap: 6 }, T('Material', 14)), box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_right', 14, 'color/text-muted'), T('Settings', 14))));
   put('Column', box({ w: 260, h: 40, pad: [12, 0], fill: 'color/surface-container', stroke: 'color/border', gap: 6, main: 'SPACE_BETWEEN' }, box({ gap: 4 }, T('Name', 12, 'color/text-muted'), ico('chevron_up', 12, 'color/text-muted')), bar(2, 18, 'color/outline-variant', 1)));
   bg0.resize(1320, ky + krow + 160);

@@ -83,8 +83,9 @@ component without drawing it (or listing it as behaviour in `scripts/lib/parity.
 
 ## Limits of the format
 
-- Component text currently uses Inter in the generated file, including Kbd's mono label. gpui uses
-  each theme's font stacks, so text metrics and glyphs can differ.
+- Component text currently uses Inter in the generated file, including Kbd and Mono labels. gpui uses
+  each theme's font stacks, so text metrics and glyphs can differ. Solid Tag text also uses an
+  approximate theme colour rather than gpui's contrast-resolved `Theme::on` in some themes.
 - Motion is drawn as curves and keyframe poses. The OpenPencil engine has no prototype
   interactions (no `reactions`), so nothing in the file can play; `motion.json` is the playable source.
 - The Surfaces & glass page bakes the glass (blur, saturation and tint, by `dodai-frost`, the code
@@ -118,5 +119,5 @@ on the current display. The default 100% threshold is exploratory, not a parity 
 IndeterminateBar fixtures use stopped playback; the design shows the static base of Skeleton,
 not its shimmer. `build` checks their fixture geometry and the Cyberpunk/Material progress geometry
 with `scripts/design/check-loading.js`, the classic Cyberpunk/Dodai/Swiss segmented states with
-`check-segmented.js`, and Kbd token geometry and colours with `check-kbd.js`; these are not full
-visual or behaviour checks.
+`check-segmented.js`, Kbd token geometry and colours with `check-kbd.js`, and text/solid Tag
+fixture structure with `check-text-tag.js`; these are not full visual or behaviour checks.

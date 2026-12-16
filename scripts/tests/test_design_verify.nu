@@ -62,6 +62,34 @@ def "test design build: kbd fixture detects wrong geometry and bindings" [] {
     assert equal $result.exit_code 0
 }
 
+def "test design build: text and solid tag fixtures detect regressions" [] {
+    let js = '
+const fs = require("fs");
+const check = new Function("figma", fs.readFileSync("scripts/design/check-text-tag.js", "utf8"));
+const systems = ["Cyberpunk", "Dodai", "Material", "Neobrutalism", "Swiss"];
+const collections = systems.map(s => ({name:s, id:s, defaultModeId:"base"}));
+const data = {"font/size/xxl":36, "font/size/sm":13, "font/size/xs":11, "font/label-case":"uppercase", "space/sm":8, "space/xs":4, "color/text":0, "color/text-muted":0, "color/info":0, "color/success":0, "color/warning":0, "color/danger":0, "shape/tag-corner-tl":"square", "shape/tag-corner-tr":"square", "shape/tag-corner-br":"square", "shape/tag-corner-bl":"square"};
+const vars = collections.flatMap(c => Object.entries(data).map(([name,value]) => ({name, id:c.id+name, variableCollectionId:c.id, valuesByMode:{base:value}})));
+const paint = (s,n) => [{boundVariables:{color:{id:s+n}}}];
+const text = (s,characters,fontSize,color,upper=false) => ({type:"TEXT", characters, fontSize, textCase:upper?"UPPER":"ORIGINAL", lineHeight:{unit:"PERCENT",value:(1+Math.sqrt(5))*50}, fills:paint(s,color)});
+const page = s => ({name:s+" / Components",children:[
+  {type:"FRAME",name:"Heading / Text / Label",itemSpacing:0,children:[text(s,"Heading",36,"color/text",true),text(s,"Body text",13,"color/text",true),text(s,"Label",13,"color/text-muted"),text(s,"Mono 0x2A",13,"color/text")]},
+  {type:"FRAME",name:"Mono / Muted",itemSpacing:0,children:[text(s,"fn main()",13,"color/text"),text(s,"muted caption",13,"color/text-muted")]},
+  {type:"FRAME",name:"Tag",children:["info","success","warning","danger"].map((tone,i)=>({type:"FRAME",paddingLeft:8,paddingRight:8,paddingTop:2,paddingBottom:2,fills:paint(s,"color/"+tone),children:[text(s,["Info","Done","Wait","Error"][i],11,"color/text",true)]}))}
+]});
+const figma = {variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(page)}};
+if (check(figma).length) process.exit(1);
+figma.root.children[0].children[1].children[1].fontSize=12;
+if (!check(figma).some(e=>e.startsWith("Cyberpunk") && e.includes("text fixture"))) process.exit(2);
+figma.root.children[1].children[2].children[0].paddingLeft=7;
+if (!check(figma).some(e=>e.startsWith("Dodai") && e.includes("tag fixture"))) process.exit(3);
+vars.find(v=>v.id==="Materialshape/tag-corner-br").valuesByMode.base="cut:6";
+if (!check(figma).some(e=>e.startsWith("Material") && e.includes("tag fixture"))) process.exit(4);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
 def "test design verify: workflow test jobs install node before running tests" [] {
     for host in [.github .forgejo] {
         for entry in [{file: ci, job: nu-tests}, {file: release, job: gate}, {file: deps-update, job: update}] {
