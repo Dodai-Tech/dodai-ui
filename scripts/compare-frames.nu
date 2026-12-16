@@ -7,6 +7,8 @@
 # window, exports the design file's component frames of the same names, crops the screenshot to the
 # size of each frame and prints how far apart they are (see `dodai-diff`). macOS only: needs a
 # screen and Screen Recording permission. Output and differences go to `dist/compare/<design>`.
+use lib/design_verify.nu [capture-scale]
+
 def main [
     --design: string = "material"
     --max-blocks: float = 100.0
@@ -43,7 +45,7 @@ def main [
     let dims = (cargo run -q -p dodai-diff -- size $"($out)/shot.png" | split row " " | each { into float })
     let shot_w = $dims.0
     let shot_h = $dims.1
-    let scale = ($shot_w / ($win.1 | into float))
+    let scale = (capture-scale $shot_w ($win.1 | into float))
     let top = ($shot_h / $scale - ($win.2 | into float))
     if $probe {
         cargo run -q -p dodai-diff -- probe $"($out)/shot.png" $manifest --scale ($scale | into string) --top $top

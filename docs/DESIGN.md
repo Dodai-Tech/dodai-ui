@@ -1,8 +1,9 @@
 # Design spec (OpenPencil)
 
 Dodai ships its design as data, not as a hand-drawn file. Everything below is generated from the
-same sources the toolkits read, so the design and the code cannot drift silently. gpui is the
-reference implementation; each component row in the spec links its gpui source.
+same token sources the toolkits read. gpui is the reference implementation while visual recipes
+are being aligned; each component row in the spec links its gpui source. Generated frames can still
+differ from gpui and require visual comparison.
 
 ## What is in the repo
 
@@ -64,8 +65,10 @@ coverage. CI fails on a stale catalog or spec.
 
 ## Keeping it aligned
 
-- **Tokens** are the contract: `verify` fails when the `.fig` variable count differs from the token
-  files, so a token added in core but not exported is caught.
+- **Tokens** are the contract: `verify` compares collection-qualified variable names in the `.fig`
+  with the exported default-theme token files, using the same OpenPencil CLI as `build`. It detects
+  missing, extra and duplicate names, but does not check values, types, modes or bindings. It cannot
+  detect a core token omitted from the export.
 - **Components**: add the gpui widget first, then its recipe to `scripts/design/build.js` (read
   variables only, never literal values). Toolkit coverage shows in `docs/PARITY.md` and the spec.
 - **New design system or token group**: add it to the `groups` list in `scripts/design.nu` and to
@@ -101,4 +104,8 @@ PNGs and paints the differences into `dist/compare/diff`.
 `nu scripts/capture-gpui.nu` screenshots each gpui showcase section (macOS, needs Screen Recording permission).
 needs a window and the OS screenshot (`DODAI_ONLY=<section> DODAI_SIZE=WxH` opens the showcase on
 one section). Sections are not frames, so the pairs have to be cropped to match before a diff
-means anything.
+means anything. `nu scripts/compare-frames.nu` compares selected component examples, but crops
+gpui to the design frame's dimensions: overflow can be hidden, and state sheets may not match the
+gpui example. Treat its rankings as investigation leads, not proof of size or visual parity. Run
+`nu scripts/compare-frames.nu --design cyberpunk --probe` to check crop coordinates on the current
+display. The default 100% threshold is exploratory, not a parity gate.

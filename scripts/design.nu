@@ -11,6 +11,7 @@
 # a folder is a variable collection, a file a mode. Needs bun for `build` (runs `@open-pencil/cli`).
 
 use lib/parity.nu [component-matrix, toolkits]
+use lib/design_verify.nu [token-paths variable-differences]
 
 def catalog-json []: nothing -> string {
     {
@@ -416,20 +417,28 @@ def "main spec" [] {
     for f in (spec-files) { $f.text | save --force $f.path; print $"wrote ($f.path)" }
 }
 
-# Count the token leaves of a group (a node with `$value` is a leaf).
-def leaves [node: record]: nothing -> int {
-    if ("$value" in ($node | columns)) { 1 } else { $node | values | each { |v| if ($v | describe | str starts-with "record") { leaves $v } else { 0 } } | math sum }
-}
-
-# The .fig must carry exactly the variables the token files define: the link between the
-# OpenPencil design and the implementation (the tokens are what every toolkit reads).
+# Compare variable identities, not only counts: a missing token and an extra one can cancel out.
+# Use the same CLI as `build`, not a potentially incompatible global openpencil binary.
 def "main verify" [--fig: string = "dist/design/dodai.fig"] {
-    let want = (spec-files | each { |f| leaves $f.base } | math sum)
-    let got = (^openpencil variables $fig | lines | where { $in =~ '^\[[0-9]+\]' } | length)
-    if $want != $got {
-        error make { msg: $"($fig) has ($got) variables, the token files define ($want): run `just design`" }
+    let want = (spec-files | each { |f| token-paths $f.base | each { |name| $"($f.system)/($name)" } } | flatten)
+    if ($want | is-empty) { error make { msg: "no design tokens found" } }
+    let result = (do { ^bunx @open-pencil/cli variables $fig --json } | complete)
+    if $result.exit_code != 0 {
+        error make { msg: $"could not read variables from ($fig): ($result.stderr)" }
     }
-    print $"design file: ($got) variables match the token files"
+    let doc = ($result.stdout | from json)
+    let got = ($doc.variables | each { |variable|
+        let collection = ($doc.collections | where id == $variable.collectionId)
+        if ($collection | length) != 1 {
+            error make { msg: $"($variable.name): unknown or duplicate collection id ($variable.collectionId)" }
+        }
+        $"($collection.0.name)/($variable.name)"
+    })
+    let diff = (variable-differences $want $got)
+    if (($diff.missing | is-not-empty) or ($diff.extra | is-not-empty) or ($diff.duplicates | is-not-empty)) {
+        error make { msg: $"($fig) variable identities differ: ($diff | to json --raw). Run `just design`." }
+    }
+    print $"design file: ($got | length) variable identities match the token files"
 }
 
 def main [] {
