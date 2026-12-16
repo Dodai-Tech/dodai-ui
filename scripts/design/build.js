@@ -596,7 +596,33 @@ function buildSystem(sys, label) {
   // A progress track in the design's own track, fill and outline colours: the fill sits inside the
   // outline, like the toolkits draw it (Neo-Brutalism's thick black outline, Material's none).
   const progressTrack = (w, filled) => {
-    const th = sz('bar-thickness'), bw = Math.min(num('shape/border-width'), th / 3);
+    // gpui's default tonal indicator uses the fixed M3 default weight, gap and stop dot.
+    if (num('look/tonal')) {
+      const h = 4, gap = 4, stop = 4;
+      const track = box({ w, h, gap: 0 });
+      const active = bar(filled, h, 'kit/progress-fill');
+      track.appendChild(active); active.layoutPositioning = 'ABSOLUTE'; active.x = 0; active.y = 0;
+      const remainder = bar(w - filled - gap, h, 'kit/progress-track');
+      track.appendChild(remainder); remainder.layoutPositioning = 'ABSOLUTE'; remainder.x = filled + gap; remainder.y = 0;
+      const end = bar(stop, stop, 'kit/progress-fill');
+      track.appendChild(end); end.layoutPositioning = 'ABSOLUTE'; end.x = w - stop; end.y = 0;
+      return track;
+    }
+    const th = sz('bar-thickness');
+    // gpui's classic cut-corner bar fills the full track height; its separators start at
+    // exact segment boundaries and cover the track as well as the filled region.
+    if (num('look/cut-corners') && !num('look/tonal')) {
+      const track = box({ w, h: th, gap: 0, fill: 'kit/progress-track', stroke: 'kit/progress-border', sw: num('shape/border-width'), cut: 'button' });
+      const fill = box({ w: filled, h: th, gap: 0, fill: 'kit/progress-fill', cut: 'button' });
+      track.appendChild(fill); fill.layoutPositioning = 'ABSOLUTE'; fill.x = 0; fill.y = 0;
+      const segments = num('look/progress-segments');
+      for (let i = 1; i < segments; i++) {
+        const gap = bar(3, th, 'kit/progress-track', 0);
+        track.appendChild(gap); gap.layoutPositioning = 'ABSOLUTE'; gap.x = w * i / segments; gap.y = 0;
+      }
+      return track;
+    }
+    const bw = Math.min(num('shape/border-width'), th / 3);
     const track = box({ w, h: th, pad: [bw, bw], gap: 0, align: 'MIN', fill: 'kit/progress-track', stroke: 'kit/progress-border', sw: bw || 1, round: 999 });
     if (bw === 0) track.strokes = [];
     track.appendChild(bar(filled - 2 * bw, th - 2 * bw, 'kit/progress-fill'));
@@ -706,8 +732,17 @@ function buildSystem(sys, label) {
     ico('info', 18, 'kit/alert-info-banner-fg'), T('Update available', 14, 'kit/alert-info-banner-fg')));
   put('Spinner', (() => { const e = figma.createEllipse(); e.resize(32, 32); e.fills = []; bindStroke(e, 'color/primary'); e.strokeWeight = 3; e.arcData = { startingAngle: 0, endingAngle: 4.7, innerRadius: 0.8 }; return e; })());
   put('CircularProgress', (() => { const R = tonal ? 48 : 56, W = tonal ? 4 : 5; const g = box({ w: R, h: R, main: 'CENTER' }); g.layoutMode = 'NONE'; const e = figma.createEllipse(); e.resize(R, R); e.fills = []; bindStroke(e, outlined ? 'color/surface' : 'color/surface-container-highest'); e.strokeWeight = W; g.appendChild(e); const a = figma.createEllipse(); a.resize(R, R); a.fills = []; bindStroke(a, 'color/primary'); a.strokeWeight = W; a.arcData = { startingAngle: -1.57, endingAngle: 2.2, innerRadius: 0.88 }; g.appendChild(a); const t = T('60%', R * 0.26); g.appendChild(t); t.x = R / 2 - t.width / 2; t.y = R / 2 - t.height / 2; return g; })());
-  put('IndeterminateBar', progressTrack(200, 70));
-  put('Skeleton', box({ dir: 'V', align: 'MIN', gap: 8 }, bar(200, 14, 'color/surface-container-highest', 4), bar(140, 14, 'color/surface-container-highest', 4), bar(200, 64, 'color/surface-container-highest', 8)));
+  // A stopped cycle at phase .35, matching gpui's indeterminate_segment and screenshot fixture.
+  // Unlike determinate progress, an indeterminate bar has no segment separators.
+  const indeterminateHeight = num('space/sm') + 2;
+  const indeterminate = box({ w: 220, h: indeterminateHeight, gap: 0, fill: 'kit/progress-track', stroke: 'kit/progress-border', sw: num('shape/border-width'), round: indeterminateHeight / 2, cut: 'button' });
+  const indeterminateFill = box({ w: 220 * 0.3, h: indeterminateHeight, gap: 0, fill: 'kit/progress-fill', round: indeterminateHeight / 2, cut: 'button' });
+  indeterminate.appendChild(indeterminateFill); indeterminateFill.layoutPositioning = 'ABSOLUTE'; indeterminateFill.x = 220 * (-0.3 + 1.3 * 0.35); indeterminateFill.y = 0;
+  put('IndeterminateBar', indeterminate);
+  // The component's default is a single 14px-high block. Additional examples remain separate
+  // so a comparison with one gpui Skeleton does not include unrelated blocks.
+  put('Skeleton', box({ w: 200, h: 14, gap: 0, fill: 'color/surface-raised', round: 3.5, cut: 'button' }));
+  put('Skeleton examples', box({ dir: 'V', align: 'MIN', gap: 8 }, bar(200, 14, 'color/surface-raised', 3.5), bar(140, 14, 'color/surface-raised', 3.5), bar(200, 64, 'color/surface-raised', 8)));
   put('Divider', bar(200, sz('hairline'), 'color/border', 0));
   put('Kbd', box({ pad: [8, 3], fill: 'color/surface-container-high', stroke: 'color/border-strong', round: 4 }, T('⌘ K', 12)));
   put('List', box({ dir: 'V', align: 'MIN', w: 280, gap: 0 }, ...['One', 'Two'].map((s) => box({ w: 280, h: 56, pad: [16, 0], gap: 16, stroke: 'color/border' }, dot(32, 'color/primary-container'), box({ dir: 'V', align: 'MIN', gap: 0 }, T(s, 15), T('Supporting text', 12, 'color/text-muted'))))));

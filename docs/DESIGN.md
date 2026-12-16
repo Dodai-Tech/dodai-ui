@@ -108,4 +108,7 @@ means anything. `nu scripts/compare-frames.nu` compares selected component examp
 gpui to the design frame's dimensions: overflow can be hidden, and state sheets may not match the
 gpui example. Treat its rankings as investigation leads, not proof of size or visual parity. Run
 `nu scripts/compare-frames.nu --design cyberpunk --probe` to check crop coordinates on the current
-display. The default 100% threshold is exploratory, not a parity gate.
+display. The default 100% threshold is exploratory, not a parity gate. The Skeleton and
+IndeterminateBar fixtures use stopped playback; the design shows the static base of Skeleton,
+not its shimmer. `build` checks their fixture geometry and the Cyberpunk/Material progress geometry
+with `scripts/design/check-loading.js`; this is not a full visual or behaviour check.

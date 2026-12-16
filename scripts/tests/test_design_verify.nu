@@ -38,4 +38,10 @@ def "test design compare: rectangle components are exported not captions" [] {
     assert equal $result.exit_code 0
 }
 
+def "test design build: loading geometry detects regressions" [] {
+    let js = 'const fs=require("fs"); const check=new Function("figma",fs.readFileSync("scripts/design/check-loading.js","utf8")); const make=(system)=>{const s={name:"Skeleton",type:"FRAME",width:200,height:14}; const i={name:"IndeterminateBar",type:"FRAME",width:220,height:10,children:[{type:"FRAME",width:66,height:10,x:34.1}]}; const p={name:"ProgressBar",type:"FRAME",width:220,height:system==="Material"?4:6,children:system==="Cyberpunk"?[{type:"FRAME",width:140,height:6},...Array.from({length:9},(_,j)=>({type:"RECTANGLE",width:3,height:6,x:22*(j+1)}))]:[]}; return {name:system+" / Components",children:[s,i,p]}}; const figma={root:{children:["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"].map(make)}}; if(check(figma).length) process.exit(1); figma.root.children[0].children[2].children.pop(); if(!check(figma).some(e=>e.includes("separators"))) process.exit(2); figma.root.children[1].children[1].children[0].x=0; if(!check(figma).some(e=>e.includes("IndeterminateBar"))) process.exit(3);'
+    let result = (do { ^bun -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
 def main [] { run-tests }

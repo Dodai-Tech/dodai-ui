@@ -50,13 +50,15 @@ fn frames() -> Vec<(&'static str, Make)> {
         ("Skeleton", || {
             div()
                 .w(px(200.0))
-                .child(Skeleton::new("sk"))
+                .child(Skeleton::new("sk").playback(dodai_core::motion::Playback::Stopped))
                 .into_any_element()
         }),
         ("IndeterminateBar", || {
             div()
                 .w(px(220.0))
-                .child(IndeterminateBar::new("ib-bar"))
+                .child(
+                    IndeterminateBar::new("ib-bar").playback(dodai_core::motion::Playback::Stopped),
+                )
                 .into_any_element()
         }),
         ("CircularProgress", || {
