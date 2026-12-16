@@ -11,12 +11,16 @@ use lib/design_verify.nu [capture-scale component-page]
 
 def main [
     --design: string = "material"
+    --fig: string = "dist/design/dodai.fig" # alternate design file, e.g. a theme-font build
     --max-blocks: float = 100.0
     --wait: duration = 30sec
     --probe # self-test: magenta squares at the cell origins, checks the crop alignment only
     --fail-overflow # fail if pixels extend beyond the design frame (including shadows/glow)
 ] {
     let out = $"dist/compare/($design)"
+    let fig = ($fig | path expand --strict)
+    let output_prefix = $"($out | path expand)/"
+    if ($fig | str starts-with $output_prefix) { error make { msg: "design file must not be inside the comparison output directory" } }
     rm -rf $out
     mkdir $"($out)/design" $"($out)/diff"
     cargo build -q -p dodai-showcase --example frames
@@ -24,7 +28,7 @@ def main [
     let page = (component-page $design)
     # the frames of the design's Components page, by name
     let ids = (open --raw scripts/design/frame-ids.js | str replace "PAGE" $page
-        | bunx @open-pencil/cli eval dist/design/dodai.fig --stdin | from json)
+        | bunx @open-pencil/cli eval $fig --stdin | from json)
     $ids | items {|k, v| $"($k)\t($v.w)\t($v.h)" } | str join "\n" | save --force $"($out)/sizes.tsv"
     let theme = $design
     let pid = (with-env { DODAI_THEME: $theme, DODAI_SIZES: $"($out)/sizes.tsv", DODAI_PROBE: (if $probe { "1" } else { null }) } { job spawn { ^target/debug/examples/frames | save --force $manifest } })
@@ -56,7 +60,7 @@ def main [
         let name = ($l | split row "\t" | first)
         let id = ($ids | get -o $name | get -o id)
         if $id != null {
-            bunx @open-pencil/cli export dist/design/dodai.fig --node $id -f png --scale ($scale | into string) -o $"($out)/design/($name | str replace --all --regex '[/ ]' '_').png" | ignore
+            bunx @open-pencil/cli export $fig --node $id -f png --scale ($scale | into string) -o $"($out)/design/($name | str replace --all --regex '[/ ]' '_').png" | ignore
         }
     }
     let overflow_args = if $fail_overflow { ["--fail-overflow"] } else { [] }

@@ -38,7 +38,12 @@ def "main check" [] {
     print "design catalog and spec: up to date"
 }
 
-def "main build" [--out: string = "dist/design/dodai.fig"] {
+def "main build" [--out: string = "dist/design/dodai.fig", --font-system: string = ""] {
+    if $font_system != "" {
+        if ($out | path expand) == ("dist/design/dodai.fig" | path expand) { error make { msg: "--font-system requires an explicit --out, separate from the default design file" } }
+        let systems = (ls dist/design | where type == dir | where { ($in.name | path basename) != "spec" } | get name | each { path basename })
+        if $font_system not-in $systems { error make { msg: $"unknown design system: ($font_system)" } }
+    }
     let tmp = (mktemp --directory)
     let base = $"($tmp)/base.html"
     "<div></div>" | save --force $base
@@ -75,11 +80,16 @@ def "main build" [--out: string = "dist/design/dodai.fig"] {
         let body = (open --raw $f)
         $"\"($f | path parse | get stem | str replace 'shaders-' '')\": ($body)"
     } | str join ",")
-    let js = $"const SHADERS_BY = {($shaders)};\nconst SURFACES = {($surfaces)};\nconst ICONS = {($icons)};\nconst CATALOG = (open --raw dist/design/components.json);\nconst MOTION = (open --raw dist/design/motion.json);\nconst PLOTS = {($plots)};\n(open --raw scripts/design/build.js)"
+    let js = $"const FONT_SYSTEM = ($font_system | to json --raw);\nconst SHADERS_BY = {($shaders)};\nconst SURFACES = {($surfaces)};\nconst ICONS = {($icons)};\nconst CATALOG = (open --raw dist/design/components.json);\nconst MOTION = (open --raw dist/design/motion.json);\nconst PLOTS = {($plots)};\n(open --raw scripts/design/build.js)"
     print ($js | ^bunx @open-pencil/cli eval $fig --stdin --write)
     for check in [loading segmented kbd text-tag] {
         let errors = (open --raw $"scripts/design/check-($check).js" | ^bunx @open-pencil/cli eval $fig --stdin | from json)
         if ($errors | is-not-empty) { error make { msg: $"($check) fixture mismatch: ($errors | str join '; ')" } }
+    }
+    if $font_system != "" {
+        let check = $"const FONT_SYSTEM = ($font_system | to json --raw);\n(open --raw scripts/design/check-fonts.js)"
+        let errors = ($check | ^bunx @open-pencil/cli eval $fig --stdin | from json)
+        if ($errors | is-not-empty) { error make { msg: $"font fixture mismatch: ($errors | str join '; ')" } }
     }
     cp $fig $out
     print $"wrote ($out)"

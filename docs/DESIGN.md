@@ -64,6 +64,21 @@ nu scripts/design.nu check   # catalog and spec are up to date (what CI runs)
 Run `just design` and commit the result after changing a token, a component, or a toolkit's
 coverage. CI fails on a stale catalog or spec.
 
+For font-specific comparison of a single design's **Kbd, Tag and two typography fixtures**, build
+an alternate file and compare it without replacing the default:
+
+```sh
+nu scripts/design.nu build --font-system material --out /tmp/dodai-material-fonts.fig
+nu scripts/compare-frames.nu --design material --fig /tmp/dodai-material-fonts.fig
+```
+
+This selects the first family of each default-theme stack, as gpui does, and fails if OpenPencil
+cannot load a face. It does not silently substitute another family. OpenPencil may load local or web
+fonts; the file does not make the font available to another machine. Install the same faces for gpui
+and OpenPencil before comparing: gpui can fall back when a face is missing, and font versions and
+renderers can differ. The alternate build is not reproducible offline unless those faces are available
+locally or cached. It covers only the named fixtures, not the rest of the design file or other modes.
+
 ## Keeping it aligned
 
 - **Tokens** are the contract: `verify` compares collection-qualified variable names in the `.fig`
@@ -83,9 +98,10 @@ component without drawing it (or listing it as behaviour in `scripts/lib/parity.
 
 ## Limits of the format
 
-- Component text currently uses Inter in the generated file, including Kbd and Mono labels. gpui uses
-  each theme's font stacks, so text metrics and glyphs can differ. OpenPencil bundles Inter; other
-  theme fonts depend on installed or fetched faces, and some first-choice fonts are proprietary.
+- The default generated file uses Inter for component text, including Kbd and Mono labels. gpui uses
+  each theme's font stacks, so text metrics and glyphs can differ. An opt-in alternate build uses
+  theme fonts for four fixtures (above); the rest still use Inter. OpenPencil bundles Inter; other
+  faces depend on installed or fetched fonts, and some first-choice fonts are proprietary.
 - Motion is drawn as curves and keyframe poses. The OpenPencil engine has no prototype
   interactions (no `reactions`), so nothing in the file can play; `motion.json` is the playable source.
 - The Surfaces & glass page bakes the glass (blur, saturation and tint, by `dodai-frost`, the code

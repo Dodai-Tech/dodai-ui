@@ -106,4 +106,46 @@ def "test design verify: workflow test jobs install node before running tests" [
     }
 }
 
+def "test design build: font checker rejects wrong family and absent face" [] {
+    let js = '
+const fs=require("fs"); const check=new Function("figma","FONT_SYSTEM",fs.readFileSync("scripts/design/check-fonts.js","utf8"));
+const vars=["display","body","mono"].map((r)=>({name:"font/family/"+r,variableCollectionId:"c",valuesByMode:{base:r+", Fallback"}}));
+const t=(f)=>({type:"TEXT",fontName:{family:f,style:"Regular"}});
+const frame=(name,children)=>({type:"FRAME",name,children});
+const page={name:"Material / Components",children:[frame("Heading / Text / Label",[t("display"),t("body"),t("body"),t("mono")]),frame("Mono / Muted",[t("mono"),t("body")]),frame("Kbd",[t("mono")]),frame("Tag",[0,1,2,3].map(()=>frame("tag",[t("body")]))) ]};
+const figma={variables:{getLocalVariableCollections:()=>[{name:"material",id:"c",defaultModeId:"base"}],getLocalVariables:()=>vars},root:{children:[page]}};
+if(check(figma,"material").length) process.exit(1);
+page.children[0].children[3].fontName.family="body"; if(!check(figma,"material").length) process.exit(2);
+page.children[0].children[3].fontName.family="mono"; vars.pop(); if(!check(figma,"material").length) process.exit(3);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: theme fonts require explicit output and known system" [] {
+    let no_out = (do { ^nu scripts/design.nu build --font-system material } | complete)
+    assert ($no_out.exit_code != 0)
+    assert ($no_out.stderr | str contains 'requires an explicit --out')
+    let default_alias = (do { ^nu scripts/design.nu build --font-system material --out ./dist/design/dodai.fig } | complete)
+    assert ($default_alias.exit_code != 0)
+    assert ($default_alias.stderr | str contains 'requires an explicit --out')
+    let bad_system = (do { ^nu scripts/design.nu build --font-system ../invalid --out /tmp/ignored.fig } | complete)
+    assert ($bad_system.exit_code != 0)
+    assert ($bad_system.stderr | str contains 'unknown design system')
+}
+
+def "test design compare: reject a fig inside output before deleting it" [] {
+    let root = (mktemp --directory)
+    let script = ("scripts/compare-frames.nu" | path expand)
+    let dir = $"($root)/dist/compare/material"
+    mkdir $dir
+    let fig = $"($dir)/input.fig"
+    "keep" | save $fig
+    let result = (do { cd $root; ^nu $script --design material --fig $fig } | complete)
+    assert ($result.exit_code != 0)
+    assert ($result.stderr | str contains 'design file must not be inside')
+    assert equal (open --raw $fig) "keep"
+    rm -rf $root
+}
+
 def main [] { run-tests }

@@ -20,6 +20,18 @@ const use = (sys) => {
 };
 
 await figma.loadFontAsync({ family: 'Inter', style: 'Regular' });
+// Opt-in: use gpui's first family, not a later CSS fallback. Missing faces fail explicitly.
+const selectedFonts = {};
+if (FONT_SYSTEM) {
+  use(FONT_SYSTEM);
+  for (const role of ['display', 'body', 'mono']) {
+    const family = v(`font/family/${role}`).valuesByMode[collection.defaultModeId].split(',')[0].trim();
+    const name = { family, style: 'Regular' };
+    try { await figma.loadFontAsync(name); }
+    catch (err) { throw new Error(`${FONT_SYSTEM} ${role} font "${family}" could not be loaded: ${err}`); }
+    selectedFonts[role] = name;
+  }
+}
 
 function bindFill(node, name) {
   const paint = figma.variables.setBoundVariableForPaint({ type: 'SOLID', color: { r: 0, g: 0, b: 0 } }, 'color', v(name));
@@ -592,6 +604,10 @@ function buildSystem(sys, label) {
   // A design whose spec sets `font/label-case` to uppercase (Cyberpunk) sets its labels in capitals.
   const upper = (t) => { if (labelCase === 'uppercase') t.textCase = 'UPPER'; return t; };
   const T = (s, size = 14, fill = 'color/text') => text(s, size, fill);
+  const themedFont = (node, role) => {
+    if (sys === FONT_SYSTEM) node.fontName = selectedFonts[role];
+    return node;
+  };
   // gpui's default TextStyle line height is phi() relative to the font size.
   const gpuiLine = (node) => {
     node.lineHeight = { unit: 'PERCENT', value: (1 + Math.sqrt(5)) * 50 };
@@ -759,7 +775,7 @@ function buildSystem(sys, label) {
   const kbdCorners = [...kbdSides].map((enabled) => kbdChamfer > 0 && enabled === '1'
     ? { kind: 'cut', r: kbdChamfer }
     : { kind: kbdRadius > 0 ? 'round' : 'square', r: kbdRadius });
-  const kbd = box({ h: kbdHeight, pad: [sz('chip-pad'), 0], fill: 'color/surface-raised', stroke: 'color/border-strong', sw: num('shape/border-width') }, T('⌘ K', num('font/size/xs'), 'color/text-muted'));
+  const kbd = box({ h: kbdHeight, pad: [sz('chip-pad'), 0], fill: 'color/surface-raised', stroke: 'color/border-strong', sw: num('shape/border-width') }, themedFont(T('⌘ K', num('font/size/xs'), 'color/text-muted'), 'mono'));
   shapeFrame(kbd, null, 'color/surface-raised', 'color/border-strong', num('shape/border-width'), kbdCorners);
   put('Kbd', kbd);
   put('List', box({ dir: 'V', align: 'MIN', w: 280, gap: 0 }, ...['One', 'Two'].map((s) => box({ w: 280, h: 56, pad: [16, 0], gap: 16, stroke: 'color/border' }, dot(32, 'color/primary-container'), box({ dir: 'V', align: 'MIN', gap: 0 }, T(s, 15), T('Supporting text', 12, 'color/text-muted'))))));
@@ -816,10 +832,10 @@ function buildSystem(sys, label) {
   put('FrostedScene', (() => { const g = box({ w: 220, h: 110, round: true }); g.layoutMode = 'NONE'; g.clipsContent = true; const a = bar(220, 110, 'color/tertiary-container', 0); g.appendChild(a); const b = bar(220, 40, 'color/primary-container', 0); g.appendChild(b); b.y = 70; const pane = figma.createRectangle(); pane.resize(120, 60); pane.cornerRadius = 12; bindFill(pane, 'color/surface'); pane.fills = pane.fills.map((p) => ({ ...p, opacity: 0.45 })); pane.effects = [{ type: 'BACKGROUND_BLUR', radius: 20, visible: true }]; g.appendChild(pane); pane.x = 50; pane.y = 25; return g; })());
   // Typography.
   put('Heading / Text / Label', box({ dir: 'V', align: 'MIN', gap: 0 },
-    gpuiLine(upper(T('Heading', num('font/size/xxl')))),
-    gpuiLine(upper(T('Body text', num('font/size/sm')))),
-    gpuiLine(T('Label', num('font/size/sm'), 'color/text-muted')),
-    gpuiLine(T('Mono 0x2A', num('font/size/sm')))));
+    gpuiLine(upper(themedFont(T('Heading', num('font/size/xxl')), 'display'))),
+    gpuiLine(upper(themedFont(T('Body text', num('font/size/sm')), 'body'))),
+    gpuiLine(themedFont(T('Label', num('font/size/sm'), 'color/text-muted'), 'body')),
+    gpuiLine(themedFont(T('Mono 0x2A', num('font/size/sm')), 'mono'))));
   put('Icon', box({ gap: 12 }, ico('heart', 26), ico('star', 26, 'color/warning'), ico('check', 26, 'color/success')));
   put('TreeItem / TreeRow', box({ dir: 'V', align: 'MIN', gap: 0, w: 220 }, box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_down', 14, 'color/text-muted'), T('Folder', 14)), box({ w: 220, h: 32, pad: [28, 0], fill: 'color/selection', round: 6 }, T('file.txt', 14))));
   put('NavigationItem', box({ w: 200, h: 48, pad: [16, 0], gap: 12, fill: 'color/secondary-container', round: 999 }, ico('home', 16, 'color/on-secondary-container'), T('Home', 14, 'color/on-secondary-container')));
@@ -828,8 +844,8 @@ function buildSystem(sys, label) {
   put('SelectionMarker', box({ gap: 8 }, box({ w: 22, h: 22, main: 'CENTER', fill: 'color/primary', round: 4 }, ico('check', 16, 'color/on-primary')), box({ w: 22, h: 22, stroke: 'color/outline', round: 4 })));
   put('Pagination (compact)', box({ gap: 12 }, ico('chevron_left', 18), T('3 / 12', 14), ico('chevron_right', 18)));
   put('Mono / Muted', box({ dir: 'V', align: 'MIN', gap: 0 },
-    gpuiLine(T('fn main()', num('font/size/sm'))),
-    gpuiLine(T('muted caption', num('font/size/sm'), 'color/text-muted'))));
+    gpuiLine(themedFont(T('fn main()', num('font/size/sm')), 'mono')),
+    gpuiLine(themedFont(T('muted caption', num('font/size/sm'), 'color/text-muted'), 'body'))));
   // States of the interactive parts: default, hover (state layer), focus (ring), error, disabled.
   const layer = (n) => { const o = figma.createRectangle(); o.resize(n.width, n.height); bindFill(o, 'color/text'); o.opacity = 0.08; n.layoutMode === 'NONE' || n.appendChild(o); o.layoutPositioning = 'ABSOLUTE'; o.x = 0; o.y = 0; return n; };
   const dim = (n) => { n.opacity = 0.38; return n; };
@@ -885,7 +901,7 @@ function buildSystem(sys, label) {
   put('ListItem', box({ w: 280, h: 56, pad: [16, 0], gap: 16, fill: 'color/list-selected', round: 8 }, ico('folder', 22, 'color/primary'), box({ dir: 'V', align: 'MIN', gap: 0 }, T('Selected row', 15), T('Supporting text', 12, 'color/text-muted'))));
   put('ProgressBar', progressTrack(220, 140));
   put('Tag', box({ gap: 8 }, ...[['info', 'Info'], ['success', 'Done'], ['warning', 'Wait'], ['danger', 'Error']].map(([r, s]) => {
-    const tag = box({ pad: [num('space/sm'), num('space/xs') / 2], fill: `color/${r}` }, gpuiLine(upper(T(s, num('font/size/xs'), `color/on-${r}-solid`))));
+    const tag = box({ pad: [num('space/sm'), num('space/xs') / 2], fill: `color/${r}` }, gpuiLine(upper(themedFont(T(s, num('font/size/xs'), `color/on-${r}-solid`), 'body'))));
     shapeFrame(tag, 'tag', `color/${r}`, null, num('shape/border-width'));
     return tag;
   })));
@@ -1453,4 +1469,4 @@ for (const c of CATALOG.components) {
   grid.appendChild(card);
 }
 catalog.appendChild(grid);
-return { systems: report, components: CATALOG.components.length };
+return { systems: report, components: CATALOG.components.length, themeFonts: FONT_SYSTEM ? { system: FONT_SYSTEM, ...selectedFonts } : null };
