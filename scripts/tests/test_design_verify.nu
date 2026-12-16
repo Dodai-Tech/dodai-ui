@@ -2,7 +2,7 @@
 # Regression tests for design-file variable identity verification.
 use std/assert
 use runner.nu *
-use ../lib/design_verify.nu [token-paths variable-differences capture-scale]
+use ../lib/design_verify.nu [token-paths variable-differences capture-scale component-page]
 
 def "test design verify: nested token paths" [] {
     let tokens = {color: {primary: {'$value': '#fff'}, nested: {accent: {'$value': '#000'}}}, size: {control: {'$value': 40}}}
@@ -30,6 +30,12 @@ def "test design compare: retina scale ignores window rounding" [] {
     assert equal (capture-scale 1600 1600) 1
     assert error { capture-scale 800 0 }
     assert error { capture-scale 2500 1600 }
+}
+
+def "test design compare: component page uses system id, not display title" [] {
+    assert equal (component-page swiss) "Swiss / Components"
+    assert equal (component-page neobrutalism) "Neobrutalism / Components"
+    assert error { component-page "missing" }
 }
 
 def "test design compare: rectangle components are exported not captions" [] {

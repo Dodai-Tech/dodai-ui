@@ -27,12 +27,70 @@ fn run(a: &Path, b: &Path, opt: Options, out: Option<&Path>) -> Result<Report, d
     Ok(r)
 }
 
+/// A manifest cell: component origin and available cell extent, all in window points.
+#[derive(Debug)]
+struct Cell<'a> {
+    name: &'a str,
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+}
+
+fn cells(text: &str) -> Result<Vec<Cell<'_>>, &'static str> {
+    let mut result = Vec::new();
+    for line in text.lines().filter(|l| !l.starts_with("window\t")) {
+        let fields: Vec<_> = line.split('\t').collect();
+        let [name, x, y, w, h] = fields.as_slice() else {
+            return Err("expected name, x, y, width and height in every cell");
+        };
+        let parse = |s: &str| s.parse::<f32>().ok().filter(|n| n.is_finite() && *n >= 0.0);
+        let (Some(x), Some(y), Some(w), Some(h)) = (parse(x), parse(y), parse(w), parse(h)) else {
+            return Err("invalid cell coordinates or dimensions");
+        };
+        if name.is_empty() || w == 0.0 || h == 0.0 {
+            return Err("empty cell name or dimensions");
+        }
+        result.push(Cell { name, x, y, w, h });
+    }
+    if result.is_empty() {
+        return Err("manifest has no cells");
+    }
+    Ok(result)
+}
+
+/// Count non-background pixels beyond the design's right or bottom edge, within the cell.
+fn overflow(cell: &Picture, design: (usize, usize), bg: [u8; 3], tolerance: u8) -> (usize, bool) {
+    let mut count = 0;
+    let mut touches_edge = false;
+    for y in 0..cell.height {
+        for x in 0..cell.width {
+            if (x >= design.0 || y >= design.1)
+                && cell.rgb[y * cell.width + x]
+                    .iter()
+                    .zip(bg)
+                    .any(|(a, b)| a.abs_diff(b) > tolerance)
+            {
+                count += 1;
+                touches_edge |= x + 1 == cell.width || y + 1 == cell.height;
+            }
+        }
+    }
+    (count, touches_edge)
+}
+
 /// `dodai-diff grid SHOT MANIFEST DESIGN_DIR --scale S --top T [--out DIR] [--max-blocks P]`:
-/// the screenshot holds a grid of components (`MANIFEST`: `window W H`, then `name X Y` in points,
-/// tab separated); each is cropped to the size of the design export of the same name and compared.
+/// the manifest has `window W H`, then `name X Y W H` in points (tab separated). The score uses
+/// the design-sized crop; non-background pixels beyond it are reported separately within the cell.
 fn grid(rest: &[String]) -> ExitCode {
-    let (mut pos, mut scale, mut top, mut out, mut max) =
-        (Vec::new(), 1.0f32, 0.0f32, None::<PathBuf>, None::<f32>);
+    let (mut pos, mut scale, mut top, mut out, mut max, mut fail_overflow) = (
+        Vec::new(),
+        1.0f32,
+        0.0f32,
+        None::<PathBuf>,
+        None::<f32>,
+        false,
+    );
     let mut it = rest.iter();
     while let Some(a) = it.next() {
         match a.as_str() {
@@ -40,11 +98,12 @@ fn grid(rest: &[String]) -> ExitCode {
             "--top" => top = it.next().and_then(|v| v.parse().ok()).unwrap_or(top),
             "--out" => out = it.next().map(PathBuf::from),
             "--max-blocks" => max = it.next().and_then(|v| v.parse().ok()),
+            "--fail-overflow" => fail_overflow = true,
             _ => pos.push(a.clone()),
         }
     }
     let [shot, manifest, dir] = pos.as_slice() else {
-        eprintln!("usage: dodai-diff grid SHOT MANIFEST DESIGN_DIR --scale S --top T [--out DIR] [--max-blocks P]");
+        eprintln!("usage: dodai-diff grid SHOT MANIFEST DESIGN_DIR --scale S --top T [--out DIR] [--max-blocks P] [--fail-overflow]");
         return ExitCode::from(2);
     };
     let shot = match Picture::open(Path::new(shot)) {
@@ -58,25 +117,36 @@ fn grid(rest: &[String]) -> ExitCode {
         let _ = std::fs::create_dir_all(o);
     }
     let text = std::fs::read_to_string(manifest).unwrap_or_default();
+    let entries = match cells(&text) {
+        Ok(entries) if scale.is_finite() && scale > 0.0 && top.is_finite() => entries,
+        Ok(_) => {
+            eprintln!("invalid scale or top");
+            return ExitCode::from(2);
+        }
+        Err(e) => {
+            eprintln!("invalid manifest: {e}");
+            return ExitCode::from(2);
+        }
+    };
     let mut failed = false;
-    for line in text.lines().filter(|l| !l.starts_with("window")) {
-        let f: Vec<&str> = line.split('\t').collect();
-        let [name, x, y] = f.as_slice() else { continue };
+    for Cell { name, x, y, w, h } in entries {
         let file = name.replace(['/', ' '], "_");
-        let (Ok(x), Ok(y)) = (x.parse::<f32>(), y.parse::<f32>()) else {
+        let (left, top_px) = ((x * scale) as usize, ((y + top) * scale) as usize);
+        let (right, bottom) = (((x + w) * scale) as usize, ((y + h + top) * scale) as usize);
+        if y + top < 0.0
+            || right > shot.width
+            || bottom > shot.height
+            || right <= left
+            || bottom <= top_px
+        {
+            eprintln!("cell outside screenshot: {name}");
+            failed = true;
             continue;
-        };
-        // the design's frames are transparent: lay them on the colour around the component
-        // the design's frames are transparent: lay them on the colour around the component,
-        // sampled in the cell's own free corner (a glow or bloom near the edge skews the gutter)
-        let free = Picture::open(&Path::new(dir).join(format!("{file}.png")))
-            .map(|p| (p.width, p.height))
-            .unwrap_or((0, 0));
-        let bg = shot
-            .at(
-                ((x * scale) as usize) + free.0 + (8.0 * scale) as usize,
-                (((y + top) * scale) as usize) + free.1 + (8.0 * scale) as usize,
-            )
+        }
+        // The bottom-right of the cell is normally clear, away from the component and its glow.
+        let cell = shot.crop(left, top_px, right - left, bottom - top_px);
+        let bg = cell
+            .at(cell.width - 1, cell.height - 1)
             .unwrap_or([255, 255, 255]);
         let design = match Picture::open_on(&Path::new(dir).join(format!("{file}.png")), bg) {
             Ok(p) => p,
@@ -86,12 +156,13 @@ fn grid(rest: &[String]) -> ExitCode {
                 continue;
             }
         };
-        let mine = shot.crop(
-            (x * scale) as usize,
-            ((y + top) * scale) as usize,
-            design.width,
-            design.height,
-        );
+        if design.width > cell.width || design.height > cell.height {
+            eprintln!("design exceeds cell: {name}");
+            failed = true;
+            continue;
+        }
+        let mine = cell.crop(0, 0, design.width, design.height);
+        let (outside, touches_edge) = overflow(&cell, (design.width, design.height), bg, 6);
         let (r, img) = compare(&mine, &design, Options::default());
         if let Some(o) = &out {
             let _ = img.save(&o.join(format!("{file}.png")));
@@ -99,17 +170,22 @@ fn grid(rest: &[String]) -> ExitCode {
         let fmt = |b: Option<(usize, usize, usize, usize)>| {
             b.map_or("empty".into(), |(x, y, w, h)| format!("{w}x{h}@{x},{y}"))
         };
+        let edge_note = if touches_edge {
+            " (cell edge; may be clipped)"
+        } else {
+            ""
+        };
         println!(
-            "{:>6.2}% px {:>6.2}% blocks  {name}  gpui {}  design {}  middle {} / {}  bg {}",
+            "{:>6.2}% px {:>6.2}% blocks  {name}  gpui {}  design {}  middle {} / {}  bg {}  outside {outside} px{edge_note}",
             r.pixels,
             r.blocks,
-            fmt(mine.content(bg, 6)),
+            fmt(cell.content(bg, 6)),
             fmt(design.content(bg, 6)),
             hex(mine.at(mine.width / 2, mine.height / 2)),
             hex(design.at(design.width / 2, design.height / 2)),
             hex(Some(bg)),
         );
-        failed |= max.is_some_and(|m| r.blocks > m);
+        failed |= max.is_some_and(|m| r.blocks > m) || (fail_overflow && outside > 0);
     }
     if failed {
         ExitCode::FAILURE
@@ -167,15 +243,25 @@ fn probe(rest: &[String]) -> ExitCode {
         return ExitCode::from(2);
     };
     let text = std::fs::read_to_string(manifest).unwrap_or_default();
+    let entries = match cells(&text) {
+        Ok(entries) if scale.is_finite() && scale > 0.0 && top.is_finite() => entries,
+        Ok(_) => {
+            eprintln!("invalid scale or top");
+            return ExitCode::from(2);
+        }
+        Err(e) => {
+            eprintln!("invalid manifest: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let side = (16.0 * scale) as usize;
+    if side == 0 {
+        eprintln!("scale too small for probe");
+        return ExitCode::from(2);
+    }
     let (mut bad, mut n) = (0, 0);
-    for line in text.lines().filter(|l| !l.starts_with("window")) {
-        let f: Vec<&str> = line.split('\t').collect();
-        let [name, x, y] = f.as_slice() else { continue };
-        let (Ok(x), Ok(y)) = (x.parse::<f32>(), y.parse::<f32>()) else {
-            continue;
-        };
+    for Cell { name, x, y, .. } in entries {
         let (px, py) = ((x * scale) as usize, ((y + top) * scale) as usize);
-        let side = (16.0 * scale) as usize;
         let inside = is_probe(shot.at(px, py)) && is_probe(shot.at(px + side - 1, py + side - 1));
         let outside = !is_probe(shot.at(px.wrapping_sub(2), py))
             && !is_probe(shot.at(px, py.wrapping_sub(2)))
@@ -294,5 +380,67 @@ fn main() -> ExitCode {
         ExitCode::FAILURE
     } else {
         ExitCode::SUCCESS
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn manifest_requires_finite_positive_cell_sizes() {
+        let parsed = cells("window\t100\t100\nTag\t1.5\t2\t20\t30\n").unwrap();
+        assert_eq!(
+            (parsed[0].name, parsed[0].x, parsed[0].w),
+            ("Tag", 1.5, 20.0)
+        );
+        for bad in [
+            "",
+            "window\t1\t1",
+            "Tag\t1\t2",
+            "Tag\tNaN\t2\t1\t1",
+            "Tag\t0\t0\t0\t1",
+        ] {
+            assert!(cells(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn outside_pixels_are_not_hidden_by_design_sized_crop() {
+        let mut cell = Picture::solid(8, 8, [255; 3]);
+        cell.rgb[2 * 8 + 5] = [0; 3];
+        assert_eq!(overflow(&cell, (4, 4), [255; 3], 6), (1, false));
+        cell.rgb[7 * 8 + 3] = [0; 3];
+        assert_eq!(overflow(&cell, (4, 4), [255; 3], 6), (2, true));
+        assert_eq!(overflow(&cell, (8, 8), [255; 3], 6), (0, false));
+        cell.rgb[2 * 8 + 5] = [250; 3];
+        cell.rgb[7 * 8 + 3] = [255; 3];
+        assert_eq!(overflow(&cell, (4, 4), [255; 3], 6), (0, false));
+    }
+
+    #[test]
+    fn grid_can_fail_on_overflow_and_reject_truncated_capture() {
+        let dir = std::env::temp_dir().join(format!("dodai-grid-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let shot = dir.join("shot.png");
+        let manifest = dir.join("manifest.tsv");
+        let mut image = Picture::solid(8, 8, [255; 3]);
+        image.rgb[2 * 8 + 5] = [0; 3];
+        image.save(&shot).unwrap();
+        Picture::solid(4, 4, [255; 3])
+            .save(&dir.join("Tag.png"))
+            .unwrap();
+        std::fs::write(&manifest, "window\t8\t8\nTag\t0\t0\t8\t8\n").unwrap();
+        let mut args = vec![
+            shot.display().to_string(),
+            manifest.display().to_string(),
+            dir.display().to_string(),
+        ];
+        assert_eq!(grid(&args), ExitCode::SUCCESS);
+        args.push("--fail-overflow".into());
+        assert_eq!(grid(&args), ExitCode::FAILURE);
+        std::fs::write(&manifest, "window\t8\t8\nTag\t0\t0\t9\t8\n").unwrap();
+        assert_eq!(grid(&args), ExitCode::FAILURE);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

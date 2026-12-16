@@ -1,6 +1,6 @@
 //! One window with a grid of components, drawn like the design file's component frames, for
 //! `scripts/compare-frames.nu`. Prints the grid on stdout as tab-separated lines:
-//! `window W H`, then `name X Y` (the top-left of each component, in window points).
+//! `window W H`, then `name X Y W H` (component origin and cell size, in window points).
 //!
 //! `DODAI_THEME=<theme id>` picks the design. Add a component by adding one entry to [`frames`]:
 //! the name must be the design frame's name.
@@ -260,8 +260,8 @@ fn main() {
     let lay = layout();
     let (w, h) = (lay.width, lay.height);
     println!("window\t{w}\t{h}");
-    for (name, _, x, y, _, _) in &lay.cells {
-        println!("{name}\t{x}\t{y}");
+    for (name, _, x, y, w, h) in &lay.cells {
+        println!("{name}\t{x}\t{y}\t{w}\t{h}");
     }
     dodai_showcase::application().run(move |cx: &mut App| {
         let mut sw = dodai_core::switcher();

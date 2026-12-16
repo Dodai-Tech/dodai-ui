@@ -95,8 +95,8 @@ component without drawing it (or listing it as behaviour in `scripts/lib/parity.
 
 ## Comparing a toolkit with the design
 
-`dodai-diff` (`crates/dodai-diff`) compares two renderings of a component by numbers, so nobody has
-to read pictures: the share of pixels that differ and the share of 8x8 cells whose mean colour
+`dodai-diff` (`crates/dodai-diff`) compares two renderings of a component by numbers: the share
+of pixels that differ and the share of 8x8 cells whose mean colour
 differs (layout and colour, blind to font detail), and it fails on a wrong size.
 `nu scripts/compare.nu <dir-a> <dir-b> --max-blocks 5` runs it over two directories of same-named
 PNGs and paints the differences into `dist/compare/diff`.
@@ -104,11 +104,14 @@ PNGs and paints the differences into `dist/compare/diff`.
 `nu scripts/capture-gpui.nu` screenshots each gpui showcase section (macOS, needs Screen Recording permission).
 needs a window and the OS screenshot (`DODAI_ONLY=<section> DODAI_SIZE=WxH` opens the showcase on
 one section). Sections are not frames, so the pairs have to be cropped to match before a diff
-means anything. `nu scripts/compare-frames.nu` compares selected component examples, but crops
-gpui to the design frame's dimensions: overflow can be hidden, and state sheets may not match the
-gpui example. Treat its rankings as investigation leads, not proof of size or visual parity. Run
-`nu scripts/compare-frames.nu --design cyberpunk --probe` to check crop coordinates on the current
-display. The default 100% threshold is exploratory, not a parity gate. The Skeleton and
+means anything. `nu scripts/compare-frames.nu` compares selected component examples. Its score
+uses the design-sized crop, while `outside` counts non-background gpui pixels to the right or below
+it within the cell. This includes shadows and glow, not only layout overflow; a cell-edge warning
+means the full extent might be larger. Content extending left or above, or blending into the sampled
+background, is not detected. `--fail-overflow` makes any reported outside pixel fail the run.
+State sheets may not match the gpui example, and these measurements are not proof of parity: inspect
+the captures. Run `nu scripts/compare-frames.nu --design cyberpunk --probe` to check crop coordinates
+on the current display. The default 100% threshold is exploratory, not a parity gate. The Skeleton and
 IndeterminateBar fixtures use stopped playback; the design shows the static base of Skeleton,
 not its shimmer. `build` checks their fixture geometry and the Cyberpunk/Material progress geometry
 with `scripts/design/check-loading.js`; this is not a full visual or behaviour check.

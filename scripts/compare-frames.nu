@@ -5,24 +5,25 @@
 #
 # Runs `examples/frames` (a grid of components in one window, theme = the design), screenshots its
 # window, exports the design file's component frames of the same names, crops the screenshot to the
-# size of each frame and prints how far apart they are (see `dodai-diff`). macOS only: needs a
+# size of each frame and reports additional pixels in the cell (see `dodai-diff`). macOS only: needs a
 # screen and Screen Recording permission. Output and differences go to `dist/compare/<design>`.
-use lib/design_verify.nu [capture-scale]
+use lib/design_verify.nu [capture-scale component-page]
 
 def main [
     --design: string = "material"
     --max-blocks: float = 100.0
     --wait: duration = 30sec
     --probe # self-test: magenta squares at the cell origins, checks the crop alignment only
+    --fail-overflow # fail if pixels extend beyond the design frame (including shadows/glow)
 ] {
     let out = $"dist/compare/($design)"
     rm -rf $out
     mkdir $"($out)/design" $"($out)/diff"
     cargo build -q -p dodai-showcase --example frames
     let manifest = $"($out)/manifest.tsv"
-    let page = ({ material: "Material", cyberpunk: "Cyberpunk", neobrutalism: "Neobrutalism", swiss: "Swiss Technical", dodai: "Dodai" } | get $design)
+    let page = (component-page $design)
     # the frames of the design's Components page, by name
-    let ids = (open --raw scripts/design/frame-ids.js | str replace "PAGE" $"($page) / Components"
+    let ids = (open --raw scripts/design/frame-ids.js | str replace "PAGE" $page
         | bunx @open-pencil/cli eval dist/design/dodai.fig --stdin | from json)
     $ids | items {|k, v| $"($k)\t($v.w)\t($v.h)" } | str join "\n" | save --force $"($out)/sizes.tsv"
     let theme = $design
@@ -58,5 +59,6 @@ def main [
             bunx @open-pencil/cli export dist/design/dodai.fig --node $id -f png --scale ($scale | into string) -o $"($out)/design/($name | str replace --all --regex '[/ ]' '_').png" | ignore
         }
     }
-    cargo run -q -p dodai-diff -- grid $"($out)/shot.png" $manifest $"($out)/design" --scale ($scale | into string) --top $top --out $"($out)/diff" --max-blocks ($max_blocks | into string)
+    let overflow_args = if $fail_overflow { ["--fail-overflow"] } else { [] }
+    cargo run -q -p dodai-diff -- grid $"($out)/shot.png" $manifest $"($out)/design" --scale ($scale | into string) --top $top --out $"($out)/diff" --max-blocks ($max_blocks | into string) ...$overflow_args
 }

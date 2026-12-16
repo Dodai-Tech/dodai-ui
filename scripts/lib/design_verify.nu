@@ -1,5 +1,13 @@
 # Pure helpers for design-file verification and screenshot calibration.
 
+# Component page names use the generator's title-cased id, not the public display title.
+export def component-page [design: string]: nothing -> string {
+    if $design not-in [cyberpunk dodai material neobrutalism swiss] {
+        error make { msg: $"unknown design: ($design)" }
+    }
+    $"($design | str capitalize) / Components"
+}
+
 # macOS screenshots use an integer backing scale. Window dimensions can round by a pixel,
 # making the raw width ratio slightly wrong across every cell in the grid.
 export def capture-scale [shot_width: float, window_width: float]: nothing -> int {
