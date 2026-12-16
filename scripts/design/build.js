@@ -675,13 +675,15 @@ function buildSystem(sys, label) {
   put('ExtendedFab', box({ h: 56, pad: [20, 0], fill: 'color/primary-container', round: 16, gap: 8 }, ico('plus', 22, 'color/on-primary-container'), T('Create', 15, 'color/on-primary-container')));
   put('SplitButton', box({ gap: 1 }, box({ h: ctrl, pad: [16, 0], fill: 'color/primary', round: 8 }, T('Save', 15, 'color/on-primary')), box({ h: ctrl, pad: [10, 0], fill: 'color/primary', round: 8 }, ico('chevron_down', 14, 'color/on-primary'))));
   const cutSeg = (() => { try { return !!num('look/cut-corners'); } catch (e) { return false; } })();
-  put('Segmented', cutSeg && !outlined
-    // Cyberpunk: a hairline strip of upper-case labels, the chosen segment a primary block (no check).
-    ? box({ gap: 0, fill: 'color/background', stroke: 'color/border', sw: num('shape/border-width'), cut: 'button' }, ...['Day', 'Week', 'Month'].map((s, i) => box({ h: sz('segmented-height'), pad: [num('space/sm') * 1.5, 0], fill: i === 0 ? 'color/primary' : null }, T(s.toUpperCase(), num('font/size/md'), i === 0 ? 'color/on-primary' : 'color/text'))))
-    : outlined
+  // Cut shapes paint their border without taking layout space; ordinary GPUI borders do take it.
+  const segInset = num('space/xs') / 2 + (cutSeg ? 0 : num('shape/border-width'));
+  put('Segmented', outlined
     // Neo-Brutalism: a thick outlined strip, the chosen segment a primary block inside it.
     ? box({ gap: 0, pad: [2, 2], fill: 'color/background', stroke: 'color/border', sw: num('shape/border-width'), round: true }, ...['Day', 'Week', 'Month'].map((s, i) => box({ h: sz('segmented-height') - 8, pad: [16, 0], fill: i === 0 ? 'color/primary' : null, stroke: i === 0 ? 'color/border' : null, sw: 2, round: true }, T(s, 14, i === 0 ? 'color/on-primary' : 'color/text'))))
-    // gpui: the first segment is chosen (a check before its label), thin dividers between segments.
+    : !tonal
+    // Classic gpui: inset segments, travelling primary fill, no check or dividers.
+    ? box({ gap: num('space/xs') / 2, pad: [segInset, segInset], fill: 'color/background', stroke: 'color/border-strong', sw: num('shape/border-width'), round: true, cut: cutSeg ? 'button' : undefined }, ...['Day', 'Week', 'Month'].map((s, i) => box({ h: ctrl - 6, pad: [num('space/md'), 0], fill: i === 0 ? 'color/primary' : null, round: true, cut: cutSeg && i === 0 ? 'button' : undefined }, upper(T(s, num('font/size/md'), i === 0 ? 'color/on-primary' : 'color/text-muted')))))
+    // Tonal gpui: the first segment is chosen (a check before its label), thin dividers between segments.
     : box({ gap: 0, stroke: 'color/outline', round: 999 }, ...['Day', 'Week', 'Month'].flatMap((s, i) => [
       ...(i > 0 ? [bar(1, sz('segmented-height') - 2, 'color/outline')] : []),
       box({ h: sz('segmented-height'), pad: [12, 0], gap: 6, fill: i === 0 ? 'color/secondary-container' : null, round: 999 }, ...(i === 0 ? [ico('check', 18, 'color/on-secondary-container')] : []), T(s, 14, i === 0 ? 'color/on-secondary-container' : 'color/text'))])));

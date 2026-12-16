@@ -50,4 +50,10 @@ def "test design build: loading geometry detects regressions" [] {
     assert equal $result.exit_code 0
 }
 
+def "test design build: classic segmented rejects tonal check and missing fill" [] {
+    let js = 'const fs=require("fs"); const check=new Function("figma",fs.readFileSync("scripts/design/check-segmented.js","utf8")); const make=system=>({name:system+" / Components",children:[{name:"Segmented",type:"FRAME",children:["Day","Week","Month"].map((s,i)=>({type:"FRAME",fills:i===0?[{}]:[],children:[{type:"TEXT",characters:s}]}))}]}); const figma={root:{children:[make("Dodai"),make("Swiss"),make("Cyberpunk")]}}; if(check(figma).length) process.exit(1); figma.root.children[1].children[0].children[0].children.push({type:"FRAME"}); if(!check(figma).some(e=>e.startsWith("Swiss"))) process.exit(2); figma.root.children[0].children[0].children[0].fills=[]; if(!check(figma).some(e=>e.startsWith("Dodai"))) process.exit(3);'
+    let result = (do { ^bun -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
 def main [] { run-tests }

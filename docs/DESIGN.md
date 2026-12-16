@@ -114,4 +114,5 @@ the captures. Run `nu scripts/compare-frames.nu --design cyberpunk --probe` to c
 on the current display. The default 100% threshold is exploratory, not a parity gate. The Skeleton and
 IndeterminateBar fixtures use stopped playback; the design shows the static base of Skeleton,
 not its shimmer. `build` checks their fixture geometry and the Cyberpunk/Material progress geometry
-with `scripts/design/check-loading.js`; this is not a full visual or behaviour check.
+with `scripts/design/check-loading.js`, and the classic Cyberpunk/Dodai/Swiss segmented states with
+`check-segmented.js`; these are not full visual or behaviour checks.
