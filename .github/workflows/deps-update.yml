@@ -45,6 +45,9 @@ jobs:
       - uses: hustcer/setup-nu@v3
         with:
           version: "*"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Upgrade the compatible requirements and the lockfile
         run: |
           cargo install cargo-edit git-cliff --locked

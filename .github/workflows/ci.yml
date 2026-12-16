@@ -312,6 +312,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # The design fixture tests run their JavaScript with Node, not Bun.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       # test_versioning reads `cargo metadata`.
       - uses: dtolnay/rust-toolchain@stable
         with:

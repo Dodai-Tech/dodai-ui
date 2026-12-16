@@ -65,6 +65,9 @@ jobs:
       - uses: hustcer/setup-nu@v3
         with:
           version: "*"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - run: cargo fmt --all -- --check
       # One crate at a time, like ci.yml: the whole workspace cannot be built in one go (the
       # toolkits pull conflicting versions of shared crates when their features are unified).

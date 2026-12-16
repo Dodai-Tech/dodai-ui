@@ -40,20 +40,34 @@ def "test design compare: component page uses system id, not display title" [] {
 
 def "test design compare: rectangle components are exported not captions" [] {
     let js = 'const fs = require("fs"); const src = fs.readFileSync("scripts/design/frame-ids.js", "utf8").replace("PAGE", "Components"); const node = (type,id) => ({name:"Divider",type,id,width:200,height:1}); const figma = {root:{children:[{name:"Components",children:[node("RECTANGLE","shape"),node("TEXT","caption")]}]}}; const result = new Function("figma",src)(figma); if (result.Divider?.id !== "shape") process.exit(1);'
-    let result = (do { ^bun -e $js } | complete)
+    let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
 }
 
 def "test design build: loading geometry detects regressions" [] {
     let js = 'const fs=require("fs"); const check=new Function("figma",fs.readFileSync("scripts/design/check-loading.js","utf8")); const make=(system)=>{const s={name:"Skeleton",type:"FRAME",width:200,height:14}; const i={name:"IndeterminateBar",type:"FRAME",width:220,height:10,children:[{type:"FRAME",width:66,height:10,x:34.1}]}; const p={name:"ProgressBar",type:"FRAME",width:220,height:system==="Material"?4:6,children:system==="Cyberpunk"?[{type:"FRAME",width:140,height:6},...Array.from({length:9},(_,j)=>({type:"RECTANGLE",width:3,height:6,x:22*(j+1)}))]:[]}; return {name:system+" / Components",children:[s,i,p]}}; const figma={root:{children:["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"].map(make)}}; if(check(figma).length) process.exit(1); figma.root.children[0].children[2].children.pop(); if(!check(figma).some(e=>e.includes("separators"))) process.exit(2); figma.root.children[1].children[1].children[0].x=0; if(!check(figma).some(e=>e.includes("IndeterminateBar"))) process.exit(3);'
-    let result = (do { ^bun -e $js } | complete)
+    let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
 }
 
 def "test design build: classic segmented rejects tonal check and missing fill" [] {
     let js = 'const fs=require("fs"); const check=new Function("figma",fs.readFileSync("scripts/design/check-segmented.js","utf8")); const make=system=>({name:system+" / Components",children:[{name:"Segmented",type:"FRAME",children:["Day","Week","Month"].map((s,i)=>({type:"FRAME",fills:i===0?[{}]:[],children:[{type:"TEXT",characters:s}]}))}]}); const figma={root:{children:[make("Dodai"),make("Swiss"),make("Cyberpunk")]}}; if(check(figma).length) process.exit(1); figma.root.children[1].children[0].children[0].children.push({type:"FRAME"}); if(!check(figma).some(e=>e.startsWith("Swiss"))) process.exit(2); figma.root.children[0].children[0].children[0].fills=[]; if(!check(figma).some(e=>e.startsWith("Dodai"))) process.exit(3);'
-    let result = (do { ^bun -e $js } | complete)
+    let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
+}
+
+def "test design verify: workflow test jobs install node before running tests" [] {
+    for host in [.github .forgejo] {
+        for entry in [{file: ci, job: nu-tests}, {file: release, job: gate}, {file: deps-update, job: update}] {
+            let path = $"($host)/workflows/($entry.file).yml"
+            let steps = (open --raw $path | from yaml | get jobs | get $entry.job | get steps | enumerate)
+            let node = ($steps | where { |s| ($s.item | get -o uses) == "actions/setup-node@v4" } | get index)
+            let tests = ($steps | where { |s| ($s.item | get -o run | default "" | str contains "nu scripts/tests/run_all.nu") } | get index)
+            assert equal ($node | length) 1
+            assert equal ($tests | length) 1
+            assert (($node | first) < ($tests | first))
+        }
+    }
 }
 
 def main [] { run-tests }

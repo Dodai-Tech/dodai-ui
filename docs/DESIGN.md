@@ -50,6 +50,7 @@ Needs `nu`, `bun` (runs `@open-pencil/cli`), a Rust toolchain and a GPU (the sha
 render on it). The generated inputs are not tracked: `dist/plots/` (charts), `dist/icons-design/`
 (`dodai-icons --example design_icons`), `dist/surfaces/` (`dodai-showcase-model --example surfaces`)
 and `dist/shaders/` (`dodai-showcase-model --example shaders`); `just design` writes them first.
+The script tests use Node.js (22 in CI) for the JavaScript fixture checks; Bun is not required by tests.
 
 ```sh
 just design                  # tokens export, catalog, .fig, spec, verify

@@ -258,6 +258,9 @@ jobs:
     runs-on: codeberg-medium
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: hustcer/setup-nu@v3
         with:
           version: "*"
