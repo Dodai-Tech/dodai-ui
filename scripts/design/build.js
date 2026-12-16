@@ -648,13 +648,26 @@ function buildSystem(sys, label) {
   put('Fab', box({ w: fabSide, h: fabSide, main: 'CENTER', fill: 'kit/fab-bg', stroke: outlined ? 'color/border' : null, sw: outlined ? num('shape/border-width') : undefined, round: true, cut: 'fab' }, ico('plus', tonal ? 24 : fabSide * 0.42, 'kit/fab-fg')));
   put('ExtendedFab', box({ h: 56, pad: [20, 0], fill: 'color/primary-container', round: 16, gap: 8 }, ico('plus', 22, 'color/on-primary-container'), T('Create', 15, 'color/on-primary-container')));
   put('SplitButton', box({ gap: 1 }, box({ h: ctrl, pad: [16, 0], fill: 'color/primary', round: 8 }, T('Save', 15, 'color/on-primary')), box({ h: ctrl, pad: [10, 0], fill: 'color/primary', round: 8 }, ico('chevron_down', 14, 'color/on-primary'))));
-  put('Segmented', outlined
+  const cutSeg = (() => { try { return !!num('look/cut-corners'); } catch (e) { return false; } })();
+  put('Segmented', cutSeg && !outlined
+    // Cyberpunk: a hairline strip of upper-case labels, the chosen segment a primary block (no check).
+    ? box({ gap: 0, fill: 'color/background', stroke: 'color/border', sw: num('shape/border-width'), cut: 'button' }, ...['Day', 'Week', 'Month'].map((s, i) => box({ h: sz('segmented-height'), pad: [num('space/sm') * 1.5, 0], fill: i === 0 ? 'color/primary' : null }, T(s.toUpperCase(), num('font/size/md'), i === 0 ? 'color/on-primary' : 'color/text'))))
+    : outlined
     // Neo-Brutalism: a thick outlined strip, the chosen segment a primary block inside it.
     ? box({ gap: 0, pad: [2, 2], fill: 'color/background', stroke: 'color/border', sw: num('shape/border-width'), round: true }, ...['Day', 'Week', 'Month'].map((s, i) => box({ h: sz('segmented-height') - 8, pad: [16, 0], fill: i === 0 ? 'color/primary' : null, stroke: i === 0 ? 'color/border' : null, sw: 2, round: true }, T(s, 14, i === 0 ? 'color/on-primary' : 'color/text'))))
     // gpui: the first segment is chosen (a check before its label), thin dividers between segments.
     : box({ gap: 0, stroke: 'color/outline', round: 999 }, ...['Day', 'Week', 'Month'].flatMap((s, i) => [
       ...(i > 0 ? [bar(1, sz('segmented-height') - 2, 'color/outline')] : []),
       box({ h: sz('segmented-height'), pad: [12, 0], gap: 6, fill: i === 0 ? 'color/secondary-container' : null, round: 999 }, ...(i === 0 ? [ico('check', 18, 'color/on-secondary-container')] : []), T(s, 14, i === 0 ? 'color/on-secondary-container' : 'color/text'))])));
+  // gpui `chrome.rs`: a bar of ghost-button titles, a footer strip with rules between items, labelled rows.
+  put('MenuBar', box({ gap: num('space/xs') }, ...['File', 'Edit', 'View', 'Window', 'Help'].map((s) => box({ pad: [num('space/md'), num('space/xs')], main: 'CENTER' }, T(s, num('font/size/sm'))))));
+  put('StatusBar', box({ w: 420, pad: [num('kit/status-bar-pad-x'), num('kit/status-bar-pad-y')], fill: 'kit/status-bar-bg', stroke: 'kit/status-bar-border', main: 'SPACE_BETWEEN', gap: num('space/md') },
+    box({ gap: num('space/md') }, T('Ready', num('font/size/sm'), 'kit/status-bar-fg'), bar(num('shape/border-width'), num('font/size/sm'), 'kit/status-bar-border'), T('Ln 12, Col 4', num('font/size/sm'), 'kit/status-bar-fg')),
+    box({ gap: num('space/md') }, T('UTF-8', num('font/size/sm'), 'kit/status-bar-fg'), bar(num('shape/border-width'), num('font/size/sm'), 'kit/status-bar-border'), T('Rust', num('font/size/sm'), 'kit/status-bar-fg'))));
+  put('PropertyGrid', box({ dir: 'V', align: 'MIN', w: 320, fill: 'kit/property-grid-bg', gap: 0 }, ...[['Name', 'Wall-01'], ['Layer', 'Structure'], ['Length', '4.20 m'], ['Height', '2.60 m']].flatMap(([k, v], i) => [
+    ...(i > 0 ? [bar(320, num('shape/border-width'), 'kit/property-grid-border')] : []),
+    box({ w: 320, pad: [num('kit/property-grid-pad-x'), num('kit/property-grid-pad-y')], gap: 0 }, box({ w: 128 }, T(k, num('font/size/sm'), 'color/text-muted')), T(v, num('font/size/sm'), 'kit/property-grid-fg'))])));
+  put('TabItem', box({ dir: 'V', pad: [20, 12], gap: 6 }, ico('home', 18, 'color/primary'), T('Home', 15, 'color/primary'), bar(48, 3, 'color/primary')));
   put('Toolbar', box({ pad: [8, 6], fill: 'color/surface-container', round: true, gap: 4 }, ...['format_bold', 'format_italic', 'format_underlined', 'list_bullets'].map((s) => box({ w: 32, h: 32, main: 'CENTER', round: 6 }, ico(s, 18)))));
 
   // Navigation
