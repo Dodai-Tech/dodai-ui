@@ -29,6 +29,10 @@ Themes (modes): `swiss-cyan-dark`, `swiss-cyan`, `swiss-dark`, `swiss-signal-dar
 | `success` | `#3ecf8e` |
 | `warning` | `#f5b73b` |
 | `danger` | `#ff4d4f` |
+| `on-info-solid` | `#121316` |
+| `on-success-solid` | `#121316` |
+| `on-warning-solid` | `#121316` |
+| `on-danger-solid` | `#121316` |
 | `selection` | `#12131647` |
 | `list-selected` | `#121316` |
 | `focus-ring` | `#8a8d96` |

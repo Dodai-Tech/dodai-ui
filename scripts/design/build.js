@@ -885,7 +885,7 @@ function buildSystem(sys, label) {
   put('ListItem', box({ w: 280, h: 56, pad: [16, 0], gap: 16, fill: 'color/list-selected', round: 8 }, ico('folder', 22, 'color/primary'), box({ dir: 'V', align: 'MIN', gap: 0 }, T('Selected row', 15), T('Supporting text', 12, 'color/text-muted'))));
   put('ProgressBar', progressTrack(220, 140));
   put('Tag', box({ gap: 8 }, ...[['info', 'Info'], ['success', 'Done'], ['warning', 'Wait'], ['danger', 'Error']].map(([r, s]) => {
-    const tag = box({ pad: [num('space/sm'), num('space/xs') / 2], fill: `color/${r}` }, gpuiLine(upper(T(s, num('font/size/xs'), outlined ? 'color/text' : 'color/background'))));
+    const tag = box({ pad: [num('space/sm'), num('space/xs') / 2], fill: `color/${r}` }, gpuiLine(upper(T(s, num('font/size/xs'), `color/on-${r}-solid`))));
     shapeFrame(tag, 'tag', `color/${r}`, null, num('shape/border-width'));
     return tag;
   })));

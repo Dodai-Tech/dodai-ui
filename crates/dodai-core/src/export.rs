@@ -84,6 +84,11 @@ fn colour_tokens(t: &Theme) -> Vec<(String, String)> {
         c("success", p.success),
         c("warning", p.warning),
         c("danger", p.danger),
+        // Solid status components use Theme::on, including its black/white contrast fallback.
+        c("on-info-solid", t.on(p.info)),
+        c("on-success-solid", t.on(p.success)),
+        c("on-warning-solid", t.on(p.warning)),
+        c("on-danger-solid", t.on(p.danger)),
         c("selection", p.selection),
         // the fill of a selected list row, which differs per design (the design file binds it)
         c(
@@ -579,6 +584,28 @@ mod tests {
             "\"dodai.mode\":\"{}\"",
             if t.is_dark() { "dark" } else { "light" }
         )));
+    }
+
+    #[test]
+    fn exports_solid_tone_inks_resolved_by_the_theme() {
+        for t in crate::themes::all() {
+            let json = theme_tokens_json(&t);
+            for (name, fill) in [
+                ("on-info-solid", t.palette.info),
+                ("on-success-solid", t.palette.success),
+                ("on-warning-solid", t.palette.warning),
+                ("on-danger-solid", t.palette.danger),
+            ] {
+                assert!(
+                    json.contains(&format!(
+                        "\"{name}\":{{\"$type\":\"color\",\"$value\":\"{}\"",
+                        color(t.on(fill))
+                    )),
+                    "{}: missing or wrong {name}",
+                    t.id()
+                );
+            }
+        }
     }
 
     #[test]

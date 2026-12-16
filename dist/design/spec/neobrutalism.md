@@ -29,6 +29,10 @@ Themes (modes): `neobrutalism-dark`, `neobrutalism-green-dark`, `neobrutalism-gr
 | `success` | `#05e17a` |
 | `warning` | `#facc00` |
 | `danger` | `#ff4d50` |
+| `on-info-solid` | `#000000` |
+| `on-success-solid` | `#000000` |
+| `on-warning-solid` | `#000000` |
+| `on-danger-solid` | `#000000` |
 | `selection` | `#5294ff47` |
 | `list-selected` | `#5294ff` |
 | `focus-ring` | `#facc00` |

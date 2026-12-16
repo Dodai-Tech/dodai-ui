@@ -29,6 +29,10 @@ Themes (modes): `dodai-dark`, `dodai-forest-dark`, `dodai-forest`, `dodai-ocean-
 | `success` | `#147b5c` |
 | `warning` | `#a86205` |
 | `danger` | `#a51235` |
+| `on-info-solid` | `#f8f8fc` |
+| `on-success-solid` | `#f8f8fc` |
+| `on-warning-solid` | `#ffffff` |
+| `on-danger-solid` | `#f8f8fc` |
 | `selection` | `#17143447` |
 | `list-selected` | `#e9e6f8a8` |
 | `focus-ring` | `#5b3fd6` |

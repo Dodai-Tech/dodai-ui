@@ -29,6 +29,10 @@ Themes (modes): `cyberpunk-acid-light`, `cyberpunk-acid`, `cyberpunk-cyan-light`
 | `success` | `#39ff88` |
 | `warning` | `#ff6000` |
 | `danger` | `#fe1038` |
+| `on-info-solid` | `#000000` |
+| `on-success-solid` | `#000000` |
+| `on-warning-solid` | `#000000` |
+| `on-danger-solid` | `#000000` |
 | `selection` | `#fcee0a47` |
 | `list-selected` | `#fcee0a47` |
 | `focus-ring` | `#00f0ff` |

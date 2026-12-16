@@ -84,8 +84,8 @@ component without drawing it (or listing it as behaviour in `scripts/lib/parity.
 ## Limits of the format
 
 - Component text currently uses Inter in the generated file, including Kbd and Mono labels. gpui uses
-  each theme's font stacks, so text metrics and glyphs can differ. Solid Tag text also uses an
-  approximate theme colour rather than gpui's contrast-resolved `Theme::on` in some themes.
+  each theme's font stacks, so text metrics and glyphs can differ. OpenPencil bundles Inter; other
+  theme fonts depend on installed or fetched faces, and some first-choice fonts are proprietary.
 - Motion is drawn as curves and keyframe poses. The OpenPencil engine has no prototype
   interactions (no `reactions`), so nothing in the file can play; `motion.json` is the playable source.
 - The Surfaces & glass page bakes the glass (blur, saturation and tint, by `dodai-frost`, the code

@@ -1,5 +1,5 @@
 // Executed inside OpenPencil after the build and against mocks in script tests.
-// This checks fixture structure, not font rendering, contrast resolution or visual parity.
+// This checks fixture structure and bindings, not font rendering or visual parity.
 const errors = [];
 const collections = figma.variables.getLocalVariableCollections();
 const vars = figma.variables.getLocalVariables();
@@ -43,9 +43,7 @@ for (const system of ['Cyberpunk', 'Dodai', 'Material', 'Neobrutalism', 'Swiss']
       tag.paddingRight === value('space/sm') && tag.paddingTop === value('space/xs') / 2 &&
       tag.paddingBottom === value('space/xs') / 2 && Boolean(shape !== tag) === cut &&
       fill && shape.fills?.[0]?.boundVariables?.color?.id === fill.id &&
-      label?.characters === labels[i] && label.fontSize === value('font/size/xs') &&
-      label.textCase === (value('font/label-case') === 'uppercase' ? 'UPPER' : 'ORIGINAL') &&
-      label.lineHeight?.unit === 'PERCENT' && Math.abs(label.lineHeight.value - (1 + Math.sqrt(5)) * 50) < 0.001;
+      normal(label, labels[i], 'font/size/xs', `color/on-${tones[i]}-solid`, true);
   })) errors.push(`${system}: solid tag fixture shape, padding, fill or label differ`);
 }
 return errors;

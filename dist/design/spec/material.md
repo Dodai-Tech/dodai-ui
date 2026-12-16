@@ -29,6 +29,10 @@ Themes (modes): `material-amber-dark`, `material-amber-light`, `material-dark`, 
 | `success` | `#146c2e` |
 | `warning` | `#8a5100` |
 | `danger` | `#b3261e` |
+| `on-info-solid` | `#fef7ff` |
+| `on-success-solid` | `#fef7ff` |
+| `on-warning-solid` | `#fef7ff` |
+| `on-danger-solid` | `#fef7ff` |
 | `selection` | `#6750a447` |
 | `list-selected` | `#e8def8` |
 | `focus-ring` | `#625b71` |
