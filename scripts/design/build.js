@@ -220,6 +220,8 @@ function buildSystem(sys, label) {
   };
   const num = (name) => v(name).valuesByMode[collection.defaultModeId];
   const labelCase = v('font/label-case').valuesByMode[collection.defaultModeId];
+  // gpui formats heading and label text according to this theme token.
+  const upper = (t) => { if (labelCase === 'uppercase') t.textCase = 'UPPER'; return t; };
   const sz = (n) => num(`size/${n}`);
   const parts2 = [];
   const row = (name, y, build) => {
@@ -385,19 +387,37 @@ function buildSystem(sys, label) {
   const alerts = toneRoles.map(([role, title], i) => {
     const c = fmk(`Tone=${title}`, 320, 56, 0, 80 + i * 80);
     c.layoutMode = 'HORIZONTAL';
-    c.itemSpacing = 12;
-    c.paddingLeft = c.paddingRight = 16;
-    c.paddingTop = c.paddingBottom = 10;
-    c.counterAxisAlignItems = 'CENTER';
+    // gpui `Alert::build`: `.gap(spacing.md)`, `.px(spacing.md)`, `.py(spacing.sm + 2)`, `items_start`,
+    // and no fixed height (the alert hugs its text).
+    c.itemSpacing = num('space/md');
+    c.paddingLeft = c.paddingRight = num('space/md');
+    c.paddingTop = c.paddingBottom = num('space/sm') + 2;
+    c.counterAxisAlignItems = 'MIN';
+    // The 320 px column is the fixture's width (gpui's alert is `w_full` in its column); the width
+    // must be pinned, or auto layout shrinks the alert to its text.
+    c.layoutSizingHorizontal = 'FIXED';
+    c.resize(320, 56);
+    c.layoutSizingVertical = 'HUG';
     bind(c, 'cornerRadius', 'shape/radius');
     tint(c, role);
     bindStroke(c, `color/${role}`);
-    c.appendChild(ico(['info', 'check', 'warning', 'close'][i], 18, `color/${role}`));
+    // gpui: a `flex_none` box of `icon_sm + spacing.half()` holds the icon at its start.
+    const iconBox = figma.createFrame();
+    iconBox.name = 'Icon';
+    iconBox.fills = [];
+    iconBox.clipsContent = false;
+    iconBox.resize(sz('icon-sm') + num('space/xs') / 2, sz('icon-sm'));
+    iconBox.appendChild(ico(['info', 'check', 'warning', 'close'][i], sz('icon-sm'), `color/${role}`));
+    c.appendChild(iconBox);
     const col = figma.createFrame();
     col.layoutMode = 'VERTICAL';
     col.fills = [];
-    col.appendChild(text(`${title} title`, 15, 'color/text'));
-    col.appendChild(text('Message body', 13, 'color/text-muted'));
+    col.appendChild(upper(text(`${title} title`, num('font/size/md'), `kit/alert-${role}-fg`)));
+    // gpui: the message is `size_sm` in the alert's own foreground (`Theme::alert(..).foreground`,
+    // exported as `kit/alert-<tone>-fg`) at 0.85 opacity.
+    const message = text('Message body', num('font/size/sm'), `kit/alert-${role}-fg`);
+    message.opacity = 0.85;
+    col.appendChild(message);
     c.appendChild(col);
     return c;
   });
@@ -601,8 +621,6 @@ function buildSystem(sys, label) {
     if (o.cut) shapeFrame(f, o.cut, o.fill, o.stroke, o.sw);
     return f;
   };
-  // A design whose spec sets `font/label-case` to uppercase (Cyberpunk) sets its labels in capitals.
-  const upper = (t) => { if (labelCase === 'uppercase') t.textCase = 'UPPER'; return t; };
   const T = (s, size = 14, fill = 'color/text') => text(s, size, fill);
   const themedFont = (node, role) => {
     if (sys === FONT_SYSTEM) node.fontName = selectedFonts[role];

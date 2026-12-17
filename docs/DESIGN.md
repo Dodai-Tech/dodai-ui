@@ -136,5 +136,10 @@ IndeterminateBar fixtures use stopped playback; the design shows the static base
 not its shimmer. `build` checks their fixture geometry and the Cyberpunk/Material progress geometry
 with `scripts/design/check-loading.js`, the classic Cyberpunk/Dodai/Swiss segmented states with
 `check-segmented.js`, Kbd token geometry and colours with `check-kbd.js`, text/solid Tag
-fixture structure with `check-text-tag.js`, and the Feedback Badge label size with `check-badge.js`
-(the `font/size/xs` token); these are not full visual or behaviour checks.
+fixture structure with `check-text-tag.js`, the Feedback Badge label size with `check-badge.js`
+(the `font/size/xs` token), and the Feedback Alert padding, gap, icon box, width, height and type with
+`check-alert.js` (gpui's `Alert` recipe: `spacing.md` gap, `spacing.sm + 2` vertical padding, `size/icon-sm`
+plus half `spacing.xs` icon box, `size/md` title, `size/sm` message at 0.85 opacity, both in the tone's
+foreground `kit/alert-<tone>-fg` (`Theme::alert(..).foreground`, which Neobrutalism sets from `on(tone)`,
+not `palette.text`), no fixed height);
+these are not full visual or behaviour checks. Font metrics (line height, glyph ink) are left to the renderer.

@@ -127,6 +127,72 @@ if (!check(figma).some(e => e.startsWith("Neobrutalism"))) process.exit(3);
     assert equal $result.exit_code 0
 }
 
+def "test design build: alert geometry, type and ink follow gpui tokens" [] {
+    let js = '
+const fs = require("fs");
+const check = new Function("figma", fs.readFileSync("scripts/design/check-alert.js", "utf8"));
+const systems = ["Cyberpunk", "Dodai", "Material", "Neobrutalism", "Swiss"];
+const tones = ["info", "success", "warning", "danger"];
+// Per-design token values; the ink differs per tone where the design says so (Neobrutalism danger).
+const tok = {
+  Cyberpunk: {"space/xs": 4, "space/sm": 8, "space/md": 16, "size/icon-sm": 18, "font/size/md": 15, "font/size/sm": 13, ink: {info: 1, success: 1, warning: 1, danger: 1}},
+  Dodai: {"space/xs": 8, "space/sm": 12, "space/md": 16, "size/icon-sm": 18, "font/size/md": 15, "font/size/sm": 13, ink: {info: 1, success: 1, warning: 1, danger: 1}},
+  Material: {"space/xs": 4, "space/sm": 8, "space/md": 16, "size/icon-sm": 18, "font/size/md": 14, "font/size/sm": 13, ink: {info: 1, success: 1, warning: 1, danger: 1}},
+  Neobrutalism: {"space/xs": 4, "space/sm": 8, "space/md": 16, "size/icon-sm": 18, "font/size/md": 16, "font/size/sm": 14, ink: {info: 1, success: 1, warning: 1, danger: 0}},
+  Swiss: {"space/xs": 4, "space/sm": 8, "space/md": 16, "size/icon-sm": 18, "font/size/md": 15, "font/size/sm": 13, ink: {info: 1, success: 1, warning: 1, danger: 1}}
+};
+const collections = systems.map(s => ({name: s, id: s, defaultModeId: "base"}));
+const vars = systems.flatMap(s => [
+  ...Object.entries(tok[s]).filter(([k]) => k !== "ink").map(([name, v]) => ({name, id: s + name, variableCollectionId: s, valuesByMode: {base: v}})),
+  ...tones.map(t => ({name: "kit/alert-" + t + "-fg", id: s + "kit/alert-" + t + "-fg", variableCollectionId: s, valuesByMode: {base: tok[s].ink[t]}})),
+  {name: "font/label-case", id: s + "case", variableCollectionId: s, valuesByMode: {base: s === "Cyberpunk" ? "uppercase" : "none"}}
+]);
+const paint = (s, n) => [{boundVariables: {color: {id: s + n}}}];
+const t = (s, tone, characters, fontSize, opacity) => ({type: "TEXT", characters, fontSize, opacity, textCase: s === "Cyberpunk" && characters.endsWith(" title") ? "UPPER" : "ORIGINAL", fills: paint(s, "kit/alert-" + tone + "-fg")});
+const alert = (s, title) => {
+  const tone = title.toLowerCase();
+  return {name: "Tone=" + title, type: "COMPONENT", width: 320, layoutSizingHorizontal: "FIXED", layoutSizingVertical: "HUG", counterAxisAlignItems: "MIN", itemSpacing: tok[s]["space/md"], paddingLeft: tok[s]["space/md"], paddingRight: tok[s]["space/md"], paddingTop: tok[s]["space/sm"] + 2, paddingBottom: tok[s]["space/sm"] + 2, children: [
+    {name: "Icon", type: "FRAME", width: tok[s]["size/icon-sm"] + tok[s]["space/xs"] / 2, height: tok[s]["size/icon-sm"]},
+    {type: "FRAME", children: [t(s, tone, title + " title", tok[s]["font/size/md"]), t(s, tone, "Message body", tok[s]["font/size/sm"], 0.85)]}
+  ]};
+};
+const page = s => ({name: s + " / Feedback", children: [{name: "Alert", type: "COMPONENT_SET", children: ["Info", "Success", "Warning", "Danger"].map(x => alert(s, x))}]});
+const figma = {variables: {getLocalVariableCollections: () => collections, getLocalVariables: () => vars}, root: {children: systems.map(page)}};
+if (check(figma).length) process.exit(1);
+const dodai = figma.root.children[1].children[0].children[0];
+dodai.paddingTop = 10;
+if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(2);
+dodai.paddingTop = 14;
+const neo = figma.root.children[3].children[0].children[0].children[1].children[0];
+neo.fontSize = 15;
+if (!check(figma).some(e => e.startsWith("Neobrutalism"))) process.exit(3);
+neo.fontSize = 16;
+const material = figma.root.children[2].children[0].children[0];
+material.layoutSizingVertical = "FIXED";
+if (!check(figma).some(e => e.startsWith("Material"))) process.exit(4);
+material.layoutSizingVertical = "HUG";
+const swiss = figma.root.children[4].children[0].children[0].children[0];
+swiss.width = 18;
+if (!check(figma).some(e => e.startsWith("Swiss"))) process.exit(5);
+swiss.width = 20;
+figma.root.children[0].children[0].children[0].children[1].children[1].opacity = 1;
+if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(6);
+dodai.layoutSizingHorizontal = "HUG";
+if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(7);
+dodai.layoutSizingHorizontal = "FIXED";
+// Neobrutalism danger ink is #000 there, not palette.text: a title on color/text instead of the tone ink must fail.
+const danger = figma.root.children[3].children[0].children[3];
+const dangerTitle = danger.children[1].children[0];
+dangerTitle.fills = paint("Neobrutalism", "color/text");
+if (!check(figma).some(e => e.startsWith("Neobrutalism"))) process.exit(8);
+dangerTitle.fills = paint("Neobrutalism", "kit/alert-danger-fg");
+figma.root.children[0].children[0].children[0].children[1].children[0].textCase = "ORIGINAL";
+if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(9);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
 def "test design build: font checker rejects wrong family and absent face" [] {
     let js = '
 const fs=require("fs"); const check=new Function("figma","FONT_SYSTEM",fs.readFileSync("scripts/design/check-fonts.js","utf8"));
