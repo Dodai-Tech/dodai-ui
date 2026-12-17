@@ -106,22 +106,82 @@ def "test design verify: workflow test jobs install node before running tests" [
     }
 }
 
-def "test design build: badge label size must be the xs token" [] {
+def "test design build: badge geometry, fill, ink and outline follow the count kit" [] {
     let js = '
 const fs = require("fs");
 const check = new Function("figma", fs.readFileSync("scripts/design/check-badge.js", "utf8"));
 const systems = ["Cyberpunk", "Dodai", "Material", "Neobrutalism", "Swiss"];
-const xs = {Cyberpunk: 11, Dodai: 11, Material: 11, Neobrutalism: 12, Swiss: 11};
+const tones = ["info", "success", "warning", "danger"];
+// Per-design tokens. `border` is the exported outline alpha (Cyberpunk and Swiss draw one, Dodai and
+// Material none). Cyberpunk cuts its bottom-right corner, Dodai, Material and Neo are pills, Swiss is square.
+const tok = {
+  Cyberpunk: {"size/badge-min": 18, "size/chip-pad": 6, "font/size/xs": 11, "shape/chamfer": 16, "shape/chamfered-corners": "0010", "shape/radius": 0, "shape/border-width": 2, border: 1},
+  Dodai: {"size/badge-min": 18, "size/chip-pad": 6, "font/size/xs": 11, "shape/chamfer": 0, "shape/chamfered-corners": "0000", "shape/radius": 16, "shape/border-width": 1, border: 0},
+  Material: {"size/badge-min": 18, "size/chip-pad": 6, "font/size/xs": 11, "shape/chamfer": 0, "shape/chamfered-corners": "0000", "shape/radius": 12, "shape/border-width": 1, border: 0},
+  Neobrutalism: {"size/badge-min": 18, "size/chip-pad": 6, "font/size/xs": 12, "shape/chamfer": 0, "shape/chamfered-corners": "0000", "shape/radius": 5, "shape/border-width": 2, border: 1},
+  Swiss: {"size/badge-min": 18, "size/chip-pad": 6, "font/size/xs": 11, "shape/chamfer": 0, "shape/chamfered-corners": "0000", "shape/radius": 0, "shape/border-width": 1, border: 1}
+};
+const color = (a) => ({r: 0, g: 0, b: 0, a});
 const collections = systems.map(s => ({name: s, id: s, defaultModeId: "base"}));
-const vars = systems.map(s => ({name: "font/size/xs", id: s + "xs", variableCollectionId: s, valuesByMode: {base: xs[s]}}));
-const page = s => ({name: s + " / Feedback", children: [{name: "Badge", type: "COMPONENT_SET", children: ["Info", "Success", "Warning", "Danger"].map(t => ({name: "Tone=" + t, type: "COMPONENT", children: [{type: "TEXT", characters: "12", fontSize: xs[s]}]}))}]});
+const vars = systems.flatMap(s => [
+  ...Object.entries(tok[s]).filter(([k]) => k !== "border").map(([name, v]) => ({name, id: s + name, variableCollectionId: s, valuesByMode: {base: v}})),
+  ...tones.flatMap(t => [
+    {name: "kit/count-" + t + "-bg", id: s + "kit/count-" + t + "-bg", variableCollectionId: s, valuesByMode: {base: color(1)}},
+    {name: "kit/count-" + t + "-fg", id: s + "kit/count-" + t + "-fg", variableCollectionId: s, valuesByMode: {base: color(1)}},
+    {name: "kit/count-" + t + "-border", id: s + "kit/count-" + t + "-border", variableCollectionId: s, valuesByMode: {base: color(tok[s].border)}}
+  ]),
+  {name: "color/info", id: s + "color/info", variableCollectionId: s, valuesByMode: {base: color(1)}},
+  {name: "color/on-info-solid", id: s + "color/on-info-solid", variableCollectionId: s, valuesByMode: {base: color(1)}}
+]);
+const paint = (s, n) => [{boundVariables: {color: {id: s + n}}}];
+const badge = (s, title) => {
+  const t = title.toLowerCase(), k = tok[s], corners = k["shape/chamfered-corners"];
+  const w = 25, h = k["size/badge-min"];
+  const chamfered = k["shape/chamfer"] > 0 && corners.includes("1");
+  const fill = paint(s, "kit/count-" + t + "-bg");
+  const stroke = k.border > 0 ? paint(s, "kit/count-" + t + "-border") : [];
+  const cut = Math.min(k["shape/chamfer"], Math.min(w, h) / 3);
+  const [tl, tr, br, bl] = [0, 1, 2, 3].map(i => corners[i] === "1" ? cut : 0);
+  const node = {name: "Tone=" + title, type: "COMPONENT", width: w, height: h, layoutSizingHorizontal: "HUG", minWidth: h,
+    paddingLeft: k["size/chip-pad"], paddingRight: k["size/chip-pad"], cornerRadius: 0, fills: [], strokes: [],
+    children: [{type: "TEXT", characters: "12", fontSize: k["font/size/xs"], fills: paint(s, "kit/count-" + t + "-fg")}]};
+  if (chamfered) {
+    node.children.unshift({type: "VECTOR", width: w, height: h, fills: fill, strokes: stroke, strokeWeight: k["shape/border-width"], strokeAlign: "INSIDE",
+      vectorPaths: [{data: `M${tl} 0L${w - tr} 0L${w} ${tr}L${w} ${h - br}L${w - br} ${h}L${bl} ${h}L0 ${h - bl}L0 ${tl}Z`}]});
+  } else {
+    node.cornerRadius = k["shape/radius"] > 0 ? h / 2 : 0;
+    Object.assign(node, {fills: fill, strokes: stroke, strokeWeight: k["shape/border-width"], strokeAlign: "INSIDE"});
+  }
+  return node;
+};
+const page = s => ({name: s + " / Feedback", children: [{name: "Badge", type: "COMPONENT_SET", children: ["Info", "Success", "Warning", "Danger"].map(x => badge(s, x))}]});
 const figma = {variables: {getLocalVariableCollections: () => collections, getLocalVariables: () => vars}, root: {children: systems.map(page)}};
 if (check(figma).length) process.exit(1);
-figma.root.children[1].children[0].children[0].children[0].fontSize = 12;
-if (!check(figma).some(e => e.startsWith("Dodai") && e.includes("Badge"))) process.exit(2);
-figma.root.children[1].children[0].children[0].children[0].fontSize = 11;
-vars.find(v => v.id === "Neobrutalismxs").valuesByMode.base = 11;
-if (!check(figma).some(e => e.startsWith("Neobrutalism"))) process.exit(3);
+const set = i => figma.root.children[i].children[0];
+const first = i => set(i).children[0];
+first(1).fills = paint("Dodai", "color/info");
+if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(2);
+first(1).fills = paint("Dodai", "kit/count-info-bg");
+first(2).children[0].fills = paint("Material", "color/on-info-solid");
+if (!check(figma).some(e => e.startsWith("Material"))) process.exit(3);
+first(2).children[0].fills = paint("Material", "kit/count-info-fg");
+first(3).strokes = [];
+if (!check(figma).some(e => e.startsWith("Neobrutalism"))) process.exit(4);
+first(3).strokes = paint("Neobrutalism", "kit/count-info-border");
+first(0).children[0].strokeWeight = 1;
+if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(5);
+first(0).children[0].strokeWeight = 2;
+first(2).strokes = paint("Material", "kit/count-info-border");
+if (!check(figma).some(e => e.startsWith("Material"))) process.exit(6);
+first(2).strokes = [];
+first(4).cornerRadius = 9;
+if (!check(figma).some(e => e.startsWith("Swiss"))) process.exit(7);
+first(4).cornerRadius = 0;
+first(1).layoutSizingHorizontal = "FIXED";
+if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(8);
+first(1).layoutSizingHorizontal = "HUG";
+set(0).children[0].children = set(0).children[0].children.filter(n => n.type !== "VECTOR");
+if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(9);
 '
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0

@@ -338,9 +338,9 @@ function buildSystem(sys, label) {
     c.appendChild(ind);
   });
 
-  // --- Feedback and data: Badge, Alert, Chip, the same recipes as gpui (`badge`, `alert`, `chip`
-  // in dodai-core `component.rs`): solid tone fill with a contrast text, tint at 12% with a tone
-  // outline, selection fill with a primary outline.
+  // --- Feedback and data: Badge, Alert, Chip, the same recipes as gpui (`badge`, `alert`, `chip` in
+  // dodai-core `component.rs`): the Badge takes its fill, ink and outline from `kit/count-<tone>-*`
+  // (`Theme::badge`), the Alert tint at 12% with a tone outline, the Chip a selection fill with a primary outline.
   const feedback = figma.createPage();
   feedback.name = `${label} / Feedback`;
   figma.currentPage = feedback;
@@ -351,12 +351,7 @@ function buildSystem(sys, label) {
   ground.y = -40;
   bindFill(ground, 'color/background');
   feedback.appendChild(ground);
-  const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   const toneRoles = [['info', 'Info'], ['success', 'Success'], ['warning', 'Warning'], ['danger', 'Danger']];
-  const onTone = (role) => {
-    const val = v(`color/${role}`).valuesByMode[collection.defaultModeId];
-    return lum(val) > 0.5 ? 'color/background' : 'color/text';
-  };
   const tint = (node, role) => {
     bindFill(node, `color/${role}`);
     node.fills = node.fills.map((p) => ({ ...p, opacity: 0.12 }));
@@ -371,15 +366,54 @@ function buildSystem(sys, label) {
     feedback.appendChild(c);
     return c;
   };
+  // gpui `Badge` (`badge_style` = `Theme::badge`, the same colours `Kit::Count` exports): the fill,
+  // the label ink and the outline are `kit/count-<tone>-{bg,fg,border}`. The outline is `shape/border-width`
+  // wide and drawn inside the shape (gpui insets the polygon outline by half its width); a transparent
+  // exported outline draws none. The shape is `shaped(&t.shape)`, not the role table: a chamfered shape cuts
+  // its chamfered corners by `min(chamfer, min(w, h) / 3)` (`Clip::outline`), a rounded one is a pill at half
+  // the height (`round_shape`, roundness 1), and a square one has no corner. Glow is not exported: not drawn.
+  const badgeShape = (c, role) => {
+    const w = c.width, h = c.height;
+    const chamfer = num('shape/chamfer');
+    const bits = String(v('shape/chamfered-corners').valuesByMode[collection.defaultModeId]);
+    const bg = `kit/count-${role}-bg`, edge = `kit/count-${role}-border`;
+    const outlined = v(edge).valuesByMode[collection.defaultModeId].a > 0;
+    const outline = (node) => {
+      if (!outlined) return;
+      bindStroke(node, edge);
+      node.strokeWeight = num('shape/border-width');
+      node.strokeAlign = 'INSIDE';
+    };
+    if (chamfer > 0 && bits.includes('1')) {
+      const cut = Math.min(chamfer, Math.min(w, h) / 3);
+      const [tl, tr, br, bl] = [0, 1, 2, 3].map((i) => (bits[i] === '1' ? cut : 0));
+      const poly = figma.createVector();
+      poly.vectorPaths = [{ windingRule: 'NONZERO', data: `M ${tl} 0 L ${w - tr} 0 L ${w} ${tr} L ${w} ${h - br} L ${w - br} ${h} L ${bl} ${h} L 0 ${h - bl} L 0 ${tl} Z` }];
+      bindFill(poly, bg);
+      outline(poly);
+      c.fills = [];
+      c.insertChild(0, poly);
+      poly.layoutPositioning = 'ABSOLUTE';
+      poly.x = 0;
+      poly.y = 0;
+    } else {
+      bindFill(c, bg);
+      outline(c);
+      c.cornerRadius = num('shape/radius') > 0 ? h / 2 : 0;
+    }
+  };
   const badges = toneRoles.map(([role, title], i) => {
-    const c = fmk(`Tone=${title}`, 40, sz('badge-min'), i * 80, 0);
+    const c = fmk(`Tone=${title}`, sz('badge-min'), sz('badge-min'), i * 80, 0);
     c.layoutMode = 'HORIZONTAL';
     c.counterAxisAlignItems = 'CENTER';
     c.primaryAxisAlignItems = 'CENTER';
+    // gpui: `min_w(badge_min)` and `px(chip_pad)` around the label, so the width hugs the text.
+    c.layoutSizingHorizontal = 'HUG';
+    c.minWidth = sz('badge-min');
+    c.layoutSizingVertical = 'FIXED';
     c.paddingLeft = c.paddingRight = sz('chip-pad');
-    c.cornerRadius = sz('badge-min') / 2;
-    bindFill(c, `color/${role}`);
-    c.appendChild(text('12', num('font/size/xs'), onTone(role)));
+    c.appendChild(text('12', num('font/size/xs'), `kit/count-${role}-fg`));
+    badgeShape(c, role);
     return c;
   });
   const badgeSet = figma.combineAsVariants(badges, feedback);

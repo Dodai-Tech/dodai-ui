@@ -136,10 +136,18 @@ IndeterminateBar fixtures use stopped playback; the design shows the static base
 not its shimmer. `build` checks their fixture geometry and the Cyberpunk/Material progress geometry
 with `scripts/design/check-loading.js`, the classic Cyberpunk/Dodai/Swiss segmented states with
 `check-segmented.js`, Kbd token geometry and colours with `check-kbd.js`, text/solid Tag
-fixture structure with `check-text-tag.js`, the Feedback Badge label size with `check-badge.js`
-(the `font/size/xs` token), and the Feedback Alert padding, gap, icon box, width, height and type with
-`check-alert.js` (gpui's `Alert` recipe: `spacing.md` gap, `spacing.sm + 2` vertical padding, `size/icon-sm`
-plus half `spacing.xs` icon box, `size/md` title, `size/sm` message at 0.85 opacity, both in the tone's
-foreground `kit/alert-<tone>-fg` (`Theme::alert(..).foreground`, which Neobrutalism sets from `on(tone)`,
+fixture structure with `check-text-tag.js`, the Feedback Badge with `check-badge.js` (gpui's `Badge`: label at `size/xs`; width hugging the label with a
+`size/badge-min` minimum and `size/chip-pad` padding; height `size/badge-min`; fill, label ink and outline bound
+to the exported `kit/count-<tone>-{bg,fg,border}`, which `Kit::Count` shares with gpui's `Theme::badge`; the outline
+is `shape/border-width` wide, drawn inside, and absent when the exported outline is transparent; the shape of
+`shape/radius` and `shape/chamfer`: a pill at half the height, square, or a chamfer cut of
+`min(chamfer, min(w, h) / 3)` on `shape/chamfered-corners`), and the Feedback Alert padding, gap, icon box, width,
+height and type with `check-alert.js` (gpui's `Alert` recipe: `spacing.md` gap, `spacing.sm + 2` vertical padding,
+`size/icon-sm` plus half `spacing.xs` icon box, `size/md` title, `size/sm` message at 0.85 opacity, both in the
+tone's foreground `kit/alert-<tone>-fg` (`Theme::alert(..).foreground`, which Neobrutalism sets from `on(tone)`,
 not `palette.text`), no fixed height);
 these are not full visual or behaviour checks. Font metrics (line height, glyph ink) are left to the renderer.
+Badge glow is not drawn: gpui's Cyberpunk badge glows (`Theme::badge` sets `glow`), and no token exports the glow
+colour or radius, so the fixture draws none. This is a documented gap, not a guessed value. `Kit::Count` also exports
+a padding of `xs + 2` (10 px in Dodai) for the other toolkits; gpui's Badge uses `size/chip-pad` (6 px), and the
+fixture follows gpui.
