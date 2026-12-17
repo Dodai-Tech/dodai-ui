@@ -82,7 +82,7 @@ def "main build" [--out: string = "dist/design/dodai.fig", --font-system: string
     } | str join ",")
     let js = $"const FONT_SYSTEM = ($font_system | to json --raw);\nconst SHADERS_BY = {($shaders)};\nconst SURFACES = {($surfaces)};\nconst ICONS = {($icons)};\nconst CATALOG = (open --raw dist/design/components.json);\nconst MOTION = (open --raw dist/design/motion.json);\nconst PLOTS = {($plots)};\n(open --raw scripts/design/build.js)"
     print ($js | ^bunx @open-pencil/cli eval $fig --stdin --write)
-    for check in [loading segmented kbd text-tag badge alert chip] {
+    for check in [loading segmented kbd text-tag badge alert chip avatar] {
         let errors = (open --raw $"scripts/design/check-($check).js" | ^bunx @open-pencil/cli eval $fig --stdin | from json)
         if ($errors | is-not-empty) { error make { msg: $"($check) fixture mismatch: ($errors | str join '; ')" } }
     }
@@ -92,6 +92,8 @@ def "main build" [--out: string = "dist/design/dodai.fig", --font-system: string
         if ($errors | is-not-empty) { error make { msg: $"font fixture mismatch: ($errors | str join '; ')" } }
     }
     cp $fig $out
+    # The working copy (about 20 MB) is removed only after a good build; a failed build keeps it to inspect.
+    rm -rf $tmp
     print $"wrote ($out)"
 }
 

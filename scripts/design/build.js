@@ -374,8 +374,12 @@ function buildSystem(sys, label) {
   // and `radius` the frame's own radius. Cut corners become one vector polygon carrying the fill and the
   // outline; otherwise the frame does. The outline is `shape/border-width` wide, drawn inside (gpui insets
   // the polygon outline by half its width), and drawn only when some mode has an opaque one (`hasOutline`).
-  const paintShape = (c, bg, edge, cuts, radius) => {
+  const paintShape = (c, bg, edge, cuts, radius, opacity = 1) => {
     const w = c.width, h = c.height;
+    const fill = (node) => {
+      bindFill(node, bg);
+      if (opacity !== 1) node.fills = node.fills.map((p) => ({ ...p, opacity }));
+    };
     const outline = (node) => {
       if (!hasOutline(edge)) return;
       bindStroke(node, edge);
@@ -386,7 +390,7 @@ function buildSystem(sys, label) {
       const [tl, tr, br, bl] = cuts;
       const poly = figma.createVector();
       poly.vectorPaths = [{ windingRule: 'NONZERO', data: `M ${tl} 0 L ${w - tr} 0 L ${w} ${tr} L ${w} ${h - br} L ${w - br} ${h} L ${bl} ${h} L 0 ${h - bl} L 0 ${tl} Z` }];
-      bindFill(poly, bg);
+      fill(poly);
       outline(poly);
       c.fills = [];
       c.insertChild(0, poly);
@@ -394,7 +398,7 @@ function buildSystem(sys, label) {
       poly.x = 0;
       poly.y = 0;
     } else {
-      bindFill(c, bg);
+      fill(c);
       outline(c);
       c.cornerRadius = radius;
     }
@@ -533,27 +537,33 @@ function buildSystem(sys, label) {
   const cardSet = figma.combineAsVariants(cards, feedback);
   cardSet.name = 'Card';
   cardSet.y = 500;
+  // gpui `Avatar::build` (default: not solid, the brand tone): the tile is `palette.primary` at 0.2 opacity,
+  // outlined in primary at `shape/border-width`, its initials in primary at `size × 0.38` and uppercased
+  // (`to_uppercase`, not `uppercase_labels`). The shape is `round_shape(&t.shape, size)` (`flatShape`): a circle
+  // on rounded designs, square on Swiss, a cut on Cyberpunk. The status dot is `round_shape(status_dot)`, filled
+  // with the tone (success), outlined in `palette.surface` and hung half a `spacing.xs` outside the tile.
   const avatars = [false, true].map((status, i) => {
     const d = 36;
     const c = fmk(`Status=${status ? 'on' : 'off'}`, d, d, i * 60, 0);
-    const tile = figma.createEllipse();
-    tile.resize(d, d);
-    bindFill(tile, 'color/surface-raised');
-    bindStroke(tile, 'color/border');
-    c.appendChild(tile);
-    const ini = text('AB', 13, 'color/text');
+    // The dot hangs outside the tile, as gpui's `right(-xs/2)` does, so the component must not clip it.
+    c.clipsContent = false;
+    const ini = text('AB', d * 0.38, 'color/primary');
     c.appendChild(ini);
     ini.x = (d - ini.width) / 2;
     ini.y = (d - ini.height) / 2;
+    const tile = flatShape(d, d);
+    paintShape(c, 'color/primary', 'color/primary', tile.cuts, tile.radius, 0.2);
     if (status) {
       const s = sz('status-dot');
-      const dot = figma.createEllipse();
+      const dot = figma.createFrame();
+      dot.name = 'Status';
       dot.resize(s, s);
-      bindFill(dot, 'color/success');
-      bindStroke(dot, 'color/background');
+      dot.fills = [];
       c.appendChild(dot);
-      dot.x = d - s;
-      dot.y = d - s;
+      dot.x = d - s + num('space/xs') / 2;
+      dot.y = d - s + num('space/xs') / 2;
+      const shape = flatShape(s, s);
+      paintShape(dot, 'color/success', 'color/surface', shape.cuts, shape.radius);
     }
     return c;
   });

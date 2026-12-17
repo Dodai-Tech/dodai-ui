@@ -358,6 +358,98 @@ if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(9);
     assert equal $result.exit_code 0
 }
 
+def "test design build: avatar tile and status dot follow the gpui avatar" [] {
+    let js = '
+const fs = require("fs");
+const check = new Function("figma", fs.readFileSync("scripts/design/check-avatar.js", "utf8"));
+const systems = ["Cyberpunk", "Dodai", "Material", "Neobrutalism", "Swiss"];
+// gpui at 36 px with a 11 px status dot: the flat shape of each (Cyberpunk cuts the bottom-right corner by
+// min(16, size / 3); the others are circles at half the size, or square on Swiss), the border width and
+// `spacing.xs` (the dot hangs half of it outside the tile).
+const geom = {
+  Cyberpunk: {bw: 2, xs: 4, chamfer: 16, bits: "0010", radius: 0, tileCut: [0, 0, 12, 0], tileR: 0, dotCut: [0, 0, 11 / 3, 0], dotR: 0},
+  Dodai: {bw: 1, xs: 8, chamfer: 0, bits: "0000", radius: 16, tileCut: null, tileR: 18, dotCut: null, dotR: 5.5},
+  Material: {bw: 1, xs: 4, chamfer: 0, bits: "0000", radius: 12, tileCut: null, tileR: 18, dotCut: null, dotR: 5.5},
+  Neobrutalism: {bw: 2, xs: 4, chamfer: 0, bits: "0000", radius: 5, tileCut: null, tileR: 18, dotCut: null, dotR: 5.5},
+  Swiss: {bw: 1, xs: 4, chamfer: 0, bits: "0000", radius: 0, tileCut: null, tileR: 0, dotCut: null, dotR: 0}
+};
+const color = (a) => ({r: 0, g: 0, b: 0, a});
+const collections = systems.map(s => ({name: s, id: s, defaultModeId: "base"}));
+const vars = systems.flatMap(s => {
+  const g = geom[s];
+  const nums = {"shape/border-width": g.bw, "space/xs": g.xs, "size/status-dot": 11, "shape/chamfer": g.chamfer, "shape/radius": g.radius};
+  return [
+    ...Object.entries(nums).map(([name, v]) => ({name, id: s + name, variableCollectionId: s, valuesByMode: {base: v}})),
+    {name: "shape/chamfered-corners", id: s + "shape/chamfered-corners", variableCollectionId: s, valuesByMode: {base: g.bits}},
+    ...["color/primary", "color/success", "color/surface", "color/text"].map(name => ({name, id: s + name, variableCollectionId: s, valuesByMode: {base: color(1)}}))
+  ];
+});
+const paint = (s, n, op = 1) => [{boundVariables: {color: {id: s + n}}, opacity: op}];
+const cutPath = (w, h, [tl, tr, br, bl]) => `M${tl} 0L${w - tr} 0L${w} ${tr}L${w} ${h - br}L${w - br} ${h}L${bl} ${h}L0 ${h - bl}L0 ${tl}Z`;
+// One painted shape: a cut polygon child (vector carrying fill and outline), or the frame itself.
+const painted = (s, g, w, h, cuts, radius, fill, stroke, op) => {
+  const f = paint(s, fill, op), st = paint(s, stroke);
+  if (cuts) return {frame: {fills: [], cornerRadius: 0, strokes: []}, child: {type: "VECTOR", width: w, height: h, fills: f, strokes: st, strokeWeight: g.bw, strokeAlign: "INSIDE", vectorPaths: [{data: cutPath(w, h, cuts)}]}};
+  return {frame: {fills: f, cornerRadius: radius, strokes: st, strokeWeight: g.bw, strokeAlign: "INSIDE"}, child: null};
+};
+const avatar = (s, on) => {
+  const g = geom[s], d = 36;
+  const tile = painted(s, g, d, d, g.tileCut, g.tileR, "color/primary", "color/primary", 0.2);
+  const node = {name: "Status=" + (on ? "on" : "off"), type: "COMPONENT", width: d, height: d, clipsContent: false,
+    children: [{type: "TEXT", characters: "AB", fontSize: d * 0.38, fills: paint(s, "color/primary")}]};
+  Object.assign(node, tile.frame);
+  if (tile.child) node.children.unshift(tile.child);
+  if (on) {
+    const sd = 11;
+    const dot = painted(s, g, sd, sd, g.dotCut, g.dotR, "color/success", "color/surface", 1);
+    node.children.push({name: "Status", type: "FRAME", width: sd, height: sd, x: d - sd + g.xs / 2, y: d - sd + g.xs / 2, ...dot.frame, children: dot.child ? [dot.child] : []});
+  }
+  return node;
+};
+const page = s => ({name: s + " / Feedback", children: [{name: "Avatar", type: "COMPONENT_SET", children: [avatar(s, false), avatar(s, true)]}]});
+const figma = {variables: {getLocalVariableCollections: () => collections, getLocalVariables: () => vars}, root: {children: systems.map(page)}};
+if (check(figma).length) process.exit(1);
+const set = i => figma.root.children[i].children[0];
+const off = i => set(i).children[0];
+const on = i => set(i).children[1];
+const dot = i => on(i).children.find(n => n.name === "Status");
+off(4).cornerRadius = 18;
+if (!check(figma).some(e => e.startsWith("Swiss"))) process.exit(2);
+off(4).cornerRadius = 0;
+off(1).children[0].fills = paint("Dodai", "color/text");
+if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(3);
+off(1).children[0].fills = paint("Dodai", "color/primary");
+dot(1).strokes = paint("Dodai", "color/background");
+if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(4);
+dot(1).strokes = paint("Dodai", "color/surface");
+off(0).children = off(0).children.filter(n => n.type !== "VECTOR");
+if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(5);
+off(0).children.unshift({type: "VECTOR", width: 36, height: 36, fills: paint("Cyberpunk", "color/primary", 0.2), strokes: paint("Cyberpunk", "color/primary"), strokeWeight: 2, strokeAlign: "INSIDE", vectorPaths: [{data: "M0 0L36 0L36 0L36 24L24 36L0 36L0 36L0 0Z"}]});
+off(3).strokeWeight = 1;
+if (!check(figma).some(e => e.startsWith("Neobrutalism"))) process.exit(6);
+off(3).strokeWeight = 2;
+dot(2).x = 25;
+if (!check(figma).some(e => e.startsWith("Material"))) process.exit(7);
+dot(2).x = 36 - 11 + 2;
+off(2).fills[0].opacity = 1;
+if (!check(figma).some(e => e.startsWith("Material"))) process.exit(8);
+off(2).fills[0].opacity = 0.2;
+on(1).clipsContent = true;
+if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(9);
+on(1).clipsContent = false;
+dot(4).cornerRadius = 5.5;
+if (!check(figma).some(e => e.startsWith("Swiss"))) process.exit(10);
+dot(4).cornerRadius = 0;
+off(2).children[0].fontSize = 13;
+if (!check(figma).some(e => e.startsWith("Material"))) process.exit(11);
+off(2).children[0].fontSize = 36 * 0.38;
+// Every mutation is undone: the restored mock must pass the checker again.
+if (check(figma).length) process.exit(12);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
 def "test design build: font checker rejects wrong family and absent face" [] {
     let js = '
 const fs=require("fs"); const check=new Function("figma","FONT_SYSTEM",fs.readFileSync("scripts/design/check-fonts.js","utf8"));

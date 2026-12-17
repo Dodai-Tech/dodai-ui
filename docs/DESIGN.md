@@ -147,7 +147,11 @@ is `shape/border-width` wide, drawn inside, and absent unless some mode has an o
 and `space/sm` between parts; the label `font/size/sm` with the phi line height, or the tonal `LabelLarge` style (14 px,
 20 px line, 0.1 px tracking); the shape from the flat tokens (a cut vector, a pill at half the height, or square), or
 from the role table `shape/chip-corner-*` in tonal designs; the outline `shape/border-width` wide and inside, when some
-mode has an opaque one), and the Feedback Alert padding, gap, icon box, width,
+mode has an opaque one), the Feedback Avatar with `check-avatar.js` (gpui's `Avatar::build`, default: the tile is
+`color/primary` at 0.2 opacity, outlined in primary at `shape/border-width` inside, with primary initials at
+`size × 0.38`, uppercased by `to_uppercase`; the shape is the flat one (a circle, square on Swiss, a cut on
+Cyberpunk); the status dot is `size/status-dot`, filled `color/success`, outlined `color/surface` (not background),
+and hangs `space/xs / 2` outside the tile; the tile does not clip it), and the Feedback Alert padding, gap, icon box, width,
 height and type with `check-alert.js` (gpui's `Alert` recipe: `spacing.md` gap, `spacing.sm + 2` vertical padding,
 `size/icon-sm` plus half `spacing.xs` icon box, `size/md` title, `size/sm` message at 0.85 opacity, both in the
 tone's foreground `kit/alert-<tone>-fg` (`Theme::alert(..).foreground`, which Neobrutalism sets from `on(tone)`,
@@ -170,3 +174,8 @@ others); the fixtures draw no scanlines on chips or badges. The hover state is n
 choice reads the default mode (see Mode limits). The 0.7 density ratio, the tonal 32 px height and the 14 px tonal label
 are literals from gpui's source (`Scale::Dense`, `Chip::build`, `material/spec.rs` `type_style`), since no export carries
 them.
+Avatar limits: the 0.2 tile alpha and the 0.38 initials ratio are literals from `Avatar::build` (`with_alpha(0.2)`,
+`size * 0.38`). The initials use the default Inter, not gpui's display family. The solid and tone variants of
+`Avatar` are not drawn (the fixture is the default). The scanline texture gpui draws over a filled tile when
+`effects.scanlines` is on is not drawn. `kit/avatar-*` (`Kit::Avatar`: the series colour solid with its on-colour ink)
+is another recipe, used by the other toolkits, and is not gpui's Avatar: the fixture does not use it.
