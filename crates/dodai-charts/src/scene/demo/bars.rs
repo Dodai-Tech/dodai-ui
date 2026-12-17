@@ -7,7 +7,7 @@ use dodai_core::{Color, Theme};
 
 use super::trends::{wave, GUTTER};
 use super::Block;
-use crate::scene::kit::{arc, Area, Canvas};
+use crate::scene::kit::{Area, Canvas};
 use crate::scene::{Anchor, Plot};
 
 const MONTHS: [&str; 6] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
@@ -579,13 +579,18 @@ fn tile_pie(c: &mut Canvas<'_>, st: Style, vals: &[f32], cx: f32, cy: f32, r: f3
     } else {
         (-TAU / 4.0, TAU)
     };
-    let sep = t.palette.background;
+    // gpui's gaps: 2 px by default, none for Flush, 6 px for Wide gaps, 1 px for Rose.
+    let gap = match st {
+        Style::Flush => 0.0,
+        Style::Gaps => 6.0,
+        Style::Rose => 1.0,
+        _ => 2.0,
+    };
     for (i, v) in vals.iter().enumerate() {
         let sweep = v / total * span;
         let a1 = a0 + sweep;
         let mid = (a0 + a1) / 2.0;
         let (mut ctr, mut rr) = ((cx, cy), r);
-        let gap = if st == Style::Gaps { 0.06 } else { 0.0 };
         if st == Style::Exploded {
             ctr = (cx + 6.0 * mid.cos(), cy + 6.0 * mid.sin());
         }
@@ -597,12 +602,7 @@ fn tile_pie(c: &mut Canvas<'_>, st: Style, vals: &[f32], cx: f32, cy: f32, r: f3
         } else {
             c.series(i)
         };
-        c.wedge(col, ctr, 0.0, rr, a0 + gap, a1 - gap);
-        if st != Style::Flush {
-            let mut e = vec![ctr];
-            e.extend(arc(ctr, rr, a0 + gap, a1 - gap));
-            c.outline(sep, 1.5, e);
-        }
+        c.gap_wedge(col, ctr, (0.0, rr), (a0, a1), gap);
         a0 = a1;
     }
 }
@@ -1031,19 +1031,103 @@ mod tests {
         }
     }
 
-    /// The exploded slices leave the centre by gpui's `.explode(6.0)`: each apex is 6 px out.
+    /// The exploded slices leave the centre by gpui's `.explode(6.0)`: the furthest point of each
+    /// outer arc is 6 px beyond the rim, where the unexploded Classic pie stops at the rim.
     #[test]
     fn exploded_slices_move_six_px() {
         let t = Theme::default();
         let w = 900.0;
         let plot = pies(&t, w);
+        let far = |f: &crate::scene::Poly, c: (f32, f32)| {
+            f.points
+                .iter()
+                .map(|&(x, y)| (x - c.0).hypot(y - c.1))
+                .fold(0.0_f32, f32::max)
+        };
+        let c = tile_centre(w, 0);
+        for f in fills_within(&plot, c, 80.0) {
+            assert!(
+                (far(f, c) - 72.0).abs() < 0.25,
+                "classic reaches {}",
+                far(f, c)
+            );
+        }
         let c = tile_centre(w, 3);
         let slices = fills_within(&plot, c, 80.0);
         assert_eq!(slices.len(), 4, "exploded slices");
         for f in slices {
-            let apex = *f.points.last().expect("a wedge ends at its apex");
-            let d = (apex.0 - c.0).hypot(apex.1 - c.1);
-            assert!((d - 6.0).abs() < 0.25, "apex {d} px from the centre");
+            let d = far(f, c);
+            assert!((d - 78.0).abs() < 0.25, "exploded reaches {d} px");
+        }
+    }
+
+    /// The angular runs at radius `rho` around `c` that no fill of the plot covers, as widths in
+    /// radians. Sampled every tenth of a degree.
+    fn uncovered_runs(plot: &Plot, c: (f32, f32), rho: f32) -> Vec<f32> {
+        const STEPS: usize = 3600;
+        let near = fills_within(plot, c, 80.0);
+        let covered: Vec<bool> = (0..STEPS)
+            .map(|k| {
+                let a = k as f32 * TAU / STEPS as f32;
+                let p = (c.0 + rho * a.cos(), c.1 + rho * a.sin());
+                near.iter().any(|f| contains(&f.points, p))
+            })
+            .collect();
+        let Some(start) = covered.iter().position(|&x| x) else {
+            return Vec::new();
+        };
+        let mut runs = Vec::new();
+        let mut run = 0;
+        for j in 1..=STEPS {
+            if covered[(start + j) % STEPS] {
+                if run > 0 {
+                    runs.push(run as f32 * TAU / STEPS as f32);
+                }
+                run = 0;
+            } else {
+                run += 1;
+            }
+        }
+        runs
+    }
+
+    /// The gaps between the pie slices are gpui's straight gaps: a strip of constant width `gap`,
+    /// so at radius `rho` the uncovered angle is `2 asin(gap / 2 rho)`, which narrows as the
+    /// radius grows. Flush slices leave no gap at all.
+    #[test]
+    fn pie_gaps_are_straight_and_match_gpui_widths() {
+        let t = Theme::default();
+        let w = 900.0;
+        let plot = pies(&t, w);
+        // (tile, tile index, gpui gap px, slices, radii inside every slice)
+        let tiles: [(&str, usize, f32, usize, &[f32]); 5] = [
+            ("Classic", 0, 2.0, 3, &[30.0, 60.0]),
+            ("Flush slices", 1, 0.0, 3, &[30.0, 60.0]),
+            ("Wide gaps", 2, 6.0, 4, &[30.0, 60.0]),
+            ("Monochrome", 4, 2.0, 5, &[30.0, 60.0]),
+            ("Rose", 5, 1.0, 6, &[30.0]),
+        ];
+        // One sample of `uncovered_runs`: a tenth of a degree.
+        let step = TAU / 3600.0;
+        for (name, n, gap, slices, radii) in tiles {
+            let c = tile_centre(w, n);
+            for &rho in radii {
+                let runs = uncovered_runs(&plot, c, rho);
+                if gap == 0.0 {
+                    assert!(runs.iter().all(|&r| r <= step), "{name} at {rho}: {runs:?}");
+                    continue;
+                }
+                assert_eq!(runs.len(), slices, "{name} at {rho}: gaps {runs:?}");
+                let want = 2.0 * (gap / 2.0 / rho).asin();
+                for run in runs {
+                    assert!(
+                        (run - want).abs() < 3.0 * step,
+                        "{name} at {rho}: gap {:.2}°, want {:.2}°",
+                        run.to_degrees(),
+                        want.to_degrees()
+                    );
+                }
+            }
         }
     }
 

@@ -74,6 +74,72 @@ pub fn arc(c: (f32, f32), r: f32, a0: f32, a1: f32) -> Vec<(f32, f32)> {
         .collect()
 }
 
+/// A pie slice (or a ring segment when `r_in > 0`) from `a0` to `a1` (radians, as `arc`), with a
+/// straight gap of `gap` px to its neighbours, drawn as gpui's `PieChart` does: every edge is set
+/// in by `gap / 2` from its radial line, so the gap has parallel sides and the same width at every
+/// radius. A slice narrower than its gap at the rim returns `None`. A reflex slice whose neighbours
+/// are all narrower than the gap at the rim has no apex inside the circle: its gap closes, as those
+/// neighbours do. Pure.
+pub fn gap_slice(
+    c: (f32, f32),
+    r_in: f32,
+    r: f32,
+    a0: f32,
+    a1: f32,
+    gap: f32,
+) -> Option<Vec<(f32, f32)>> {
+    let theta = a1 - a0;
+    if !(theta > 0.0 && r > 0.0) {
+        return None;
+    }
+    // A whole turn has no neighbour to gap from.
+    let half = if theta >= TAU - 1e-4 {
+        0.0
+    } else {
+        gap.max(0.0) / 2.0
+    };
+    if half >= r {
+        return None;
+    }
+    let mid = (a0 + a1) / 2.0;
+    // The offset edges meet on the bisector, `half / sin(θ/2)` from the centre.
+    let apex = if half > 0.0 {
+        half / (theta / 2.0).sin()
+    } else {
+        0.0
+    };
+    let (ao, zo) = (a0 + (half / r).asin(), a1 - (half / r).asin());
+    if zo <= ao {
+        return None;
+    }
+    if theta > std::f32::consts::PI && apex >= r {
+        // The neighbours are gone, so there is no gap: a plain sector.
+        let mut p = arc(c, r, a0, a1);
+        if r_in > 0.0 {
+            let mut inner = arc(c, r_in, a0, a1);
+            inner.reverse();
+            p.extend(inner);
+        } else {
+            p.push(c);
+        }
+        return Some(p);
+    }
+    let mut p = arc(c, r, ao, zo);
+    if r_in > half {
+        // Only a hole wider than the gap's offset is cut; the edges then end on the inner circle.
+        let (ai, zi) = (a0 + (half / r_in).asin(), a1 - (half / r_in).asin());
+        if zi > ai {
+            let mut inner = arc(c, r_in, ai, zi);
+            inner.reverse();
+            p.extend(inner);
+            return Some(p);
+        }
+    }
+    // No hole to cut: the edges meet at the apex (inside the circle, outside any hole).
+    p.push((c.0 + apex * mid.cos(), c.1 + apex * mid.sin()));
+    Some(p)
+}
+
 /// A smooth curve through `pts`, as gpui's smooth lines.
 pub fn smooth(pts: &[(f32, f32)]) -> Vec<(f32, f32)> {
     dodai_core::math::smooth_points(pts, 10)
@@ -220,6 +286,21 @@ impl<'a> Canvas<'a> {
     /// Fills a circle.
     pub fn disc(&mut self, color: Color, c: (f32, f32), r: f32) {
         self.fill(color, arc(c, r, 0.0, TAU));
+    }
+
+    /// Fills a pie slice with a straight gap of `gap` px (see [`gap_slice`]). `radii` is the inner
+    /// and outer radius (inner `0` for a pie), `span` the start and end angle.
+    pub fn gap_wedge(
+        &mut self,
+        color: Color,
+        c: (f32, f32),
+        radii: (f32, f32),
+        span: (f32, f32),
+        gap: f32,
+    ) {
+        if let Some(p) = gap_slice(c, radii.0, radii.1, span.0, span.1, gap) {
+            self.fill(color, p);
+        }
     }
 
     /// Fills a ring segment (`r0..r1`, angles in radians).
@@ -454,5 +535,145 @@ mod tests {
                 assert!(wave(k, i).abs() <= 1.01);
             }
         }
+    }
+
+    /// The points of `p` (an outline) contain `q`: ray casting, even-odd.
+    fn outline_contains(p: &[(f32, f32)], q: (f32, f32)) -> bool {
+        let mut inside = false;
+        let mut j = p.len().saturating_sub(1);
+        for i in 0..p.len() {
+            let ((xi, yi), (xj, yj)) = (p[i], p[j]);
+            if (yi > q.1) != (yj > q.1) && q.0 < (xj - xi) * (q.1 - yi) / (yj - yi) + xi {
+                inside = !inside;
+            }
+            j = i;
+        }
+        inside
+    }
+
+    /// Whether `q` belongs to the slice as defined, not as built: inside the rings, and on the
+    /// slice side of both edges, each set in by `gap / 2` (both sides for a slice up to half a
+    /// turn, either side past it).
+    fn in_slice(
+        q: (f32, f32),
+        c: (f32, f32),
+        r_in: f32,
+        r: f32,
+        a0: f32,
+        a1: f32,
+        gap: f32,
+    ) -> bool {
+        let d = (q.0 - c.0, q.1 - c.1);
+        let rho = d.0.hypot(d.1);
+        if rho > r || rho < r_in {
+            return false;
+        }
+        let cross = |u: (f32, f32), v: (f32, f32)| u.0 * v.1 - u.1 * v.0;
+        let half = gap / 2.0;
+        let on_a = cross((a0.cos(), a0.sin()), d) >= half;
+        let on_z = cross(d, (a1.cos(), a1.sin())) >= half;
+        if a1 - a0 <= std::f32::consts::PI {
+            on_a && on_z
+        } else {
+            on_a || on_z
+        }
+    }
+
+    /// Share of the grid points (0.75 px) inside the outer circle where the built outline and the
+    /// definition disagree, and how many points the definition covers.
+    fn disagreement(c: (f32, f32), r_in: f32, r: f32, a0: f32, a1: f32, gap: f32) -> (f32, usize) {
+        let poly = gap_slice(c, r_in, r, a0, a1, gap).unwrap_or_default();
+        let (mut bad, mut inside, mut total) = (0usize, 0usize, 0usize);
+        let n = (2.0 * r / 0.75) as i32;
+        for ix in 0..=n {
+            for iy in 0..=n {
+                let q = (c.0 - r + ix as f32 * 0.75, c.1 - r + iy as f32 * 0.75);
+                let want = in_slice(q, c, r_in, r, a0, a1, gap);
+                total += 1;
+                inside += usize::from(want);
+                if want != outline_contains(&poly, q) {
+                    bad += 1;
+                }
+            }
+        }
+        (bad as f32 / total as f32, inside)
+    }
+
+    /// The built outline matches the definition of a gapped slice: convex and reflex, pie and
+    /// ring, zero and narrow gaps. The comparison is on grid samples, so the tolerance covers the
+    /// samples that fall within a chord of an arc.
+    #[test]
+    fn gapped_slices_match_their_definition() {
+        let c = (100.0, 100.0);
+        let pi = std::f32::consts::PI;
+        // (inner radius, outer radius, start, end, gap px)
+        let cases = [
+            (0.0, 72.0, -pi / 2.0, -pi / 2.0 + 0.3 * TAU, 2.0),
+            (0.0, 72.0, -pi / 2.0, -pi / 2.0 + 0.6 * TAU, 2.0),
+            (45.0, 72.0, -pi / 2.0, -pi / 2.0 + 0.25 * TAU, 2.0),
+            (45.0, 72.0, -pi / 2.0, -pi / 2.0 + 0.75 * TAU, 6.0),
+            (0.0, 72.0, 0.1, 0.1 + 8f32.to_radians(), 6.0),
+            (30.0, 72.0, 0.1, 0.1 + 4f32.to_radians(), 2.0),
+            (0.0, 72.0, 0.0, 0.4 * TAU, 0.0),
+            (30.0, 72.0, 0.0, 0.4 * TAU, 0.0),
+        ];
+        for (r_in, r, a0, a1, gap) in cases {
+            let (bad, inside) = disagreement(c, r_in, r, a0, a1, gap);
+            assert!(inside > 0, "the definition covers nothing for {a0}..{a1}");
+            assert!(
+                bad < 0.01,
+                "{:.2}% of samples disagree for r_in {r_in}, angles {a0}..{a1}, gap {gap}",
+                bad * 100.0
+            );
+        }
+    }
+
+    /// A slice narrower than its gap at the rim takes nothing; one a little wider shows.
+    #[test]
+    fn narrow_slices_vanish_only_when_the_gap_takes_them() {
+        let c = (0.0, 0.0);
+        let (r, gap) = (72.0_f32, 6.0_f32);
+        // The offset at the rim, in radians, for each edge.
+        let edge = (gap / 2.0 / r).asin();
+        assert!(gap_slice(c, 0.0, r, 0.0, 1.8 * edge, gap).is_none());
+        assert!(gap_slice(c, 0.0, r, 0.0, 2.5 * edge, gap).is_some());
+        assert!(
+            gap_slice(c, 0.0, r, 0.3, 0.3, gap).is_none(),
+            "a zero slice"
+        );
+        assert!(
+            gap_slice(c, 0.0, r, 0.3, 0.2, gap).is_none(),
+            "a negative slice"
+        );
+    }
+
+    /// A reflex slice whose neighbours are gone keeps inside its circle: no spike from the apex.
+    #[test]
+    fn a_reflex_slice_with_no_neighbours_stays_in_its_circle() {
+        let c = (0.0, 0.0);
+        let (r, gap) = (72.0_f32, 6.0_f32);
+        let edge = (gap / 2.0 / r).asin();
+        // The complement is narrower than the trimmed gap, so it vanishes.
+        let whole = TAU - 0.5 * edge;
+        let p = gap_slice(c, 0.0, r, 0.0, whole, gap).expect("a slice");
+        for &(x, y) in &p {
+            assert!(
+                x.hypot(y) <= r + 1e-3,
+                "a point {} out of the circle",
+                x.hypot(y)
+            );
+        }
+        let area: f32 = {
+            let n = p.len();
+            (0..n)
+                .map(|i| {
+                    let (a, b) = (p[i], p[(i + 1) % n]);
+                    a.0 * b.1 - b.0 * a.1
+                })
+                .sum::<f32>()
+                .abs()
+                / 2.0
+        };
+        assert!(area > 0.99 * std::f32::consts::PI * r * r, "area {area}");
     }
 }
