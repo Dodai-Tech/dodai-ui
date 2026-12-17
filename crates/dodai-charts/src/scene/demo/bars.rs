@@ -7,7 +7,7 @@ use dodai_core::{Color, Theme};
 
 use super::trends::{wave, GUTTER};
 use super::Block;
-use crate::scene::kit::{Area, Canvas};
+use crate::scene::kit::{segment_cells, Area, Canvas};
 use crate::scene::{Anchor, Plot};
 
 const MONTHS: [&str; 6] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
@@ -685,6 +685,8 @@ fn tile_centre(w: f32, n: usize) -> (f32, f32) {
 pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
     let cols = grid_cols(w);
     let mut c = Canvas::new(t, w, grid_height(8, cols));
+    // gpui reads the soft look (Material-like themes) for its segmented cells.
+    let soft = t.look().soft_elevation;
     // Base values of the gpui showcase's donut tiles (`charts_page.rs`).
     let langs = [52.0, 28.0, 20.0];
     let quarters = [30.0, 24.0, 26.0, 20.0];
@@ -721,27 +723,17 @@ pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
         };
         let cols: Vec<_> = (0..vals.len()).map(colour).collect();
         let total: f32 = vals.iter().sum();
+        // gpui's gaps: 2 px between slices, 4 px on Thick ring.
+        let gap = if *name == "Thick ring" { 4.0 } else { 2.0 };
         let mut a0 = start;
         for (i, v) in vals.iter().enumerate() {
             let a1 = a0 + v / total * span;
             if *seg {
-                let n = 24;
-                let (s0, s1) = (a0, a1);
-                let k0 = ((s0 - start) / span * n as f32).round() as usize;
-                let k1 = ((s1 - start) / span * n as f32).round() as usize;
-                for k in k0..k1 {
-                    let b0 = start + span * k as f32 / n as f32;
-                    c.wedge(
-                        cols[i],
-                        (cx, cy),
-                        r * *hole,
-                        r,
-                        b0 + 0.03,
-                        b0 + span / n as f32 - 0.03,
-                    );
+                for cell in segment_cells((cx, cy), r * *hole, r, a0, a1, gap, soft) {
+                    c.fill(cols[i], cell);
                 }
             } else {
-                c.wedge(cols[i], (cx, cy), r * *hole, r, a0 + 0.02, a1 - 0.02);
+                c.gap_wedge(cols[i], (cx, cy), (r * *hole, r), (a0, a1), gap);
             }
             a0 = a1;
         }
@@ -881,8 +873,8 @@ mod tests {
     /// Each donut tile is measured from its fills against gpui's showcase: the hole is the
     /// `.donut(..)` argument, raised to the style minimum (Segmented 0.55, HUD 0.76 in `pie.rs`),
     /// and the slices take the showcase's base shares (`charts_page.rs`, the values wander ±25%).
-    /// Tolerances: the ray sampling reads a hole up to 0.01 high; the 24 cells of the Segmented
-    /// ring move its shares by up to 2 points.
+    /// Tolerances: the ray sampling reads a hole up to 0.01 high; the cells of the Segmented
+    /// ring (gpui: 36 to the turn) move its shares by up to 2.5 points.
     #[test]
     fn donut_tiles_match_gpui_holes_and_shares() {
         let t = Theme::default();
@@ -1139,6 +1131,94 @@ mod tests {
         let texts: Vec<&str> = plot.texts.iter().map(|l| l.text.as_str()).collect();
         for want in ["Rust · 52%", "Kotlin · 28%", "Other · 20%"] {
             assert!(texts.contains(&want), "{want} missing from {texts:?}");
+        }
+    }
+
+    /// Donut gaps are gpui's straight gaps: 2 px by default and 4 px for Thick ring. At radius
+    /// `rho` each boundary between slices is `2 asin(gap / 2 rho)` wide, so it narrows as the radius
+    /// grows. A partial arc leaves its ends open, so only the boundaries inside the arc are counted.
+    #[test]
+    fn donut_gaps_are_straight_and_match_gpui_widths() {
+        let t = Theme::default();
+        let w = 900.0;
+        let plot = donuts(&t, w);
+        // (tile, tile index, gpui gap px, boundaries (one per slice on a full ring), radii in the ring)
+        let tiles: [(&str, usize, f32, usize, &[f32]); 7] = [
+            ("Centre value", 0, 2.0, 3, &[50.0, 65.0]),
+            ("Thin ring", 1, 2.0, 4, &[66.0]),
+            ("Thick ring", 2, 4.0, 4, &[40.0, 60.0]),
+            ("HUD ring", 4, 2.0, 4, &[63.0]),
+            ("Half donut", 5, 2.0, 1, &[60.0]),
+            ("Three-quarter", 6, 2.0, 1, &[64.0]),
+            ("Monochrome", 7, 2.0, 5, &[50.0, 65.0]),
+        ];
+        let step = TAU / 3600.0;
+        for (name, n, gap, boundaries, radii) in tiles {
+            let c = tile_centre(w, n);
+            for &rho in radii {
+                // Boundaries are narrow; the open end of a partial arc is the wide run.
+                let inside: Vec<f32> = uncovered_runs(&plot, c, rho)
+                    .into_iter()
+                    .filter(|r| *r < 30f32.to_radians())
+                    .collect();
+                assert_eq!(inside.len(), boundaries, "{name} at {rho}: gaps {inside:?}");
+                let want = 2.0 * (gap / 2.0 / rho).asin();
+                for run in inside {
+                    assert!(
+                        (run - want).abs() < 3.0 * step,
+                        "{name} at {rho}: gap {:.2}\u{00b0}, want {:.2}\u{00b0}",
+                        run.to_degrees(),
+                        want.to_degrees()
+                    );
+                }
+            }
+        }
+    }
+
+    /// gpui's Segmented ring cuts each slice into cells, `per_turn` to the turn, each set in by
+    /// `gap` turns: the hard look 36 and 0.004, the soft (Material-like) look 16 and 0.012, which
+    /// gpui reads from `soft_elevation`. The slice boundaries are straight-gapped at the rim, so at
+    /// a radius the gaps have two widths: the cell gap, and the boundary (its rim trim plus the cell
+    /// gap). Every cell is one fill, and each is separated from the next by one gap.
+    #[test]
+    fn segmented_ring_is_cut_into_gpui_cells() {
+        let w = 900.0;
+        let c = tile_centre(w, 3);
+        let looks = [
+            (Theme::default(), false, 36.0, 0.004),
+            (dodai_core::material::light(), true, 16.0, 0.012),
+        ];
+        for (t, soft, per_turn, gap_turns) in looks {
+            assert_eq!(t.look().soft_elevation, soft, "the look's soft flag");
+            let plot = donuts(&t, w);
+            let cells = fills_within(&plot, c, 80.0).len();
+            // Each of the three slices rounds its cells up: at most one extra cell apiece.
+            let per_turn = per_turn as usize;
+            assert!(
+                cells <= per_turn + 3 && cells + 3 >= per_turn,
+                "{cells} cells for {per_turn} to the turn (soft {soft})"
+            );
+            let runs = uncovered_runs(&plot, c, 50.0);
+            assert_eq!(runs.len(), cells, "one gap per cell: {runs:?}");
+            let step = TAU / 3600.0;
+            let cell_gap = gap_turns * TAU;
+            let boundary = 2.0 * (1.0 / 72.0f32).asin() + cell_gap;
+            let mut boundaries = 0;
+            for run in &runs {
+                if (run - boundary).abs() < 3.0 * step {
+                    boundaries += 1;
+                } else {
+                    assert!(
+                        (run - cell_gap).abs() < 3.0 * step,
+                        "gap {:.2}\u{00b0} is neither the cell gap nor a boundary (soft {soft})",
+                        run.to_degrees()
+                    );
+                }
+            }
+            assert_eq!(
+                boundaries, 3,
+                "one boundary per slice (soft {soft}): {runs:?}"
+            );
         }
     }
 }
