@@ -2,7 +2,7 @@
 
 use std::f32::consts::TAU;
 
-use dodai_core::math::fmt_num;
+use dodai_core::math::{fmt_num, trim};
 use dodai_core::{Color, Theme};
 
 use super::trends::{wave, GUTTER};
@@ -662,26 +662,37 @@ fn grid_height(n: usize, cols: usize) -> f32 {
     100.0 + (n.div_ceil(cols) - 1) as f32 * 230.0 + 110.0
 }
 
+/// Centre of donut tile `n` in a grid `w` px wide (the grid of `donuts`).
+fn donut_centre(w: f32, n: usize) -> (f32, f32) {
+    let cols = grid_cols(w);
+    let cell = w / cols as f32;
+    (
+        cell * (n % cols) as f32 + cell * 0.36,
+        100.0 + (n / cols) as f32 * 230.0,
+    )
+}
+
 /// Donut variants.
 pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
     let cols = grid_cols(w);
     let mut c = Canvas::new(t, w, grid_height(8, cols));
-    let cell = w / cols as f32;
-    let three = [47.2, 36.7, 16.0];
-    let items = [
-        ("Centre value", 0.30, false, "6"),
-        ("Thin ring", 0.09, false, "100"),
-        ("Thick ring", 0.5, false, ""),
-        ("Segmented", 0.28, true, "100"),
-        ("HUD ring", 0.1, false, "4"),
-        ("Half donut", 0.3, false, "68%"),
-        ("Three-quarter", 0.22, false, "72"),
-        ("Monochrome", 0.4, false, ""),
+    // Base values of the gpui showcase's donut tiles (`charts_page.rs`).
+    let langs = [52.0, 28.0, 20.0];
+    let quarters = [30.0, 24.0, 26.0, 20.0];
+    // (tile, slice values, hole, segmented, centre text). Holes are gpui's `.donut(..)` arguments
+    // with the style minimums applied: Segmented 0.55, HUD 0.76 (`pie.rs`).
+    let items: [(&str, &[f32], f32, bool, &str); 8] = [
+        ("Centre value", &[3.0, 2.0, 1.0], 0.62, false, "6"),
+        ("Thin ring", &quarters, 0.84, false, "100"),
+        ("Thick ring", &quarters, 0.42, false, ""),
+        ("Segmented", &langs, 0.55, true, "100"),
+        ("HUD ring", &quarters, 0.76, false, "4"),
+        ("Half donut", &[68.0, 32.0], 0.7, false, "68%"),
+        ("Three-quarter", &[72.0, 28.0], 0.78, false, "72"),
+        ("Monochrome", &[40.0, 25.0, 18.0, 11.0, 6.0], 0.6, false, ""),
     ];
-    for (n, (name, thick, seg, center)) in items.iter().enumerate() {
-        let (col, row) = (n % cols, n / cols);
-        let cx = cell * col as f32 + cell * 0.36;
-        let cy = 100.0 + row as f32 * 230.0;
+    for (n, (name, vals, hole, seg, center)) in items.iter().enumerate() {
+        let (cx, cy) = donut_centre(w, n);
         let r = 72.0;
         let half = *name == "Half donut";
         let (start, span) = match *name {
@@ -689,11 +700,6 @@ pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
             // gpui's `.arc(0.625, 0.75)` counts turns from 12 o'clock: angle = turn * TAU - TAU / 4.
             "Three-quarter" => (TAU * (0.625 - 0.25), TAU * 0.75),
             _ => (-TAU / 4.0, TAU),
-        };
-        let vals: &[f32] = match *name {
-            "Three-quarter" => &[72.0, 28.0],
-            "Monochrome" => &[40.0, 25.0, 18.0, 11.0, 6.0],
-            _ => &three,
         };
         let colour = |i: usize| match *name {
             "Three-quarter" if i == 0 => t.palette.success,
@@ -719,21 +725,14 @@ pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
                     c.wedge(
                         cols[i],
                         (cx, cy),
-                        r * (1.0 - thick),
+                        r * *hole,
                         r,
                         b0 + 0.03,
                         b0 + span / n as f32 - 0.03,
                     );
                 }
             } else {
-                c.wedge(
-                    cols[i],
-                    (cx, cy),
-                    r * (1.0 - thick),
-                    r,
-                    a0 + 0.02,
-                    a1 - 0.02,
-                );
+                c.wedge(cols[i], (cx, cy), r * *hole, r, a0 + 0.02, a1 - 0.02);
             }
             a0 = a1;
         }
@@ -748,10 +747,16 @@ pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
             );
         }
         if n == 0 {
-            for (i, (l, v)) in [("A", 47.2), ("B", 36.7), ("C", 16.0)].iter().enumerate() {
+            let total: f32 = vals.iter().sum();
+            for (i, (l, v)) in ["A", "B", "C"].iter().zip(vals.iter()).enumerate() {
                 let y = cy - 24.0 + i as f32 * 20.0;
                 c.rect(c.series(i), cx + 84.0, y - 4.5, 9.0, 9.0);
-                c.note(format!("{l} · {v}%"), cx + 100.0, y, Anchor::Start);
+                c.note(
+                    format!("{l} · {}%", trim(v / total * 100.0)),
+                    cx + 100.0,
+                    y,
+                    Anchor::Start,
+                );
             }
         }
         c.text(
@@ -802,5 +807,117 @@ mod tests {
         assert!(covered(0.75), "left must be drawn");
         assert!(covered(0.0), "top must be drawn");
         assert!(covered(0.25), "right must be drawn");
+    }
+
+    /// The fills of `plot` that reach within `reach` px of `c`.
+    fn fills_near(plot: &Plot, c: (f32, f32), reach: f32) -> Vec<&crate::scene::Poly> {
+        plot.fills
+            .iter()
+            .filter(|f| {
+                f.points
+                    .iter()
+                    .any(|&(x, y)| (x - c.0).hypot(y - c.1) <= reach)
+            })
+            .collect()
+    }
+
+    /// Inner and outer radius of the ring at `c`, measured from its fills: the smallest and the
+    /// largest distance from `c` at which a ray (every half degree, 0.5 px steps) meets a fill.
+    fn ring_radii(plot: &Plot, c: (f32, f32)) -> (f32, f32) {
+        let near = fills_near(plot, c, 78.0);
+        let (mut inner, mut outer) = (f32::MAX, 0.0_f32);
+        for k in 0..720 {
+            let a = k as f32 * TAU / 720.0;
+            let (mut first, mut last) = (None, None);
+            for s in 0..=156 {
+                let rho = s as f32 * 0.5;
+                let p = (c.0 + rho * a.cos(), c.1 + rho * a.sin());
+                if near.iter().any(|f| contains(&f.points, p)) {
+                    first.get_or_insert(rho);
+                    last = Some(rho);
+                }
+            }
+            if let (Some(f), Some(l)) = (first, last) {
+                inner = inner.min(f);
+                outer = outer.max(l);
+            }
+        }
+        (inner, outer)
+    }
+
+    /// The share (percent) of the covered angles at radius `rho` that each slice colour takes,
+    /// largest first.
+    fn slice_shares(plot: &Plot, c: (f32, f32), rho: f32) -> Vec<f32> {
+        let near = fills_near(plot, c, rho + 1.0);
+        let mut counts: Vec<(dodai_core::Color, usize)> = Vec::new();
+        for k in 0..720 {
+            let a = k as f32 * TAU / 720.0;
+            let p = (c.0 + rho * a.cos(), c.1 + rho * a.sin());
+            if let Some(f) = near.iter().find(|f| contains(&f.points, p)) {
+                match counts.iter_mut().find(|(col, _)| *col == f.color) {
+                    Some((_, n)) => *n += 1,
+                    None => counts.push((f.color, 1)),
+                }
+            }
+        }
+        let covered: usize = counts.iter().map(|(_, n)| n).sum();
+        let mut shares: Vec<f32> = counts
+            .iter()
+            .map(|(_, n)| *n as f32 * 100.0 / covered.max(1) as f32)
+            .collect();
+        shares.sort_by(|a, b| b.total_cmp(a));
+        shares
+    }
+
+    /// Each donut tile is measured from its fills against gpui's showcase: the hole is the
+    /// `.donut(..)` argument, raised to the style minimum (Segmented 0.55, HUD 0.76 in `pie.rs`),
+    /// and the slices take the showcase's base shares (`charts_page.rs`, the values wander ±25%).
+    /// Tolerances: the ray sampling reads a hole up to 0.01 high; the 24 cells of the Segmented
+    /// ring move its shares by up to 2 points.
+    #[test]
+    fn donut_tiles_match_gpui_holes_and_shares() {
+        let t = Theme::default();
+        let w = 900.0;
+        let plot = donuts(&t, w);
+        // (tile, hole, slice shares largest first)
+        let tiles: [(&str, f32, &[f32]); 8] = [
+            ("Centre value", 0.62, &[50.0, 33.3, 16.7]),
+            ("Thin ring", 0.84, &[30.0, 26.0, 24.0, 20.0]),
+            ("Thick ring", 0.42, &[30.0, 26.0, 24.0, 20.0]),
+            ("Segmented", 0.55, &[52.0, 28.0, 20.0]),
+            ("HUD ring", 0.76, &[30.0, 26.0, 24.0, 20.0]),
+            ("Half donut", 0.7, &[68.0, 32.0]),
+            ("Three-quarter", 0.78, &[72.0, 28.0]),
+            ("Monochrome", 0.6, &[40.0, 25.0, 18.0, 11.0, 6.0]),
+        ];
+        for (n, (name, hole, shares)) in tiles.iter().enumerate() {
+            let c = donut_centre(w, n);
+            let (inner, outer) = ring_radii(&plot, c);
+            assert!((outer - 72.0).abs() < 1.0, "{name}: outer radius {outer}");
+            let measured = inner / outer;
+            assert!(
+                (measured - hole).abs() < 0.015,
+                "{name}: hole {measured:.3}, gpui {hole}"
+            );
+            let got = slice_shares(&plot, c, (inner + outer) / 2.0);
+            assert_eq!(got.len(), shares.len(), "{name}: slices {got:?}");
+            for (g, e) in got.iter().zip(shares.iter()) {
+                assert!(
+                    (g - e).abs() < 2.5,
+                    "{name}: shares {got:?}, gpui {shares:?}"
+                );
+            }
+        }
+    }
+
+    /// The Centre value legend shows the base shares of its 3 : 2 : 1 fixture.
+    #[test]
+    fn centre_value_legend_shows_gpui_shares() {
+        let t = Theme::default();
+        let plot = donuts(&t, 900.0);
+        let texts: Vec<&str> = plot.texts.iter().map(|l| l.text.as_str()).collect();
+        for want in ["A · 50%", "B · 33.3%", "C · 16.7%"] {
+            assert!(texts.contains(&want), "{want} missing from {texts:?}");
+        }
     }
 }
