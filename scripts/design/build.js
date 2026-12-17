@@ -340,7 +340,8 @@ function buildSystem(sys, label) {
 
   // --- Feedback and data: Badge, Alert, Chip, the same recipes as gpui (`badge`, `alert`, `chip` in
   // dodai-core `component.rs`): the Badge takes its fill, ink and outline from `kit/count-<tone>-*`
-  // (`Theme::badge`), the Alert tint at 12% with a tone outline, the Chip a selection fill with a primary outline.
+  // (`Theme::badge`), the Alert tint at 12% with a tone outline, the Chip its `kit/chip-<state>-*` colours
+  // (`Theme::chip`) and its gpui height, hug and shape.
   const feedback = figma.createPage();
   feedback.name = `${label} / Feedback`;
   figma.currentPage = feedback;
@@ -369,27 +370,20 @@ function buildSystem(sys, label) {
   // A kit outline is drawn when any mode has an opaque one. A transparent outline is still bound in
   // the modes that have none (it draws nothing there), so every mode of the collection stays faithful.
   const hasOutline = (name) => Object.values(v(name).valuesByMode).some((x) => x.a > 0);
-  // gpui `Badge` (`badge_style` = `Theme::badge`, the same colours `Kit::Count` exports): the fill,
-  // the label ink and the outline are `kit/count-<tone>-{bg,fg,border}`. The outline is `shape/border-width`
-  // wide and drawn inside the shape (gpui insets the polygon outline by half its width); no outline
-  // unless some mode of the design has an opaque one. The shape is `shaped(&t.shape)`, not the role table: a chamfered shape cuts
-  // its chamfered corners by `min(chamfer, min(w, h) / 3)` (`Clip::outline`), a rounded one is a pill at half
-  // the height (`round_shape`, roundness 1), and a square one has no corner. Glow is not exported: not drawn.
-  const badgeShape = (c, role) => {
+  // A kit box's shape as gpui draws it: `cuts` are the chamfer sizes clockwise from top-left (0 = square)
+  // and `radius` the frame's own radius. Cut corners become one vector polygon carrying the fill and the
+  // outline; otherwise the frame does. The outline is `shape/border-width` wide, drawn inside (gpui insets
+  // the polygon outline by half its width), and drawn only when some mode has an opaque one (`hasOutline`).
+  const paintShape = (c, bg, edge, cuts, radius) => {
     const w = c.width, h = c.height;
-    const chamfer = num('shape/chamfer');
-    const bits = String(v('shape/chamfered-corners').valuesByMode[collection.defaultModeId]);
-    const bg = `kit/count-${role}-bg`, edge = `kit/count-${role}-border`;
-    const outlined = hasOutline(edge);
     const outline = (node) => {
-      if (!outlined) return;
+      if (!hasOutline(edge)) return;
       bindStroke(node, edge);
       node.strokeWeight = num('shape/border-width');
       node.strokeAlign = 'INSIDE';
     };
-    if (chamfer > 0 && bits.includes('1')) {
-      const cut = Math.min(chamfer, Math.min(w, h) / 3);
-      const [tl, tr, br, bl] = [0, 1, 2, 3].map((i) => (bits[i] === '1' ? cut : 0));
+    if (cuts.some((cut) => cut > 0)) {
+      const [tl, tr, br, bl] = cuts;
       const poly = figma.createVector();
       poly.vectorPaths = [{ windingRule: 'NONZERO', data: `M ${tl} 0 L ${w - tr} 0 L ${w} ${tr} L ${w} ${h - br} L ${w - br} ${h} L ${bl} ${h} L 0 ${h - bl} L 0 ${tl} Z` }];
       bindFill(poly, bg);
@@ -402,9 +396,32 @@ function buildSystem(sys, label) {
     } else {
       bindFill(c, bg);
       outline(c);
-      c.cornerRadius = num('shape/radius') > 0 ? h / 2 : 0;
+      c.cornerRadius = radius;
     }
   };
+  // gpui `shaped(&t.shape)`, the flat shape: a chamfered shape cuts its `shape/chamfered-corners` by
+  // min(chamfer, min(w, h) / 3) (`Clip::outline`); a rounded one is a pill at half the height (`round_shape`,
+  // roundness 1); a square one has no corner.
+  const flatShape = (w, h) => {
+    const chamfer = num('shape/chamfer');
+    const bits = String(v('shape/chamfered-corners').valuesByMode[collection.defaultModeId]);
+    if (chamfer > 0 && bits.includes('1')) {
+      const cut = Math.min(chamfer, Math.min(w, h) / 3);
+      return { cuts: [0, 1, 2, 3].map((i) => (bits[i] === '1' ? cut : 0)), radius: 0 };
+    }
+    return { cuts: [0, 0, 0, 0], radius: num('shape/radius') > 0 ? h / 2 : 0 };
+  };
+  // gpui `role_shape(role)` (tonal designs): the role table's corners, a cut clamped as `Clip::outline`;
+  // round corners collapse to the largest one, capped at half the height.
+  const roleShape = (role, w, h) => {
+    const parts = ['tl', 'tr', 'br', 'bl'].map((q) => String(v(`shape/${role}-corner-${q}`).valuesByMode[collection.defaultModeId]).split(':'));
+    const cuts = parts.map(([kind, size]) => (kind === 'cut' ? Math.min(Number(size), Math.min(w, h) / 3) : 0));
+    if (cuts.some((cut) => cut > 0)) return { cuts, radius: 0 };
+    const round = Math.max(0, ...parts.filter(([kind]) => kind === 'round').map(([, size]) => Number(size)));
+    return { cuts: [0, 0, 0, 0], radius: Math.min(round, h / 2) };
+  };
+  // gpui `Badge` (`badge_style` = `Theme::badge`, the same colours `Kit::Count` exports): the fill, the label
+  // ink and the outline are `kit/count-<tone>-{bg,fg,border}`. The shape is the flat one. Glow is not exported.
   const badges = toneRoles.map(([role, title], i) => {
     const c = fmk(`Tone=${title}`, sz('badge-min'), sz('badge-min'), i * 80, 0);
     c.layoutMode = 'HORIZONTAL';
@@ -416,7 +433,8 @@ function buildSystem(sys, label) {
     c.layoutSizingVertical = 'FIXED';
     c.paddingLeft = c.paddingRight = sz('chip-pad');
     c.appendChild(text('12', num('font/size/xs'), `kit/count-${role}-fg`));
-    badgeShape(c, role);
+    const s = flatShape(c.width, c.height);
+    paintShape(c, `kit/count-${role}-bg`, `kit/count-${role}-border`, s.cuts, s.radius);
     return c;
   });
   const badgeSet = figma.combineAsVariants(badges, feedback);
@@ -463,22 +481,34 @@ function buildSystem(sys, label) {
   alertSet.y = 80;
   const chips = [false, true].map((on, i) => {
     const state = on ? 'on' : 'off';
-    const c = fmk(`Selected=${on ? 'true' : 'false'}`, 96, sz('chip-height'), i * 120, 0);
+    const tonal = num('look/tonal');
+    // gpui `Chip::build`: the height is `t.scale(Scale::Dense)` (control height × 0.7, dodai-core `tokens.rs`),
+    // or 32 px in tonal designs. The width hugs the label with `spacing.md` on each side and `spacing.sm`
+    // between parts; nothing is drawn above or below the label.
+    const h = tonal ? 32 : num('shape/control-height') * 0.7;
+    const c = fmk(`Selected=${on ? 'true' : 'false'}`, 96, h, i * 120, 0);
     c.layoutMode = 'HORIZONTAL';
     c.counterAxisAlignItems = 'CENTER';
     c.primaryAxisAlignItems = 'CENTER';
-    c.paddingLeft = c.paddingRight = sz('chip-pad');
-    bind(c, 'cornerRadius', 'shape/radius');
-    // gpui `Chip` at rest is `Theme::chip(ItemState)` (`Kit::Chip{selected}`): the fill, the label ink and
-    // the outline are `kit/chip-<state>-*`, so each design's own selected and unselected looks apply.
-    // The outline is `shape/border-width` wide and drawn inside, as gpui draws it.
-    bindFill(c, `kit/chip-${state}-bg`);
-    if (hasOutline(`kit/chip-${state}-border`)) {
-      bindStroke(c, `kit/chip-${state}-border`);
-      c.strokeWeight = num('shape/border-width');
-      c.strokeAlign = 'INSIDE';
+    c.layoutSizingHorizontal = 'HUG';
+    c.layoutSizingVertical = 'FIXED';
+    c.itemSpacing = num('space/sm');
+    c.paddingLeft = c.paddingRight = num('space/md');
+    c.paddingTop = c.paddingBottom = 0;
+    // gpui's label is `size_sm` with the default line height (phi, as every gpui text). The tonal designs
+    // use the `LabelLarge` style of `material/spec.rs` `type_style`: 14 px, 20 px line, 0.1 px tracking (its
+    // weight 500 is not drawn, since no medium face is loaded).
+    const label = upper(text('Filter', tonal ? 14 : num('font/size/sm'), `kit/chip-${state}-fg`));
+    if (tonal) {
+      label.lineHeight = { unit: 'PIXELS', value: 20 };
+      label.letterSpacing = { unit: 'PIXELS', value: 0.1 };
+    } else {
+      label.lineHeight = { unit: 'PERCENT', value: (1 + Math.sqrt(5)) * 50 };
     }
-    c.appendChild(text('Filter', 14, `kit/chip-${state}-fg`));
+    c.appendChild(label);
+    // Colours at rest: `Kit::Chip{selected}` (`kit/chip-<state>-*`), see `Theme::chip`.
+    const s = tonal ? roleShape('chip', c.width, c.height) : flatShape(c.width, c.height);
+    paintShape(c, `kit/chip-${state}-bg`, `kit/chip-${state}-border`, s.cuts, s.radius);
     return c;
   });
   const chipSet = figma.combineAsVariants(chips, feedback);

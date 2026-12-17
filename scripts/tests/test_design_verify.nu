@@ -187,40 +187,63 @@ if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(9);
     assert equal $result.exit_code 0
 }
 
-def "test design build: chip at rest follows the kit chip contract in every mode" [] {
+def "test design build: chip geometry, label and colours follow the gpui chip at rest" [] {
     let js = '
 const fs = require("fs");
 const check = new Function("figma", fs.readFileSync("scripts/design/check-chip.js", "utf8"));
 const systems = ["Cyberpunk", "Dodai", "Material", "Neobrutalism", "Swiss"];
-// Outline alpha per state in the default mode (Cyberpunk and Neo-Brutalism draw both, Dodai none,
-// Material only the unselected one) and the design border width.
-const tok = {
-  Cyberpunk: {on: 1, off: 1, width: 2},
-  Dodai: {on: 0, off: 0, width: 1},
-  Material: {on: 0, off: 1, width: 1},
-  Neobrutalism: {on: 1, off: 1, width: 2},
-  Swiss: {on: 1, off: 1, width: 1}
+const tones = ["on", "off"];
+const PHI = (1 + Math.sqrt(5)) * 50;
+// gpui at rest, per design: height (control × 0.7, or 32 when tonal), the corner geometry (a cut polygon
+// or a radius), the label style and the outline alpha per state. Cyberpunk cuts its bottom-right corner
+// by min(16, h / 3); Dodai, Neo-Brutalism are pills at h / 2; Swiss is square; Material (tonal) takes
+// its role-table corners (round 8).
+const geom = {
+  Cyberpunk: {control: 48, tonal: false, h: 48 * 0.7, cuts: [0, 0, Math.min(16, 48 * 0.7 / 3), 0], radius: 0, sm: 8, font: 13, bw: 2, on: 1, off: 1, chamfer: 16, bits: "0010", radiusTok: 0, role: ["square", "square", "cut:16", "square"]},
+  Dodai: {control: 48, tonal: false, h: 48 * 0.7, cuts: null, radius: 48 * 0.7 / 2, sm: 12, font: 13, bw: 1, on: 0, off: 0, chamfer: 0, bits: "0000", radiusTok: 16, role: ["round:8", "round:8", "round:8", "round:8"]},
+  Material: {control: 40, tonal: true, h: 32, cuts: null, radius: 8, sm: 8, font: 13, bw: 1, on: 0, off: 1, chamfer: 0, bits: "0000", radiusTok: 12, role: ["round:8", "round:8", "round:8", "round:8"]},
+  Neobrutalism: {control: 40, tonal: false, h: 28, cuts: null, radius: 14, sm: 8, font: 14, bw: 2, on: 1, off: 1, chamfer: 0, bits: "0000", radiusTok: 5, role: ["square", "square", "square", "square"]},
+  Swiss: {control: 40, tonal: false, h: 28, cuts: null, radius: 0, sm: 8, font: 13, bw: 1, on: 1, off: 1, chamfer: 0, bits: "0000", radiusTok: 0, role: ["square", "square", "square", "square"]}
 };
 const color = (a) => ({r: 0, g: 0, b: 0, a});
 const collections = systems.map(s => ({name: s, id: s, defaultModeId: "base"}));
-const vars = systems.flatMap(s => [
-  {name: "shape/border-width", id: s + "shape/border-width", variableCollectionId: s, valuesByMode: {base: tok[s].width, dark: tok[s].width}},
-  ...["on", "off"].flatMap(st => [
-    {name: "kit/chip-" + st + "-bg", id: s + "kit/chip-" + st + "-bg", variableCollectionId: s, valuesByMode: {base: color(1), dark: color(1)}},
-    {name: "kit/chip-" + st + "-fg", id: s + "kit/chip-" + st + "-fg", variableCollectionId: s, valuesByMode: {base: color(1), dark: color(1)}},
-    {name: "kit/chip-" + st + "-border", id: s + "kit/chip-" + st + "-border", variableCollectionId: s, valuesByMode: {base: color(tok[s][st]), dark: color(tok[s][st])}}
-  ]),
-  {name: "color/primary", id: s + "color/primary", variableCollectionId: s, valuesByMode: {base: color(1), dark: color(1)}},
-  {name: "color/text-muted", id: s + "color/text-muted", variableCollectionId: s, valuesByMode: {base: color(1), dark: color(1)}}
-]);
+const vars = systems.flatMap(s => {
+  const g = geom[s];
+  const nums = {"shape/control-height": g.control, "space/sm": g.sm, "space/md": 16, "font/size/sm": g.font, "shape/border-width": g.bw, "shape/chamfer": g.chamfer, "shape/radius": g.radiusTok};
+  return [
+    ...Object.entries(nums).map(([name, v]) => ({name, id: s + name, variableCollectionId: s, valuesByMode: {base: v}})),
+    {name: "look/tonal", id: s + "look/tonal", variableCollectionId: s, valuesByMode: {base: g.tonal}},
+    {name: "font/label-case", id: s + "font/label-case", variableCollectionId: s, valuesByMode: {base: s === "Cyberpunk" ? "uppercase" : "none"}},
+    {name: "shape/chamfered-corners", id: s + "shape/chamfered-corners", variableCollectionId: s, valuesByMode: {base: g.bits}},
+    ...["tl", "tr", "br", "bl"].map((q, i) => ({name: "shape/chip-corner-" + q, id: s + "shape/chip-corner-" + q, variableCollectionId: s, valuesByMode: {base: g.role[i]}})),
+    ...tones.flatMap(st => [
+      {name: "kit/chip-" + st + "-bg", id: s + "kit/chip-" + st + "-bg", variableCollectionId: s, valuesByMode: {base: color(1)}},
+      {name: "kit/chip-" + st + "-fg", id: s + "kit/chip-" + st + "-fg", variableCollectionId: s, valuesByMode: {base: color(1)}},
+      {name: "kit/chip-" + st + "-border", id: s + "kit/chip-" + st + "-border", variableCollectionId: s, valuesByMode: {base: color(g[st])}}
+    ]),
+    {name: "color/primary", id: s + "color/primary", variableCollectionId: s, valuesByMode: {base: color(1)}}
+  ];
+});
 const paint = (s, n) => [{boundVariables: {color: {id: s + n}}}];
 const chip = (s, st) => {
-  const outlined = tok[s][st] > 0;
-  return {name: "Selected=" + (st === "on" ? "true" : "false"), type: "COMPONENT", width: 96, height: 22,
-    fills: paint(s, "kit/chip-" + st + "-bg"),
-    strokes: outlined ? paint(s, "kit/chip-" + st + "-border") : [],
-    strokeWeight: tok[s].width, strokeAlign: "INSIDE",
-    children: [{type: "TEXT", characters: "Filter", fontSize: 14, fills: paint(s, "kit/chip-" + st + "-fg")}]};
+  const g = geom[s], w = 80, h = g.h, outlined = g[st] > 0;
+  const fill = paint(s, "kit/chip-" + st + "-bg");
+  const stroke = outlined ? paint(s, "kit/chip-" + st + "-border") : [];
+  const label = {type: "TEXT", characters: "Filter", textCase: s === "Cyberpunk" ? "UPPER" : "ORIGINAL", fontSize: g.tonal ? 14 : g.font, fills: paint(s, "kit/chip-" + st + "-fg"),
+    lineHeight: g.tonal ? {unit: "PIXELS", value: 20} : {unit: "PERCENT", value: PHI},
+    letterSpacing: g.tonal ? {unit: "PIXELS", value: 0.1} : {unit: "PERCENT", value: 0}};
+  const node = {name: "Selected=" + (st === "on" ? "true" : "false"), type: "COMPONENT", width: w, height: h,
+    layoutSizingHorizontal: "HUG", layoutSizingVertical: "FIXED", itemSpacing: g.sm,
+    paddingLeft: 16, paddingRight: 16, paddingTop: 0, paddingBottom: 0,
+    cornerRadius: 0, fills: [], strokes: [], children: [label]};
+  if (g.cuts) {
+    const [tl, tr, br, bl] = g.cuts;
+    node.children.unshift({type: "VECTOR", width: w, height: h, fills: fill, strokes: stroke, strokeWeight: g.bw, strokeAlign: "INSIDE",
+      vectorPaths: [{data: `M${tl} 0L${w - tr} 0L${w} ${tr}L${w} ${h - br}L${w - br} ${h}L${bl} ${h}L0 ${h - bl}L0 ${tl}Z`}]});
+  } else {
+    Object.assign(node, {cornerRadius: g.radius, fills: fill, strokes: stroke, strokeWeight: g.bw, strokeAlign: "INSIDE"});
+  }
+  return node;
 };
 const page = s => ({name: s + " / Feedback", children: [{name: "Chip", type: "COMPONENT_SET", children: [chip(s, "off"), chip(s, "on")]}]});
 const figma = {variables: {getLocalVariableCollections: () => collections, getLocalVariables: () => vars}, root: {children: systems.map(page)}};
@@ -228,27 +251,42 @@ if (check(figma).length) process.exit(1);
 const set = i => figma.root.children[i].children[0];
 const off = i => set(i).children[0];
 const on = i => set(i).children[1];
-on(1).fills = paint("Dodai", "color/primary");
+const v = name => vars.find(x => x.id === name);
+on(1).height = 22;
 if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(2);
-on(1).fills = paint("Dodai", "kit/chip-on-bg");
-off(2).children[0].fills = paint("Material", "color/text-muted");
+on(1).height = 48 * 0.7;
+off(2).children[0].fontSize = 13;
 if (!check(figma).some(e => e.startsWith("Material"))) process.exit(3);
-off(2).children[0].fills = paint("Material", "kit/chip-off-fg");
-on(3).strokes = [];
-if (!check(figma).some(e => e.startsWith("Neobrutalism"))) process.exit(4);
-on(3).strokes = paint("Neobrutalism", "kit/chip-on-border");
-off(0).strokeWeight = 1;
-if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(5);
-off(0).strokeWeight = 2;
-off(1).strokes = paint("Dodai", "kit/chip-off-border");
+off(2).children[0].fontSize = 14;
+off(0).children = off(0).children.filter(n => n.type !== "VECTOR");
+if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(4);
+off(0).children = [off(0).children[0]];
+off(0).children.unshift({type: "VECTOR", width: 80, height: 48 * 0.7, fills: paint("Cyberpunk", "kit/chip-off-bg"), strokes: paint("Cyberpunk", "kit/chip-off-border"), strokeWeight: 2, strokeAlign: "INSIDE", vectorPaths: [{data: `M0 0L80 0L80 0L80 22.4L68.8 33.6L0 33.6L0 33.6L0 0Z`}]});
+off(4).cornerRadius = 14;
+if (!check(figma).some(e => e.startsWith("Swiss"))) process.exit(5);
+off(4).cornerRadius = 0;
+on(1).paddingLeft = 6;
 if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(6);
-off(1).strokes = [];
-const dodaiOn = vars.find(v => v.id === "Dodaikit/chip-on-border");
-dodaiOn.valuesByMode.dark = color(1);
-if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(7);
-dodaiOn.valuesByMode.dark = color(0);
-off(4).fills = paint("Swiss", "kit/chip-on-bg");
-if (!check(figma).some(e => e.startsWith("Swiss"))) process.exit(8);
+on(1).paddingLeft = 16;
+off(2).cornerRadius = 16;
+if (!check(figma).some(e => e.startsWith("Material"))) process.exit(7);
+off(2).cornerRadius = 8;
+on(3).layoutSizingHorizontal = "FIXED";
+if (!check(figma).some(e => e.startsWith("Neobrutalism"))) process.exit(8);
+on(3).layoutSizingHorizontal = "HUG";
+on(1).children[0].lineHeight = {unit: "PIXELS", value: 20};
+if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(9);
+on(1).children[0].lineHeight = {unit: "PERCENT", value: PHI};
+on(1).fills = paint("Dodai", "color/primary");
+if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(10);
+on(1).fills = paint("Dodai", "kit/chip-on-bg");
+v("Dodaikit/chip-on-border").valuesByMode.dark = color(1);
+if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(11);
+delete v("Dodaikit/chip-on-border").valuesByMode.dark;
+off(3).children[0].letterSpacing = {unit: "PIXELS", value: 0.5};
+if (!check(figma).some(e => e.startsWith("Neobrutalism"))) process.exit(12);
+off(0).children[1].textCase = "ORIGINAL";
+if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(13);
 '
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0

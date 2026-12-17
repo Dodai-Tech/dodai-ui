@@ -141,10 +141,13 @@ fixture structure with `check-text-tag.js`, the Feedback Badge with `check-badge
 to the exported `kit/count-<tone>-{bg,fg,border}`, which `Kit::Count` shares with gpui's `Theme::badge`; the outline
 is `shape/border-width` wide, drawn inside, and absent unless some mode has an opaque exported outline; the shape of
 `shape/radius` and `shape/chamfer`: a pill at half the height, square, or a chamfer cut of
-`min(chamfer, min(w, h) / 3)` on `shape/chamfered-corners`), the Feedback Chip with `check-chip.js` (gpui's `Chip` at
-rest, `Theme::chip` = `Kit::Chip{selected}`: fill, label ink and outline bound to `kit/chip-{on,off}-{bg,fg,border}`,
-the outline `shape/border-width` wide and inside, drawn when some mode has an opaque one; the shape, height, width,
-padding and label size are not checked, see below), and the Feedback Alert padding, gap, icon box, width,
+`min(chamfer, min(w, h) / 3)` on `shape/chamfered-corners`), the Feedback Chip with `check-chip.js` (gpui's `Chip` at rest: fill, label ink and outline bound to
+`kit/chip-{on,off}-{bg,fg,border}` (`Theme::chip` = `Kit::Chip{selected}`); the height `shape/control-height` × 0.7
+(`Scale::Dense`), or 32 px in tonal designs (`look/tonal`); a width hugging the label with `space/md` on each side
+and `space/sm` between parts; the label `font/size/sm` with the phi line height, or the tonal `LabelLarge` style (14 px,
+20 px line, 0.1 px tracking); the shape from the flat tokens (a cut vector, a pill at half the height, or square), or
+from the role table `shape/chip-corner-*` in tonal designs; the outline `shape/border-width` wide and inside, when some
+mode has an opaque one), and the Feedback Alert padding, gap, icon box, width,
 height and type with `check-alert.js` (gpui's `Alert` recipe: `spacing.md` gap, `spacing.sm + 2` vertical padding,
 `size/icon-sm` plus half `spacing.xs` icon box, `size/md` title, `size/sm` message at 0.85 opacity, both in the
 tone's foreground `kit/alert-<tone>-fg` (`Theme::alert(..).foreground`, which Neobrutalism sets from `on(tone)`,
@@ -158,12 +161,12 @@ Mode limits: the checkers read their colours and sizes through the collection's 
 colour), and the outline test reads every mode. Their numeric checks read the default mode. The token files agree
 across modes for every value the checks read, except `shape/radius` in Neo-Brutalism's paper modes (0 px, where the
 others have 5 px). gpui draws the badge and the chip square there (`round_shape` leaves a square shape alone), and the
-Kbd and Badge fixtures are literal pills or radii computed at build time from the default mode, so they keep the default
+Kbd, Badge and Chip fixtures are literal pills or radii computed at build time from the default mode, so they keep the default
 shape in those modes. Making them mode-faithful needs a derived variable, which would add an identity that
 `verify` does not expect; this is a documented gap.
-Chip shape and size are open: gpui's chip is `round_shape` on rounded designs (a pill at half its height) and
-keeps Cyberpunk's chamfer cut (`shaped`), is `Scale::Dense` tall (32 px in tonal designs, which also use the
-`LabelLarge` type role), hugs its label with `spacing.md` padding and `spacing.sm` gaps, and draws `size_sm` text.
-The fixture uses `shape/radius` (so no cut and no full pill), `size/chip-height`, `size/chip-pad`, a fixed 96 px
-width and 14 px text. The hover state is not drawn. The chip's colours follow the kit export and its outline
-width follows `shape/border-width`; those are checked.
+Chip limits: the tonal label weight (500) is not drawn, since no medium face is loaded. gpui's `ShapeStyle` carries a
+scanline texture over filled shapes when `effects.scanlines` is on (Cyberpunk turns it on in some modes, and not in
+others); the fixtures draw no scanlines on chips or badges. The hover state is not drawn. The flat pill-or-square
+choice reads the default mode (see Mode limits). The 0.7 density ratio, the tonal 32 px height and the 14 px tonal label
+are literals from gpui's source (`Scale::Dense`, `Chip::build`, `material/spec.rs` `type_style`), since no export carries
+them.
