@@ -686,7 +686,8 @@ pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
         let half = *name == "Half donut";
         let (start, span) = match *name {
             "Half donut" => (-TAU / 2.0, TAU / 2.0),
-            "Three-quarter" => (TAU * 0.625, TAU * 0.75),
+            // gpui's `.arc(0.625, 0.75)` counts turns from 12 o'clock: angle = turn * TAU - TAU / 4.
+            "Three-quarter" => (TAU * (0.625 - 0.25), TAU * 0.75),
             _ => (-TAU / 4.0, TAU),
         };
         let vals: &[f32] = match *name {
@@ -763,4 +764,43 @@ pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
         );
     }
     c.finish()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Whether `p` is inside the polygon `poly` (even-odd ray cast).
+    fn contains(poly: &[(f32, f32)], (x, y): (f32, f32)) -> bool {
+        let mut inside = false;
+        let mut j = poly.len().saturating_sub(1);
+        for i in 0..poly.len() {
+            let ((xi, yi), (xj, yj)) = (poly[i], poly[j]);
+            if (yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi {
+                inside = !inside;
+            }
+            j = i;
+        }
+        inside
+    }
+
+    /// The "Three-quarter" donut is gpui's `.arc(0.625, 0.75)`: it opens at the lower left and
+    /// leaves the bottom quarter empty, whichever slice colours the rest.
+    #[test]
+    fn three_quarter_donut_leaves_the_bottom_open() {
+        let t = Theme::default();
+        let w = 900.0;
+        let plot = donuts(&t, w);
+        // Item 6 of the grid: column 0, row 2.
+        let cell = w / grid_cols(w) as f32;
+        let c = (cell * 0.36, 100.0 + 2.0 * 230.0);
+        let covered = |turn: f32| {
+            let p = dodai_core::math::polar(c.0, c.1, 64.0, turn);
+            plot.fills.iter().any(|f| contains(&f.points, p))
+        };
+        assert!(!covered(0.5), "bottom must be open");
+        assert!(covered(0.75), "left must be drawn");
+        assert!(covered(0.0), "top must be drawn");
+        assert!(covered(0.25), "right must be drawn");
+    }
 }
