@@ -569,10 +569,10 @@ enum Style {
     Half,
 }
 
-fn tile_pie(c: &mut Canvas<'_>, st: Style, cx: f32, cy: f32, r: f32) {
+fn tile_pie(c: &mut Canvas<'_>, st: Style, vals: &[f32], cx: f32, cy: f32, r: f32) {
     let t = c.t;
-    let vals = [56.5, 25.5, 18.0];
     let total: f32 = vals.iter().sum();
+    let vmax = vals.iter().copied().fold(f32::EPSILON, f32::max);
     let half = st == Style::Half;
     let (mut a0, span) = if half {
         (-TAU / 2.0, TAU / 2.0)
@@ -587,13 +587,13 @@ fn tile_pie(c: &mut Canvas<'_>, st: Style, cx: f32, cy: f32, r: f32) {
         let (mut ctr, mut rr) = ((cx, cy), r);
         let gap = if st == Style::Gaps { 0.06 } else { 0.0 };
         if st == Style::Exploded {
-            ctr = (cx + 7.0 * mid.cos(), cy + 7.0 * mid.sin());
+            ctr = (cx + 6.0 * mid.cos(), cy + 6.0 * mid.sin());
         }
         if st == Style::Rose {
-            rr = r * (0.55 + 0.45 * v / 56.5);
+            rr = r * (0.38 + 0.62 * (v / vmax).clamp(0.0, 1.0));
         }
         let col = if st == Style::Mono {
-            t.palette.text.with_alpha(0.95 - 0.3 * i as f32)
+            t.palette.primary.mix(t.palette.background, i as f32 * 0.17)
         } else {
             c.series(i)
         };
@@ -607,25 +607,27 @@ fn tile_pie(c: &mut Canvas<'_>, st: Style, cx: f32, cy: f32, r: f32) {
     }
 }
 
-/// Pie variants.
+/// Pie variants. Values are the base values of the gpui showcase's pie tiles (`charts_page.rs`).
 pub(super) fn pies(t: &Theme, w: f32) -> Plot {
     let cols = grid_cols(w);
     let mut c = Canvas::new(t, w, grid_height(7, cols));
-    let items = [
-        ("Classic", Style::Classic, true),
-        ("Flush slices", Style::Flush, true),
-        ("Wide gaps", Style::Gaps, false),
-        ("Exploded", Style::Exploded, false),
-        ("Monochrome", Style::Mono, false),
-        ("Rose", Style::Rose, false),
-        ("Half pie", Style::Half, false),
+    let langs = [52.0, 28.0, 20.0];
+    let quarters = [30.0, 24.0, 26.0, 20.0];
+    let mono = [40.0, 25.0, 18.0, 11.0, 6.0];
+    let rose = [9.0, 5.0, 7.0, 3.0, 8.0, 4.0];
+    // (tile, style, legend, slice values); the legend names the languages of the first two.
+    let items: [(&str, Style, bool, &[f32]); 7] = [
+        ("Classic", Style::Classic, true, &langs),
+        ("Flush slices", Style::Flush, true, &langs),
+        ("Wide gaps", Style::Gaps, false, &quarters),
+        ("Exploded", Style::Exploded, false, &quarters),
+        ("Monochrome", Style::Mono, false, &mono),
+        ("Rose", Style::Rose, false, &rose),
+        ("Half pie", Style::Half, false, &langs),
     ];
-    let cell = w / cols as f32;
-    for (n, (name, st, legend)) in items.iter().enumerate() {
-        let (col, row) = (n % cols, n / cols);
-        let cx = cell * col as f32 + cell * 0.36;
-        let cy = 100.0 + row as f32 * 230.0;
-        tile_pie(&mut c, *st, cx, cy, 72.0);
+    for (n, (name, st, legend, vals)) in items.iter().enumerate() {
+        let (cx, cy) = tile_centre(w, n);
+        tile_pie(&mut c, *st, vals, cx, cy, 72.0);
         c.text(
             *name,
             cx,
@@ -634,14 +636,21 @@ pub(super) fn pies(t: &Theme, w: f32) -> Plot {
             t.palette.text_muted,
             Anchor::Middle,
         );
-        if *legend && n < 2 {
-            for (i, (l, v)) in [("Rust", 56.5), ("Kotlin", 25.5), ("Other", 18.0)]
+        if *legend {
+            let total: f32 = vals.iter().sum();
+            for (i, (l, v)) in ["Rust", "Kotlin", "Other"]
                 .iter()
+                .zip(vals.iter())
                 .enumerate()
             {
                 let y = cy - 24.0 + i as f32 * 20.0;
                 c.rect(c.series(i), cx + 84.0, y - 4.5, 9.0, 9.0);
-                c.note(format!("{l} · {v}%"), cx + 100.0, y, Anchor::Start);
+                c.note(
+                    format!("{l} · {}%", trim(v / total * 100.0)),
+                    cx + 100.0,
+                    y,
+                    Anchor::Start,
+                );
             }
         }
     }
@@ -662,8 +671,8 @@ fn grid_height(n: usize, cols: usize) -> f32 {
     100.0 + (n.div_ceil(cols) - 1) as f32 * 230.0 + 110.0
 }
 
-/// Centre of donut tile `n` in a grid `w` px wide (the grid of `donuts`).
-fn donut_centre(w: f32, n: usize) -> (f32, f32) {
+/// Centre of tile `n` in the grid of `donuts` and `pies`, `w` px wide.
+fn tile_centre(w: f32, n: usize) -> (f32, f32) {
     let cols = grid_cols(w);
     let cell = w / cols as f32;
     (
@@ -692,7 +701,7 @@ pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
         ("Monochrome", &[40.0, 25.0, 18.0, 11.0, 6.0], 0.6, false, ""),
     ];
     for (n, (name, vals, hole, seg, center)) in items.iter().enumerate() {
-        let (cx, cy) = donut_centre(w, n);
+        let (cx, cy) = tile_centre(w, n);
         let r = 72.0;
         let half = *name == "Half donut";
         let (start, span) = match *name {
@@ -891,7 +900,7 @@ mod tests {
             ("Monochrome", 0.6, &[40.0, 25.0, 18.0, 11.0, 6.0]),
         ];
         for (n, (name, hole, shares)) in tiles.iter().enumerate() {
-            let c = donut_centre(w, n);
+            let c = tile_centre(w, n);
             let (inner, outer) = ring_radii(&plot, c);
             assert!((outer - 72.0).abs() < 1.0, "{name}: outer radius {outer}");
             let measured = inner / outer;
@@ -917,6 +926,134 @@ mod tests {
         let plot = donuts(&t, 900.0);
         let texts: Vec<&str> = plot.texts.iter().map(|l| l.text.as_str()).collect();
         for want in ["A · 50%", "B · 33.3%", "C · 16.7%"] {
+            assert!(texts.contains(&want), "{want} missing from {texts:?}");
+        }
+    }
+
+    /// The points of `plot`'s fills that lie within `reach` px of `c`, in plot order.
+    fn fills_within(plot: &Plot, c: (f32, f32), reach: f32) -> Vec<&crate::scene::Poly> {
+        plot.fills
+            .iter()
+            .filter(|f| {
+                f.points
+                    .iter()
+                    .all(|&(x, y)| (x - c.0).hypot(y - c.1) <= reach)
+            })
+            .collect()
+    }
+
+    /// Area of a simple polygon (shoelace formula).
+    fn area(p: &[(f32, f32)]) -> f32 {
+        let n = p.len();
+        let twice: f32 = (0..n)
+            .map(|i| {
+                let (a, b) = (p[i], p[(i + 1) % n]);
+                a.0 * b.1 - b.0 * a.1
+            })
+            .sum();
+        twice.abs() / 2.0
+    }
+
+    /// Each slice's share of the pie by area (percent), largest first. Area fits a pie whose
+    /// slices share a radius, and it does not move with an exploded slice's offset.
+    fn area_shares(plot: &Plot, c: (f32, f32)) -> Vec<f32> {
+        let areas: Vec<f32> = fills_within(plot, c, 80.0)
+            .iter()
+            .map(|f| area(&f.points))
+            .collect();
+        let total: f32 = areas.iter().sum();
+        let mut shares: Vec<f32> = areas
+            .iter()
+            .map(|a| a * 100.0 / total.max(f32::EPSILON))
+            .collect();
+        shares.sort_by(|a, b| b.total_cmp(a));
+        shares
+    }
+
+    /// The pie tiles against gpui's showcase values (`charts_page.rs`), measured as the areas
+    /// of the drawn slices. The Rose tile has its own test.
+    #[test]
+    fn pie_tiles_match_gpui_shares() {
+        let t = Theme::default();
+        let w = 900.0;
+        let plot = pies(&t, w);
+        // (tile, tile index, slice shares largest first)
+        let tiles: [(&str, usize, &[f32]); 6] = [
+            ("Classic", 0, &[52.0, 28.0, 20.0]),
+            ("Flush slices", 1, &[52.0, 28.0, 20.0]),
+            ("Wide gaps", 2, &[30.0, 26.0, 24.0, 20.0]),
+            ("Exploded", 3, &[30.0, 26.0, 24.0, 20.0]),
+            ("Monochrome", 4, &[40.0, 25.0, 18.0, 11.0, 6.0]),
+            ("Half pie", 6, &[52.0, 28.0, 20.0]),
+        ];
+        for (name, n, shares) in tiles {
+            let got = area_shares(&plot, tile_centre(w, n));
+            assert_eq!(got.len(), shares.len(), "{name}: slices {got:?}");
+            for (g, e) in got.iter().zip(shares) {
+                assert!(
+                    (g - e).abs() < 2.5,
+                    "{name}: shares {got:?}, gpui {shares:?}"
+                );
+            }
+        }
+    }
+
+    /// The Rose tile follows gpui's values (9 : 5 : 7 : 3 : 8 : 4): the angles follow the values,
+    /// and each radius follows its value up to the largest one (9), with the scene's own
+    /// `0.38 + 0.62 * v / peak` (gpui's `rfac`, the peak taken from the data).
+    #[test]
+    fn rose_slices_follow_their_values() {
+        let t = Theme::default();
+        let w = 900.0;
+        let plot = pies(&t, w);
+        let c = tile_centre(w, 5);
+        let values = [9.0, 5.0, 7.0, 3.0, 8.0, 4.0];
+        let slices = fills_within(&plot, c, 80.0);
+        assert_eq!(slices.len(), values.len(), "rose slices");
+        for (i, (f, v)) in slices.iter().zip(values).enumerate() {
+            let radius = f
+                .points
+                .iter()
+                .map(|&(x, y)| (x - c.0).hypot(y - c.1))
+                .fold(0.0_f32, f32::max);
+            let want = 72.0 * (0.38 + 0.62 * v / 9.0);
+            assert!(
+                (radius - want).abs() < 0.6,
+                "slice {i}: radius {radius}, want {want}"
+            );
+        }
+        // Inside every slice, so the covered angles are the slices' shares.
+        let got = slice_shares(&plot, c, 20.0);
+        let want = [25.0, 22.2, 19.4, 13.9, 11.1, 8.3];
+        assert_eq!(got.len(), want.len(), "rose angles {got:?}");
+        for (g, e) in got.iter().zip(want) {
+            assert!((g - e).abs() < 2.5, "rose angles {got:?}, gpui {want:?}");
+        }
+    }
+
+    /// The exploded slices leave the centre by gpui's `.explode(6.0)`: each apex is 6 px out.
+    #[test]
+    fn exploded_slices_move_six_px() {
+        let t = Theme::default();
+        let w = 900.0;
+        let plot = pies(&t, w);
+        let c = tile_centre(w, 3);
+        let slices = fills_within(&plot, c, 80.0);
+        assert_eq!(slices.len(), 4, "exploded slices");
+        for f in slices {
+            let apex = *f.points.last().expect("a wedge ends at its apex");
+            let d = (apex.0 - c.0).hypot(apex.1 - c.1);
+            assert!((d - 6.0).abs() < 0.25, "apex {d} px from the centre");
+        }
+    }
+
+    /// The Classic legend shows gpui's language shares.
+    #[test]
+    fn classic_legend_shows_gpui_shares() {
+        let t = Theme::default();
+        let plot = pies(&t, 900.0);
+        let texts: Vec<&str> = plot.texts.iter().map(|l| l.text.as_str()).collect();
+        for want in ["Rust · 52%", "Kotlin · 28%", "Other · 20%"] {
             assert!(texts.contains(&want), "{want} missing from {texts:?}");
         }
     }
