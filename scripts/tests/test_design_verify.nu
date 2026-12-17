@@ -187,6 +187,73 @@ if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(9);
     assert equal $result.exit_code 0
 }
 
+def "test design build: chip at rest follows the kit chip contract in every mode" [] {
+    let js = '
+const fs = require("fs");
+const check = new Function("figma", fs.readFileSync("scripts/design/check-chip.js", "utf8"));
+const systems = ["Cyberpunk", "Dodai", "Material", "Neobrutalism", "Swiss"];
+// Outline alpha per state in the default mode (Cyberpunk and Neo-Brutalism draw both, Dodai none,
+// Material only the unselected one) and the design border width.
+const tok = {
+  Cyberpunk: {on: 1, off: 1, width: 2},
+  Dodai: {on: 0, off: 0, width: 1},
+  Material: {on: 0, off: 1, width: 1},
+  Neobrutalism: {on: 1, off: 1, width: 2},
+  Swiss: {on: 1, off: 1, width: 1}
+};
+const color = (a) => ({r: 0, g: 0, b: 0, a});
+const collections = systems.map(s => ({name: s, id: s, defaultModeId: "base"}));
+const vars = systems.flatMap(s => [
+  {name: "shape/border-width", id: s + "shape/border-width", variableCollectionId: s, valuesByMode: {base: tok[s].width, dark: tok[s].width}},
+  ...["on", "off"].flatMap(st => [
+    {name: "kit/chip-" + st + "-bg", id: s + "kit/chip-" + st + "-bg", variableCollectionId: s, valuesByMode: {base: color(1), dark: color(1)}},
+    {name: "kit/chip-" + st + "-fg", id: s + "kit/chip-" + st + "-fg", variableCollectionId: s, valuesByMode: {base: color(1), dark: color(1)}},
+    {name: "kit/chip-" + st + "-border", id: s + "kit/chip-" + st + "-border", variableCollectionId: s, valuesByMode: {base: color(tok[s][st]), dark: color(tok[s][st])}}
+  ]),
+  {name: "color/primary", id: s + "color/primary", variableCollectionId: s, valuesByMode: {base: color(1), dark: color(1)}},
+  {name: "color/text-muted", id: s + "color/text-muted", variableCollectionId: s, valuesByMode: {base: color(1), dark: color(1)}}
+]);
+const paint = (s, n) => [{boundVariables: {color: {id: s + n}}}];
+const chip = (s, st) => {
+  const outlined = tok[s][st] > 0;
+  return {name: "Selected=" + (st === "on" ? "true" : "false"), type: "COMPONENT", width: 96, height: 22,
+    fills: paint(s, "kit/chip-" + st + "-bg"),
+    strokes: outlined ? paint(s, "kit/chip-" + st + "-border") : [],
+    strokeWeight: tok[s].width, strokeAlign: "INSIDE",
+    children: [{type: "TEXT", characters: "Filter", fontSize: 14, fills: paint(s, "kit/chip-" + st + "-fg")}]};
+};
+const page = s => ({name: s + " / Feedback", children: [{name: "Chip", type: "COMPONENT_SET", children: [chip(s, "off"), chip(s, "on")]}]});
+const figma = {variables: {getLocalVariableCollections: () => collections, getLocalVariables: () => vars}, root: {children: systems.map(page)}};
+if (check(figma).length) process.exit(1);
+const set = i => figma.root.children[i].children[0];
+const off = i => set(i).children[0];
+const on = i => set(i).children[1];
+on(1).fills = paint("Dodai", "color/primary");
+if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(2);
+on(1).fills = paint("Dodai", "kit/chip-on-bg");
+off(2).children[0].fills = paint("Material", "color/text-muted");
+if (!check(figma).some(e => e.startsWith("Material"))) process.exit(3);
+off(2).children[0].fills = paint("Material", "kit/chip-off-fg");
+on(3).strokes = [];
+if (!check(figma).some(e => e.startsWith("Neobrutalism"))) process.exit(4);
+on(3).strokes = paint("Neobrutalism", "kit/chip-on-border");
+off(0).strokeWeight = 1;
+if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(5);
+off(0).strokeWeight = 2;
+off(1).strokes = paint("Dodai", "kit/chip-off-border");
+if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(6);
+off(1).strokes = [];
+const dodaiOn = vars.find(v => v.id === "Dodaikit/chip-on-border");
+dodaiOn.valuesByMode.dark = color(1);
+if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(7);
+dodaiOn.valuesByMode.dark = color(0);
+off(4).fills = paint("Swiss", "kit/chip-on-bg");
+if (!check(figma).some(e => e.startsWith("Swiss"))) process.exit(8);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
 def "test design build: alert geometry, type and ink follow gpui tokens" [] {
     let js = '
 const fs = require("fs");

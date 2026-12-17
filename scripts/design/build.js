@@ -366,10 +366,13 @@ function buildSystem(sys, label) {
     feedback.appendChild(c);
     return c;
   };
+  // A kit outline is drawn when any mode has an opaque one. A transparent outline is still bound in
+  // the modes that have none (it draws nothing there), so every mode of the collection stays faithful.
+  const hasOutline = (name) => Object.values(v(name).valuesByMode).some((x) => x.a > 0);
   // gpui `Badge` (`badge_style` = `Theme::badge`, the same colours `Kit::Count` exports): the fill,
   // the label ink and the outline are `kit/count-<tone>-{bg,fg,border}`. The outline is `shape/border-width`
-  // wide and drawn inside the shape (gpui insets the polygon outline by half its width); a transparent
-  // exported outline draws none. The shape is `shaped(&t.shape)`, not the role table: a chamfered shape cuts
+  // wide and drawn inside the shape (gpui insets the polygon outline by half its width); no outline
+  // unless some mode of the design has an opaque one. The shape is `shaped(&t.shape)`, not the role table: a chamfered shape cuts
   // its chamfered corners by `min(chamfer, min(w, h) / 3)` (`Clip::outline`), a rounded one is a pill at half
   // the height (`round_shape`, roundness 1), and a square one has no corner. Glow is not exported: not drawn.
   const badgeShape = (c, role) => {
@@ -377,7 +380,7 @@ function buildSystem(sys, label) {
     const chamfer = num('shape/chamfer');
     const bits = String(v('shape/chamfered-corners').valuesByMode[collection.defaultModeId]);
     const bg = `kit/count-${role}-bg`, edge = `kit/count-${role}-border`;
-    const outlined = v(edge).valuesByMode[collection.defaultModeId].a > 0;
+    const outlined = hasOutline(edge);
     const outline = (node) => {
       if (!outlined) return;
       bindStroke(node, edge);
@@ -459,15 +462,23 @@ function buildSystem(sys, label) {
   alertSet.name = 'Alert';
   alertSet.y = 80;
   const chips = [false, true].map((on, i) => {
+    const state = on ? 'on' : 'off';
     const c = fmk(`Selected=${on ? 'true' : 'false'}`, 96, sz('chip-height'), i * 120, 0);
     c.layoutMode = 'HORIZONTAL';
     c.counterAxisAlignItems = 'CENTER';
     c.primaryAxisAlignItems = 'CENTER';
     c.paddingLeft = c.paddingRight = sz('chip-pad');
     bind(c, 'cornerRadius', 'shape/radius');
-    if (on) bindFill(c, 'color/selection');
-    bindStroke(c, on ? 'color/primary' : 'color/border');
-    c.appendChild(text('Filter', 14, on ? 'color/text' : 'color/text-muted'));
+    // gpui `Chip` at rest is `Theme::chip(ItemState)` (`Kit::Chip{selected}`): the fill, the label ink and
+    // the outline are `kit/chip-<state>-*`, so each design's own selected and unselected looks apply.
+    // The outline is `shape/border-width` wide and drawn inside, as gpui draws it.
+    bindFill(c, `kit/chip-${state}-bg`);
+    if (hasOutline(`kit/chip-${state}-border`)) {
+      bindStroke(c, `kit/chip-${state}-border`);
+      c.strokeWeight = num('shape/border-width');
+      c.strokeAlign = 'INSIDE';
+    }
+    c.appendChild(text('Filter', 14, `kit/chip-${state}-fg`));
     return c;
   });
   const chipSet = figma.combineAsVariants(chips, feedback);

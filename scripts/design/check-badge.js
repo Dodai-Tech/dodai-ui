@@ -3,9 +3,11 @@
 // `font/size/xs`, `min_w(size/badge-min)` and `px(size/chip-pad)` around it (the width hugs the label),
 // height `size/badge-min`. Fill, label ink and outline are the exported `kit/count-<tone>-{bg,fg,border}`
 // (`Kit::Count` = `Theme::badge`). The outline is `shape/border-width` wide and drawn inside the shape,
-// and a transparent exported outline draws none. The shape is `shaped(&t.shape)`: a chamfered shape cuts
+// and no outline is drawn unless some mode has an opaque one. The shape is `shaped(&t.shape)`: a chamfered shape cuts
 // its chamfered corners by min(chamfer, min(w,h)/3), a rounded shape is a pill at half its height, a
 // square shape has no corner. This does not check glow (not exported) or font metrics.
+// Shape decisions read the default mode: Neo-Brutalism's paper modes have radius 0 (gpui draws those
+// badges square), which this literal pill does not follow. Documented in docs/DESIGN.md.
 const errors = [];
 const collections = figma.variables.getLocalVariableCollections();
 const vars = figma.variables.getLocalVariables();
@@ -28,7 +30,8 @@ for (const system of ['Cyberpunk', 'Dodai', 'Material', 'Neobrutalism', 'Swiss']
     const bg = variable(`kit/count-${name}-bg`);
     const fg = variable(`kit/count-${name}-fg`);
     const edge = variable(`kit/count-${name}-border`);
-    const outlined = (edge?.valuesByMode[collection?.defaultModeId]?.a ?? 0) > 0;
+    // Outlined when any mode has an opaque outline (the same rule as build.js `hasOutline`).
+    const outlined = Object.values(edge?.valuesByMode || {}).some((x) => x.a > 0);
     const { width: w, height: h } = tone;
     const label = tone.children.find((n) => n.type === 'TEXT');
     const sized = h === badgeMin && tone.layoutSizingHorizontal === 'HUG' && tone.minWidth === badgeMin &&

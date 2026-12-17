@@ -139,9 +139,12 @@ with `scripts/design/check-loading.js`, the classic Cyberpunk/Dodai/Swiss segmen
 fixture structure with `check-text-tag.js`, the Feedback Badge with `check-badge.js` (gpui's `Badge`: label at `size/xs`; width hugging the label with a
 `size/badge-min` minimum and `size/chip-pad` padding; height `size/badge-min`; fill, label ink and outline bound
 to the exported `kit/count-<tone>-{bg,fg,border}`, which `Kit::Count` shares with gpui's `Theme::badge`; the outline
-is `shape/border-width` wide, drawn inside, and absent when the exported outline is transparent; the shape of
+is `shape/border-width` wide, drawn inside, and absent unless some mode has an opaque exported outline; the shape of
 `shape/radius` and `shape/chamfer`: a pill at half the height, square, or a chamfer cut of
-`min(chamfer, min(w, h) / 3)` on `shape/chamfered-corners`), and the Feedback Alert padding, gap, icon box, width,
+`min(chamfer, min(w, h) / 3)` on `shape/chamfered-corners`), the Feedback Chip with `check-chip.js` (gpui's `Chip` at
+rest, `Theme::chip` = `Kit::Chip{selected}`: fill, label ink and outline bound to `kit/chip-{on,off}-{bg,fg,border}`,
+the outline `shape/border-width` wide and inside, drawn when some mode has an opaque one; the shape, height, width,
+padding and label size are not checked, see below), and the Feedback Alert padding, gap, icon box, width,
 height and type with `check-alert.js` (gpui's `Alert` recipe: `spacing.md` gap, `spacing.sm + 2` vertical padding,
 `size/icon-sm` plus half `spacing.xs` icon box, `size/md` title, `size/sm` message at 0.85 opacity, both in the
 tone's foreground `kit/alert-<tone>-fg` (`Theme::alert(..).foreground`, which Neobrutalism sets from `on(tone)`,
@@ -151,3 +154,16 @@ Badge glow is not drawn: gpui's Cyberpunk badge glows (`Theme::badge` sets `glow
 colour or radius, so the fixture draws none. This is a documented gap, not a guessed value. `Kit::Count` also exports
 a padding of `xs + 2` (10 px in Dodai) for the other toolkits; gpui's Badge uses `size/chip-pad` (6 px), and the
 fixture follows gpui.
+Mode limits: the checkers read their colours and sizes through the collection's variables (so each mode resolves its own
+colour), and the outline test reads every mode. Their numeric checks read the default mode. The token files agree
+across modes for every value the checks read, except `shape/radius` in Neo-Brutalism's paper modes (0 px, where the
+others have 5 px). gpui draws the badge and the chip square there (`round_shape` leaves a square shape alone), and the
+Kbd and Badge fixtures are literal pills or radii computed at build time from the default mode, so they keep the default
+shape in those modes. Making them mode-faithful needs a derived variable, which would add an identity that
+`verify` does not expect; this is a documented gap.
+Chip shape and size are open: gpui's chip is `round_shape` on rounded designs (a pill at half its height) and
+keeps Cyberpunk's chamfer cut (`shaped`), is `Scale::Dense` tall (32 px in tonal designs, which also use the
+`LabelLarge` type role), hugs its label with `spacing.md` padding and `spacing.sm` gaps, and draws `size_sm` text.
+The fixture uses `shape/radius` (so no cut and no full pill), `size/chip-height`, `size/chip-pad`, a fixed 96 px
+width and 14 px text. The hover state is not drawn. The chip's colours follow the kit export and its outline
+width follows `shape/border-width`; those are checked.
