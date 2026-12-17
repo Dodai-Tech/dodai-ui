@@ -586,6 +586,21 @@ fn tile_pie(c: &mut Canvas<'_>, st: Style, vals: &[f32], cx: f32, cy: f32, r: f3
         Style::Rose => 1.0,
         _ => 2.0,
     };
+    // gpui's Rose guides: 1 px rings centred on 0.38, 0.69 and 1.0 of the radius, in the border
+    // colour and under the slices. A stroke centred on a radius is the ring from half a pixel
+    // inside it to half a pixel outside.
+    if st == Style::Rose {
+        for frac in [0.38, 0.69, 1.0] {
+            c.wedge(
+                t.palette.border,
+                (cx, cy),
+                r * frac - 0.5,
+                r * frac + 0.5,
+                0.0,
+                TAU,
+            );
+        }
+    }
     for (i, v) in vals.iter().enumerate() {
         let sweep = v / total * span;
         let a1 = a0 + sweep;
@@ -1000,7 +1015,10 @@ mod tests {
         let plot = pies(&t, w);
         let c = tile_centre(w, 5);
         let values = [9.0, 5.0, 7.0, 3.0, 8.0, 4.0];
-        let slices = fills_within(&plot, c, 80.0);
+        let slices: Vec<_> = fills_within(&plot, c, 80.0)
+            .into_iter()
+            .filter(|f| f.color != t.palette.border)
+            .collect();
         assert_eq!(slices.len(), values.len(), "rose slices");
         for (i, (f, v)) in slices.iter().zip(values).enumerate() {
             let radius = f
@@ -1218,6 +1236,62 @@ mod tests {
             assert_eq!(
                 boundaries, 3,
                 "one boundary per slice (soft {soft}): {runs:?}"
+            );
+        }
+    }
+
+    /// gpui's Rose guides: three 1 px rings, strokes centred on 0.38, 0.69 and 1.0 of the radius,
+    /// in the theme's border colour, drawn under the slices. A Rose tile has them; a pie does not.
+    /// Checked on the hard look and on the soft one (Material).
+    #[test]
+    fn rose_guides_are_gpui_rings_under_the_slices() {
+        let w = 900.0;
+        let looks = [
+            (Theme::default(), "hard"),
+            (dodai_core::material::light(), "soft"),
+        ];
+        for (t, look) in looks {
+            let plot = pies(&t, w);
+            let border = t.palette.border;
+            let near_centre = |c: (f32, f32)| {
+                plot.fills.iter().enumerate().filter(move |(_, f)| {
+                    f.points
+                        .iter()
+                        .all(|&(x, y)| (x - c.0).hypot(y - c.1) <= 80.0)
+                })
+            };
+            let c = tile_centre(w, 5);
+            let guides: Vec<(usize, &crate::scene::Poly)> =
+                near_centre(c).filter(|(_, f)| f.color == border).collect();
+            assert_eq!(guides.len(), 3, "{look}: guide rings");
+            for ((_, f), frac) in guides.iter().zip([0.38_f32, 0.69, 1.0]) {
+                let rs: Vec<f32> = f
+                    .points
+                    .iter()
+                    .map(|&(x, y)| (x - c.0).hypot(y - c.1))
+                    .collect();
+                let inner = rs.iter().copied().fold(f32::MAX, f32::min);
+                let outer = rs.iter().copied().fold(0.0_f32, f32::max);
+                let (want_in, want_out) = (72.0 * frac - 0.5, 72.0 * frac + 0.5);
+                assert!(
+                    (inner - want_in).abs() < 0.25 && (outer - want_out).abs() < 0.25,
+                    "{look}: ring {inner}..{outer}, want {want_in}..{want_out}"
+                );
+            }
+            let first_slice = near_centre(c)
+                .find(|(_, f)| f.color != border)
+                .map(|(i, _)| i)
+                .expect("the slices");
+            assert!(
+                guides.iter().all(|(i, _)| *i < first_slice),
+                "{look}: a guide is drawn over a slice"
+            );
+            // A pie has no guides.
+            let c0 = tile_centre(w, 0);
+            assert_eq!(
+                near_centre(c0).filter(|(_, f)| f.color == border).count(),
+                0,
+                "{look}: a pie with guides"
             );
         }
     }
