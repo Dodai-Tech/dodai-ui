@@ -7,7 +7,7 @@ use dodai_core::{Color, Theme};
 
 use super::trends::{wave, GUTTER};
 use super::Block;
-use crate::scene::kit::{segment_cells, Area, Canvas};
+use crate::scene::kit::{arc, segment_cells, Area, Canvas};
 use crate::scene::{Anchor, Plot};
 
 const MONTHS: [&str; 6] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
@@ -696,6 +696,41 @@ fn tile_centre(w: f32, n: usize) -> (f32, f32) {
     )
 }
 
+/// gpui's HUD decorations (`pie.rs`, `hud_scale`), drawn round a ring of radius `r`: 72 ticks,
+/// every sixth one long and in the major colour, and 48 dashes, each 0.01 turn, on a ring 6 px
+/// inside the hole. The ticks sit outside the ring and the dashes inside the hole, so drawing them
+/// over the slices changes nothing. Turns run from 12 o'clock, clockwise, as gpui's. Glow is not
+/// drawn: gpui adds it only on a theme with glow, which the scene has no look for. Pure.
+fn hud_scale(
+    c: &mut Canvas<'_>,
+    centre: (f32, f32),
+    r: f32,
+    hole: f32,
+    minor: Color,
+    major: Color,
+) {
+    let at = |radius: f32, turn: f32| {
+        let th = turn * TAU - TAU / 4.0;
+        (centre.0 + radius * th.cos(), centre.1 + radius * th.sin())
+    };
+    for k in 0..72 {
+        let turn = k as f32 / 72.0;
+        let (outer, width, colour) = if k % 6 == 0 {
+            (r + 11.0, 1.5, major)
+        } else {
+            (r + 7.0, 1.0, minor)
+        };
+        c.line(colour, width, vec![at(r + 4.0, turn), at(outer, turn)]);
+    }
+    let ring = r * hole - 6.0;
+    for k in 0..48 {
+        let turn = k as f32 / 48.0;
+        let th0 = turn * TAU - TAU / 4.0;
+        let th1 = (turn + 0.01) * TAU - TAU / 4.0;
+        c.line(major, 1.0, arc(centre, ring, th0, th1));
+    }
+}
+
 /// Donut variants.
 pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
     let cols = grid_cols(w);
@@ -751,6 +786,16 @@ pub(super) fn donuts(t: &Theme, w: f32) -> Plot {
                 c.gap_wedge(cols[i], (cx, cy), (r * *hole, r), (a0, a1), gap);
             }
             a0 = a1;
+        }
+        if *name == "HUD ring" && !soft {
+            hud_scale(
+                &mut c,
+                (cx, cy),
+                r,
+                *hole,
+                t.palette.border,
+                t.palette.text_muted,
+            );
         }
         if !center.is_empty() {
             c.text(
@@ -1293,6 +1338,81 @@ mod tests {
                 0,
                 "{look}: a pie with guides"
             );
+        }
+    }
+
+    /// gpui's HUD decorations (`hud_scale`): 72 ticks round the ring, every sixth long and major,
+    /// and 48 dashes on a ring 6 px inside the hole. The hard look draws them; the soft look draws
+    /// none (gpui: `hud = style == Hud && !soft`).
+    #[test]
+    fn hud_ring_has_gpui_tick_scale_and_dashes_on_the_hard_look() {
+        let w = 900.0;
+        let c = tile_centre(w, 4);
+        let (hole, r) = (0.76_f32, 72.0_f32);
+        let looks = [
+            (Theme::default(), true),
+            (dodai_core::material::light(), false),
+        ];
+        for (t, hard) in looks {
+            let plot = donuts(&t, w);
+            let near: Vec<&crate::scene::Line> = plot
+                .lines
+                .iter()
+                .filter(|l| {
+                    l.points
+                        .iter()
+                        .all(|&(x, y)| (x - c.0).hypot(y - c.1) <= 90.0)
+                })
+                .collect();
+            if !hard {
+                assert!(
+                    near.is_empty(),
+                    "the soft look draws {} decorations",
+                    near.len()
+                );
+                continue;
+            }
+            let ticks: Vec<_> = near.iter().filter(|l| l.points.len() == 2).collect();
+            let dashes: Vec<_> = near.iter().filter(|l| l.points.len() > 2).collect();
+            assert_eq!(ticks.len(), 72, "ticks");
+            assert_eq!(dashes.len(), 48, "dashes");
+            let at = |radius: f32, turn: f32| {
+                let th = turn * TAU - TAU / 4.0;
+                (c.0 + radius * th.cos(), c.1 + radius * th.sin())
+            };
+            let close = |p: (f32, f32), q: (f32, f32)| (p.0 - q.0).hypot(p.1 - q.1) < 0.3;
+            for (k, tick) in ticks.iter().enumerate() {
+                let major = k % 6 == 0;
+                let turn = k as f32 / 72.0;
+                let outer = if major { r + 11.0 } else { r + 7.0 };
+                assert!(
+                    close(tick.points[0], at(r + 4.0, turn)),
+                    "tick {k} inner end"
+                );
+                assert!(close(tick.points[1], at(outer, turn)), "tick {k} outer end");
+                let (width, colour) = if major {
+                    (1.5, t.palette.text_muted)
+                } else {
+                    (1.0, t.palette.border)
+                };
+                assert_eq!(tick.width, width, "tick {k} width");
+                assert_eq!(tick.color, colour, "tick {k} colour");
+            }
+            let ring = r * hole - 6.0;
+            for (k, dash) in dashes.iter().enumerate() {
+                let turn = k as f32 / 48.0;
+                assert!(close(dash.points[0], at(ring, turn)), "dash {k} start");
+                let last = dash.points[dash.points.len() - 1];
+                assert!(close(last, at(ring, turn + 0.01)), "dash {k} end");
+                assert!(
+                    dash.points
+                        .iter()
+                        .all(|&p| ((p.0 - c.0).hypot(p.1 - c.1) - ring).abs() < 0.3),
+                    "dash {k} leaves its ring"
+                );
+                assert_eq!(dash.width, 1.0, "dash {k} width");
+                assert_eq!(dash.color, t.palette.text_muted, "dash {k} colour");
+            }
         }
     }
 }
