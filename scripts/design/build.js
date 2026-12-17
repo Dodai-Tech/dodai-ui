@@ -377,7 +377,7 @@ function buildSystem(sys, label) {
     c.paddingLeft = c.paddingRight = sz('chip-pad');
     c.cornerRadius = sz('badge-min') / 2;
     bindFill(c, `color/${role}`);
-    c.appendChild(text('12', 12, onTone(role)));
+    c.appendChild(text('12', num('font/size/xs'), onTone(role)));
     return c;
   });
   const badgeSet = figma.combineAsVariants(badges, feedback);

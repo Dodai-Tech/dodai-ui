@@ -106,6 +106,27 @@ def "test design verify: workflow test jobs install node before running tests" [
     }
 }
 
+def "test design build: badge label size must be the xs token" [] {
+    let js = '
+const fs = require("fs");
+const check = new Function("figma", fs.readFileSync("scripts/design/check-badge.js", "utf8"));
+const systems = ["Cyberpunk", "Dodai", "Material", "Neobrutalism", "Swiss"];
+const xs = {Cyberpunk: 11, Dodai: 11, Material: 11, Neobrutalism: 12, Swiss: 11};
+const collections = systems.map(s => ({name: s, id: s, defaultModeId: "base"}));
+const vars = systems.map(s => ({name: "font/size/xs", id: s + "xs", variableCollectionId: s, valuesByMode: {base: xs[s]}}));
+const page = s => ({name: s + " / Feedback", children: [{name: "Badge", type: "COMPONENT_SET", children: ["Info", "Success", "Warning", "Danger"].map(t => ({name: "Tone=" + t, type: "COMPONENT", children: [{type: "TEXT", characters: "12", fontSize: xs[s]}]}))}]});
+const figma = {variables: {getLocalVariableCollections: () => collections, getLocalVariables: () => vars}, root: {children: systems.map(page)}};
+if (check(figma).length) process.exit(1);
+figma.root.children[1].children[0].children[0].children[0].fontSize = 12;
+if (!check(figma).some(e => e.startsWith("Dodai") && e.includes("Badge"))) process.exit(2);
+figma.root.children[1].children[0].children[0].children[0].fontSize = 11;
+vars.find(v => v.id === "Neobrutalismxs").valuesByMode.base = 11;
+if (!check(figma).some(e => e.startsWith("Neobrutalism"))) process.exit(3);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
 def "test design build: font checker rejects wrong family and absent face" [] {
     let js = '
 const fs=require("fs"); const check=new Function("figma","FONT_SYSTEM",fs.readFileSync("scripts/design/check-fonts.js","utf8"));

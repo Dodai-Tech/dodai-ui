@@ -135,5 +135,6 @@ on the current display. The default 100% threshold is exploratory, not a parity 
 IndeterminateBar fixtures use stopped playback; the design shows the static base of Skeleton,
 not its shimmer. `build` checks their fixture geometry and the Cyberpunk/Material progress geometry
 with `scripts/design/check-loading.js`, the classic Cyberpunk/Dodai/Swiss segmented states with
-`check-segmented.js`, Kbd token geometry and colours with `check-kbd.js`, and text/solid Tag
-fixture structure with `check-text-tag.js`; these are not full visual or behaviour checks.
+`check-segmented.js`, Kbd token geometry and colours with `check-kbd.js`, text/solid Tag
+fixture structure with `check-text-tag.js`, and the Feedback Badge label size with `check-badge.js`
+(the `font/size/xs` token); these are not full visual or behaviour checks.
