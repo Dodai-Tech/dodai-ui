@@ -1069,7 +1069,20 @@ function buildSystem(sys, label) {
   put('RangeSlider', (() => { const th = sz('slider-track'), kn = sz('slider-thumb'); const g = box({ w: 200, h: kn, gap: 0 }); g.layoutMode = 'NONE'; const t = bar(200, th, 'color/surface-container-highest'); const f = bar(100, th, 'color/primary'); g.appendChild(t); g.appendChild(f); f.x = 40; const a = dot(kn, 'color/primary'); const b = dot(kn, 'color/primary'); g.appendChild(a); g.appendChild(b); a.x = 40 - kn / 2; b.x = 140 - kn / 2; t.y = f.y = (kn - th) / 2; return g; })());
   put('FileDropZone', box({ dir: 'V', w: 280, h: 110, main: 'CENTER', fill: 'color/surface', stroke: 'color/outline-variant', round: true, gap: 6 }, ico('upload', 24, 'color/text-muted'), T('Drop files here', 14, 'color/text-muted')));
   put('FormField', box({ dir: 'V', align: 'MIN', gap: 4 }, T('Label', 12, 'color/text-muted'), field('Value', 220, false), T('Helper text', 12, 'color/text-muted')));
-  put('ColorPicker', box({ gap: 8 }, ...['primary', 'secondary', 'tertiary', 'info', 'success', 'warning', 'danger'].map((r, i) => dot(28, `color/${r}`, i === 0 ? 'color/text' : null))));
+  // Unselected ColorPicker: a Compact-scale flat-shaped swatch grid and the empty readout.
+  put('ColorPicker', (() => {
+    const side = ctrl * 0.8, xs = num('space/xs');
+    const swatches = ['primary', 'secondary', 'tertiary', 'info', 'success', 'warning', 'danger'].map((r) => {
+      const swatch = box({ w: side, h: side }); swatch.name = 'Swatch';
+      const shape = flatShape(side, side);
+      if (!shape.cuts.some(x => x > 0)) shape.radius = Math.min(num('shape/radius'), side / 2);
+      paintShape(swatch, `color/${r}`, 'color/border', shape.cuts, shape.radius);
+      return swatch;
+    });
+    const grid = box({ gap: xs }, ...swatches); grid.name = 'Swatch row';
+    const readout = gpuiLine(themedFont(T('—', num('font/size/sm'), 'color/text-muted'), 'mono')); readout.name = 'Readout';
+    return box({ dir: 'V', align: 'MIN', gap: num('space/sm') }, grid, readout);
+  })());
 
   // Actions
   const tonal = !!num('look/tonal');
@@ -1136,7 +1149,24 @@ function buildSystem(sys, label) {
     ...(i > 0 ? [bar(320, num('shape/border-width'), 'kit/property-grid-border')] : []),
     box({ w: 320, pad: [num('kit/property-grid-pad-x'), num('kit/property-grid-pad-y')], gap: 0 }, box({ w: 128 }, T(k, num('font/size/sm'), 'color/text-muted')), T(v, num('font/size/sm'), 'kit/property-grid-fg'))])));
   put('TabItem', box({ dir: 'V', pad: [20, 12], gap: 6 }, ico('home', 18, 'color/primary'), T('Home', 15, 'color/primary'), bar(48, 3, 'color/primary')));
-  put('Toolbar', box({ pad: [8, 6], fill: 'color/surface-container', round: true, gap: 4 }, ...['format_bold', 'format_italic', 'format_underlined', 'list_bullets'].map((s) => box({ w: 32, h: 32, main: 'CENTER', round: 6 }, ico(s, 18)))));
+  // Horizontal non-floating Toolbar. Its children are supplied by the caller: four 32px
+  // schematic actions here, not a checked IconButton recipe. Rounded borders consume layout space.
+  put('Toolbar', (() => {
+    const xs = num('space/xs'), sm = num('space/sm'), tonal = !!num('look/tonal');
+    const provisional = roleShape('toolbar', 1000, 1000);
+    const inset = tonal || provisional.cuts.some(x => x > 0) ? 0 : num('shape/border-width');
+    const w = 4 * 32 + 3 * xs + 2 * (sm + inset);
+    const h = tonal ? ctrl * 1.6 : 32 + 2 * (xs + inset);
+    const bar = box({ w, h }); bar.layoutMode = 'NONE';
+    const shape = roleShape('toolbar', w, h);
+    paintShape(bar, 'kit/toolbar-bg', 'kit/toolbar-border', shape.cuts, shape.radius);
+    ['format_bold', 'format_italic', 'format_underlined', 'list_bullets'].forEach((id, i) => {
+      const action = box({ w: 32, h: 32, main: 'CENTER' }, ico(id, 18, 'kit/toolbar-fg'));
+      action.name = 'Action'; bar.appendChild(action);
+      action.x = sm + inset + i * (32 + xs); action.y = (h - 32) / 2;
+    });
+    return bar;
+  })());
 
   // Navigation
   put('TopAppBar', box({ w: 360, h: 64, pad: [16, 0], fill: 'color/surface', main: 'SPACE_BETWEEN' }, box({ gap: 16 }, burger(), T('Title', 20)), ico('dots', 16)));
@@ -1235,7 +1265,34 @@ function buildSystem(sys, label) {
   })());
   put('DropdownMenu', box({ dir: 'V', align: 'MIN', gap: 4 }, box({ w: 140, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, main: 'SPACE_BETWEEN' }, T('Actions', 14), ch()), box({ dir: 'V', align: 'MIN', w: 180, pad: [0, 6], fill: 'color/surface-container', stroke: 'color/border', round: true, gap: 0 }, ...['Edit', 'Share'].map((s) => box({ w: 180, h: 36, pad: [12, 0] }, T(s, 14))))));
   put('Tabs', box({ gap: 0 }, ...['One', 'Two', 'Three'].map((s, i) => box({ dir: 'V', pad: [20, 12], gap: 8 }, T(s, 15, i === 0 ? 'color/primary' : 'color/text-muted'), bar(48, 3, i === 0 ? 'color/primary' : 'color/border')))));
-  put('Accordion', box({ dir: 'V', align: 'MIN', w: 280, stroke: 'color/border', round: true, gap: 0 }, box({ w: 280, h: 44, pad: [16, 0], main: 'SPACE_BETWEEN' }, T('Section', 15), ch('^')), box({ w: 280, pad: [16, 8] }, T('Expanded content', 13, 'color/text-muted'))));
+  // One open, settled Accordion item; glyph is a schematic chevron, not gpui's text glyph.
+  put('Accordion', (() => {
+    const w = 280, md = num('space/md'), lg = num('space/lg'), sm = num('space/sm');
+    const cut = num('shape/chamfer') > 0 && String(num('shape/chamfered-corners')).includes('1');
+    const inset = cut ? 0 : num('shape/border-width');
+    const title = upper(gpuiLine(themedFont(T('Section', num('font/size/md'), 'color/primary'), 'body')));
+    title.name = 'Accordion title';
+    const glyph = ico('chevron_down', sz('icon-sm'), 'color/primary'); glyph.name = 'Accordion glyph';
+    const head = box({ w: w - 2 * inset, h: Math.max(ctrl, title.height, sz('icon-sm')), pad: [md, 0], gap: sm }, glyph, title);
+    head.name = 'Accordion header';
+    const bodyText = gpuiLine(themedFont(T('Expanded content', num('font/size/sm'), 'color/text-muted'), 'body'));
+    bodyText.name = 'Accordion body text';
+    const body = box({ dir: 'V', align: 'MIN', w: w - 2 * inset, gap: 0 }, bodyText);
+    body.paddingLeft = body.paddingRight = lg + 4; body.paddingBottom = md; body.name = 'Accordion body';
+    const frame = box({ dir: 'V', align: 'MIN', w, gap: 0 }, head, body);
+    frame.paddingLeft = frame.paddingRight = frame.paddingTop = frame.paddingBottom = inset;
+    const spec = flatShape(frame.width, frame.height);
+    if (spec.cuts.some(x => x > 0)) {
+      const [tl,tr,br,bl] = spec.cuts, v = figma.createVector(), h = frame.height;
+      v.vectorPaths = [{ windingRule: 'NONZERO', data: `M ${tl} 0 L ${w-tr} 0 L ${w} ${tr} L ${w} ${h-br} L ${w-br} ${h} L ${bl} ${h} L 0 ${h-bl} L 0 ${tl} Z` }];
+      v.fills = []; bindStroke(v, 'color/border'); v.strokeWeight = num('shape/border-width'); v.strokeAlign = 'INSIDE';
+      frame.insertChild(0, v); v.layoutPositioning = 'ABSOLUTE'; v.x = v.y = 0;
+    } else {
+      bindStroke(frame, 'color/border'); frame.strokeWeight = num('shape/border-width'); frame.strokeAlign = 'INSIDE';
+      frame.cornerRadius = Math.min(num('shape/radius'), frame.height / 2);
+    }
+    return frame;
+  })());
 
   // Data display and feedback
   put('Tooltip / DodaiTooltip', (() => {
@@ -1334,7 +1391,22 @@ function buildSystem(sys, label) {
   };
   put('List', box({ dir: 'V', align: 'MIN', w: 280, gap: num('space/xs') / 2 }, listRow('One', true), listRow('Two', false)));
   put('Table', box({ dir: 'V', align: 'MIN', w: 320, stroke: 'color/border', round: true, gap: 0 }, box({ w: 320, h: 36, pad: [12, 0], fill: 'color/surface-container', main: 'SPACE_BETWEEN' }, T('Name', 12, 'color/text-muted'), T('Qty', 12, 'color/text-muted')), ...['Alpha|3', 'Beta|9'].map((r) => { const [a, b] = r.split('|'); return box({ w: 320, h: 40, pad: [12, 0], main: 'SPACE_BETWEEN' }, T(a, 14), T(b, 14)); })));
-  put('Timeline', box({ dir: 'V', align: 'MIN', gap: 0 }, ...['Created', 'Shipped', 'Delivered'].map((s, i) => box({ gap: 12, align: 'MIN' }, box({ dir: 'V', gap: 0, align: 'CENTER' }, dot(12, i < 2 ? 'color/primary' : 'color/outline'), ...(i < 2 ? [bar(2, 24, 'color/outline-variant', 0)] : [])), T(s, 14, i < 2 ? 'color/text' : 'color/text-muted')))));
+  // Default Info timeline events. The last rail is background-coloured in gpui, not absent.
+  put('Timeline', (() => {
+    const md = num('space/md');
+    const rows = ['Created', 'Shipped', 'Delivered'].map((s, i) => {
+      const label = upper(gpuiLine(themedFont(T(s, num('font/size/md'), 'color/text'), 'body'))); label.name = 'Event title';
+      const body = box({ dir: 'V', align: 'MIN', gap: 0 }, label); body.paddingLeft = 12 + md; body.paddingBottom = md; body.name = 'Event body';
+      const row = box({ align: 'MIN', gap: 0 }, body); row.name = 'Timeline row';
+      const mark = box({ w: 12, h: 12, gap: 0 }); mark.name = 'Event marker';
+      const shape = flatShape(12, 12); paintShape(mark, 'color/info', null, shape.cuts, shape.radius);
+      row.appendChild(mark); mark.layoutPositioning = 'ABSOLUTE'; mark.x = mark.y = 0;
+      const rail = bar(2, Math.max(0.01, row.height - 12), i < 2 ? 'color/border-strong' : 'color/background', 0); rail.name = 'Event rail';
+      row.appendChild(rail); rail.layoutPositioning = 'ABSOLUTE'; rail.x = 5; rail.y = 12;
+      return row;
+    });
+    return box({ dir: 'V', align: 'MIN', gap: 0 }, ...rows);
+  })());
   put('Clock', (() => { const g = box({ w: 96, h: 96 }); g.layoutMode = 'NONE'; const f = dot(96, 'color/surface'); bindStroke(f, 'color/outline'); g.appendChild(f); const h1 = bar(3, 28, 'color/text', 2); const h2 = bar(2, 38, 'color/primary', 1); g.appendChild(h1); g.appendChild(h2); h1.x = 47; h1.y = 20; h2.x = 47; h2.y = 10; return g; })());
   put('Stopwatch', box({ gap: 12, pad: [16, 10], fill: 'color/surface-container', round: true }, T('00:42.7', 22), ico('play', 16, 'color/primary')));
   put('CodeBlock', box({ dir: 'V', align: 'MIN', pad: [16, 12], fill: 'color/surface-container-highest', stroke: 'color/border', round: true, gap: 2 }, T('fn main() {', 13, 'color/text'), T('    run();', 13, 'color/text-muted'), T('}', 13, 'color/text')));

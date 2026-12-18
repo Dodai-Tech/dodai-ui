@@ -90,7 +90,8 @@ locally or cached. It covers only the named fixtures, not the rest of the design
   never visually measured): Badge, Alert, Chip, Avatar, Switch, Checkbox, Slider, Radio, Progress, Input,
   Select (closed trigger), Tab (partial), Card, Snackbar, Toast, Dialog, Menu/Tooltip, Button, Tag, List,
   Divider, ModalDrawer, Fab/ExtendedFab/Ghost IconButton, Combobox, OTP, SearchBar, Date/Time inputs,
-  Breadcrumb and StatusBar (idle previews), NavigationBar/Rail/Drawer/Item (geometry only).
+  Breadcrumb and StatusBar (idle previews), NavigationBar/Rail/Drawer/Item (geometry only),
+  ColorPicker (unselected), Toolbar (container only), Accordion (open) and Timeline (default Info).
   Still schematic: SelectOption, NumberStepper, TagField, SplitButton, FabMenu and every other `put(...)`
   row in `build.js` (including TopAppBar and BottomAppBar, other navigation, bars, data, pickers and effects).
   Tokens are complete; components are not.
@@ -495,10 +496,10 @@ disabled slash ink and current-page text ink). StatusBar follows `chrome.rs` and
 font size, horizontal/vertical kit padding and a top-only rule. Its width is a preview choice; gpui
 fills available width. Top-rule layout inset is inferred from gpui border layout, not measured.
 
-MenuBar, Toolbar, TabItem, Tabs, Pagination and Stepper remain schematic and unchecked in this
+MenuBar, TabItem, Tabs, Pagination and Stepper remain schematic and unchecked in this
 pass. MenuBar includes Ghost Buttons whose padding hook is unexported; TabItem/Tabs depend on the
-unexported tab-state contract already documented above. Toolbar, Pagination and Stepper need further
-source/fixture work, not assumed alignment. Breadcrumb hover and click, StatusBar arbitrary children,
+unexported tab-state contract already documented above. Toolbar's container is checked separately
+below; Pagination and Stepper need further source/fixture work. Breadcrumb hover and click, StatusBar arbitrary children,
 font metrics and all visual output remain unverified; no visual parity is claimed.
 
 ### Navigation geometry
@@ -519,3 +520,31 @@ unhovered example destinations, not nested rows, badges or interactions. Rounded
 baked from default mode; later mode changes may differ. TopAppBar and BottomAppBar remain schematic
 and unchecked because `Theme::app_bar(kind, scrolled)` height, paints and title metrics are not
 exported; do not infer them from the default hook. No visual parity, effects or motion is claimed.
+
+ColorPicker and Toolbar (Components page): `check-pickers.js` checks the unselected seven-swatch
+example and a horizontal, non-floating Toolbar container. ColorPicker swatches use `0.8 ×`
+`shape/control-height` (`Scale::Compact`), flat shape, `space/xs` row gap, `color/border` idle
+outline and example `color/*` fills; the empty readout is an em dash in `font/size/sm`,
+`color/text-muted`, separated by `space/sm`. The normal build uses Inter rather than gpui's mono
+family; optional font selection and text metrics are unverified. Selected/hover states, hex conversion,
+multiline grids, glow and scanlines are not checked. Toolbar uses the Toolbar role shape,
+`kit/toolbar-{bg,border}`, `space/sm` horizontal padding and `space/xs` vertical padding and gap;
+tonal height is `1.6 × shape/control-height` (`Scale::Wide`). Four 32 px action placeholders are
+caller-supplied examples, not checked IconButton recipes. The hug width, rounded-outline layout inset
+and child positions are inferred; gpui can also fill a parent. Vertical, floating and vibrant variants,
+surface effects and interaction are not checked. Both examples are source-derived, never visually
+measured; baked geometry uses default mode and can differ in other modes. Pagination, Stepper,
+DatePicker and TimePicker remain schematic and unchecked: their composite states/geometry need
+further fixture work; DatePicker panel title/border and TimePicker panel paint include unexported hooks.
+
+
+**Accordion and Timeline:** `check-data.js` checks one open, settled Accordion item and a three-event
+Timeline. Accordion uses gpui flat shape and border, `space/md` header padding, `space/sm` gap,
+control-height minimum, `space/lg + 4` body padding and exported text colours. The 280 px width is
+a fixture choice; the inset for rounded/square outlines is inferred, and the chevron icon approximates
+gpui’s text glyph. Only one open item is represented: closed, hovered and animated states and
+separators are unchecked. Timeline uses 12 px default Info markers, 2 px rails, `space/md` gap and
+bottom padding and body text with label casing; the last rail takes the background colour as gpui
+does. The rail is sized from the laid-out body; its placement and rounding are inferred. Geometry is
+source-derived, not visually measured; font metrics, effects, interactions, other tones and non-default
+mode shape changes are unverified. Table, DataTable and TreeView remain schematic and unchecked.

@@ -1286,3 +1286,56 @@ if(check(figma).length)process.exit(8);
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
 }
+
+def "test design build: unselected color picker and toolbar" [] {
+    let js = '
+const fs=require("fs"),check=new Function("figma",fs.readFileSync("scripts/design/check-pickers.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+const data={Cyberpunk:{ctrl:48,xs:4,sm:8,r:0,ch:16,bits:"0010",bw:2,font:13,corners:["square","square","cut:16","square"],side:38.4,sc:12.8,w:156,h:40,tc:13.3333333333,tr:0,inset:0},Dodai:{ctrl:48,xs:8,sm:12,r:16,ch:0,bits:"0000",bw:1,font:13,corners:["round:16","round:16","round:16","round:16"],side:38.4,sc:0,w:178,h:50,tc:0,tr:16,inset:1},Material:{ctrl:40,xs:4,sm:8,r:12,ch:0,bits:"0000",bw:1,font:13,corners:["round:9999","round:9999","round:9999","round:9999"],side:32,sc:0,w:156,h:64,tc:0,tr:32,inset:0},Neobrutalism:{ctrl:40,xs:4,sm:8,r:5,ch:0,bits:"0000",bw:2,font:14,corners:["round:5","round:5","round:5","round:5"],side:32,sc:0,w:160,h:44,tc:0,tr:5,inset:2},Swiss:{ctrl:40,xs:4,sm:8,r:0,ch:0,bits:"0000",bw:1,font:13,corners:["square","square","square","square"],side:32,sc:0,w:158,h:42,tc:0,tr:0,inset:1}};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"})),colors=["primary","secondary","tertiary","info","success","warning","danger"];
+const vars=systems.flatMap(s=>{const d=data[s],v={"shape/control-height":d.ctrl,"space/xs":d.xs,"space/sm":d.sm,"shape/radius":d.r,"shape/chamfer":d.ch,"shape/chamfered-corners":d.bits,"shape/border-width":d.bw,"font/size/sm":d.font,"look/tonal":s==="Material"};["tl","tr","br","bl"].forEach((q,i)=>v["shape/toolbar-corner-"+q]=d.corners[i]);for(const n of [...colors.map(c=>"color/"+c),"color/border","color/text-muted","kit/toolbar-bg"])v[n]={a:1};v["kit/toolbar-border"]={a:s==="Material"?0:1};return Object.entries(v).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}))});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}],line={unit:"PERCENT",value:(1+Math.sqrt(5))*50};
+function shape(s,w,h,r,cut,bg,edge){const d=data[s],n={type:"FRAME",width:w,height:h,cornerRadius:r,fills:paint(s,bg),strokes:edge?paint(s,edge):[],strokeWeight:d.bw,strokeAlign:"INSIDE",children:[]};if(cut){n.fills=[];n.strokes=[];n.children.push({type:"VECTOR",width:w,height:h,vectorPaths:[{data:`M0 0 L${w} 0 L${w} 0 L${w} ${h-cut} L${w-cut} ${h} L0 ${h} L0 ${h} L0 0 Z`}],fills:paint(s,bg),strokes:edge?paint(s,edge):[],strokeWeight:d.bw,strokeAlign:"INSIDE"})}return n}
+function page(s){const d=data[s];const swatches=colors.map((c,i)=>({...shape(s,d.side,d.side,d.r,d.sc,"color/"+c,"color/border"),name:"Swatch",x:i*(d.side+d.xs)}));const row={name:"Swatch row",type:"FRAME",layoutMode:"HORIZONTAL",itemSpacing:d.xs,height:d.side,children:swatches};const label={name:"Readout",type:"TEXT",characters:"—",fontSize:d.font,lineHeight:{...line},fills:paint(s,"color/text-muted"),x:0,y:d.side+d.sm};const picker={name:"ColorPicker",type:"FRAME",layoutMode:"VERTICAL",itemSpacing:d.sm,children:[row,label]};const toolbar={...shape(s,d.w,d.h,d.tr,d.tc,"kit/toolbar-bg",s==="Material"?null:"kit/toolbar-border"),name:"Toolbar"};for(let i=0;i<4;i++)toolbar.children.push({name:"Action",width:32,height:32,x:d.sm+d.inset+i*(32+d.xs),y:(d.h-32)/2});return {name:s+" / Components",children:[picker,toolbar]}}
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(page)}};if(check(figma).length){console.log(check(figma));process.exit(1)}const obj=(i,j)=>figma.root.children[i].children[j],fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
+let cell=obj(0,0).children[0].children[0],vec=cell.children[0],p=vec.vectorPaths[0].data;vec.vectorPaths[0].data="M0 0 L1 0Z";fail(0,2);vec.vectorPaths[0].data=p;
+cell=obj(1,0).children[0].children[1];cell.x++;fail(1,3);cell.x--;
+let bar=obj(2,1);bar.cornerRadius=4;fail(2,4);bar.cornerRadius=32;
+cell=obj(3,0).children[0].children[0];p=cell.strokes;cell.strokes=paint("Neobrutalism","color/text-muted");fail(3,5);cell.strokes=p;
+bar=obj(4,1);bar.children[1].x++;fail(4,6);bar.children[1].x--;
+let label=obj(0,0).children[1];label.characters="12";fail(0,7);label.characters="—";
+if(check(figma).length)process.exit(8);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: accordion and timeline contracts" [] {
+    let js = '
+const fs=require("fs"),check=new Function("figma",fs.readFileSync("scripts/design/check-data.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// Default tokens and rounded text-box measurements are independent of the checker.
+const data={Cyberpunk:{sm:8,md:16,lg:24,bw:2,ch:16,bits:"0010",r:0,ctrl:48,icon:18,f:15,small:13,th:24,sh:21,upper:true},Dodai:{sm:12,md:16,lg:24,bw:1,ch:0,bits:"0000",r:16,ctrl:48,icon:18,f:15,small:13,th:24,sh:21,upper:false},Material:{sm:8,md:16,lg:24,bw:1,ch:0,bits:"0000",r:12,ctrl:40,icon:18,f:14,small:13,th:23,sh:21,upper:false},Neobrutalism:{sm:8,md:16,lg:24,bw:2,ch:0,bits:"0000",r:5,ctrl:40,icon:18,f:16,small:14,th:26,sh:23,upper:false},Swiss:{sm:8,md:16,lg:24,bw:1,ch:0,bits:"0000",r:0,ctrl:40,icon:18,f:15,small:13,th:24,sh:21,upper:true}};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const d=data[s],v={"space/sm":d.sm,"space/md":d.md,"space/lg":d.lg,"shape/border-width":d.bw,"shape/chamfer":d.ch,"shape/chamfered-corners":d.bits,"shape/radius":d.r,"shape/control-height":d.ctrl,"size/icon-sm":d.icon,"font/size/md":d.f,"font/size/sm":d.small,"font/label-case":d.upper?"uppercase":"none"};for(const n of ["color/border","color/text","color/text-muted","color/primary","color/info","color/border-strong","color/background"])v[n]={a:1};return Object.entries(v).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}))});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}],line={unit:"PERCENT",value:(1+Math.sqrt(5))*50};
+function page(s){const d=data[s],cut=!!d.ch,ins=cut?0:d.bw,ht=d.ctrl,h=ht+d.sh+d.md+2*ins;
+ const text=(name,characters,size,height,ink,formatted,x)=>({name,type:"TEXT",characters,fontSize:size,height,x,lineHeight:{...line},textCase:formatted&&d.upper?"UPPER":"ORIGINAL",fills:paint(s,ink)});
+ const vec=(w,h)=>{let c=Math.min(d.ch,Math.min(w,h)/3);return {type:"VECTOR",x:0,y:0,width:w,height:h,fills:[],strokeWeight:d.bw,vectorPaths:[{data:`M 0 0 L ${w} 0 L ${w} 0 L ${w} ${h-c} L ${w-c} ${h} L 0 ${h} L 0 ${h} L 0 0 Z`}]} };
+ let glyph={name:"Accordion glyph",x:d.md,width:d.icon,height:d.icon},title=text("Accordion title","Section",d.f,d.th,"color/primary",true,d.md+d.icon+d.sm),head={name:"Accordion header",x:ins,y:ins,width:280-2*ins,height:ht,paddingLeft:d.md,paddingRight:d.md,itemSpacing:d.sm,children:[glyph,title]},bt=text("Accordion body text","Expanded content",d.small,d.sh,"color/text-muted",false,d.lg+4),body={name:"Accordion body",x:ins,y:ins+ht,width:280-2*ins,height:d.sh+d.md,paddingLeft:d.lg+4,paddingRight:d.lg+4,paddingTop:0,paddingBottom:d.md,children:[bt]};
+ let a={type:"FRAME",name:"Accordion",layoutMode:"VERTICAL",width:280,height:h,itemSpacing:0,paddingLeft:ins,paddingRight:ins,paddingTop:ins,paddingBottom:ins,fills:[],strokes:cut?[]:paint(s,"color/border"),strokeWeight:d.bw,cornerRadius:d.r,children:[head,body]};if(cut){let v=vec(280,h);v.strokes=paint(s,"color/border");a.children.unshift(v)}
+ let rows=["Created","Shipped","Delivered"].map((label,i)=>{let h=d.th+d.md,t=text("Event title",label,d.f,d.th,"color/text",true,12+d.md),b={name:"Event body",x:0,y:0,height:h,paddingLeft:12+d.md,paddingBottom:d.md,children:[t]},m={name:"Event marker",x:0,y:0,width:12,height:12,cornerRadius:d.r?6:0,fills:cut?[]:paint(s,"color/info"),strokes:[],children:[]};if(cut){let v=vec(12,12);v.fills=paint(s,"color/info");v.strokes=[];m.children.push(v)}let rail={name:"Event rail",x:5,y:12,width:2,height:h-12,fills:paint(s,i<2?"color/border-strong":"color/background")};return {name:"Timeline row",x:0,y:i*h,height:h,itemSpacing:0,children:[b,m,rail]}});
+ return {name:s+" / Components",children:[a,{type:"FRAME",name:"Timeline",layoutMode:"VERTICAL",itemSpacing:0,children:rows}]}}
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:systems.map(page)}};
+if(check(figma).length){console.log(check(figma));process.exit(1)}const obj=(i,j)=>figma.root.children[i].children[j],fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
+let a=obj(0,0),v=a.children[0],path=v.vectorPaths[0].data;v.vectorPaths[0].data="M0 0L1 0Z";fail(0,2);v.vectorPaths[0].data=path;
+a=obj(1,0);a.children[0].itemSpacing=8;fail(1,3);a.children[0].itemSpacing=12;
+a=obj(2,1).children[0].children[1];a.cornerRadius=4;fail(2,4);a.cornerRadius=6;
+a=obj(3,0).children[1];a.paddingLeft=20;fail(3,5);a.paddingLeft=28;
+a=obj(4,1).children[1].children[2];a.fills=paint("Swiss","color/background");fail(4,6);a.fills=paint("Swiss","color/border-strong");
+a=obj(0,1).children[2];a.y++;fail(0,7);a.y--;
+if(check(figma).length)process.exit(8);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
