@@ -89,9 +89,11 @@ locally or cached. It covers only the named fixtures, not the rest of the design
   `design.nu build`, mutation-tested in `scripts/tests/test_design_verify.nu`). Aligned so far (source-derived,
   never visually measured): Badge, Alert, Chip, Avatar, Switch, Checkbox, Slider, Radio, Progress, Input,
   Select (closed trigger), Tab (partial), Card, Snackbar, Toast, Dialog, Menu/Tooltip, Button, Tag, List,
-  Divider, ModalDrawer, Fab/ExtendedFab/Ghost IconButton, Combobox, OTP, SearchBar, Date/Time inputs.
+  Divider, ModalDrawer, Fab/ExtendedFab/Ghost IconButton, Combobox, OTP, SearchBar, Date/Time inputs,
+  Breadcrumb and StatusBar (idle previews), NavigationBar/Rail/Drawer/Item (geometry only).
   Still schematic: SelectOption, NumberStepper, TagField, SplitButton, FabMenu and every other `put(...)`
-  row in `build.js` (navigation, bars, data, pickers, effects). Tokens are complete; components are not.
+  row in `build.js` (including TopAppBar and BottomAppBar, other navigation, bars, data, pickers and effects).
+  Tokens are complete; components are not.
 - **Components**: add the gpui widget first, then its recipe to `scripts/design/build.js` (read
   variables only, never literal values). Toolkit coverage shows in `docs/PARITY.md` and the spec.
 - **New design system or token group**: add it to the `groups` list in `scripts/design.nu` and to
@@ -482,3 +484,38 @@ schematic and unchecked**: their secondary FAB paint is not exported, and SplitB
 an unexported hook. Crop, surface textures, glow, shadows, text weight, installed fonts, actual text
 metrics, focus, motion and interactions are not checked. Geometry is source-derived, not measured;
 no visual parity is claimed.
+
+
+### Breadcrumb and StatusBar
+
+`check-toolbars.js` covers the idle Breadcrumb and a 420 px StatusBar preview across all five
+designs. Breadcrumb follows `nav.rs` (sm gap and text size, body font, label case, link ink,
+disabled slash ink and current-page text ink). StatusBar follows `chrome.rs` and the exported
+`kit/status-bar-*` recipe: leading/trailing groups, md gaps, separators of border width by small
+font size, horizontal/vertical kit padding and a top-only rule. Its width is a preview choice; gpui
+fills available width. Top-rule layout inset is inferred from gpui border layout, not measured.
+
+MenuBar, Toolbar, TabItem, Tabs, Pagination and Stepper remain schematic and unchecked in this
+pass. MenuBar includes Ghost Buttons whose padding hook is unexported; TabItem/Tabs depend on the
+unexported tab-state contract already documented above. Toolbar, Pagination and Stepper need further
+source/fixture work, not assumed alignment. Breadcrumb hover and click, StatusBar arbitrary children,
+font metrics and all visual output remain unverified; no visual parity is claimed.
+
+### Navigation geometry
+
+The `check-navbars.js` checker covers NavigationBar, NavigationRail, NavigationDrawer and the
+standalone selected NavigationItem in the default token mode. gpui `navigation.rs:172–179,217–251,
+347–404,430–470` takes their dimensions from exported `nav/*`: bar height and padding, rail width
+and padding, drawer maximum width and row spacing, row minimum height and padding, indicator size,
+icon size, and indicator/label gap. Example bar width 360, drawer width 240 and item width 200 are
+fixture choices. The checker validates positions as well as sizes. It uses `nav/pill` and flat shape
+tokens for the selected indicator/row, including Cyberpunk cuts, with unexported outlines omitted.
+
+These are source-derived, **not visually measured**. Navigation item paint and its state/outline,
+container paint, text roles and weights are not exported; existing palette fills and 12/14 px labels
+are schematic placeholders, not checked as gpui matches. Actual text metrics and icon paths are not
+verified; Cyberpunk destination content can exceed the fixed bar height. The fixture shows only
+unhovered example destinations, not nested rows, badges or interactions. Rounded/square shapes are
+baked from default mode; later mode changes may differ. TopAppBar and BottomAppBar remain schematic
+and unchecked because `Theme::app_bar(kind, scrolled)` height, paints and title metrics are not
+exported; do not infer them from the default hook. No visual parity, effects or motion is claimed.

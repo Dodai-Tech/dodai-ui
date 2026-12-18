@@ -1236,3 +1236,53 @@ if(check(figma).length)process.exit(10);
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
 }
+
+def "test design build: breadcrumb and status bar contracts" [] {
+    let js = '
+const fs=require("fs");const check=new Function("figma",fs.readFileSync("scripts/design/check-toolbars.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+const data={Cyberpunk:{sm:8,md:16,font:13,bw:2,px:16,py:4,upper:true},Dodai:{sm:12,md:16,font:13,bw:1,px:16,py:8,upper:false},Material:{sm:8,md:16,font:13,bw:1,px:16,py:4,upper:false},Neobrutalism:{sm:8,md:16,font:14,bw:2,px:16,py:4,upper:false},Swiss:{sm:8,md:16,font:13,bw:1,px:16,py:4,upper:true}};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const d=data[s],val={"space/sm":d.sm,"space/md":d.md,"font/size/sm":d.font,"font/label-case":d.upper?"uppercase":"none","shape/border-width":d.bw,"kit/status-bar-pad-x":d.px,"kit/status-bar-pad-y":d.py};for(const n of ["color/link","color/text-disabled","color/text","kit/status-bar-fg","kit/status-bar-bg","kit/status-bar-border"])val[n]={a:1};return Object.entries(val).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}))});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}],line={unit:"PERCENT",value:(1+Math.sqrt(5))*50};
+function page(s){const d=data[s];let x=0;const crumb=["Home","/","Library","/","Data"].map((n,i)=>{const a={type:"TEXT",characters:n,x,width:20,fontSize:d.font,textCase:i%2===0&&d.upper?"UPPER":"ORIGINAL",lineHeight:{...line},fills:paint(s,["color/link","color/text-disabled","color/link","color/text-disabled","color/text"][i])};x+=20+d.sm;return a});
+const group=(a,b,x)=>({type:"FRAME",layoutMode:"HORIZONTAL",x,width:40+d.bw+2*d.md,itemSpacing:d.md,children:[{type:"TEXT",characters:a,x:0,width:20,fontSize:d.font,lineHeight:{...line},fills:paint(s,"kit/status-bar-fg")},{type:"RECTANGLE",x:20+d.md,width:d.bw,height:d.font,fills:paint(s,"kit/status-bar-border")},{type:"TEXT",characters:b,x:20+2*d.md+d.bw,width:20,fontSize:d.font,lineHeight:{...line},fills:paint(s,"kit/status-bar-fg")}]});
+return {name:s+" / Components",children:[{type:"FRAME",name:"Breadcrumb",layoutMode:"HORIZONTAL",itemSpacing:d.sm,children:crumb},{type:"FRAME",name:"StatusBar",layoutMode:"HORIZONTAL",width:420,paddingLeft:d.px,paddingRight:d.px,paddingTop:d.py+d.bw,paddingBottom:d.py,fills:paint(s,"kit/status-bar-bg"),strokes:[],children:[group("Ready","Ln 12, Col 4",d.px),group("UTF-8","Rust",420-d.px-40-d.bw-2*d.md),{type:"RECTANGLE",name:"Top rule",x:0,y:0,width:420,height:d.bw,fills:paint(s,"kit/status-bar-border")}]}]}}
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(page)}};if(check(figma).length)process.exit(1);const node=(i,j)=>figma.root.children[i].children[j],fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
+node(0,0).children[2].fills=paint("Cyberpunk","color/text");fail(0,2);node(0,0).children[2].fills=paint("Cyberpunk","color/link");
+node(1,0).itemSpacing=8;fail(1,3);node(1,0).itemSpacing=12;
+node(2,1).children[2].height=3;fail(2,4);node(2,1).children[2].height=1;
+node(3,1).children[0].children[1].x=0;fail(3,5);node(3,1).children[0].children[1].x=36;
+node(4,1).children[1].x=0;fail(4,6);node(4,1).children[1].x=331;
+node(0,0).children[0].textCase="ORIGINAL";fail(0,7);node(0,0).children[0].textCase="UPPER";
+if(check(figma).length)process.exit(8);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: navigation geometry contracts" [] {
+    let js = '
+const fs=require("fs"),check=new Function("figma",fs.readFileSync("scripts/design/check-navbars.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// Independently specified default-mode token values and a 15 px schematic label height.
+const data={Cyberpunk:{pad:8,ih:38.4,ip:16,gap:8,cg:8,icon:18,max:360,rw:80,iw:84,h:48,lg:8,bh:80,bi:92,r:0,ch:16,bits:"0010",pill:false},Dodai:{pad:8,ih:48,ip:16,gap:4,cg:12,icon:24,max:320,rw:80,iw:56,h:32,lg:4,bh:72,bi:56,r:16,ch:0,bits:"0000",pill:false},Material:{pad:12,ih:56,ip:16,gap:0,cg:12,icon:24,max:360,rw:80,iw:56,h:32,lg:4,bh:80,bi:64,r:12,ch:0,bits:"0000",pill:true},Neobrutalism:{pad:8,ih:32,ip:16,gap:8,cg:8,icon:18,max:360,rw:80,iw:70,h:40,lg:8,bh:80,bi:78,r:5,ch:0,bits:"0000",pill:false},Swiss:{pad:0,ih:32,ip:16,gap:0,cg:12,icon:18,max:320,rw:72,iw:72,h:40,lg:6,bh:64,bi:72,r:0,ch:0,bits:"0000",pill:false}};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{let d=data[s],v={"nav/container-padding":d.pad,"nav/item-height":d.ih,"nav/item-padding":d.ip,"nav/item-gap":d.gap,"nav/item-content-gap":d.cg,"nav/icon-size":d.icon,"nav/drawer-max-width":d.max,"nav/rail-width":d.rw,"nav/indicator-w":d.iw,"nav/indicator-h":d.h,"nav/rail-label-gap":d.lg,"nav/bar-height":d.bh,"nav/bar-indicator-width":d.bi,"nav/pill":d.pill,"shape/radius":d.r,"shape/chamfer":d.ch,"shape/chamfered-corners":d.bits};return Object.entries(v).map(([name,value])=>({name,variableCollectionId:s,valuesByMode:{base:value}}))});
+function shape(d,n){n.cornerRadius=d.pill&&d.r>0?n.height/2:Math.min(d.r,n.height/2);if(d.ch){let c=Math.min(d.ch,Math.min(n.width,n.height)/3);n.children.unshift({type:"VECTOR",vectorPaths:[{data:`M0 0L${n.width} 0L${n.width} 0L${n.width} ${n.height-c}L${n.width-c} ${n.height}L0 ${n.height}L0 ${n.height}L0 0Z`}]})}return n}
+function dest(d,w,iw,selected){let icon={name:"Navigation icon",width:d.icon,height:d.icon,x:(iw-d.icon)/2,y:(d.h-d.icon)/2},indicator={name:"Indicator",width:iw,height:d.h,x:(w-iw)/2,y:0,children:[icon]};if(selected)shape(d,indicator);let label={name:"Destination label",width:36,height:15,x:(w-36)/2,y:d.h+d.lg};return {name:"Destination",width:w,height:d.h+d.lg+15,itemSpacing:d.lg,children:[indicator,label]}}
+function row(d,w,selected,icon){let label={name:"Row label",x:d.ip+(icon?d.icon+d.cg:0)},children=icon?[{name:"Navigation icon",width:d.icon,height:d.icon,x:d.ip},label]:[label],r={type:"FRAME",width:w,height:d.ih,paddingLeft:d.ip,paddingRight:d.ip,itemSpacing:d.cg,children};return selected?shape(d,r):r}
+function page(s){let d=data[s],cell=(360-2*d.pad)/3,bd=[0,1,2].map(i=>{let n=dest(d,cell,d.bi,i===0);n.x=d.pad+i*cell;n.y=d.pad;return n}),rd=[0,1,2].map(i=>{let n=dest(d,d.rw,d.iw,i===0);n.x=0;n.y=d.pad+i*(n.height+d.pad);return n}),rows=[0,1,2].map(i=>{let n=row(d,240-2*d.pad,i===0,false);n.x=d.pad;n.y=d.pad+i*(d.ih+d.gap);return n});return {name:s+" / Components",children:[{type:"FRAME",name:"NavigationBar",width:360,height:d.bh,paddingLeft:d.pad,paddingRight:d.pad,paddingTop:d.pad,paddingBottom:d.pad+d.lg,children:bd},{type:"FRAME",name:"NavigationRail",width:d.rw,paddingTop:d.pad,paddingBottom:d.pad,itemSpacing:d.pad,children:rd},{type:"FRAME",name:"NavigationDrawer",width:240,paddingLeft:d.pad,paddingRight:d.pad,paddingTop:d.pad,paddingBottom:d.pad,itemSpacing:d.gap,children:rows},{...row(d,200,true,true),name:"NavigationItem"}]}}
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(page)}};
+if(check(figma).length){console.log(check(figma));process.exit(1)}const obj=(i,j)=>figma.root.children[i].children[j],fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
+let ind=obj(0,0).children[0].children[0],vec=ind.children[0],path=vec.vectorPaths[0].data;vec.vectorPaths[0].data="M0 0L1 0Z";fail(0,2);vec.vectorPaths[0].data=path;
+obj(1,1).children[1].y++;fail(1,3);obj(1,1).children[1].y--;
+obj(2,0).children[0].children[0].cornerRadius=12;fail(2,4);obj(2,0).children[0].children[0].cornerRadius=16;
+obj(3,2).children[1].height=40;fail(3,5);obj(3,2).children[1].height=32;
+obj(4,3).children.find(x=>x.name==="Row label").x=42;fail(4,6);obj(4,3).children.find(x=>x.name==="Row label").x=46;
+obj(0,0).paddingBottom=8;fail(0,7);obj(0,0).paddingBottom=16;
+if(check(figma).length)process.exit(8);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}

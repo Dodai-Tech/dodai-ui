@@ -1117,9 +1117,21 @@ function buildSystem(sys, label) {
       box({ h: sz('segmented-height'), pad: [12, 0], gap: 6, fill: i === 0 ? 'color/secondary-container' : null, round: 999 }, ...(i === 0 ? [ico('check', 18, 'color/on-secondary-container')] : []), T(s, 14, i === 0 ? 'color/on-secondary-container' : 'color/text'))])));
   // gpui `chrome.rs`: a bar of ghost-button titles, a footer strip with rules between items, labelled rows.
   put('MenuBar', box({ gap: num('space/xs') }, ...['File', 'Edit', 'View', 'Window', 'Help'].map((s) => box({ pad: [num('space/md'), num('space/xs')], main: 'CENTER' }, T(s, num('font/size/sm'))))));
-  put('StatusBar', box({ w: 420, pad: [num('kit/status-bar-pad-x'), num('kit/status-bar-pad-y')], fill: 'kit/status-bar-bg', stroke: 'kit/status-bar-border', main: 'SPACE_BETWEEN', gap: num('space/md') },
-    box({ gap: num('space/md') }, T('Ready', num('font/size/sm'), 'kit/status-bar-fg'), bar(num('shape/border-width'), num('font/size/sm'), 'kit/status-bar-border'), T('Ln 12, Col 4', num('font/size/sm'), 'kit/status-bar-fg')),
-    box({ gap: num('space/md') }, T('UTF-8', num('font/size/sm'), 'kit/status-bar-fg'), bar(num('shape/border-width'), num('font/size/sm'), 'kit/status-bar-border'), T('Rust', num('font/size/sm'), 'kit/status-bar-fg'))));
+  // StatusBar is full width in gpui; 420 is the chosen preview width. Its rule is top-only.
+  put('StatusBar', (() => {
+    const w = 420, bw = num('shape/border-width'), font = num('font/size/sm');
+    const group = (...labels) => box({ gap: num('space/md') },
+      gpuiLine(T(labels[0], font, 'kit/status-bar-fg')),
+      bar(bw, font, 'kit/status-bar-border', 0),
+      gpuiLine(T(labels[1], font, 'kit/status-bar-fg')));
+    const row = box({ w, pad: [num('kit/status-bar-pad-x'), num('kit/status-bar-pad-y')], fill: 'kit/status-bar-bg', main: 'SPACE_BETWEEN', gap: num('space/md') },
+      group('Ready', 'Ln 12, Col 4'), group('UTF-8', 'Rust'));
+    // Border consumes top layout space in gpui. The rule overlays that space in OpenPencil.
+    row.paddingTop += bw;
+    const rule = bar(w, bw, 'kit/status-bar-border', 0); rule.name = 'Top rule';
+    row.appendChild(rule); rule.layoutPositioning = 'ABSOLUTE'; rule.x = rule.y = 0;
+    return row;
+  })());
   put('PropertyGrid', box({ dir: 'V', align: 'MIN', w: 320, fill: 'kit/property-grid-bg', gap: 0 }, ...[['Name', 'Wall-01'], ['Layer', 'Structure'], ['Length', '4.20 m'], ['Height', '2.60 m']].flatMap(([k, v], i) => [
     ...(i > 0 ? [bar(320, num('shape/border-width'), 'kit/property-grid-border')] : []),
     box({ w: 320, pad: [num('kit/property-grid-pad-x'), num('kit/property-grid-pad-y')], gap: 0 }, box({ w: 128 }, T(k, num('font/size/sm'), 'color/text-muted')), T(v, num('font/size/sm'), 'kit/property-grid-fg'))])));
@@ -1129,10 +1141,58 @@ function buildSystem(sys, label) {
   // Navigation
   put('TopAppBar', box({ w: 360, h: 64, pad: [16, 0], fill: 'color/surface', main: 'SPACE_BETWEEN' }, box({ gap: 16 }, burger(), T('Title', 20)), ico('dots', 16)));
   put('BottomAppBar', box({ w: 360, h: 72, pad: [16, 0], fill: 'color/surface-container', main: 'SPACE_BETWEEN' }, box({ gap: 24 }, ico('home', 18), ico('search', 18), ico('heart', 18)), box({ w: 48, h: 48, main: 'CENTER', fill: 'color/primary-container', round: 14 }, ico('plus', 22, 'color/on-primary-container'))));
-  put('NavigationBar', box({ w: 360, h: 80, fill: 'color/surface-container', main: 'SPACE_BETWEEN', pad: [8, 12] }, ...['Home', 'Search', 'Saved'].map((s, i) => box({ dir: 'V', gap: 4 }, box({ w: 56, h: 28, main: 'CENTER', round: 999, fill: i === 0 ? 'color/secondary-container' : null }, ico(['home', 'search', 'heart'][i], 18, i === 0 ? 'color/on-secondary-container' : 'color/text')), T(s, 12, i === 0 ? 'color/text' : 'color/text-muted')))));
-  put('NavigationRail', box({ dir: 'V', w: 80, pad: [8, 16], gap: 16, fill: 'color/surface' }, ...['home', 'search', 'heart'].map((g, i) => box({ dir: 'V', gap: 4 }, box({ w: 56, h: 28, main: 'CENTER', round: 999, fill: i === 0 ? 'color/secondary-container' : null }, ico(['home', 'search', 'heart'][i], 18, i === 0 ? 'color/on-secondary-container' : 'color/text')), T(['Home', 'Find', 'Saved'][i], 12, i === 0 ? 'color/text' : 'color/text-muted')))));
-  put('NavigationDrawer', box({ dir: 'V', align: 'MIN', w: 240, pad: [12, 16], gap: 4, fill: 'color/surface', stroke: 'color/border', round: true }, ...['Inbox', 'Sent', 'Drafts'].map((s, i) => box({ w: 216, h: 48, pad: [16, 0], round: 999, fill: i === 0 ? 'color/secondary-container' : null }, T(s, 14, i === 0 ? 'color/on-secondary-container' : 'color/text')))));
-  put('Breadcrumb', (() => { const f = num('font/size/sm'); return box({ gap: num('space/sm') }, T('Home', f, 'color/link'), T('/', f, 'color/text-disabled'), T('Library', f, 'color/link'), T('/', f, 'color/text-disabled'), T('Data', f)); })());
+  // Navigation geometry and pill choice are exported. Navigation paint and text roles are not:
+  // colours and text sizes remain schematic, as do the unexported outlines and effects.
+  const navPad = num('nav/container-padding'), navIcon = num('nav/icon-size');
+  const navLabelGap = num('nav/rail-label-gap'), navIndicatorH = num('nav/indicator-h');
+  const navShape = (node) => {
+    const spec = flatShape(node.width, node.height);
+    if (!num('nav/pill') && !spec.cuts.some(x => x > 0)) spec.radius = Math.min(num('shape/radius'), node.height / 2);
+    paintShape(node, 'color/secondary-container', null, spec.cuts, spec.radius);
+  };
+  const navDestination = (title, iconName, selected, width, indicatorWidth) => {
+    const ink = selected ? 'color/on-secondary-container' : 'color/text-muted';
+    const icon = ico(iconName, navIcon, ink); icon.name = 'Navigation icon';
+    const indicator = box({ w: indicatorWidth, h: navIndicatorH, main: 'CENTER', gap: 0, round: 999, fill: selected ? 'color/secondary-container' : null }, icon);
+    indicator.name = 'Indicator';
+    if (selected) navShape(indicator);
+    const label = upper(T(title, 12, selected ? 'color/text' : 'color/text-muted')); label.name = 'Destination label';
+    const dest = box({ dir: 'V', w: width, gap: navLabelGap }, indicator, label);
+    dest.name = 'Destination';
+    return dest;
+  };
+  put('NavigationBar', (() => {
+    const width = 360, cell = (width - 2 * navPad) / 3;
+    const row = box({ w: width, h: num('nav/bar-height'), pad: [navPad, 0], gap: 0, fill: 'color/surface-container' },
+      ...['Home', 'Search', 'Saved'].map((name, i) => navDestination(name, ['home', 'search', 'heart'][i], i === 0, cell, num('nav/bar-indicator-width'))));
+    row.counterAxisAlignItems = 'MIN'; row.paddingTop = navPad; row.paddingBottom = navPad + navLabelGap;
+    return row;
+  })());
+  put('NavigationRail', (() => {
+    const width = num('nav/rail-width');
+    return box({ dir: 'V', w: width, pad: [0, navPad], gap: navPad, fill: 'color/surface' },
+      ...['Home', 'Find', 'Saved'].map((name, i) => navDestination(name, ['home', 'search', 'heart'][i], i === 0, width, num('nav/indicator-w'))));
+  })());
+  // Width 240 is an example viewport; gpui fills its parent up to the exported maximum.
+  const navDrawerWidth = Math.min(240, num('nav/drawer-max-width'));
+  const navRow = (title, selected, width, withIcon = false) => {
+    const icon = withIcon ? ico('home', navIcon, 'color/on-secondary-container') : null;
+    if (icon) icon.name = 'Navigation icon';
+    const label = upper(T(title, 14, selected ? 'color/on-secondary-container' : 'color/text')); label.name = 'Row label';
+    const row = box({ w: width, h: num('nav/item-height'), pad: [num('nav/item-padding'), 0], gap: num('nav/item-content-gap') }, ...[icon, label].filter(Boolean));
+    if (selected) navShape(row);
+    return row;
+  };
+  put('NavigationDrawer', box({ dir: 'V', align: 'MIN', w: navDrawerWidth, pad: [navPad, navPad], gap: num('nav/item-gap'), fill: 'color/surface' },
+    ...['Inbox', 'Sent', 'Drafts'].map((name, i) => navRow(name, i === 0, navDrawerWidth - 2 * navPad))));
+  put('Breadcrumb', (() => {
+    const f = num('font/size/sm');
+    const crumb = (label, colour, formatted = true) => {
+      const node = gpuiLine(themedFont(T(label, f, colour), 'body'));
+      return formatted ? upper(node) : node;
+    };
+    return box({ gap: num('space/sm') }, crumb('Home', 'color/link'), crumb('/', 'color/text-disabled', false), crumb('Library', 'color/link'), crumb('/', 'color/text-disabled', false), crumb('Data', 'color/text'));
+  })());
   // Page 2 of 10, as gpui lays it out: previous, the first pages, a gap, the last page, next.
   const cutLook = (() => { try { return !!num('look/cut-corners'); } catch (e) { return false; } })();
   put('Pagination', box({ gap: 4 }, ...['‹', '1', '2', '3', '4', '5', '…', '10', '›'].map((s) => {
@@ -1344,7 +1404,7 @@ function buildSystem(sys, label) {
     gpuiLine(themedFont(T('Mono 0x2A', num('font/size/sm')), 'mono'))));
   put('Icon', box({ gap: 12 }, ico('heart', 26), ico('star', 26, 'color/warning'), ico('check', 26, 'color/success')));
   put('TreeItem / TreeRow', box({ dir: 'V', align: 'MIN', gap: 0, w: 220 }, box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_down', 14, 'color/text-muted'), T('Folder', 14)), box({ w: 220, h: 32, pad: [28, 0], fill: 'color/selection', round: 6 }, T('file.txt', 14))));
-  put('NavigationItem', box({ w: 200, h: 48, pad: [16, 0], gap: 12, fill: 'color/secondary-container', round: 999 }, ico('home', 16, 'color/on-secondary-container'), T('Home', 14, 'color/on-secondary-container')));
+  put('NavigationItem', navRow('Home', true, 200, true));
   put('MenuItem', menuRow('Copy', 200, '⌘ C'));
   put('TimelineEvent', box({ gap: 12, align: 'MIN' }, dot(12, 'color/primary'), box({ dir: 'V', align: 'MIN', gap: 0 }, T('Shipped', 14), T('2 days ago', 12, 'color/text-muted'))));
   put('SelectionMarker', box({ gap: 8 }, box({ w: 22, h: 22, main: 'CENTER', fill: 'color/primary', round: 4 }, ico('check', 16, 'color/on-primary')), box({ w: 22, h: 22, stroke: 'color/outline', round: 4 })));
