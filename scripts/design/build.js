@@ -132,18 +132,27 @@ function buildSystem(sys, label) {
       c.name = `Variant=${variant}, State=${state}`;
       c.layoutMode = 'HORIZONTAL';
       c.layoutSizingHorizontal = 'HUG';
-      c.layoutSizingVertical = 'HUG';
+      c.resize(c.width, v('shape/control-height').valuesByMode[collection.defaultModeId]);
+      c.layoutSizingVertical = 'FIXED';
       c.primaryAxisAlignItems = 'CENTER';
       c.counterAxisAlignItems = 'CENTER';
-      c.paddingLeft = c.paddingRight = 20;
-      c.paddingTop = c.paddingBottom = 12;
-      c.cornerRadius = 12; // replaced by the button role's corners below
-      c.strokeWeight = 1;
-      bindFill(c, `button/${variant}-${state}-bg`);
-      bindStroke(c, `button/${variant}-${state}-border`);
-      c.appendChild(text('Button', 15, `button/${variant}-${state}-fg`));
+      c.itemSpacing = 0;
+      // Theme::button_padding is not exported. 20 is the existing placeholder, not a gpui value.
+      // A rounded/square border occupies layout space; a chamfer is painted on a canvas.
+      const edge = `button/${variant}-${state}-border`;
+      const outlined = Object.values(v(edge).valuesByMode).some(x => x.a > 0);
+      const cut = ['tl', 'tr', 'br', 'bl'].some(q => String(v(`shape/button-corner-${q}`).valuesByMode[collection.defaultModeId]).startsWith('cut:'));
+      const inset = outlined && !cut ? v('shape/border-width').valuesByMode[collection.defaultModeId] : 0;
+      c.paddingLeft = c.paddingRight = 20 + inset;
+      c.paddingTop = c.paddingBottom = 0;
+      c.fills = []; c.strokes = [];
+      const label = text('Button', v('font/size/md').valuesByMode[collection.defaultModeId], `button/${variant}-${state}-fg`);
+      if (v('font/label-case').valuesByMode[collection.defaultModeId] === 'uppercase') label.textCase = 'UPPER';
+      if (sys === FONT_SYSTEM) label.fontName = selectedFonts.body;
+      label.lineHeight = { unit: 'PERCENT', value: (1 + Math.sqrt(5)) * 50 };
+      c.appendChild(label);
       c.primaryAxisSizingMode = 'AUTO';
-      c.counterAxisSizingMode = 'AUTO';
+      c.counterAxisSizingMode = 'FIXED';
       buttons.appendChild(c);
       c.x = col * 150;
       c.y = row * 70;
@@ -224,149 +233,6 @@ function buildSystem(sys, label) {
   const upper = (t) => { if (labelCase === 'uppercase') t.textCase = 'UPPER'; return t; };
   const sz = (n) => num(`size/${n}`);
   const parts2 = [];
-  const row = (name, y, build) => {
-    const states = ['off', 'on'];
-    const comps = states.map((st, i) => {
-      const c = mk(`State=${st}`, 200, 48, i * 220, y);
-      build(c, st === 'on');
-      return c;
-    });
-    const set = figma.combineAsVariants(comps, controls);
-    set.name = name;
-    set.y = y;
-    parts2.push(name);
-  };
-  row('Switch', 0, (c, on) => {
-    const w = sz('switch-track-w'), h = sz('switch-track-h');
-    const track = figma.createRectangle();
-    track.resize(w, h);
-    track.cornerRadius = h / 2;
-    bindFill(track, on ? 'color/primary' : 'color/surface-container-highest');
-    bindStroke(track, 'color/outline');
-    const d = on ? sz('switch-handle-on') : sz('switch-handle-off');
-    const handle = figma.createEllipse();
-    handle.resize(d, d);
-    bindFill(handle, on ? 'color/on-primary' : 'color/outline');
-    c.appendChild(track);
-    c.appendChild(handle);
-    handle.x = on ? w - d - (h - d) / 2 : (h - d) / 2;
-    handle.y = (h - d) / 2;
-  });
-  row('Checkbox', 70, (c, on) => {
-    const b = figma.createRectangle();
-    const n = sz('selection-box');
-    b.resize(n, n);
-    bind(b, 'cornerRadius', 'shape/radius');
-    bindFill(b, on ? 'color/primary' : 'color/surface');
-    bindStroke(b, 'color/outline');
-    c.appendChild(b);
-    if (on) {
-      const t = ico('check', n - 4, 'color/on-primary');
-      c.appendChild(t);
-      t.x = 2;
-      t.y = 2;
-    }
-  });
-  row('Radio', 140, (c, on) => {
-    const n = sz('selection-box');
-    const o = figma.createEllipse();
-    o.resize(n, n);
-    bindFill(o, 'color/surface');
-    bindStroke(o, on ? 'color/primary' : 'color/outline');
-    o.strokeWeight = 2;
-    c.appendChild(o);
-    if (on) {
-      const d = figma.createEllipse();
-      d.resize(n / 2, n / 2);
-      bindFill(d, 'color/primary');
-      c.appendChild(d);
-      d.x = n / 4;
-      d.y = n / 4;
-    }
-  });
-  row('Slider', 210, (c, on) => {
-    const th = sz('slider-track'), kn = sz('slider-thumb');
-    const track = figma.createRectangle();
-    track.resize(160, th);
-    track.cornerRadius = th / 2;
-    bindFill(track, 'color/surface-container-highest');
-    const fill = figma.createRectangle();
-    fill.resize(on ? 110 : 40, th);
-    fill.cornerRadius = th / 2;
-    bindFill(fill, 'color/primary');
-    const knob = figma.createEllipse();
-    knob.resize(kn, kn);
-    bindFill(knob, 'color/primary');
-    for (const n of [track, fill, knob]) c.appendChild(n);
-    track.y = fill.y = (kn - th) / 2;
-    knob.x = (on ? 110 : 40) - kn / 2;
-  });
-  row('Progress', 280, (c, on) => {
-    const th = sz('bar-thickness');
-    const track = figma.createRectangle();
-    track.resize(160, th);
-    track.cornerRadius = th / 2;
-    bindFill(track, 'color/surface-container-highest');
-    const fill = figma.createRectangle();
-    fill.resize(on ? 120 : 50, th);
-    fill.cornerRadius = th / 2;
-    bindFill(fill, 'color/primary');
-    c.appendChild(track);
-    c.appendChild(fill);
-  });
-  row('Input', 350, (c, on) => {
-    c.resize(200, num('shape/control-height'));
-    c.layoutMode = 'HORIZONTAL';
-    c.counterAxisAlignItems = 'CENTER';
-    c.paddingLeft = c.paddingRight = 12;
-    bind(c, 'cornerRadius', 'shape/radius');
-    bindFill(c, 'color/surface');
-    bindStroke(c, on ? 'color/primary' : 'color/outline');
-    c.strokeWeight = on ? 2 : 1;
-    c.appendChild(text(on ? 'Typing' : 'Placeholder', 15, on ? 'color/text' : 'color/text-muted'));
-  });
-  row('Tab', 420, (c, on) => {
-    c.layoutMode = 'VERTICAL';
-    c.counterAxisAlignItems = 'CENTER';
-    c.resize(120, 48);
-    c.paddingTop = 12;
-    c.itemSpacing = 8;
-    c.appendChild(text('Tab', 15, on ? 'color/primary' : 'color/text-muted'));
-    const ind = figma.createRectangle();
-    ind.resize(48, 3);
-    bindFill(ind, on ? 'color/primary' : 'color/border');
-    c.appendChild(ind);
-  });
-
-  // --- Feedback and data: Badge, Alert, Chip, the same recipes as gpui (`badge`, `alert`, `chip` in
-  // dodai-core `component.rs`): the Badge takes its fill, ink and outline from `kit/count-<tone>-*`
-  // (`Theme::badge`), the Alert tint at 12% with a tone outline, the Chip its `kit/chip-<state>-*` colours
-  // (`Theme::chip`) and its gpui height, hug and shape.
-  const feedback = figma.createPage();
-  feedback.name = `${label} / Feedback`;
-  figma.currentPage = feedback;
-  const ground = figma.createRectangle();
-  ground.name = 'Ground';
-  ground.resize(640, 1020);
-  ground.x = -60;
-  ground.y = -40;
-  bindFill(ground, 'color/background');
-  feedback.appendChild(ground);
-  const toneRoles = [['info', 'Info'], ['success', 'Success'], ['warning', 'Warning'], ['danger', 'Danger']];
-  const tint = (node, role) => {
-    bindFill(node, `color/${role}`);
-    node.fills = node.fills.map((p) => ({ ...p, opacity: 0.12 }));
-  };
-  const fmk = (name, w, h, x, y) => {
-    const c = figma.createComponent();
-    c.name = name;
-    c.resize(w, h);
-    c.x = x;
-    c.y = y;
-    c.fills = [];
-    feedback.appendChild(c);
-    return c;
-  };
   // A kit outline is drawn when any mode has an opaque one. A transparent outline is still bound in
   // the modes that have none (it draws nothing there), so every mode of the collection stays faithful.
   const hasOutline = (name) => Object.values(v(name).valuesByMode).some((x) => x.a > 0);
@@ -374,16 +240,20 @@ function buildSystem(sys, label) {
   // and `radius` the frame's own radius. Cut corners become one vector polygon carrying the fill and the
   // outline; otherwise the frame does. The outline is `shape/border-width` wide, drawn inside (gpui insets
   // the polygon outline by half its width), and drawn only when some mode has an opaque one (`hasOutline`).
-  const paintShape = (c, bg, edge, cuts, radius, opacity = 1) => {
+  const paintShape = (c, bg, edge, cuts, radius, opacity = 1, strokeWidth = null) => {
     const w = c.width, h = c.height;
     const fill = (node) => {
       bindFill(node, bg);
       if (opacity !== 1) node.fills = node.fills.map((p) => ({ ...p, opacity }));
     };
     const outline = (node) => {
-      if (!hasOutline(edge)) return;
+      // A vector starts with a default stroke: clear it when no outline is drawn.
+      if (!edge || !hasOutline(edge)) {
+        node.strokes = [];
+        return;
+      }
       bindStroke(node, edge);
-      node.strokeWeight = num('shape/border-width');
+      node.strokeWeight = strokeWidth ?? num('shape/border-width');
       node.strokeAlign = 'INSIDE';
     };
     if (cuts.some((cut) => cut > 0)) {
@@ -423,6 +293,300 @@ function buildSystem(sys, label) {
     if (cuts.some((cut) => cut > 0)) return { cuts, radius: 0 };
     const round = Math.max(0, ...parts.filter(([kind]) => kind === 'round').map(([, size]) => Number(size)));
     return { cuts: [0, 0, 0, 0], radius: Math.min(round, h / 2) };
+  };
+  const row = (name, y, build) => {
+    const states = ['off', 'on'];
+    const comps = states.map((st, i) => {
+      const c = mk(`State=${st}`, 200, 48, i * 220, y);
+      build(c, st === 'on');
+      return c;
+    });
+    const set = figma.combineAsVariants(comps, controls);
+    set.name = name;
+    set.y = y;
+    parts2.push(name);
+  };
+  // gpui `Toggle` (`choice.rs`): tonal designs use the M3 switch (`M3Look::switch`): the design's `switch-track`
+  // with a 2 px `OUTLINE` inside, and the thumb at `switch-handle-off|on`, its position compensated for the outline.
+  // Other designs use gpui's non-M3 switch: a track `selection-box + 2` tall and `1.9` times as wide, outlined in
+  // `shape/border-width` (`toggle_style` = `from_tokens`), and a thumb `round(h × 0.64)` wide, inset
+  // `(h − thumb)/2 − 1` from its end. A Rounded or Square track puts its outline in the layout border (`shaped_base`
+  // sets `border_widths`), so an absolute thumb sits `border width` further in; a Chamfered track paints its outline
+  // over the content (`paint_polygon_over`) and has no layout border, so its thumb is not offset (measured on the
+  // Cyberpunk switch). The M3 branch compensates `OUTLINE` for its Rounded border.
+  // The track and thumb colours are the design's toggle recipe (`Theme::toggle`, not exported) and stay as the
+  // fixture's own roles. Shapes are the flat rule (`flatShape`).
+  row('Switch', 0, (c, on) => {
+    const tonal = num('look/tonal');
+    const bw = num('shape/border-width');
+    const h = tonal ? sz('switch-track-h') : sz('selection-box') + 2;
+    const w = tonal ? sz('switch-track-w') : h * 1.9;
+    const outline = tonal ? 2 : bw;
+    const d = tonal ? (on ? sz('switch-handle-on') : sz('switch-handle-off')) : Math.round(h * 0.64);
+    const inset = (h - d) / 2 - 1;
+    // A chamfered track has no layout border, so its thumb is not offset by the border width.
+    const chamfered = flatShape(w, h).cuts.some((cut) => cut > 0);
+    const inner = tonal || chamfered ? 0 : bw;
+    const x = tonal ? (on ? w - d - (h - d) / 2 : (h - d) / 2) : (on ? w - d - inset - 1 + inner : inset + inner);
+    const y = tonal ? (h - d) / 2 : inset + inner;
+    const track = figma.createFrame();
+    track.name = 'Track';
+    track.resize(w, h);
+    track.fills = [];
+    c.appendChild(track);
+    const trackShape = flatShape(w, h);
+    paintShape(track, on ? 'color/primary' : 'color/surface-container-highest', 'color/outline', trackShape.cuts, trackShape.radius, 1, outline);
+    const handle = figma.createFrame();
+    handle.name = 'Handle';
+    handle.resize(d, d);
+    handle.fills = [];
+    c.appendChild(handle);
+    const handleShape = flatShape(d, d);
+    paintShape(handle, on ? 'color/on-primary' : 'color/outline', null, handleShape.cuts, handleShape.radius);
+    handle.x = x;
+    handle.y = y;
+  });
+  // gpui Checkbox::new defaults to Standard; mixed is logically on with a minus mark.
+  const checks = ['off', 'on', 'mixed'].map((state, i) => {
+    const c = mk(`State=${state}`, 200, 48, i * 220, 70);
+    const tonal = num('look/tonal');
+    const selected = state !== 'off';
+    // Standard M3: 18 px box centred in a 40 px target (CheckboxVariant::dims).
+    const n = tonal ? 18 : sz('selection-box');
+    const targetSize = tonal ? 40 : n;
+    const target = figma.createFrame();
+    target.name = 'Checkbox target';
+    target.resize(targetSize, targetSize);
+    target.fills = [];
+    c.appendChild(target);
+    const box = figma.createFrame();
+    box.name = 'Checkbox box';
+    box.resize(n, n);
+    box.fills = [];
+    target.appendChild(box);
+    box.x = box.y = (targetSize - n) / 2;
+    // Non-tonal uses scaled_shape: chamfer unchanged, rounded radius capped at n / 4.
+    const shape = tonal ? roleShape('checkbox', n, n) : flatShape(n, n);
+    if (!tonal && !shape.cuts.some((cut) => cut > 0)) shape.radius = Math.min(num('shape/radius'), n / 4);
+    // Material Standard colour roles are exported; other designs' Theme::toggle recipes are not.
+    const bg = selected ? 'color/primary' : 'color/surface';
+    const edge = tonal ? (selected ? null : 'color/on-surface-variant') : 'color/outline';
+    paintShape(box, bg, edge, shape.cuts, shape.radius, tonal && !selected ? 0 : 1, tonal ? 2 : num('shape/border-width'));
+    if (selected) {
+      const size = n * (tonal ? 0.78 : 0.72);
+      const mark = figma.createFrame();
+      mark.name = state === 'mixed' ? 'Minus' : 'Check';
+      mark.resize(size, size);
+      mark.fills = [];
+      target.appendChild(mark);
+      mark.x = mark.y = (targetSize - size) / 2;
+      const glyph = ico(state === 'mixed' ? 'minus' : 'check', size, 'color/on-primary');
+      glyph.name = state === 'mixed' ? 'Minus glyph' : 'Check glyph';
+      mark.appendChild(glyph);
+    }
+    return c;
+  });
+  const checkboxSet = figma.combineAsVariants(checks, controls);
+  checkboxSet.name = 'Checkbox';
+  checkboxSet.y = 70;
+  parts2.push('Checkbox');
+  // Radio at rest: the M3 Standard ring is 18 + OUTLINE within a 40 px target;
+  // the other designs use selection-box. Both use round_shape for ring and dot.
+  row('Radio', 140, (c, on) => {
+    const tonal = num('look/tonal');
+    const n = tonal ? 20 : sz('selection-box');
+    const targetSize = tonal ? 40 : n;
+    const target = figma.createFrame();
+    target.name = 'Radio target';
+    target.resize(targetSize, targetSize);
+    target.fills = [];
+    c.appendChild(target);
+    const ring = figma.createFrame();
+    ring.name = 'Ring';
+    ring.resize(n, n);
+    ring.fills = [];
+    target.appendChild(ring);
+    ring.x = ring.y = (targetSize - n) / 2;
+    const shape = flatShape(n, n);
+    // Material Standard uses a transparent track, on-surface-variant/primary ring and primary dot.
+    // Non-tonal Theme::toggle is not exported, so those paints remain placeholders.
+    paintShape(ring, tonal ? 'color/on-surface' : 'color/surface',
+      tonal ? (on ? 'color/primary' : 'color/on-surface-variant') : (on ? 'color/primary' : 'color/outline'),
+      shape.cuts, shape.radius, tonal ? 0 : 1, tonal ? 2 : num('shape/border-width'));
+    if (on) {
+      const d = tonal ? n / 2 : Math.round(n * 0.4);
+      const dot = figma.createFrame();
+      dot.name = 'Dot';
+      dot.resize(d, d);
+      dot.fills = [];
+      target.appendChild(dot);
+      dot.x = dot.y = (targetSize - d) / 2;
+      const dotShape = flatShape(d, d);
+      paintShape(dot, 'color/primary', null, dotShape.cuts, dotShape.radius);
+    }
+  });
+  row('Slider', 210, (c, on) => {
+    // These are two example values (25% and 68.75%), not off/on interaction states.
+    // gpui Slider::build uses a 4px rail and 20px thumb for tonal themes, 6px and
+    // size/slider-thumb otherwise; size/slider-track is not used by this widget.
+    const tonal = num('look/tonal');
+    const th = tonal ? 4 : 6, kn = tonal ? 20 : sz('slider-thumb');
+    const width = 160, fraction = on ? 110 / 160 : 40 / 160;
+    c.resize(width, kn + 4);
+    const part = (name, w, h, fill, border) => {
+      const node = figma.createFrame();
+      node.name = name;
+      node.resize(w, h);
+      node.fills = [];
+      c.appendChild(node);
+      const shape = flatShape(w, h);
+      paintShape(node, fill, border, shape.cuts, shape.radius);
+      return node;
+    };
+    // bar() uses Theme::progress(None), exported as kit/progress-{track,fill,border}.
+    const track = part('Track', width, th, 'kit/progress-track', 'kit/progress-border');
+    const fill = part('Fill', width * fraction, th, 'kit/progress-fill', null);
+    track.y = fill.y = (kn + 4 - th) / 2;
+    // gpui bar() overlays three-pixel separators in track colour after the filled portion.
+    const segments = num('look/progress-segments');
+    for (let i = 1; i < segments; i++) {
+      const gap = figma.createRectangle();
+      gap.name = `Segment ${i}`;
+      gap.resize(3, th);
+      bindFill(gap, 'kit/progress-track');
+      c.appendChild(gap);
+      gap.x = width * i / segments;
+      gap.y = track.y;
+    }
+    // Thumb paint comes from Theme::toggle(true, Idle), which is not exported for
+    // non-tonal designs. Preserve the existing primary placeholder, without guessing a border.
+    const knob = part('Thumb', kn, kn, 'color/primary', null);
+    knob.x = (width - kn) * fraction;
+    knob.y = 2;
+  });
+  row('Progress', 280, (c, on) => {
+    // Two example values, not interaction states. gpui fills its parent width; 160px is this fixture.
+    const width = 160, active = on ? 120 : 50;
+    const tonal = num('look/tonal');
+    const h = tonal ? 4 : sz('bar-thickness');
+    c.resize(width, h);
+    if (tonal) {
+      // Default m3_bar (not Slider bar): separate pills with GAP=4 and a STOP=4 dot, no outline.
+      const pill = (name, x, w, ink) => {
+        const node = figma.createRectangle();
+        node.name = name;
+        node.resize(w, h);
+        node.cornerRadius = h / 2;
+        bindFill(node, ink);
+        c.appendChild(node);
+        node.x = x;
+      };
+      pill('Fill', 0, active, 'kit/progress-fill');
+      pill('Track', active + 4, width - active - 4, 'kit/progress-track');
+      const stop = figma.createEllipse();
+      stop.name = 'Stop';
+      stop.resize(4, 4);
+      bindFill(stop, 'kit/progress-fill');
+      c.appendChild(stop);
+      stop.x = width - 4;
+    } else {
+      // bar() uses separate round_shape track and fill; neither clips the other.
+      const part = (name, w, ink, edge) => {
+        const node = figma.createFrame();
+        node.name = name;
+        node.resize(w, h);
+        node.fills = [];
+        c.appendChild(node);
+        const shape = flatShape(w, h);
+        paintShape(node, ink, edge, shape.cuts, shape.radius);
+      };
+      part('Track', width, 'kit/progress-track', 'kit/progress-border');
+      part('Fill', active, 'kit/progress-fill', null);
+      const segments = num('look/progress-segments');
+      for (let i = 1; i < segments; i++) {
+        const gap = figma.createRectangle();
+        gap.name = `Segment ${i}`;
+        gap.resize(3, h);
+        bindFill(gap, 'kit/progress-track');
+        c.appendChild(gap);
+        gap.x = width * i / segments;
+      }
+    }
+  });
+  // Unlabelled single-line TextInput: role shape in every design, control height, space/sm
+  // padding, and size_md with the rounded 1.45 line height. Kit::Select exports the same
+  // unfocused Theme::input fill, border and text. Focused border and placeholder ink are not
+  // exported and retain the fixture placeholders. Rounded/square borders consume layout space;
+  // the chamfer outline is painted over the field and does not add a layout border.
+  row('Input', 350, (c, on) => {
+    c.resize(200, num('shape/control-height'));
+    const shape = roleShape('input', c.width, c.height);
+    paintShape(c, 'kit/select-bg', on ? 'color/primary' : 'kit/select-border', shape.cuts, shape.radius);
+    const size = num('font/size/md');
+    const label = text(on ? 'Typing' : 'Placeholder', size, on ? 'kit/select-fg' : 'color/text-muted');
+    label.lineHeight = { unit: 'PIXELS', value: Math.round(size * 1.45) };
+    c.appendChild(label);
+    label.layoutPositioning = 'ABSOLUTE';
+    label.x = num('space/sm') + (shape.cuts.some(x => x > 0) ? 0 : num('shape/border-width'));
+    label.y = (c.height - label.height) / 2;
+  });
+  row('Tab', 420, (c, on) => {
+    // Label-only primary tab at rest. 120px is this example width; gpui uses a minimum height
+    // and spacing.md horizontal padding. A segmented strip shortens its tab by 6px.
+    const tonal = num('look/tonal');
+    const h = num('shape/control-height') - (num('look/segmented-tabs') ? 6 : 0);
+    c.layoutMode = 'HORIZONTAL';
+    c.counterAxisAlignItems = 'CENTER';
+    c.resize(120, h);
+    c.paddingLeft = c.paddingRight = num('space/md');
+    const label = upper(text('Tab', tonal ? 14 : num('font/size/md'), on ? 'color/primary' : (tonal ? 'color/on-surface-variant' : 'color/text-muted')));
+    label.name = 'Label';
+    if (tonal) label.lineHeight = { unit: 'PIXELS', value: 20 };
+    c.appendChild(label);
+    // Material primary Tab uses a sliding, full-width 3px underline with rounded top corners.
+    // Other selected indicators/fills come from unexported Theme::tab hooks and are omitted.
+    if (tonal && on) {
+      const ind = figma.createRectangle();
+      ind.name = 'Indicator';
+      ind.resize(120, Math.max(3, num('shape/border-width')));
+      ind.topLeftRadius = ind.topRightRadius = ind.height;
+      ind.bottomLeftRadius = ind.bottomRightRadius = 0;
+      bindFill(ind, 'color/primary');
+      c.appendChild(ind);
+      ind.layoutPositioning = 'ABSOLUTE';
+      ind.x = 0;
+      ind.y = h - ind.height;
+    }
+  });
+
+  // --- Feedback and data: Badge, Alert, Chip, the same recipes as gpui (`badge`, `alert`, `chip` in
+  // dodai-core `component.rs`): the Badge takes its fill, ink and outline from `kit/count-<tone>-*`
+  // (`Theme::badge`), the Alert tint at 12% with a tone outline, the Chip its `kit/chip-<state>-*` colours
+  // (`Theme::chip`) and its gpui height, hug and shape.
+  const feedback = figma.createPage();
+  feedback.name = `${label} / Feedback`;
+  figma.currentPage = feedback;
+  const ground = figma.createRectangle();
+  ground.name = 'Ground';
+  ground.resize(640, 1020);
+  ground.x = -60;
+  ground.y = -40;
+  bindFill(ground, 'color/background');
+  feedback.appendChild(ground);
+  const toneRoles = [['info', 'Info'], ['success', 'Success'], ['warning', 'Warning'], ['danger', 'Danger']];
+  const tint = (node, role) => {
+    bindFill(node, `color/${role}`);
+    node.fills = node.fills.map((p) => ({ ...p, opacity: 0.12 }));
+  };
+  const fmk = (name, w, h, x, y) => {
+    const c = figma.createComponent();
+    c.name = name;
+    c.resize(w, h);
+    c.x = x;
+    c.y = y;
+    c.fills = [];
+    feedback.appendChild(c);
+    return c;
   };
   // gpui `Badge` (`badge_style` = `Theme::badge`, the same colours `Kit::Count` exports): the fill, the label
   // ink and the outline are `kit/count-<tone>-{bg,fg,border}`. The shape is the flat one. Glow is not exported.
@@ -524,14 +688,24 @@ function buildSystem(sys, label) {
   const cards = ['Elevated', 'Filled', 'Outlined'].map((variant, i) => {
     const c = fmk(`Variant=${variant}`, 160, 96, i * 180, 0);
     c.layoutMode = 'VERTICAL';
-    c.itemSpacing = 4;
-    c.paddingLeft = c.paddingRight = c.paddingTop = c.paddingBottom = 16;
-    bind(c, 'cornerRadius', 'shape/radius');
-    if (variant === 'Filled') bindFill(c, 'color/surface-raised');
-    else if (variant === 'Elevated') bindFill(c, 'color/background');
-    if (variant !== 'Filled') bindStroke(c, 'color/border');
-    c.appendChild(text(`${variant} card`, 15, 'color/text'));
-    c.appendChild(text('Supporting text', 13, 'color/text-muted'));
+    c.itemSpacing = num('space/sm');
+    c.paddingLeft = c.paddingRight = c.paddingTop = c.paddingBottom = num('space/lg');
+    c.layoutSizingHorizontal = 'FIXED';
+    c.layoutSizingVertical = 'HUG';
+    // Card uses the flat Shape directly, not the pill from round_shape or a role shape.
+    // Its headline uses panel(false).title (not exported); color/text is a placeholder.
+    const headline = upper(text('Title', num('font/size/lg'), 'color/text'));
+    const supporting = text('Supporting text', num('font/size/sm'), 'color/text-muted');
+    for (const t of [headline, supporting]) {
+      t.lineHeight = { unit: 'PERCENT', value: (1 + Math.sqrt(5)) * 50 };
+      c.appendChild(t);
+    }
+    const chamfer = num('shape/chamfer');
+    const bits = String(num('shape/chamfered-corners'));
+    const cut = Math.min(chamfer, Math.min(c.width, c.height) / 3);
+    const cuts = [0, 1, 2, 3].map((n) => bits[n] === '1' ? cut : 0);
+    const token = `kit/card-${variant.toLowerCase()}`;
+    paintShape(c, `${token}-bg`, `${token}-border`, cuts, num('shape/radius'));
     return c;
   });
   const cardSet = figma.combineAsVariants(cards, feedback);
@@ -570,32 +744,75 @@ function buildSystem(sys, label) {
   const avatarSet = figma.combineAsVariants(avatars, feedback);
   avatarSet.name = 'Avatar';
   avatarSet.y = 630;
+  // Snackbar::build uses a content-sized flex row, with the Snackbar role and Theme::snackbar paint.
+  // Its stroke width comes from the *Secondary button* style before the Snackbar border replaces it.
+  // Exported transparent idle borders represent no stroke in these designs (see docs for this limit).
   const snack = fmk('Snackbar', 320, 48, 0, 700);
   snack.layoutMode = 'HORIZONTAL';
+  snack.layoutSizingHorizontal = snack.layoutSizingVertical = 'HUG';
   snack.counterAxisAlignItems = 'CENTER';
-  snack.itemSpacing = 16;
-  snack.paddingLeft = snack.paddingRight = 16;
-  bind(snack, 'cornerRadius', 'shape/radius');
-  bindFill(snack, 'color/surface-raised');
-  const snackText = text('Message sent', 14, 'color/text');
+  // OpenPencil drops itemSpacing with SPACE_BETWEEN on a HUG row. MIN retains the gpui gap at
+  // the content-sized width; there is no extra space here for justify_between to distribute.
+  snack.primaryAxisAlignItems = 'MIN';
+  snack.itemSpacing = num('space/lg');
+  const snackBorder = hasOutline('kit/snackbar-border') && hasOutline('button/secondary-idle-border');
+  const snackCut = roleShape('snackbar', 320, 48).cuts.some(cut => cut > 0);
+  // Rounded/square gpui borders take layout space; chamfer outlines are canvas-painted.
+  const snackInset = snackBorder && !snackCut ? num('shape/border-width') : 0;
+  snack.paddingLeft = snack.paddingRight = num('space/lg') + snackInset;
+  snack.paddingTop = snack.paddingBottom = num('space/sm') + snackInset;
+  const snackText = text('Message sent', num('font/size/md'), 'kit/snackbar-fg');
+  snackText.lineHeight = { unit: 'PERCENT', value: (1 + Math.sqrt(5)) * 50 };
   snack.appendChild(snackText);
-  snack.appendChild(text('UNDO', 13, 'color/primary'));
-  const dlg = fmk('Dialog', sz('dialog-width'), 140, 0, 780);
+  const snackAction = figma.createFrame();
+  snackAction.name = 'Action';
+  snackAction.fills = [];
+  snackAction.layoutMode = 'HORIZONTAL';
+  snackAction.layoutSizingHorizontal = snackAction.layoutSizingVertical = 'HUG';
+  snackAction.paddingLeft = snackAction.paddingRight = num('space/sm');
+  const actionText = text('UNDO', num('font/size/md'), 'color/primary');
+  actionText.lineHeight = { unit: 'PERCENT', value: (1 + Math.sqrt(5)) * 50 };
+  snackAction.appendChild(actionText);
+  snack.appendChild(snackAction);
+  const snackShape = roleShape('snackbar', snack.width, snack.height);
+  paintShape(snack, 'kit/snackbar-bg', snackBorder ? 'kit/snackbar-border' : null, snackShape.cuts, snackShape.radius);
+  // DialogCard::new defaults to 420 px, independent of the exported showcase dialog-width.
+  // The dialog/scrim paints are not exported; keep the existing surface/strong-border placeholders.
+  // This fixture represents a standalone card, not the full-window scrim or a particular Button.
+  const dlg = fmk('Dialog', 420, 140, 0, 780);
   dlg.layoutMode = 'VERTICAL';
-  dlg.itemSpacing = 12;
-  dlg.paddingLeft = dlg.paddingRight = dlg.paddingTop = dlg.paddingBottom = 24;
-  bind(dlg, 'cornerRadius', 'shape/radius');
-  bindFill(dlg, 'color/surface');
-  bindStroke(dlg, 'color/border-strong');
-  dlg.appendChild(text('Dialog title', 20, 'color/text'));
-  dlg.appendChild(text('Dialog body text explaining the choice.', 14, 'color/text-muted'));
+  dlg.layoutSizingHorizontal = 'FIXED';
+  dlg.layoutSizingVertical = 'HUG';
+  dlg.itemSpacing = num('space/md');
+  dlg.paddingLeft = dlg.paddingRight = dlg.paddingTop = dlg.paddingBottom = num('space/lg');
+  const dlgTonal = num('look/tonal');
+  const dlgTitle = upper(text('Dialog title', dlgTonal ? 24 : num('font/size/lg'), 'color/text'));
+  if (dlgTonal) dlgTitle.lineHeight = { unit: 'PIXELS', value: 32 }; // M3 HeadlineSmall
+  dlg.appendChild(dlgTitle);
+  const dlgBody = figma.createFrame();
+  dlgBody.name = 'Body';
+  dlgBody.fills = [];
+  dlgBody.layoutMode = 'VERTICAL';
+  dlgBody.itemSpacing = num('space/sm');
+  dlgBody.layoutSizingVertical = 'HUG';
+  dlg.appendChild(dlgBody);
+  dlgBody.layoutSizingHorizontal = 'FILL';
+  const dlgBodyText = text('Dialog body text explaining the choice.', dlgTonal ? 14 : num('font/size/md'), dlgTonal ? 'color/on-surface-variant' : 'color/text-muted');
+  if (dlgTonal) dlgBodyText.lineHeight = { unit: 'PIXELS', value: 20 }; // M3 BodyMedium
+  dlgBody.appendChild(dlgBodyText);
   const acts = figma.createFrame();
+  acts.name = 'Actions';
   acts.layoutMode = 'HORIZONTAL';
-  acts.itemSpacing = 12;
+  acts.primaryAxisAlignItems = 'MAX';
+  acts.itemSpacing = num('space/sm');
   acts.fills = [];
-  acts.appendChild(text('Cancel', 14, 'color/text-muted'));
-  acts.appendChild(text('Confirm', 14, 'color/primary'));
+  acts.layoutSizingVertical = 'HUG';
   dlg.appendChild(acts);
+  acts.layoutSizingHorizontal = 'FILL';
+  acts.appendChild(text('Cancel', dlgTonal ? 14 : num('font/size/md'), 'color/text-muted'));
+  acts.appendChild(text('Confirm', dlgTonal ? 14 : num('font/size/md'), 'color/primary'));
+  const dlgShape = roleShape('dialog', dlg.width, dlg.height);
+  paintShape(dlg, 'color/surface', 'color/border-strong', dlgShape.cuts, dlgShape.radius);
   parts2.push('Card', 'Avatar', 'Snackbar', 'Dialog');
 
   // --- Components: the rest of the showcase's inputs, navigation, data display and overlays, each
@@ -675,10 +892,15 @@ function buildSystem(sys, label) {
         }
       }
   };
-  // Buttons were made before the helper above: give each variant its role's corners now.
+  // Button::build uses role_shape(Button) for every design. Draw the final hug width, not a
+  // stale pre-layout path. Bind even a transparent outline so every state keeps its token identity.
   for (const c of set.children) {
     const [, variant, state] = c.name.match(/Variant=(.*), State=(.*)/);
-    shapeFrame(c, 'button', `button/${variant}-${state}-bg`, `button/${variant}-${state}-border`, 1);
+    const bg = `button/${variant}-${state}-bg`, edge = `button/${variant}-${state}-border`;
+    const shape = roleShape('button', c.width, c.height);
+    paintShape(c, bg, edge, shape.cuts, shape.radius);
+    const painted = shape.cuts.some(x => x > 0) ? c.children.find(n => n.type === 'VECTOR') : c;
+    if (!hasOutline(edge)) { bindStroke(painted, edge); painted.strokeWeight = 0; painted.strokeAlign = 'INSIDE'; }
   }
   const box = (o = {}, ...kids) => {
     const f = figma.createFrame();
@@ -769,19 +991,80 @@ function buildSystem(sys, label) {
 
   // Inputs
   put('TextInput', field('Placeholder'));
-  put('Select', box({ w: 200, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, main: 'SPACE_BETWEEN' }, T('Choose…', 14, 'color/text-muted'), ch()));
-  put('Combobox', box({ w: 200, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/primary', sw: 2, round: true, main: 'SPACE_BETWEEN' }, T('Typ', 14), ico('chevron_down', 16, 'color/text-muted')));
+  // Unselected, closed Select: gpui shares the Input role and unfocused input paint, but
+  // uses text-disabled for the placeholder and text-muted for the chevron. The 200px width
+  // is an example; the source uses w_full and min_h. Rounded borders consume layout space,
+  // whereas chamfer outlines paint over the contents (the offsets are source-inferred).
+  put('Select', (() => {
+    const field = box({ w: 200, h: ctrl });
+    const shape = roleShape('input', field.width, field.height);
+    paintShape(field, 'kit/select-bg', 'kit/select-border', shape.cuts, shape.radius);
+    const inset = shape.cuts.some(x => x > 0) ? 0 : num('shape/border-width');
+    const placeholder = gpuiLine(T('Choose…', num('font/size/md'), 'color/text-disabled'));
+    placeholder.name = 'Placeholder';
+    field.appendChild(placeholder); placeholder.layoutPositioning = 'ABSOLUTE';
+    placeholder.x = num('space/sm') + inset;
+    placeholder.y = (ctrl - placeholder.height) / 2;
+    const arrow = ico('chevron_down', sz('icon-sm'), 'color/text-muted');
+    arrow.name = 'Chevron';
+    field.appendChild(arrow); arrow.layoutPositioning = 'ABSOLUTE';
+    arrow.x = field.width - num('space/sm') - inset - arrow.width;
+    arrow.y = (ctrl - arrow.height) / 2;
+    return field;
+  })());
+  // Closed Combobox is exactly the supplied TextInput: it does not draw a chevron.
+  const restTextField = (w, h, content, floating = false) => {
+    const node = box({ w, h });
+    const shape = roleShape('input', w, h);
+    paintShape(node, 'kit/select-bg', 'kit/select-border', shape.cuts, shape.radius);
+    const label = themedFont(T(content, num('font/size/md'), floating ? 'color/text-muted' : 'kit/select-fg'), 'body');
+    label.name = 'Field text';
+    const line = Math.round(num('font/size/md') * 1.45);
+    label.lineHeight = { unit: 'PIXELS', value: floating ? Math.round(num('font/size/md') * 1.4) : line };
+    node.appendChild(label); label.layoutPositioning = 'ABSOLUTE';
+    const inset = shape.cuts.some(x => x > 0) ? 0 : num('shape/border-width');
+    label.x = num('space/sm') + inset;
+    label.y = floating ? (h - line) / 2 + inset : (h - label.height) / 2;
+    return node;
+  };
+  put('Combobox', restTextField(200, ctrl, 'Typ'));
   // A design with thick outlines and no cut corners (Neo-Brutalism) draws the button as its outline variant.
   const outlined = num('shape/border-width') >= 2 && num('shape/chamfer') === 0;
   put('NumberStepper', outlined
     // Neo-Brutalism: two outlined buttons around a separate outlined field.
     ? box({ gap: 4 }, box({ w: ctrl, h: ctrl, main: 'CENTER', fill: 'color/surface', stroke: 'color/border', sw: num('shape/border-width'), round: true }, ico('minus', 18)), box({ w: 56, h: ctrl, main: 'CENTER', fill: 'color/background', stroke: 'color/border', sw: num('shape/border-width'), round: true }, T('3')), box({ w: ctrl, h: ctrl, main: 'CENTER', fill: 'color/surface', stroke: 'color/border', sw: num('shape/border-width'), round: true }, ico('plus', 18)))
     : box({ gap: 0, fill: 'color/surface', stroke: 'color/outline', round: true }, box({ w: ctrl, h: ctrl, main: 'CENTER' }, ico('minus', 18)), box({ w: 56, h: ctrl, main: 'CENTER' }, T('3')), box({ w: ctrl, h: ctrl, main: 'CENTER' }, ico('plus', 18))));
-  put('OtpInput', box({ gap: 8 }, ...[0, 1, 2, 3].map((i) => box({ w: 40, h: 48, main: 'CENTER', fill: 'color/surface', stroke: i === 2 ? 'color/primary' : 'color/outline', sw: i === 2 ? 2 : 1, round: true }, T(i < 2 ? String(i + 4) : '', 18)))));
+  // Enabled, unfocused OtpInput with a partial value. Focused ink is not exported.
+  put('OtpInput', box({ gap: num('space/sm') }, ...[0, 1, 2, 3].map((i) => {
+    const w = ctrl * 1.05, h = ctrl * 1.3;
+    const cell = box({ w, h, main: 'CENTER', gap: 0 });
+    cell.name = 'Cell';
+    if (i < 2) cell.appendChild(gpuiLine(themedFont(T(String(i + 4), num('font/size/xl'), 'color/text'), 'display')));
+    const shape = roleShape('input', w, h);
+    paintShape(cell, 'kit/select-bg', 'kit/select-border', shape.cuts, shape.radius);
+    return cell;
+  })));
   put('Rating', box({ gap: 4 }, ...[1, 1, 1, 0, 0].map((on) => ico('star', 24, on ? 'color/warning' : 'color/outline-variant'))));
-  put('SearchBar', box({ w: 280, h: ctrl, pad: [16, 0], fill: tonalLook ? 'color/surface-container-high' : 'color/background', stroke: tonalLook ? null : 'color/outline', sw: num('shape/border-width'), round: 999, cut: 'searchbar', gap: 8 }, ico('search', 18, 'color/text-muted'), T('Search', 14, 'color/text-muted')));
-  put('DateInput', field('dd / mm / yyyy', 180));
-  put('TimeInput', field('hh : mm', 120));
+  // SearchBar uses the flat shape, except the tonal default which is a borderless pill.
+  // Its placeholder ink is unexported and the search glyph is an icon approximation.
+  put('SearchBar', (() => {
+    const w = 280, node = box({ w, h: ctrl });
+    const shape = tonalLook ? { cuts: [0, 0, 0, 0], radius: ctrl / 2 } : flatShape(w, ctrl);
+    if (!tonalLook && !shape.cuts.some(x => x > 0)) shape.radius = num('shape/radius');
+    paintShape(node, tonalLook ? 'color/surface-container-high' : 'kit/select-bg', tonalLook ? null : 'kit/select-border', shape.cuts, shape.radius);
+    const inset = tonalLook || shape.cuts.some(x => x > 0) ? 0 : num('shape/border-width');
+    const icon = ico('search', num('font/size/md') * 1.1, 'color/text-muted'); icon.name = 'Search glyph';
+    node.appendChild(icon); icon.layoutPositioning = 'ABSOLUTE';
+    icon.x = num('space/md') + inset; icon.y = (ctrl - icon.height) / 2;
+    const label = gpuiLine(themedFont(T('Search', num('font/size/md'), 'color/text-muted'), 'body')); label.name = 'Search text';
+    node.appendChild(label); label.layoutPositioning = 'ABSOLUTE';
+    label.x = icon.x + icon.width + num('space/sm'); label.y = (ctrl - label.height) / 2;
+    return node;
+  })());
+  // Empty labelled picker TextInputs show the resting label rather than the placeholder.
+  // Their popup-scale width and floating-label height are source-derived.
+  put('DateInput', restTextField(ctrl * 5.5, num('look/floating-label') ? 56 : ctrl, 'Date', true));
+  put('TimeInput', restTextField(ctrl * 5.5, num('look/floating-label') ? 56 : ctrl, 'Time', true));
   put('TagField', box({ w: 260, pad: [8, 8], fill: 'color/surface', stroke: 'color/outline', round: true, gap: 6 }, ...['alpha', 'beta'].map((s) => box({ pad: [8, 2], fill: 'color/selection', stroke: 'color/primary', round: true, gap: 4 }, T(s, 12), ico('close', 14, 'color/text-muted'))), T('add…', 13, 'color/text-muted')));
   put('RangeSlider', (() => { const th = sz('slider-track'), kn = sz('slider-thumb'); const g = box({ w: 200, h: kn, gap: 0 }); g.layoutMode = 'NONE'; const t = bar(200, th, 'color/surface-container-highest'); const f = bar(100, th, 'color/primary'); g.appendChild(t); g.appendChild(f); f.x = 40; const a = dot(kn, 'color/primary'); const b = dot(kn, 'color/primary'); g.appendChild(a); g.appendChild(b); a.x = 40 - kn / 2; b.x = 140 - kn / 2; t.y = f.y = (kn - th) / 2; return g; })());
   put('FileDropZone', box({ dir: 'V', w: 280, h: 110, main: 'CENTER', fill: 'color/surface', stroke: 'color/outline-variant', round: true, gap: 6 }, ico('upload', 24, 'color/text-muted'), T('Drop files here', 14, 'color/text-muted')));
@@ -789,14 +1072,35 @@ function buildSystem(sys, label) {
   put('ColorPicker', box({ gap: 8 }, ...['primary', 'secondary', 'tertiary', 'info', 'success', 'warning', 'danger'].map((r, i) => dot(28, `color/${r}`, i === 0 ? 'color/text' : null))));
 
   // Actions
-  put('IconButton', outlined
-    ? box({ w: num('shape/control-height'), h: num('shape/control-height'), main: 'CENTER', fill: 'button/outline-idle-bg', stroke: 'button/outline-idle-border', sw: num('shape/border-width') }, ico('heart', 18))
-    : box({ w: sz('touch-target'), h: sz('touch-target'), main: 'CENTER', round: 999, stroke: 'color/outline' }, ico('heart', 18)));
-  // gpui: 56 px for the tonal look, else 1.2 control heights; the plus is 24 px (tonal) or 0.42 of the side.
-  const tonal = (() => { try { return !!num('look/tonal'); } catch (e) { return false; } })();
+  const tonal = !!num('look/tonal');
+  // Default idle Ghost IconButton uses the Button recipe unless the tonal hook overrides it.
+  // Material idle icon foreground is on-surface-variant; its transparent background is a placeholder.
+  const iconInk = tonal ? 'color/on-surface-variant' : 'button/ghost-idle-fg';
+  const iconButtonIcon = ico('heart', ctrl / 2, iconInk); iconButtonIcon.name = 'Icon';
+  const iconButton = box({ w: ctrl, h: ctrl, main: 'CENTER', gap: 0 }, iconButtonIcon);
+  const iconShape = roleShape('iconbutton', iconButton.width, iconButton.height);
+  paintShape(iconButton, 'button/ghost-idle-bg', 'button/ghost-idle-border', iconShape.cuts, iconShape.radius);
+  put('IconButton', iconButton);
+  // Default regular Fab: side 56 in tonal recipes, otherwise 1.2 control heights.
   const fabSide = tonal ? 56 : ctrl * 1.2;
-  put('Fab', box({ w: fabSide, h: fabSide, main: 'CENTER', fill: 'kit/fab-bg', stroke: outlined ? 'color/border' : null, sw: outlined ? num('shape/border-width') : undefined, round: true, cut: 'fab' }, ico('plus', tonal ? 24 : fabSide * 0.42, 'kit/fab-fg')));
-  put('ExtendedFab', box({ h: 56, pad: [20, 0], fill: 'color/primary-container', round: 16, gap: 8 }, ico('plus', 22, 'color/on-primary-container'), T('Create', 15, 'color/on-primary-container')));
+  const fabIconSize = tonal ? 24 : fabSide * 0.42;
+  const fab = (label) => {
+    const ink = label ? 'kit/fab-extended-fg' : 'kit/fab-fg';
+    const bg = label ? 'kit/fab-extended-bg' : 'kit/fab-bg';
+    const edge = label ? 'kit/fab-extended-border' : 'kit/fab-border';
+    const icon = ico('plus', fabIconSize, ink); icon.name = 'Icon';
+    const kids = label ? [icon, gpuiLine(upper(themedFont(T(label, num('font/size/md'), ink), 'body')))] : [icon];
+    const frame = box(label ? { h: fabSide, gap: num('space/sm'), main: 'CENTER' } : { w: fabSide, h: fabSide, gap: 0, main: 'CENTER' }, ...kids);
+    // Inferred: ordinary layout borders take space; chamfer outlines are painted over content.
+    const cut = ['tl', 'tr', 'br', 'bl'].some(q => String(num('shape/fab-corner-' + q)).startsWith('cut:'));
+    const inset = hasOutline(edge) && !cut ? num('shape/border-width') : 0;
+    if (label) { frame.paddingLeft = num('space/md') + inset; frame.paddingRight = num('space/lg') + inset; }
+    const shape = roleShape('fab', frame.width, frame.height);
+    paintShape(frame, bg, edge, shape.cuts, shape.radius);
+    return frame;
+  };
+  put('Fab', fab());
+  put('ExtendedFab', fab('Create'));
   put('SplitButton', box({ gap: 1 }, box({ h: ctrl, pad: [16, 0], fill: 'color/primary', round: 8 }, T('Save', 15, 'color/on-primary')), box({ h: ctrl, pad: [10, 0], fill: 'color/primary', round: 8 }, ico('chevron_down', 14, 'color/on-primary'))));
   const cutSeg = (() => { try { return !!num('look/cut-corners'); } catch (e) { return false; } })();
   // Cut shapes paint their border without taking layout space; ordinary GPUI borders do take it.
@@ -843,16 +1147,87 @@ function buildSystem(sys, label) {
     T(label, 14, i <= 1 ? 'color/text' : 'color/text-muted'),
     ...(i < 2 ? [bar(20, 2, i === 0 ? 'color/primary' : 'color/outline-variant')] : [])])));
   put('TreeView', box({ dir: 'V', align: 'MIN', gap: 2, w: 200 }, T('v src', 14), box({ pad: [16, 0] }, T('lib.rs', 14, 'color/text-muted')), box({ pad: [16, 0], fill: 'color/selection', round: 6 }, T('main.rs', 14)), T('> docs', 14)));
-  put('Menu', box({ dir: 'V', align: 'MIN', w: 200, pad: [0, 8], fill: 'color/surface-container', stroke: 'color/border', round: true, gap: 0 }, ...['Open', 'Save'].map((s, i) => box({ w: 200, h: 34, pad: [16, 0], fill: null }, T(s, 14)))));
+  // Menu::new default width and idle MenuItem geometry. MenuItem is data, so its standalone
+  // fixture below is the same row preview at a chosen width, not an independently rendered widget.
+  const menuHalf = num('space/xs') / 2;
+  const menuRowHeight = ctrl * (tonalLook ? 1.2 : 0.8);
+  const menuRow = (title, width, shortcut = null) => {
+    const slot = box({ w: (sz('icon-sm') + menuHalf) * 0.7, h: 1, gap: 0 });
+    slot.name = 'Check slot';
+    const label = upper(themedFont(T(title, tonalLook ? 14 : num('font/size/md')), 'body'));
+    if (tonalLook) label.lineHeight = { unit: 'PIXELS', value: 20 }; // M3 LabelLarge
+    else gpuiLine(label);
+    const row = box({ w: width, h: menuRowHeight, pad: [num('space/md'), menuHalf], gap: num('space/sm') }, slot, label);
+    label.layoutSizingHorizontal = 'FILL';
+    if (shortcut) row.appendChild(gpuiLine(themedFont(T(shortcut, num('font/size/sm'), 'color/text-muted'), 'body')));
+    return row;
+  };
+  put('Menu', (() => {
+    const width = 220, pad = num('space/xs') + 2;
+    const shape = roleShape('menu', width, 2 * pad + 2 * menuRowHeight + menuHalf);
+    const inset = hasOutline('kit/popup-border') && !shape.cuts.some(x => x > 0) ? num('shape/border-width') : 0;
+    const inner = width - 2 * (pad + inset);
+    const menu = box({ dir: 'V', align: 'MIN', w: width, pad: [pad + inset, pad + inset], gap: menuHalf },
+      menuRow('Open', inner), menuRow('Save', inner));
+    const actual = roleShape('menu', menu.width, menu.height);
+    paintShape(menu, 'kit/popup-bg', 'kit/popup-border', actual.cuts, actual.radius);
+    return menu;
+  })());
   put('DropdownMenu', box({ dir: 'V', align: 'MIN', gap: 4 }, box({ w: 140, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, main: 'SPACE_BETWEEN' }, T('Actions', 14), ch()), box({ dir: 'V', align: 'MIN', w: 180, pad: [0, 6], fill: 'color/surface-container', stroke: 'color/border', round: true, gap: 0 }, ...['Edit', 'Share'].map((s) => box({ w: 180, h: 36, pad: [12, 0] }, T(s, 14))))));
   put('Tabs', box({ gap: 0 }, ...['One', 'Two', 'Three'].map((s, i) => box({ dir: 'V', pad: [20, 12], gap: 8 }, T(s, 15, i === 0 ? 'color/primary' : 'color/text-muted'), bar(48, 3, i === 0 ? 'color/primary' : 'color/border')))));
   put('Accordion', box({ dir: 'V', align: 'MIN', w: 280, stroke: 'color/border', round: true, gap: 0 }, box({ w: 280, h: 44, pad: [16, 0], main: 'SPACE_BETWEEN' }, T('Section', 15), ch('^')), box({ w: 280, pad: [16, 8] }, T('Expanded content', 13, 'color/text-muted'))));
 
   // Data display and feedback
-  put('Tooltip / DodaiTooltip', box({ pad: [10, 6], fill: 'color/overlay', round: 6 }, T('Tooltip', 12)));
+  put('Tooltip / DodaiTooltip', (() => {
+    const cut = num('shape/chamfer') > 0 && String(num('shape/chamfered-corners')).includes('1');
+    const inset = !tonalLook && !cut ? num('shape/border-width') : 0;
+    const label = gpuiLine(themedFont(T('Tooltip', num('font/size/sm'), 'kit/tooltip-fg'), 'body'));
+    const tip = box({ pad: [num('space/sm') + inset, (tonalLook ? 0 : num('space/xs')) + inset], gap: 0 }, label);
+    if (tonalLook) tip.minHeight = sz('icon');
+    const shape = tonalLook ? roleShape('tooltip', tip.width, tip.height) : flatShape(tip.width, tip.height);
+    if (!tonalLook && !shape.cuts.some(x => x > 0)) shape.radius = num('shape/radius');
+    paintShape(tip, 'kit/tooltip-bg', tonalLook ? null : 'color/border-strong', shape.cuts, shape.radius);
+    return tip;
+  })());
   put('RichTooltip', box({ dir: 'V', align: 'MIN', pad: [14, 10], fill: 'color/overlay', round: 10, gap: 4 }, T('Title', 14), T('Supporting text for the control.', 12, 'color/text-muted'), T('Learn more', 12, 'color/link')));
   put('Popover', box({ dir: 'V', align: 'MIN', pad: [16, 12], fill: 'color/surface-container', stroke: 'color/border', round: true, gap: 4 }, T('Popover', 15), T('Anchored content', 13, 'color/text-muted')));
-  put('Toast', box({ pad: [num('space/md'), 0], h: ctrl, fill: 'color/surface-container-high', stroke: 'color/border-strong', round: true, gap: num('space/sm') }, ico('check', 18, 'color/success'), T('Saved', 14)));
+  // Toast::build: fixed control height, natural width, flat theme Shape and a success tone strip.
+  // Its rounded/square border consumes layout space; a chamfer is painted on a canvas instead.
+  put('Toast', (() => {
+    const h = num('shape/control-height');
+    const bits = String(num('shape/chamfered-corners'));
+    const chamfer = num('shape/chamfer');
+    const isCut = chamfer > 0 && bits.includes('1');
+    const inset = isCut ? 0 : num('shape/border-width');
+    const f = figma.createFrame();
+    f.fills = [];
+    f.layoutMode = 'HORIZONTAL';
+    f.resize(100, h);
+    f.layoutSizingHorizontal = 'HUG';
+    f.layoutSizingVertical = 'FIXED';
+    f.primaryAxisAlignItems = 'MIN';
+    f.counterAxisAlignItems = 'CENTER';
+    f.paddingLeft = num('space/md') + 4 + inset;
+    f.paddingRight = num('space/md') + inset;
+    f.itemSpacing = num('space/sm');
+    const icon = ico('check', sz('icon-sm'), 'color/success');
+    icon.name = 'Tone icon';
+    f.appendChild(icon);
+    const message = T('Saved', num('font/size/md'), 'color/text');
+    message.lineHeight = { unit: 'PERCENT', value: (1 + Math.sqrt(5)) * 50 };
+    f.appendChild(message);
+    const stripe = figma.createRectangle();
+    stripe.name = 'Tone bar';
+    stripe.resize(4, h - 2 * inset);
+    bindFill(stripe, 'color/success');
+    f.appendChild(stripe);
+    stripe.layoutPositioning = 'ABSOLUTE';
+    stripe.x = stripe.y = inset;
+    const cut = Math.min(chamfer, Math.min(f.width, h) / 3);
+    const cuts = [0, 1, 2, 3].map(i => bits[i] === '1' ? cut : 0);
+    paintShape(f, 'color/surface-raised', 'color/border-strong', cuts, num('shape/radius'));
+    return f;
+  })());
   // the banner's fill and text come from the design's own kit tokens
   put('Banner', box({ w: 360, h: 2 * (num('space/sm') + 2) + 19, pad: [num('space/md'), num('space/sm') + 2], fill: 'kit/alert-info-banner-bg', gap: num('space/md') },
     ico('info', 18, 'kit/alert-info-banner-fg'), T('Update available', 14, 'kit/alert-info-banner-fg')));
@@ -869,7 +1244,9 @@ function buildSystem(sys, label) {
   // so a comparison with one gpui Skeleton does not include unrelated blocks.
   put('Skeleton', box({ w: 200, h: 14, gap: 0, fill: 'color/surface-raised', round: 3.5, cut: 'button' }));
   put('Skeleton examples', box({ dir: 'V', align: 'MIN', gap: 8 }, bar(200, 14, 'color/surface-raised', 3.5), bar(140, 14, 'color/surface-raised', 3.5), bar(200, 64, 'color/surface-raised', 8)));
-  put('Divider', bar(200, sz('hairline'), 'color/border', 0));
+  // Divider uses gpui's literal HAIRLINE (1px), not the size/hairline token. Theme::divider
+  // is not exported: color/border is a documented placeholder even where the values coincide.
+  put('Divider', bar(200, 1, 'color/border', 0));
   // gpui uses the base shape (not a role shape), with rounded radius capped for a small control.
   const kbdHeight = sz('chip-height');
   const kbdRadius = Math.min(num('shape/radius'), (kbdHeight - 2) / 4);
@@ -881,7 +1258,21 @@ function buildSystem(sys, label) {
   const kbd = box({ h: kbdHeight, pad: [sz('chip-pad'), 0], fill: 'color/surface-raised', stroke: 'color/border-strong', sw: num('shape/border-width') }, themedFont(T('⌘ K', num('font/size/xs'), 'color/text-muted'), 'mono'));
   shapeFrame(kbd, null, 'color/surface-raised', 'color/border-strong', num('shape/border-width'), kbdCorners);
   put('Kbd', kbd);
-  put('List', box({ dir: 'V', align: 'MIN', w: 280, gap: 0 }, ...['One', 'Two'].map((s) => box({ w: 280, h: 56, pad: [16, 0], gap: 16, stroke: 'color/border' }, dot(32, 'color/primary-container'), box({ dir: 'V', align: 'MIN', gap: 0 }, T(s, 15), T('Supporting text', 12, 'color/text-muted'))))));
+  // The row height hook and selected marker/outline are not exported. The 56px row height
+  // remains schematic; known flat shape, horizontal spacing and row paints follow gpui.
+  const listRow = (title, selected) => {
+    const w = 280, h = 56, state = selected ? 'on' : 'off';
+    const row = box({ w, h, pad: [num('space/md'), num('space/xs') / 2], gap: num('space/sm') });
+    const chamfer = num('shape/chamfer'), bits = String(num('shape/chamfered-corners'));
+    const cuts = [0, 1, 2, 3].map(i => bits[i] === '1' ? Math.min(chamfer, Math.min(w, h) / 3) : 0);
+    paintShape(row, `kit/row-${state}-bg`, null, cuts, Math.min(num('shape/radius'), h / 2));
+    const label = upper(themedFont(T(title, tonalLook ? 16 : num('font/size/md'), `kit/row-${state}-fg`), 'body'));
+    if (tonalLook) label.lineHeight = { unit: 'PIXELS', value: 24 }; // M3 BodyLarge
+    else gpuiLine(label);
+    row.appendChild(label);
+    return row;
+  };
+  put('List', box({ dir: 'V', align: 'MIN', w: 280, gap: num('space/xs') / 2 }, listRow('One', true), listRow('Two', false)));
   put('Table', box({ dir: 'V', align: 'MIN', w: 320, stroke: 'color/border', round: true, gap: 0 }, box({ w: 320, h: 36, pad: [12, 0], fill: 'color/surface-container', main: 'SPACE_BETWEEN' }, T('Name', 12, 'color/text-muted'), T('Qty', 12, 'color/text-muted')), ...['Alpha|3', 'Beta|9'].map((r) => { const [a, b] = r.split('|'); return box({ w: 320, h: 40, pad: [12, 0], main: 'SPACE_BETWEEN' }, T(a, 14), T(b, 14)); })));
   put('Timeline', box({ dir: 'V', align: 'MIN', gap: 0 }, ...['Created', 'Shipped', 'Delivered'].map((s, i) => box({ gap: 12, align: 'MIN' }, box({ dir: 'V', gap: 0, align: 'CENTER' }, dot(12, i < 2 ? 'color/primary' : 'color/outline'), ...(i < 2 ? [bar(2, 24, 'color/outline-variant', 0)] : [])), T(s, 14, i < 2 ? 'color/text' : 'color/text-muted')))));
   put('Clock', (() => { const g = box({ w: 96, h: 96 }); g.layoutMode = 'NONE'; const f = dot(96, 'color/surface'); bindStroke(f, 'color/outline'); g.appendChild(f); const h1 = bar(3, 28, 'color/text', 2); const h2 = bar(2, 38, 'color/primary', 1); g.appendChild(h1); g.appendChild(h2); h1.x = 47; h1.y = 20; h2.x = 47; h2.y = 10; return g; })());
@@ -909,7 +1300,19 @@ function buildSystem(sys, label) {
   put('ContextMenu', box({ dir: 'V', align: 'MIN', w: 180, pad: [0, 6], fill: 'color/surface-container-high', stroke: 'color/border', round: true, gap: 0 }, ...['Open', 'Rename', 'Delete'].map((s, i) => box({ w: 180, h: 36, pad: [12, 0], fill: i === 1 ? 'color/selection' : null }, T(s, 14, i === 2 ? 'color/danger' : 'color/text')))));
   put('HoverCard', box({ gap: 12, pad: [16, 14], fill: 'color/surface-container-high', stroke: 'color/border', round: true }, dot(40, 'color/primary-container'), box({ dir: 'V', align: 'MIN', gap: 2 }, T('@dodai', 15), T('Design system · 4 designs', 12, 'color/text-muted'))));
   put('FullScreenDialog', box({ dir: 'V', align: 'MIN', w: 260, h: 180, fill: 'color/surface', stroke: 'color/border-strong', round: true, gap: 0 }, box({ w: 260, h: 52, pad: [16, 0], main: 'SPACE_BETWEEN' }, ico('close', 16), T('Save', 14, 'color/primary')), box({ pad: [16, 8] }, T('Full-screen content', 14, 'color/text-muted'))));
-  put('ModalDrawer', box({ dir: 'V', align: 'MIN', w: 240, h: 200, pad: [16, 16], fill: 'color/surface-container-low', stroke: 'color/border', round: true, gap: 8 }, T('Drawer', 18), ...['Inbox', 'Starred', 'Sent'].map((s) => box({ w: 208, h: 40, pad: [12, 0] }, T(s, 14, 'color/text-muted')))));
+  // The panel is an example viewport (240×200), not a fixed gpui drawer width. The embedded
+  // NavigationDrawer has exported geometry; row ink/selection and the scrim are not exported.
+  put('ModalDrawer', (() => {
+    const w = Math.min(240, num('nav/drawer-max-width')), h = 200, pad = num('nav/container-padding');
+    const panel = box({ dir: 'V', align: 'MIN', w, h, pad: [pad, pad], gap: num('nav/item-gap'), fill: tonalLook ? 'color/surface-container-low' : 'color/surface' },
+      ...['Inbox', 'Starred', 'Sent'].map(s => box({ w: w - 2 * pad, h: num('nav/item-height'), pad: [num('nav/item-padding'), 0], gap: num('nav/item-content-gap') }, T(s, num('font/size/md'), 'color/text-muted'))));
+    if (tonalLook) {
+      const radius = roleShape('sidesheet', w, h).radius;
+      panel.topRightRadius = panel.bottomRightRadius = radius;
+      panel.topLeftRadius = panel.bottomLeftRadius = 0;
+    }
+    return panel;
+  })());
   put('ResponsiveShell', box({ gap: 0, stroke: 'color/border', round: true }, box({ dir: 'V', w: 64, h: 180, pad: [8, 16], gap: 16, fill: 'color/surface-container' }, ...[0, 1, 2].map((i) => bar(32, 8, i === 0 ? 'color/primary' : 'color/outline-variant'))), box({ dir: 'V', align: 'MIN', w: 240, h: 180, pad: [16, 12], gap: 8 }, bar(120, 14, 'color/surface-container-highest', 4), bar(200, 60, 'color/surface-container', 8), bar(200, 40, 'color/surface-container', 8))));
   put('SearchView', box({ dir: 'V', align: 'MIN', w: 320, fill: 'color/surface-container-high', round: 24, gap: 0 }, box({ w: 320, h: 52, pad: [16, 0], gap: 12 }, ico('search', 18, 'color/text-muted'), T('Search', 15, 'color/text-muted')), ...['Recent one', 'Recent two'].map((s) => box({ w: 320, h: 44, pad: [20, 0], gap: 12 }, ico('history', 16, 'color/text-muted'), T(s, 14)))));
   put('SelectOption', box({ dir: 'V', align: 'MIN', w: 200, pad: [0, 6], fill: 'color/surface-container', stroke: 'color/border', round: true }, ...['Alpha', 'Beta', 'Gamma'].map((s, i) => box({ w: 200, h: 36, pad: [12, 0], main: 'SPACE_BETWEEN', fill: i === 1 ? 'color/selection' : null }, T(s, 14), ...(i === 1 ? [ico('check', 15, 'color/primary')] : [])))));
@@ -942,7 +1345,7 @@ function buildSystem(sys, label) {
   put('Icon', box({ gap: 12 }, ico('heart', 26), ico('star', 26, 'color/warning'), ico('check', 26, 'color/success')));
   put('TreeItem / TreeRow', box({ dir: 'V', align: 'MIN', gap: 0, w: 220 }, box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_down', 14, 'color/text-muted'), T('Folder', 14)), box({ w: 220, h: 32, pad: [28, 0], fill: 'color/selection', round: 6 }, T('file.txt', 14))));
   put('NavigationItem', box({ w: 200, h: 48, pad: [16, 0], gap: 12, fill: 'color/secondary-container', round: 999 }, ico('home', 16, 'color/on-secondary-container'), T('Home', 14, 'color/on-secondary-container')));
-  put('MenuItem', box({ w: 200, h: 40, pad: [16, 0], main: 'SPACE_BETWEEN', fill: 'color/selection' }, T('Copy', 14), T('⌘ C', 12, 'color/text-muted')));
+  put('MenuItem', menuRow('Copy', 200, '⌘ C'));
   put('TimelineEvent', box({ gap: 12, align: 'MIN' }, dot(12, 'color/primary'), box({ dir: 'V', align: 'MIN', gap: 0 }, T('Shipped', 14), T('2 days ago', 12, 'color/text-muted'))));
   put('SelectionMarker', box({ gap: 8 }, box({ w: 22, h: 22, main: 'CENTER', fill: 'color/primary', round: 4 }, ico('check', 16, 'color/on-primary')), box({ w: 22, h: 22, stroke: 'color/outline', round: 4 })));
   put('Pagination (compact)', box({ gap: 12 }, ico('chevron_left', 18), T('3 / 12', 14), ico('chevron_right', 18)));
@@ -1001,11 +1404,12 @@ function buildSystem(sys, label) {
   put('DialogCard', box({ dir: 'V', align: 'MIN', w: 300, pad: [20, 16], gap: 12, fill: 'color/surface-container-high', stroke: 'color/border-strong', round: true }, T('Dialog title', 18), T('Message body that explains the choice.', 14, 'color/text-muted'), box({ gap: 16, main: 'MAX', w: 260 }, T('Cancel', 14, 'color/text-muted'), T('OK', 14, 'color/primary'))));
   put('FabMenu', box({ dir: 'V', align: 'MAX', gap: 8 }, ...['Photo', 'File'].map((s) => box({ h: 36, pad: [14, 0], fill: 'color/secondary-container', round: 999, gap: 8 }, T(s, 13, 'color/on-secondary-container'))), box({ w: 56, h: 56, main: 'CENTER', fill: 'color/primary-container', round: 16 }, ico('close', 24, 'color/on-primary-container'))));
   put('InputBox', box({ w: 260, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, gap: 8 }, T('$', 14, 'color/text-muted'), T('120.00', 14), bar(8, 1, 'color/surface', 0), T('USD', 12, 'color/text-muted')));
-  put('ListItem', box({ w: 280, h: 56, pad: [16, 0], gap: 16, fill: 'color/list-selected', round: 8 }, ico('folder', 22, 'color/primary'), box({ dir: 'V', align: 'MIN', gap: 0 }, T('Selected row', 15), T('Supporting text', 12, 'color/text-muted'))));
+  put('ListItem', listRow('Selected row', true));
   put('ProgressBar', progressTrack(220, 140));
   put('Tag', box({ gap: 8 }, ...[['info', 'Info'], ['success', 'Done'], ['warning', 'Wait'], ['danger', 'Error']].map(([r, s]) => {
     const tag = box({ pad: [num('space/sm'), num('space/xs') / 2], fill: `color/${r}` }, gpuiLine(upper(themedFont(T(s, num('font/size/xs'), `color/on-${r}-solid`), 'body'))));
-    shapeFrame(tag, 'tag', `color/${r}`, null, num('shape/border-width'));
+    const shape = roleShape('tag', tag.width, tag.height);
+    paintShape(tag, `color/${r}`, null, shape.cuts, shape.radius);
     return tag;
   })));
   put('TreeNavigation', box({ dir: 'V', align: 'MIN', gap: 0, w: 220 }, box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_down', 14, 'color/text-muted'), T('Designs', 14)), box({ w: 220, h: 32, pad: [28, 0], gap: 6, fill: 'color/selection', round: 6 }, T('Dodai', 14, 'color/primary')), box({ w: 220, h: 32, pad: [28, 0], gap: 6 }, T('Material', 14)), box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_right', 14, 'color/text-muted'), T('Settings', 14))));

@@ -85,6 +85,13 @@ locally or cached. It covers only the named fixtures, not the rest of the design
   with the exported default-theme token files, using the same OpenPencil CLI as `build`. It detects
   missing, extra and duplicate names, but does not check values, types, modes or bindings. It cannot
   detect a core token omitted from the export.
+- **Component geometry/bindings** are checked per component by `scripts/design/check-*.js` (run by
+  `design.nu build`, mutation-tested in `scripts/tests/test_design_verify.nu`). Aligned so far (source-derived,
+  never visually measured): Badge, Alert, Chip, Avatar, Switch, Checkbox, Slider, Radio, Progress, Input,
+  Select (closed trigger), Tab (partial), Card, Snackbar, Toast, Dialog, Menu/Tooltip, Button, Tag, List,
+  Divider, ModalDrawer, Fab/ExtendedFab/Ghost IconButton, Combobox, OTP, SearchBar, Date/Time inputs.
+  Still schematic: SelectOption, NumberStepper, TagField, SplitButton, FabMenu and every other `put(...)`
+  row in `build.js` (navigation, bars, data, pickers, effects). Tokens are complete; components are not.
 - **Components**: add the gpui widget first, then its recipe to `scripts/design/build.js` (read
   variables only, never literal values). Toolkit coverage shows in `docs/PARITY.md` and the spec.
 - **New design system or token group**: add it to the `groups` list in `scripts/design.nu` and to
@@ -179,3 +186,299 @@ Avatar limits: the 0.2 tile alpha and the 0.38 initials ratio are literals from 
 `Avatar` are not drawn (the fixture is the default). The scanline texture gpui draws over a filled tile when
 `effects.scanlines` is on is not drawn. `kit/avatar-*` (`Kit::Avatar`: the series colour solid with its on-colour ink)
 is another recipe, used by the other toolkits, and is not gpui's Avatar: the fixture does not use it.
+Card (Feedback page): `check-card.js` checks Elevated, Filled and Outlined, without accent or corner
+customisation. `Card::build` uses the flat `t.shape` directly (its radius, square, or chamfer; **not**
+`round_shape`'s pill and not the role table), `space/lg` padding, `space/sm` gap and no fixed height.
+The 160 px width is a fixture choice; height hugs the headline and supporting text. Headline and supporting
+sizes are `font/size/lg` and `font/size/sm` with gpui's default phi line height; the headline follows
+`font/label-case` and the supporting text binds `color/text-muted`. Background and outline bind to
+`kit/card-<variant>-{bg,border}` (`Theme::card` via `Kit::Card`); an outline is drawn inside at
+`shape/border-width` if any mode has one. The kit's exported padding is `space/md`, but gpui Card uses
+`space/lg`; this fixture follows gpui. The headline colour is a `color/text` placeholder: gpui uses
+`panel(false).title`, whose hook is not exported and differs for Cyberpunk. `kit/card-*-fg` is not a
+substitute for that headline colour. The base bindings do not model surface glass opacity, frost, wash,
+scanlines, glow, hard shadow or soft elevation (`card_style` and `with_surface`); cards can therefore look
+substantially different, including when elevated. Content wrapping, layout-border effects on child bounds,
+font family and metrics are unverified (Feedback text uses Inter). Geometry is source-derived, not
+visually measured. Numeric checks use the default mode; Neo-Brutalism paper modes change `shape/radius`
+to zero, but the fixture keeps its default-mode radius. Exported paint bindings resolve per mode.
+
+Input (Controls page): `check-input.js` checks an unlabelled single-line `TextInput`, empty/unfocused and
+filled/focused examples. The field uses `shape/control-height`, `shape/input-corner-*` in every design, and
+`shape/border-width` in both states. gpui `role_shape` collapses round corners to their maximum (including
+Material's square bottom corners) and `shaped` clamps cut corners. Width 200 px is a fixture choice, not a
+component default. Text uses `font/size/md` and `round(size × 1.45)` line height, with `space/sm` horizontal
+padding; inferred text positioning adds a layout-border width for rounded/square fields but not the canvas-painted
+chamfer. `kit/select-bg`, `kit/select-border` and `kit/select-fg` are the exported `Theme::input(false)`
+background, border and text (via `Kit::Select`): the fixture binds the background in both states, rest border,
+and entered text. The focused border and placeholder ink are not exported; existing primary/text-muted placeholders
+are retained and not checked for accuracy. Material's filled variant requires a label and `.filled(true)`; this
+fixture has neither, so the tonal field is also outlined, not a 56 px filled field. Floating labels, disabled,
+multiline, caret, selection, focus glow and surface/scanline effects are not drawn. The Controls-page text uses
+Inter, not gpui's body family; opt-in font loading currently applies only to selected Components-page examples.
+Geometry and flex centring are source-derived, not measured;
+visual parity and font metrics are unverified. Geometry checks read default mode; Neo-Brutalism paper modes
+change the Input role corners and do not change the baked shape.
+
+Lists and related fixtures (Components page): `check-lists.js` checks the four **solid** `Tag` examples'
+role shapes, paint, spacing and text. gpui clamps cut corners at one third of the smaller dimension;
+Tag height hugs content, with `space/sm` horizontal and `space/xs / 2` vertical padding. The separate
+`check-text-tag.js` also checks the typography and colours. The default outlined Tag and surface effects
+are not drawn. `Divider` uses gpui's literal 1 px `HAIRLINE`; the 200 px width is an example and its
+`color/border` is a placeholder for unexported `Theme::divider`. For the exported modes of these five
+systems its value equals the relevant divider hook, but that is not an exported identity contract.
+
+`List` and `ListItem` show label-only selected and unselected schematic rows, with `space/md` horizontal
+padding, `space/xs / 2` vertical padding and list gap, `space/sm` row gap, flat shape, label typography,
+and `kit/row-{on,off}-{bg,fg}` (`Theme::list_item`). The 280 × 56 rows are examples, not checked as gpui
+row heights: `list_lines_height` is an unexported hook and may change with content. Selected marker and
+outline hooks, elevation, interactions and wrapped text are omitted. `ModalDrawer` illustrates a 240 × 200
+viewport, not gpui's default width: gpui fills the parent up to `nav/drawer-max-width` and full height.
+Panel fill and end-corner geometry, plus navigation row height, padding and gap use exports. Navigation
+row text/paint, selection, container surface override, scrim, surface effects, clipping and interactions are
+schematic or omitted because their complete recipes are not exported. All positions are source-inferred,
+not measured; font metrics and visual parity are unverified. Geometry checks read default-mode tokens;
+Neo-Brutalism paper modes can change shapes after the fixture has baked them. Colour bindings resolve per mode.
+
+Field-family fixtures (Components page): `check-fields.js` checks the closed `Combobox` with an entered
+value, the unfocused partial four-cell `OtpInput`, empty unfocused `DateInput` and `TimeInput`, and the
+idle placeholder `SearchBar`. The closed Combobox is its supplied `TextInput`, not a Select and has no
+chevron. OTP uses the Input role, 1.05 × control-height cell width, 1.3 × height, `space/sm` gaps,
+`font/size/xl` and exported rest input paints. Date and Time use a labelled TextInput at 5.5 × control
+height width; at rest it displays the label, not the format placeholder, and its height is 56 when
+`look/floating-label` is enabled. Resting label line height is rounded to whole pixels for the fixture
+(the source uses 1.4 × font size). Search uses the flat shape and rest input paints, or a borderless tonal
+pill on `color/surface-container-high`; its glyph size and gap follow the source, but a square icon substitutes
+for gpui's text glyph, so the label's horizontal position is approximate. Input placeholder ink, including
+the picker labels and SearchBar ink, is unexported:
+`color/text-muted` is a placeholder, not a checked colour. Widths 200 and 280 are examples, not gpui
+constraints. Text centring and layout-border offsets are inferred from source, not measured in a gpui
+render. Text metrics, wrapping, entered picker values, errors, focus, hover, disabled states, popup rows,
+masking, effects and interactions are not checked. `NumberStepper` and `TagField` remain schematic and
+unchecked; the stepper panel border and tonal icon-button recipe are unexported. Default-mode geometry is
+baked; Neo-Brutalism paper-mode shapes may differ. No visual parity is claimed.
+
+Select (Components page): `check-select.js` checks an unselected, closed, enabled trigger. It uses
+`shape/input-corner-*`, `shape/control-height`, `shape/border-width`, `space/sm`, `font/size/md`
+with gpui's default phi line height and a `size/icon-sm` chevron. Background and border bind to
+`kit/select-bg` and `kit/select-border` (`Theme::input(false)`); placeholder and closed icon use
+`color/text-disabled` and `color/text-muted` respectively. The 200 px width is an example, not a gpui
+default: gpui uses `w_full`, `min_h` and a flexible, clipped label. Child offsets and centring are
+inferred from source, including the layout border on rounded/square shapes but not on canvas-painted
+chamfers; they have not been measured in a gpui render. Text metrics, clipping for long labels, fonts,
+effects, selected, focused, hovered, disabled and open states are not verified. The separate
+`SelectOption` fixture remains schematic and unchecked: it is not the popup built by `Select`, whose
+row height comes from an unexported `menu_row_height` hook and differs between designs. Numeric checks
+use default modes; Neo-Brutalism paper modes change Input role corners but the shape remains baked from
+the default. Bound colours resolve per mode.
+
+Radio (Controls page): `check-radio.js` checks at-rest off and on Standard states. The non-tonal ring is
+`size/selection-box` with a `shape/border-width` outline and a centred dot of `round(0.4 × side)`;
+both use gpui `round_shape` (pill/circle, square or chamfer). Tonal Standard has a 20 px ring centred
+in a 40 px target, 2 px outline, and a 10 px centred dot. Material Standard uses a transparent
+`on-surface` track, an `on-surface-variant` off ring or `primary` on ring, and a `primary` dot, bound
+to the exported colour roles. Other designs override `Theme::toggle` without exporting its paints, so
+the fixture retains its prior colour placeholders and their accuracy is not checked. These dimensions
+and inferred flex centring are source-derived, not measured against a render; visual parity is unverified.
+Motion, hover, focus, disabled and non-default variants are not represented; gpui glow and scanline effects
+are not drawn. Geometry assumes default shape tuning and reads default-mode tokens: Neo-Brutalism paper modes
+change radius and the baked shape does not follow them.
+
+Checkbox (Controls page): `check-checkbox.js` checks the Standard, at-rest unchecked, checked and indeterminate
+fixtures against gpui `choice.rs`. Non-tonal designs use a `size/selection-box` square, with `scaled_shape` radius
+capped at one quarter of the side (or the flat chamfer cut), and a `shape/border-width` outline. Tonal Standard
+uses an 18 px role-shaped box centred in a 40 px target; its unchecked outline is 2 px and selected box has no
+outline. The check or mixed-state minus is centred in a square of 0.72 × box size (0.78 × for tonal). Material
+Standard uses exported primary/on-primary and on-surface-variant roles; its unchecked fill is transparent.
+Other designs' `Theme::toggle` paint is not exported: existing palette-role placeholders are retained, not checked
+for visual parity. Non-default Checkbox variants, motion, hover, focus and disabled are not represented in this Controls
+fixture. Geometry is source-derived and structurally checked, not measured against a render; font/icon rasterization and centring have not
+been visually verified. Geometry uses the default mode: Neo-Brutalism paper modes have a different flat radius, so the
+baked non-tonal shape does not follow that mode switch.
+
+Switch (Controls page): `check-switch.js` checks the at-rest off and on states against gpui's `Toggle` (`controls/choice.rs`).
+Tonal designs (`look/tonal`, Material) take the M3 switch: the track is `switch-track-w` × `switch-track-h` with a 2 px
+`OUTLINE` (a literal) drawn inside, and the thumb is `switch-handle-off|on` at `(h − d)/2` from either end, compensated
+for the outline. The other designs take the non-M3 switch, after `if t.look().tonal`: the track is `selection-box + 2`
+tall and 1.9 times that wide, outlined in `shape/border-width` (`toggle_style` is `from_tokens`, not `OUTLINE`); the thumb
+is `round(h × 0.64)` wide, inset `(h − thumb)/2 − 1` from its start, or `w − thumb − inset − 1` from its end, and `inset`
+from the top. Both branches shape the track and the thumb with the flat rule (a pill, square on Swiss, a cut corner on
+Cyberpunk); the thumb has no outline. The thumb offset depends on how gpui paints the track's outline. A Rounded or
+Square track puts its outline in the layout border (`shaped_base` sets `border_widths`), so an absolute thumb sits one
+border width further in, which is why the M3 branch subtracts `OUTLINE`. A Chamfered track (Cyberpunk) paints its
+outline over its content (`paint_polygon_over`) with no layout border, so its thumb is not offset. Measured: a 2x gpui
+render of the Cyberpunk switch gives a track of 42 × 22, a 14 px thumb 3 px below the top edge, and an on-thumb start at
+24.0 px, matching the fixture (3, and 23.8 px from the start). Not measured: the Rounded and Square offset (Dodai,
+Neobrutalism, Swiss) is inferred from `shaped_base` and the M3 compensation, with no render of those designs yet. Limits: the track and thumb colours come from `Theme::toggle`, which the designs override and no export
+carries, so the fixture keeps its own roles (`color/primary`, `color/surface-container-highest`, `color/outline`,
+`color/on-primary`) and they can differ from gpui; the non-tonal glow on the on track (Cyberpunk) is not drawn, since
+no glow token is exported; hover, focus and disabled are drawn on the Components page and are not checked here; the
+pill-or-square choice reads the default mode (see Mode limits).
+
+Slider (Controls page): `check-slider.js` checks two horizontal, enabled example values, 25% and 68.75%;
+`State=off/on` are fixture names, not control states. gpui `Slider::build` uses a 4px track and 20px
+thumb in tonal designs, otherwise a 6px track and `size/slider-thumb` (not `size/slider-track`); the
+base is thumb height + 4px. `bar` uses `kit/progress-{track,fill,border}` (`Theme::progress(None)`),
+the theme border width, and `look/progress-segments` for 3px separators. Track, fill and thumb use
+`round_shape` of the flat shape; the rail positions the thumb at `(width - thumb) * fraction`, y=2.
+The 160px width is the fixture example, not gpui's full-width default. No slider pixels were measured:
+the fill width and separator positions use nominal outer-track fractions; gpui's layout border may affect
+its child bounds, so compare a render before claiming pixel parity. The non-tonal thumb fill and outline
+come from `Theme::toggle(true, Idle)`, which is not exported: the existing primary placeholder has no
+outline and is not checked as gpui paint parity. Tonal thumb lift, glow, scanlines, motion, and other
+variants, disabled, hover, keyboard and drag are not represented. Shape decisions read default-mode
+values; Neo-Brutalism paper modes change radius to zero and do not follow the baked default geometry.
+
+Progress (Controls page): `check-progress.js` checks two default horizontal, no-tone example values,
+50/160 and 120/160; `State=off/on` are names rather than interaction states. 160px is the fixture width;
+gpui fills the parent width. The non-tonal `bar` uses `size/bar-thickness`, flat `round_shape` for
+both track and fill, `shape/border-width`, and `kit/progress-{track,fill,border}` (`Theme::progress(None)`).
+It overlays 3px track-coloured separators at `look/progress-segments` divisions. The fill is a
+separate shape, not clipped to the track shape. The tonal default is instead `m3_bar`: separate 4px
+rounded fill and track, a 4px gap and a 4px stop dot in fill ink, with no border or segments. These
+4px values are gpui M3 constants, not the general `size/bar-thickness` token. Bindings are checked by
+identity across modes; numeric geometry reads default mode. No Progress pixels were measured:
+non-tonal fill and separator positions use nominal outer-track fractions, but a gpui layout border
+may change child bounds. Glow, scanlines, animation/grow, alternate tones, wavy, styled, thick and
+other variants are not represented. Shape choice is baked from default-mode values, so Neo-Brutalism
+paper modes with zero radius are not represented by the baked geometry.
+
+Tab (Controls page): `check-tab.js` checks label-only primary, at-rest off/on examples, with a
+fixture width of 120px. gpui `Tabs::tab` uses a minimum height of `shape/control-height`, or six
+pixels less when `look/segmented-tabs` is true, and `space/md` horizontal padding. The fixture
+uses a fixed height because this one label fits; gpui grows for larger content. Non-tonal label
+size is `font/size/md` and `font/label-case` controls uppercasing. The tonal Material TitleSmall
+label uses 14px type on a 20px line, from the M3 type style; weight 500 and its font family are not
+represented by default Inter. Material's inactive label binds `color/on-surface-variant`; the
+selected Material example has a full-width primary-coloured indicator with top corners rounded,
+`max(3, shape/border-width)` high, as the default sliding `SelectionMarker` draws. Label-only
+tabs do not center text horizontally in gpui. The colours and presence of selected backgrounds,
+outlines and indicators are chosen by `Theme::tab`, which is not exported. For non-tonal examples
+these selected shapes and the segmented outer capsule are omitted rather than guessed. Label paints
+are placeholders except the Material inactive label. In particular, Material's selected ink is
+`legible(primary)` and falls back to text in four light pastel modes, so the primary binding does
+not match those modes. Full Tab visual alignment requires an exported tab-state contract. The
+checker verifies bound-variable identities, while dimensions and case read the default mode. No
+Tab render was measured; text metrics, border effects, motion, focus, hover, disabled, scrolling,
+icons, vertical position and secondary tabs are not checked.
+
+Toast (Components page): `check-toast.js` checks the single success message. `Toast::build` uses
+`shape/control-height`, content-sized width, `space/md + 4px` left padding, `space/md` right
+padding, `space/sm` gap and `font/size/md` text. It draws a 4px absolute tone bar and a
+`size/icon-sm` check glyph. The 4px values are gpui literals. The shape is flat `shaped(&t.shape)`,
+not a role shape or pill. Its fill, border, message and success tone bind directly to
+`color/surface-raised`, `color/border-strong`, `color/text`, and `color/success` respectively.
+Rounded and square shapes include the layout border inset; chamfer outlines are canvas-painted.
+The tone bar position and layout-border inset are inferred from gpui layout, not measured against
+a render. The frame uses MIN alignment at content width, avoiding OpenPencil dropping a HUG row
+gap with SPACE_BETWEEN. Icon and body font rendering, text metrics and wrapping are unverified;
+Inter replaces gpui's body font by default. Floating-surface frost and opacity, textures, glow,
+shadows, animation, other tones and corner overrides are not drawn or checked. Bindings are
+identity-checked across modes; numeric geometry is checked in the default mode. Neo-Brutalism
+paper modes have different flat radii, but geometry is baked from the default mode.
+
+Snackbar (Feedback page): `check-snackbar.js` checks the single message-and-action example. gpui
+`Snackbar::build` is content-sized (no 320 × 48 default): it uses the Snackbar role shape, a horizontal
+row with `space/lg` side padding and gap, `space/sm` vertical padding, body `font/size/md`, default
+line height and an action with `space/sm` horizontal padding. `Kit::Snackbar` exports the same
+`Theme::snackbar` background, foreground and border, so these are bound; its exported padding is a
+different recipe (`space/md` horizontally) and is not used by gpui. The action ink is returned
+separately by `Theme::snackbar` and is not exported; the existing primary placeholder is not checked.
+A gpui subtlety: the Snackbar border inherits the idle Secondary button style's stroke *width*, which
+is zero when that button had no border even if the Snackbar supplies one. Thus Cyberpunk's Snackbar
+outline has zero width. The fixture derives this from the exported Secondary and Snackbar border
+alpha; an export cannot distinguish a missing colour from an explicit fully transparent colour, but
+inspection of all five design hooks and token modes confirms this interpretation for the current designs.
+For rounded/square outlines the layout-border inset is included in padding; chamfers are canvas-painted.
+OpenPencil discards the gap when a HUG row uses `SPACE_BETWEEN`, so the fixture uses `MIN` alignment to
+retain the gpui gap at this content-sized width; extra parent-allocated space is not represented.
+The resulting position and dimensions are inferred from gpui layout, not measured against a render.
+Text uses Inter rather than gpui's body font; wrapping, text metrics, actions without handlers, no-action
+state, own-surface overrides, glow, hard shadow, soft elevation, frost, scanlines and appear motion are
+not checked or drawn. Bindings are identity-checked across modes; numeric shape/spacing checks use default
+mode. Neo-Brutalism paper modes change the Snackbar role corners, so the baked default shape does not follow
+those modes. No visual parity is claimed.
+
+Dialog (Feedback page): `check-dialog.js` checks a standalone, no-icon `DialogCard::new` example.
+gpui defaults to a fixed 420 px width (not the separately exported showcase `size/dialog-width`),
+content height, `space/lg` padding, `space/md` vertical gap, `space/sm` body and action gaps,
+right-aligned actions, and the Dialog role shape. The title honours `font/label-case` and `color/text`;
+the body uses `color/text-muted`, or `color/on-surface-variant` for tonal designs. Material applies
+HeadlineSmall (24/32 px) and BodyMedium (14/20 px) from its type-style hook, which is not exported;
+these source literals are used for the current tonal design. Non-tonal title and body use the exported
+`font/size/lg` and `font/size/md`. Action children here are **schematic text**, not gpui Buttons;
+only their placement and gap are checked. The exact action size, ink, and button treatments are not.
+
+`Theme::dialog` fill/border and `Theme::scrim` are not exported and differ among designs; the existing
+surface/strong-border paints are placeholders, not checked as gpui paints, and no scrim is drawn. Their
+real layout-border width can affect content position and height for rounded/square shapes; the fixture
+uses nominal padding and does not check this inset. Role corners, padding and font sizes are read in the
+default mode: Neo-Brutalism paper modes change its role corners. The available text colour bindings are
+identity-checked across modes. Inter replaces gpui's fonts; wrapping, text metrics and weight are unverified.
+Icon headers, absent/custom actions and body children, overrides, modal interaction, scrim, glow, shadows,
+elevation, frost, scanlines and motion are not modelled. Geometry and action alignment are source-derived,
+not measured from a render; no visual parity is claimed.
+
+Menu and plain Tooltip (Components page): `check-menu.js` checks an idle `Menu::new` with two rows,
+a standalone `MenuItem` row preview with a shortcut, and `DodaiTooltip::view`. `MenuItem` itself is data,
+not a standalone gpui renderer; the 200 px preview width is a fixture choice. `Menu::build` defaults to
+220 px width, `space/xs + 2` padding and `space/xs / 2` row gap. Its idle rows use `space/md` horizontal
+padding, `space/xs / 2` vertical padding, `space/sm` content gap, a blank check slot of
+`(size/icon-sm + space/xs / 2) × 0.7`, and a minimum height of `control-height × 0.8` (Material override
+`× 1.2`). These example rows are fixed at that minimum; longer labels or taller fonts can grow gpui rows.
+Menu uses the Menu role shape and `kit/popup-{bg,border}`; its row ink is `color/text`, not the
+`kit/row-off-fg` value. Material labels use the 14 px / 20 px LabelLarge geometry; label weight is not
+reproduced. The shortcut is `font/size/sm` and `color/text-muted`.
+
+Plain Tooltip uses `kit/tooltip-{bg,fg}`, `space/sm` side padding and `font/size/sm`. Non-tonal designs
+use the flat shape, `space/xs` vertical padding, and `color/border-strong` at `shape/border-width`;
+the exported `kit/tooltip-border` is not that contract. Tonal uses the Tooltip role shape, no border,
+and a `size/icon` minimum height. The checker validates paths, geometry, paint identities and row/slot
+positions. Rounded or square borders are treated as layout insets, while chamfer outlines are painted
+over content; these positions are source-derived, not measured in a gpui render. Values and paths use
+the default mode; bindings follow all modes. Neo-Brutalism paper modes change shape. A popup border that
+is absent in one mode but present in another stays bound as transparent, so the resulting layout inset
+may differ; alpha alone cannot distinguish absent from a fully transparent present border. Hover, active,
+disabled, danger, checked, icon and submenu rows, interaction, label weight, actual fonts, text metrics,
+wrapping, shadows, glow, frost, scanlines and motion are unverified. No visual parity is claimed.
+
+Button (Button page): `check-button.js` checks seven exported variants and their five exported states,
+using a text-only, default-size `Button::new` as the fixture. The height is `shape/control-height`, the
+label is `font/size/md` in the theme label case, and the Button role shape applies in every design.
+The foreground, background and border each bind to the matching `button/<variant>-<state>-*` variable.
+A rounded or square border is modelled as a layout inset; the chamfered outline is painted over content.
+These positions are inferred from `shaped_base`, not measured. The checker reads numeric geometry and
+corner paths in the default mode and checks variable identities for every mode. Neo-Brutalism paper
+modes change the shape. A transparent border binding with zero stroke weight preserves token identity
+when all modes export transparent borders. Where outline opacity changes across modes the fixture uses
+an outline when any mode is opaque; exported alpha cannot distinguish `None` from `Some(transparent)`,
+so stroke width and layout can differ in those modes.
+
+**Button padding is not aligned:** gpui calls `Theme::button_padding`, which is not exported. The fixture
+retains its 20 px horizontal placeholder (plus inferred border inset) instead of guessing a design mapping;
+the checker only guards that placeholder, not gpui parity. Non-default explicit sizes are not illustrated:
+their per-size height, padding and font metrics are not exported as a reusable Button contract. Crop,
+icons, surface effects, glow, shadow, motion and pressed offsets are not drawn. States represent exported
+endpoint paints, not the animated transition. Inter, weight, text metrics and wrapping are unverified. No
+render was captured and no visual parity is claimed.
+
+FAB and IconButton (Components page): `check-fabs.js` checks the idle, default regular primary
+`Fab::new` and `Fab::extended("Create")`, plus an idle untoggled Ghost `IconButton`. FAB side is
+56 for the tonal look and 1.2 times `shape/control-height` otherwise; its icon is 24 or 0.42 of that
+side. Extended FAB uses `space/md` leading padding, `space/lg` trailing padding and `space/sm` gap,
+with `font/size/md` in label case. Both use `shape/fab-corner-*` and exported `kit/fab[-extended]-*`
+paints. The checker reads the default mode geometry and verifies bindings, icon dimensions and child
+positions. Rounded/square border insets versus chamfer overlays are inferred from `shaped_base`, not
+measured from a gpui render. Border presence is inferred from any mode having opaque exported alpha;
+`None` and a transparent present border cannot be distinguished. Neo-Brutalism paper modes change
+shape; the default shape is baked, while fills, ink and any represented borders are bound across modes.
+
+IconButton defaults to Ghost, side `shape/control-height`, and icon side half that; it uses the
+IconButton role shape. Non-tonal idle paint uses `button/ghost-idle-*`. Material's tonal Ghost hook
+uses `color/on-surface-variant` for the icon and an absent background; the transparent ghost background
+binding is a placeholder for that absence. Other icon states and variants are not represented. FAB
+hovered, other variants and explicit sizes are not represented. **SplitButton and FabMenu remain
+schematic and unchecked**: their secondary FAB paint is not exported, and SplitButton lead padding is
+an unexported hook. Crop, surface textures, glow, shadows, text weight, installed fonts, actual text
+metrics, focus, motion and interactions are not checked. Geometry is source-derived, not measured;
+no visual parity is claimed.

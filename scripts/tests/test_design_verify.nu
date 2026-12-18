@@ -450,6 +450,200 @@ if (check(figma).length) process.exit(12);
     assert equal $result.exit_code 0
 }
 
+def "test design build: switch geometry follows the tonal and non-tonal gpui switch" [] {
+    let js = '
+const fs = require("fs");
+const check = new Function("figma", fs.readFileSync("scripts/design/check-switch.js", "utf8"));
+const systems = ["Cyberpunk", "Dodai", "Material", "Neobrutalism", "Swiss"];
+// Expected at rest, worked from gpui (choice.rs). Non-tonal: h = selection-box + 2, w = 1.9 h, thumb round(0.64 h),
+// inset (h − d)/2 − 1, plus the border width where the track has a layout border (Rounded or Square; not Chamfered,
+// which paints its outline: measured on the Cyberpunk switch). Tonal (Material): the M3 switch, 2 px OUTLINE. Shapes: Cyberpunk cuts the
+// bottom-right corner of the track and thumb (min(16, size/3)); the others are pills at half the size, Swiss square.
+const geom = {
+  Cyberpunk: {tonal: false, w: 41.8, h: 22, outline: 2, d: {off: 14, on: 14}, x: {off: 3, on: 23.8}, y: {off: 3, on: 3}, chamfer: 16, bits: "0010", radius: 0, bw: 2, trackR: 0, thumbR: 0},
+  Dodai: {tonal: false, w: 49.4, h: 26, outline: 1, d: {off: 17, on: 17}, x: {off: 4.5, on: 28.9}, y: {off: 4.5, on: 4.5}, chamfer: 0, bits: "0000", radius: 16, bw: 1, trackR: 13, thumbR: 8.5},
+  Material: {tonal: true, w: 52, h: 32, outline: 2, d: {off: 16, on: 24}, x: {off: 8, on: 24}, y: {off: 8, on: 4}, chamfer: 0, bits: "0000", radius: 12, bw: 1, trackR: 16, thumbR: {off: 8, on: 12}},
+  Neobrutalism: {tonal: false, w: 45.6, h: 24, outline: 2, d: {off: 15, on: 15}, x: {off: 5.5, on: 28.1}, y: {off: 5.5, on: 5.5}, chamfer: 0, bits: "0000", radius: 5, bw: 2, trackR: 12, thumbR: 7.5},
+  Swiss: {tonal: false, w: 38, h: 20, outline: 1, d: {off: 13, on: 13}, x: {off: 3.5, on: 22.5}, y: {off: 3.5, on: 3.5}, chamfer: 0, bits: "0000", radius: 0, bw: 1, trackR: 0, thumbR: 0}
+};
+const color = (a) => ({r: 0, g: 0, b: 0, a});
+const collections = systems.map(s => ({name: s, id: s, defaultModeId: "base"}));
+const vars = systems.flatMap(s => {
+  const g = geom[s];
+  const nums = {"size/switch-track-w": g.tonal ? g.w : 0, "size/switch-track-h": g.tonal ? g.h : 0, "size/switch-handle-off": g.d.off, "size/switch-handle-on": g.d.on, "size/selection-box": g.tonal ? 0 : g.h - 2, "shape/border-width": g.bw, "shape/chamfer": g.chamfer, "shape/radius": g.radius};
+  return [
+    ...Object.entries(nums).map(([name, v]) => ({name, id: s + name, variableCollectionId: s, valuesByMode: {base: v}})),
+    {name: "look/tonal", id: s + "look/tonal", variableCollectionId: s, valuesByMode: {base: g.tonal}},
+    {name: "shape/chamfered-corners", id: s + "shape/chamfered-corners", variableCollectionId: s, valuesByMode: {base: g.bits}},
+    ...["color/primary", "color/surface-container-highest", "color/outline", "color/on-primary"].map(name => ({name, id: s + name, variableCollectionId: s, valuesByMode: {base: color(1)}}))
+  ];
+});
+const paint = (s, n) => [{boundVariables: {color: {id: s + n}}}];
+const cutPath = (w, h, [tl, tr, br, bl]) => `M${tl} 0L${w - tr} 0L${w} ${tr}L${w} ${h - br}L${w - br} ${h}L${bl} ${h}L0 ${h - bl}L0 ${tl}Z`;
+const painted = (s, name, w, h, fillName, strokeName, sw, cut, radius) => {
+  const stroke = strokeName ? paint(s, strokeName) : [];
+  if (cut) return {type: "FRAME", name, width: w, height: h, fills: [], cornerRadius: 0, strokes: [], children: [{type: "VECTOR", width: w, height: h, fills: paint(s, fillName), strokes: stroke, strokeWeight: sw, strokeAlign: "INSIDE", vectorPaths: [{data: cutPath(w, h, cut)}]}]};
+  return {type: "FRAME", name, width: w, height: h, fills: paint(s, fillName), cornerRadius: radius, strokes: stroke, strokeWeight: sw, strokeAlign: "INSIDE", children: []};
+};
+const state = (s, on) => {
+  const g = geom[s], st = on ? "on" : "off", d = g.d[st];
+  const trackCut = g.chamfer > 0 ? [0, 0, Math.min(g.chamfer, Math.min(g.w, g.h) / 3), 0] : null;
+  const thumbCut = g.chamfer > 0 ? [0, 0, Math.min(g.chamfer, d / 3), 0] : null;
+  const track = painted(s, "Track", g.w, g.h, on ? "color/primary" : "color/surface-container-highest", "color/outline", g.outline, trackCut, g.trackR);
+  const thumbR = typeof g.thumbR === "number" ? g.thumbR : g.thumbR[st];
+  const handle = painted(s, "Handle", d, d, on ? "color/on-primary" : "color/outline", null, 0, thumbCut, thumbR);
+  handle.x = g.x[st];
+  handle.y = g.y[st];
+  return {name: "State=" + st, type: "COMPONENT", children: [track, handle]};
+};
+const page = s => ({name: s + " / Controls", children: [{name: "Switch", type: "COMPONENT_SET", children: [state(s, false), state(s, true)]}]});
+const figma = {variables: {getLocalVariableCollections: () => collections, getLocalVariables: () => vars}, root: {children: systems.map(page)}};
+if (check(figma).length) process.exit(1);
+const set = i => figma.root.children[i].children[0];
+const st = (i, on) => set(i).children[on ? 1 : 0];
+const track = (i, on) => st(i, on).children[0];
+const handle = (i, on) => st(i, on).children[1];
+track(1, false).strokeWeight = 2;
+if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(2);
+track(1, false).strokeWeight = 1;
+track(2, false).width = 44;
+if (!check(figma).some(e => e.startsWith("Material"))) process.exit(3);
+track(2, false).width = 52;
+track(2, false).strokeWeight = 1;
+if (!check(figma).some(e => e.startsWith("Material"))) process.exit(4);
+track(2, false).strokeWeight = 2;
+handle(4, false).x = 2.5;
+if (!check(figma).some(e => e.startsWith("Swiss"))) process.exit(5);
+handle(4, false).x = 3.5;
+const savedVector = track(0, false).children[0];
+track(0, false).children = [];
+if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(6);
+track(0, false).children = [savedVector];
+handle(3, false).width = 16;
+handle(3, false).height = 16;
+if (!check(figma).some(e => e.startsWith("Neobrutalism"))) process.exit(7);
+handle(3, false).width = 15;
+handle(3, false).height = 15;
+handle(1, true).cornerRadius = 9;
+if (!check(figma).some(e => e.startsWith("Dodai"))) process.exit(8);
+handle(1, true).cornerRadius = 8.5;
+handle(0, true).x = 26.8;
+if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(9);
+handle(0, true).x = 23.8;
+handle(0, false).x = 5;
+if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(12);
+handle(0, false).x = 3;
+const cyberThumbVector = handle(0, false).children[0];
+cyberThumbVector.strokes = paint("Cyberpunk", "color/outline");
+if (!check(figma).some(e => e.startsWith("Cyberpunk"))) process.exit(11);
+cyberThumbVector.strokes = [];
+if (check(figma).length) process.exit(10);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: checkbox default and mixed geometry follows gpui" [] {
+    let js = '
+const fs = require("fs");
+const check = new Function("figma", fs.readFileSync("scripts/design/check-checkbox.js", "utf8"));
+const systems = ["Cyberpunk", "Dodai", "Material", "Neobrutalism", "Swiss"];
+// Independently calculated from choice.rs and the exported default tokens.
+const data = {
+ Cyberpunk: {n:20, target:20, tonal:false, radius:0, chamfer:16, bits:"0010", bw:2, boxRadius:0, mark:14.4},
+ Dodai: {n:24, target:24, tonal:false, radius:16, chamfer:0, bits:"0000", bw:1, boxRadius:6, mark:17.28},
+ Material: {n:18, target:40, tonal:true, radius:12, chamfer:0, bits:"0000", bw:1, boxRadius:2, mark:14.04},
+ Neobrutalism: {n:22, target:22, tonal:false, radius:5, chamfer:0, bits:"0000", bw:2, boxRadius:5, mark:15.84},
+ Swiss: {n:18, target:18, tonal:false, radius:0, chamfer:0, bits:"0000", bw:1, boxRadius:0, mark:12.96}
+};
+const collections = systems.map(s => ({name:s, id:s, defaultModeId:"base"}));
+const vars = systems.flatMap(s => {
+ const d = data[s];
+ const values = {"look/tonal":d.tonal,"size/selection-box":d.n,"shape/chamfer":d.chamfer,"shape/chamfered-corners":d.bits,"shape/radius":d.radius,"shape/border-width":d.bw,
+   "shape/checkbox-corner-tl":"round:2","shape/checkbox-corner-tr":"round:2","shape/checkbox-corner-br":"round:2","shape/checkbox-corner-bl":"round:2",
+   "color/primary":{},"color/surface":{},"color/on-surface-variant":{},"color/on-primary":{}};
+ return Object.entries(values).map(([name,value]) => ({name, id:s+name, variableCollectionId:s, valuesByMode:{base:value}}));
+});
+const paint = (s, name, opacity=1) => [{opacity, boundVariables:{color:{id:s+name}}}];
+const fixture = (s, state) => {
+ const d=data[s], selected=state!=="off", cut=d.chamfer>0;
+ const fill=paint(s, selected ? "color/primary" : "color/surface", d.tonal&&!selected ? 0 : 1);
+ const stroke=d.tonal&&selected ? [] : paint(s, "color/on-surface-variant");
+ const w=d.n, p=w/3;
+ const box={type:"FRAME",name:"Checkbox box",width:w,height:w,x:(d.target-w)/2,y:(d.target-w)/2,cornerRadius:d.boxRadius, fills:cut?[]:fill,strokes:cut?[]:stroke,strokeWeight:d.tonal?2:d.bw,strokeAlign:"INSIDE",children:[]};
+ if(cut) box.children.push({type:"VECTOR",width:w,height:w,fills:fill,strokes:stroke,strokeWeight:d.bw,strokeAlign:"INSIDE",vectorPaths:[{data:`M0 0L${w} 0L${w} 0L${w} ${w-p}L${w-p} ${w}L0 ${w}L0 ${w}L0 0Z`}]});
+ const target={type:"FRAME",name:"Checkbox target",width:d.target,height:d.target,children:[box]};
+ if(selected){const name=state==="mixed"?"Minus":"Check";target.children.push({type:"FRAME",name,width:d.mark,height:d.mark,x:(d.target-d.mark)/2,y:(d.target-d.mark)/2,children:[{name:name+" glyph",fills:paint(s,"color/on-primary"),children:[]}]});}
+ return {name:"State="+state,type:"COMPONENT",children:[target]};
+};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(s=>({name:s+" / Controls",children:[{name:"Checkbox",type:"COMPONENT_SET",children:["off","on","mixed"].map(st=>fixture(s,st))}]}))}};
+if(check(figma).length) process.exit(1);
+const set=i=>figma.root.children[i].children[0]; const target=(i,j)=>set(i).children[j].children[0]; const box=(i,j)=>target(i,j).children[0];
+const fail=(i,code)=>{if(!check(figma).some(e=>e.startsWith(systems[i]))) process.exit(code);};
+box(0,0).children[0].strokeWeight=1; fail(0,2); box(0,0).children[0].strokeWeight=2;
+box(1,0).cornerRadius=12; fail(1,3); box(1,0).cornerRadius=6;
+box(2,0).width=20; fail(2,4); box(2,0).width=18;
+box(2,0).fills[0].opacity=1; fail(2,5); box(2,0).fills[0].opacity=0;
+box(2,1).strokes=paint("Material","color/on-surface-variant"); fail(2,6); box(2,1).strokes=[];
+target(3,2).children[1].name="Check"; fail(3,7); target(3,2).children[1].name="Minus";
+target(4,1).children[1].width=14; fail(4,8); target(4,1).children[1].width=12.96;
+const saved=box(0,1).children[0].vectorPaths[0].data; box(0,1).children[0].vectorPaths[0].data="M0 0L20 0Z"; fail(0,9); box(0,1).children[0].vectorPaths[0].data=saved;
+const mixed=set(2).children.pop(); fail(2,10); set(2).children.push(mixed);
+if(check(figma).length) process.exit(11);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: radio standard geometry and paint follow gpui" [] {
+    let js = '
+const fs=require("fs");
+const check=new Function("figma",fs.readFileSync("scripts/design/check-radio.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// Independent expected default-mode dimensions, radii and centred positions.
+const data={
+ Cyberpunk:{n:20,target:20,d:8,ringX:0,dotX:6,radius:0,chamfer:16,bits:"0010",bw:2,tonal:false},
+ Dodai:{n:24,target:24,d:10,ringX:0,dotX:7,radius:16,chamfer:0,bits:"0000",bw:1,tonal:false},
+ Material:{n:20,target:40,d:10,ringX:10,dotX:15,radius:12,chamfer:0,bits:"0000",bw:1,tonal:true},
+ Neobrutalism:{n:22,target:22,d:9,ringX:0,dotX:6.5,radius:5,chamfer:0,bits:"0000",bw:2,tonal:false},
+ Swiss:{n:18,target:18,d:7,ringX:0,dotX:5.5,radius:0,chamfer:0,bits:"0000",bw:1,tonal:false}
+};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{
+ const c=data[s], values={"look/tonal":c.tonal,"size/selection-box":c.n,"shape/chamfer":c.chamfer,"shape/chamfered-corners":c.bits,"shape/radius":c.radius,"shape/border-width":c.bw};
+ return [...Object.entries(values).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}})),
+ ...["color/on-surface","color/on-surface-variant","color/primary"].map(name=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:{a:1}}}))];
+});
+const paint=(s,n,opacity=1)=>[{opacity,boundVariables:{color:{id:s+n}}}];
+const part=(s,name,side,pos,on)=>{
+ const c=data[s], ring=name==="Ring", p={type:"FRAME",name,width:side,height:side,x:pos,y:pos,cornerRadius:c.radius>0?side/2:0,fills:[],strokes:[],children:[]};
+ let shape=p;
+ if(c.chamfer>0){const k=side/3;shape={type:"VECTOR",width:side,height:side,fills:[],strokes:[],vectorPaths:[{data:`M0 0L${side} 0L${side} 0L${side} ${side-k}L${side-k} ${side}L0 ${side}L0 ${side}L0 0Z`}]};p.children.push(shape);}
+ shape.fills=paint(s,ring?"color/on-surface":"color/primary",ring&&c.tonal?0:1);
+ if(ring){shape.strokes=paint(s,on?"color/primary":"color/on-surface-variant");shape.strokeWeight=c.tonal?2:c.bw;shape.strokeAlign="INSIDE";}
+ return p;
+};
+const state=(s,on)=>{const c=data[s], target={type:"FRAME",name:"Radio target",width:c.target,height:c.target,children:[part(s,"Ring",c.n,c.ringX,on)]};if(on)target.children.push(part(s,"Dot",c.d,c.dotX,on));return {type:"COMPONENT",name:"State="+(on?"on":"off"),children:[target]};};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(s=>({name:s+" / Controls",children:[{name:"Radio",type:"COMPONENT_SET",children:[state(s,false),state(s,true)]}]}))}};
+if(check(figma).length)process.exit(1);
+const set=i=>figma.root.children[i].children[0], target=(i,j)=>set(i).children[j].children[0], ring=(i,j)=>target(i,j).children[0], dot=i=>target(i,1).children[1];
+const fail=(i,code)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(code);};
+const path=ring(0,0).children[0].vectorPaths[0].data;ring(0,0).children[0].vectorPaths[0].data="M0 0L20 0Z";fail(0,2);ring(0,0).children[0].vectorPaths[0].data=path;
+dot(1).width=12;fail(1,3);dot(1).width=10;
+ring(2,0).strokes=paint("Material","color/primary");fail(2,4);ring(2,0).strokes=paint("Material","color/on-surface-variant");
+ring(2,1).fills[0].opacity=1;fail(2,5);ring(2,1).fills[0].opacity=0;
+ring(2,1).strokeWeight=1;fail(2,6);ring(2,1).strokeWeight=2;
+dot(3).x=6;fail(3,7);dot(3).x=6.5;
+ring(4,0).cornerRadius=9;fail(4,8);ring(4,0).cornerRadius=0;
+const saved=target(0,1).children.pop();fail(0,9);target(0,1).children.push(saved);
+const missing=set(2).children.pop();fail(2,10);set(2).children.push(missing);
+dot(2).fills=paint("Material","color/on-surface");fail(2,11);dot(2).fills=paint("Material","color/primary");
+if(check(figma).length)process.exit(12);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
 def "test design build: font checker rejects wrong family and absent face" [] {
     let js = '
 const fs=require("fs"); const check=new Function("figma","FONT_SYSTEM",fs.readFileSync("scripts/design/check-fonts.js","utf8"));
@@ -492,4 +686,553 @@ def "test design compare: reject a fig inside output before deleting it" [] {
     rm -rf $root
 }
 
+def "test design build: slider example geometry follows the gpui rail" [] {
+    let js = '
+const fs = require("fs");
+const check = new Function("figma", fs.readFileSync("scripts/design/check-slider.js", "utf8"));
+const systems = ["Cyberpunk", "Dodai", "Material", "Neobrutalism", "Swiss"];
+// Independent expected geometry for the two values (0.25, 0.6875).
+const configs = {
+  Cyberpunk: {thumb:16, th:6, bw:2, tonal:false, radius:0, chamfer:16, bits:"0010", segments:10, xs:[36,99]},
+  Dodai: {thumb:22, th:6, bw:1, tonal:false, radius:16, chamfer:0, bits:"0000", segments:0, xs:[34.5,94.875]},
+  Material: {thumb:20, th:4, bw:1, tonal:true, radius:12, chamfer:0, bits:"0000", segments:0, xs:[35,96.25]},
+  Neobrutalism: {thumb:20, th:6, bw:2, tonal:false, radius:5, chamfer:0, bits:"0000", segments:0, xs:[35,96.25]},
+  Swiss: {thumb:14, th:6, bw:1, tonal:false, radius:0, chamfer:0, bits:"0000", segments:0, xs:[36.5,100.375]}
+};
+const collections = systems.map(s => ({name:s, id:s, defaultModeId:"base"}));
+const vars = systems.flatMap(s => {
+  const c=configs[s], values={"look/tonal":c.tonal,"size/slider-thumb":c.thumb,"shape/border-width":c.bw,"shape/radius":c.radius,"shape/chamfer":c.chamfer,"shape/chamfered-corners":c.bits,"look/progress-segments":c.segments};
+  return [...Object.entries(values).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}})),
+    ...["kit/progress-track","kit/progress-fill","kit/progress-border","color/primary"].map(name=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:{a:1}}}))];
+});
+const paint = (s,n) => [{boundVariables:{color:{id:s+n}}}];
+const part = (s,name,w,h,fill,edge) => {
+  const c=configs[s], p={type:"FRAME",name,width:w,height:h,fills:[],strokes:[],cornerRadius:0,children:[]};
+  let shape=p;
+  if (c.chamfer > 0) {
+    const k=Math.min(c.chamfer,Math.min(w,h)/3);
+    shape={type:"VECTOR",width:w,height:h,vectorPaths:[{data:`M0 0L${w} 0L${w} 0L${w} ${h-k}L${w-k} ${h}L0 ${h}L0 ${h}L0 0Z`}],fills:[],strokes:[]};
+    p.children.push(shape);
+  } else p.cornerRadius=c.radius>0?h/2:0;
+  shape.fills=paint(s,fill);
+  if (edge) { shape.strokes=paint(s,edge); shape.strokeWeight=c.bw; shape.strokeAlign="INSIDE"; }
+  return p;
+};
+const state = (s,on) => {
+  const c=configs[s], fraction=on?110/160:0.25, y=(c.thumb+4-c.th)/2;
+  const track=part(s,"Track",160,c.th,"kit/progress-track","kit/progress-border");
+  const fill=part(s,"Fill",on?110:40,c.th,"kit/progress-fill",null);
+  track.x=fill.x=0; track.y=y; fill.y=y;
+  const gaps=Array.from({length:Math.max(0,c.segments-1)},(_,i)=>({type:"RECTANGLE",name:`Segment ${i+1}`,width:3,height:c.th,x:160*(i+1)/c.segments,y,fills:paint(s,"kit/progress-track")}));
+  const knob=part(s,"Thumb",c.thumb,c.thumb,"color/primary",null);
+  knob.x=c.xs[on?1:0]; knob.y=2;
+  return {type:"COMPONENT",name:on?"State=on":"State=off",width:160,height:c.thumb+4,children:[track,fill,...gaps,knob]};
+};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(s=>({name:s+" / Controls",children:[{type:"COMPONENT_SET",name:"Slider",children:[state(s,false),state(s,true)]}]}))}};
+const slider=i=>figma.root.children[i].children[0].children;
+const node=(i,on,n)=>slider(i)[on?1:0].children.find(x=>x.name===n);
+if(check(figma).length) process.exit(1);
+node(2,false,"Track").height=6; if(!check(figma).some(e=>e.startsWith("Material"))) process.exit(2); node(2,false,"Track").height=4;
+node(0,true,"Thumb").x=102; if(!check(figma).some(e=>e.startsWith("Cyberpunk"))) process.exit(3); node(0,true,"Thumb").x=99;
+node(4,false,"Thumb").cornerRadius=7; if(!check(figma).some(e=>e.startsWith("Swiss"))) process.exit(4); node(4,false,"Thumb").cornerRadius=0;
+node(0,false,"Track").children[0].strokes=[]; if(!check(figma).some(e=>e.startsWith("Cyberpunk"))) process.exit(5); node(0,false,"Track").children[0].strokes=paint("Cyberpunk","kit/progress-border");
+node(1,false,"Fill").fills=paint("Dodai","color/primary"); if(!check(figma).some(e=>e.startsWith("Dodai"))) process.exit(6); node(1,false,"Fill").fills=paint("Dodai","kit/progress-fill");
+node(0,false,"Segment 1").x=17; if(!check(figma).some(e=>e.startsWith("Cyberpunk"))) process.exit(7); node(0,false,"Segment 1").x=16;
+node(3,true,"Track").strokeWeight=1; if(!check(figma).some(e=>e.startsWith("Neobrutalism"))) process.exit(8); node(3,true,"Track").strokeWeight=2;
+node(2,false,"Thumb").y=0; if(!check(figma).some(e=>e.startsWith("Material"))) process.exit(9); node(2,false,"Thumb").y=2;
+const children=slider(0)[0].children; [children[0],children[1]]=[children[1],children[0]];
+if(!check(figma).some(e=>e.startsWith("Cyberpunk"))) process.exit(11); [children[0],children[1]]=[children[1],children[0]];
+node(4,false,"Fill").x=1; if(!check(figma).some(e=>e.startsWith("Swiss"))) process.exit(12); node(4,false,"Fill").x=0;
+if(check(figma).length) process.exit(10);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: progress example bars follow gpui" [] {
+    let js = '
+const fs = require("fs");
+const check = new Function("figma", fs.readFileSync("scripts/design/check-progress.js", "utf8"));
+const systems = ["Cyberpunk", "Dodai", "Material", "Neobrutalism", "Swiss"];
+// Independent expected dimensions and shapes for 50 and 120px active parts.
+const configs = {
+  Cyberpunk: {h:6, bw:2, tonal:false, radius:0, chamfer:16, bits:"0010", segments:10},
+  Dodai: {h:6, bw:1, tonal:false, radius:16, chamfer:0, bits:"0000", segments:0},
+  Material: {h:4, bw:1, tonal:true, radius:12, chamfer:0, bits:"0000", segments:0},
+  Neobrutalism: {h:6, bw:2, tonal:false, radius:5, chamfer:0, bits:"0000", segments:0},
+  Swiss: {h:6, bw:1, tonal:false, radius:0, chamfer:0, bits:"0000", segments:0}
+};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{
+  const c=configs[s], values={"look/tonal":c.tonal,"size/bar-thickness":6,"shape/border-width":c.bw,"shape/radius":c.radius,"shape/chamfer":c.chamfer,"shape/chamfered-corners":c.bits,"look/progress-segments":c.segments};
+  return [...Object.entries(values).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}})),
+    ...["kit/progress-track","kit/progress-fill","kit/progress-border","color/primary"].map(name=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:{a:1}}}))];
+});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const part=(s,name,w,ink,edge)=>{
+  const c=configs[s], h=c.h, node={type:"FRAME",name,x:0,y:0,width:w,height:h,fills:[],strokes:[],cornerRadius:0,children:[]};
+  let shape=node;
+  if(c.chamfer>0) {
+    shape={type:"VECTOR",width:w,height:h,vectorPaths:[{data:`M0 0L${w} 0L${w} 0L${w} 4L${w-2} 6L0 6L0 6L0 0Z`}],fills:[],strokes:[]};
+    node.children.push(shape);
+  } else node.cornerRadius=c.radius>0?3:0;
+  shape.fills=paint(s,ink);
+  if(edge) {shape.strokes=paint(s,edge);shape.strokeWeight=c.bw;shape.strokeAlign="INSIDE";}
+  return node;
+};
+const state=(s,on)=>{
+  const c=configs[s], w=on?120:50;
+  let children;
+  if(c.tonal) {
+    children=[{type:"RECTANGLE",name:"Fill",x:0,y:0,width:w,height:4,cornerRadius:2,fills:paint(s,"kit/progress-fill"),strokes:[]},
+      {type:"RECTANGLE",name:"Track",x:on?124:54,y:0,width:on?36:106,height:4,cornerRadius:2,fills:paint(s,"kit/progress-track"),strokes:[]},
+      {type:"ELLIPSE",name:"Stop",x:156,y:0,width:4,height:4,fills:paint(s,"kit/progress-fill"),strokes:[]}];
+  } else {
+    children=[part(s,"Track",160,"kit/progress-track","kit/progress-border"),part(s,"Fill",w,"kit/progress-fill",null),
+      ...Array.from({length:Math.max(0,c.segments-1)},(_,i)=>({type:"RECTANGLE",name:`Segment ${i+1}`,x:16*(i+1),y:0,width:3,height:6,fills:paint(s,"kit/progress-track"),strokes:[]}))];
+  }
+  return {type:"COMPONENT",name:on?"State=on":"State=off",width:160,height:c.h,children};
+};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(s=>({name:s+" / Controls",children:[{type:"COMPONENT_SET",name:"Progress",children:[state(s,false),state(s,true)]}]}))}};
+const bar=(i,on)=>figma.root.children[i].children[0].children[on?1:0].children;
+const node=(i,on,n)=>bar(i,on).find(x=>x.name===n);
+if(check(figma).length) process.exit(1);
+node(2,false,"Track").x=50; if(!check(figma).some(e=>e.startsWith("Material"))) process.exit(2); node(2,false,"Track").x=54;
+node(2,true,"Stop").x=154; if(!check(figma).some(e=>e.startsWith("Material"))) process.exit(3); node(2,true,"Stop").x=156;
+node(0,false,"Segment 2").x=33; if(!check(figma).some(e=>e.startsWith("Cyberpunk"))) process.exit(4); node(0,false,"Segment 2").x=32;
+node(0,true,"Track").children[0].strokes=[]; if(!check(figma).some(e=>e.startsWith("Cyberpunk"))) process.exit(5); node(0,true,"Track").children[0].strokes=paint("Cyberpunk","kit/progress-border");
+node(1,false,"Fill").fills=paint("Dodai","color/primary"); if(!check(figma).some(e=>e.startsWith("Dodai"))) process.exit(6); node(1,false,"Fill").fills=paint("Dodai","kit/progress-fill");
+node(4,false,"Track").cornerRadius=3; if(!check(figma).some(e=>e.startsWith("Swiss"))) process.exit(7); node(4,false,"Track").cornerRadius=0;
+node(3,true,"Track").strokeWeight=1; if(!check(figma).some(e=>e.startsWith("Neobrutalism"))) process.exit(8); node(3,true,"Track").strokeWeight=2;
+node(2,false,"Fill").height=6; if(!check(figma).some(e=>e.startsWith("Material"))) process.exit(9); node(2,false,"Fill").height=4;
+const c=bar(0,false); [c[0],c[1]]=[c[1],c[0]]; if(!check(figma).some(e=>e.startsWith("Cyberpunk"))) process.exit(10); [c[0],c[1]]=[c[1],c[0]];
+node(1,true,"Fill").width=119; if(!check(figma).some(e=>e.startsWith("Dodai"))) process.exit(11); node(1,true,"Fill").width=120;
+const path=node(0,false,"Fill").children[0].vectorPaths[0]; const original=path.data; path.data=original.replace("L48 6", "L47 6"); if(!check(figma).some(e=>e.startsWith("Cyberpunk"))) process.exit(13); path.data=original;
+if(check(figma).length) process.exit(12);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: tab common geometry and tonal indicator" [] {
+    let js = '
+const fs = require("fs");
+const check = new Function("figma", fs.readFileSync("scripts/design/check-tab.js", "utf8"));
+const systems = ["Cyberpunk", "Dodai", "Material", "Neobrutalism", "Swiss"];
+// Default mode expectations are independent of the checker formulas.
+const data = {
+ Cyberpunk:{ctrl:48,h:48,pad:16,size:15,upper:true,tonal:false,seg:false,bw:2},
+ Dodai:{ctrl:48,h:42,pad:16,size:15,upper:false,tonal:false,seg:true,bw:1},
+ Material:{ctrl:40,h:40,pad:16,size:14,upper:false,tonal:true,seg:false,bw:1},
+ Neobrutalism:{ctrl:40,h:40,pad:16,size:16,upper:false,tonal:false,seg:false,bw:2},
+ Swiss:{ctrl:40,h:40,pad:16,size:15,upper:true,tonal:false,seg:false,bw:1}
+};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const c=data[s], values={"look/tonal":c.tonal,"look/segmented-tabs":c.seg,"shape/control-height":c.ctrl,"shape/border-width":c.bw,"space/md":c.pad,"font/size/md":c.size,"font/label-case":c.upper?"uppercase":"none"};return [...Object.entries(values).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}})), ...["color/primary","color/on-surface-variant","color/text-muted"].map(name=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:{a:1}}}))];});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const state=(s,on)=>{const c=data[s],label={type:"TEXT",name:"Label",characters:"Tab",fontSize:c.size,textCase:c.upper?"UPPER":"ORIGINAL",fills:paint(s,on?"color/primary":c.tonal?"color/on-surface-variant":"color/text-muted"),lineHeight:c.tonal?{unit:"PIXELS",value:20}:{unit:"AUTO"}};
+ const children=[label];if(c.tonal&&on)children.push({type:"RECTANGLE",name:"Indicator",layoutPositioning:"ABSOLUTE",width:120,height:3,x:0,y:37,topLeftRadius:3,topRightRadius:3,bottomLeftRadius:0,bottomRightRadius:0,fills:paint(s,"color/primary")});
+ return {type:"COMPONENT",name:"State="+(on?"on":"off"),width:120,height:c.h,layoutMode:"HORIZONTAL",counterAxisAlignItems:"CENTER",paddingLeft:c.pad,paddingRight:c.pad,paddingTop:0,paddingBottom:0,children};};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(s=>({name:s+" / Controls",children:[{name:"Tab",type:"COMPONENT_SET",children:[state(s,false),state(s,true)]}]}))}};
+const set=i=>figma.root.children[i].children[0], st=(i,j)=>set(i).children[j], label=(i,j)=>st(i,j).children[0], indicator=()=>st(2,1).children[1];
+const fail=(i,code)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(code);};
+if(check(figma).length)process.exit(1);
+st(0,0).height=48.5;fail(0,2);st(0,0).height=48;
+st(1,1).height=48;fail(1,3);st(1,1).height=42;
+st(4,0).paddingLeft=12;fail(4,4);st(4,0).paddingLeft=16;
+label(0,0).textCase="ORIGINAL";fail(0,5);label(0,0).textCase="UPPER";
+label(3,1).fontSize=15;fail(3,6);label(3,1).fontSize=16;
+label(2,0).fills=paint("Material","color/primary");fail(2,7);label(2,0).fills=paint("Material","color/on-surface-variant");
+indicator().height=2;fail(2,8);indicator().height=3;
+indicator().topLeftRadius=0;fail(2,9);indicator().topLeftRadius=3;
+indicator().fills=paint("Material","color/text-muted");fail(2,10);indicator().fills=paint("Material","color/primary");
+const missing=st(2,1).children.pop();fail(2,11);st(2,1).children.push(missing);
+const absent=set(0).children.pop();fail(0,12);set(0).children.push(absent);
+if(check(figma).length)process.exit(13);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: input geometry and rest paint follow gpui" [] {
+    let js = '
+const fs=require("fs");
+const check=new Function("figma",fs.readFileSync("scripts/design/check-input.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// Default mode expectations: heights, font sizes, padding, stroke, role corners, text x.
+const data={
+ Cyberpunk:{h:48,size:15,lh:22,pad:8,bw:2,corners:["square","square","cut:16","square"],radius:0,x:8},
+ Dodai:{h:48,size:15,lh:22,pad:12,bw:1,corners:["round:16","round:16","round:16","round:16"],radius:16,x:13},
+ Material:{h:40,size:14,lh:20,pad:8,bw:1,corners:["round:4","round:4","square","square"],radius:4,x:9},
+ Neobrutalism:{h:40,size:16,lh:23,pad:8,bw:2,corners:["round:5","round:5","round:5","round:5"],radius:5,x:10},
+ Swiss:{h:40,size:15,lh:22,pad:8,bw:1,corners:["square","square","square","square"],radius:0,x:9}
+};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const c=data[s];const vals={"shape/control-height":c.h,"shape/border-width":c.bw,"space/sm":c.pad,"font/size/md":c.size};["tl","tr","br","bl"].forEach((q,i)=>vals["shape/input-corner-"+q]=c.corners[i]);return [...Object.entries(vals).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}})), ...["kit/select-bg","kit/select-border","kit/select-fg"].map(name=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:{a:1}}}))];});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const state=(s,on)=>{const c=data[s], label={type:"TEXT",characters:on?"Typing":"Placeholder",fontSize:c.size,lineHeight:{unit:"PIXELS",value:c.lh},height:c.lh,x:c.x,y:(c.h-c.lh)/2,fills:paint(s,on?"kit/select-fg":"placeholder")}; const field={type:"COMPONENT",name:"State="+(on?"on":"off"),width:200,height:c.h,cornerRadius:c.radius,fills:paint(s,"kit/select-bg"),strokes:paint(s,on?"focused":"kit/select-border"),strokeWeight:c.bw,strokeAlign:"INSIDE",children:[label]}; if(s==="Cyberpunk"){field.fills=[];field.strokes=[];field.children.unshift({type:"VECTOR",width:200,height:48,fills:paint(s,"kit/select-bg"),strokes:paint(s,on?"focused":"kit/select-border"),strokeWeight:2,strokeAlign:"INSIDE",vectorPaths:[{data:"M0 0L200 0L200 0L200 32L184 48L0 48L0 48L0 0Z"}]});}return field;};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(s=>({name:s+" / Controls",children:[{name:"Input",type:"COMPONENT_SET",children:[state(s,false),state(s,true)]}]}))}};
+if(check(figma).length)process.exit(1);
+const field=(i,j)=>figma.root.children[i].children[0].children[j];const label=(i,j)=>field(i,j).children.find(x=>x.type==="TEXT");const fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
+const vector=field(0,0).children[0];const path=vector.vectorPaths[0].data;vector.vectorPaths[0].data="M0 0L200 0Z";fail(0,2);vector.vectorPaths[0].data=path;
+label(0,0).x=10;fail(0,3);label(0,0).x=8;
+field(1,1).cornerRadius=24;fail(1,4);field(1,1).cornerRadius=16;
+field(2,0).strokes=paint("Material","kit/select-bg");fail(2,5);field(2,0).strokes=paint("Material","kit/select-border");
+label(2,1).lineHeight.value=22;fail(2,6);label(2,1).lineHeight.value=20;
+field(3,1).strokeWeight=1;fail(3,7);field(3,1).strokeWeight=2;
+label(4,0).fontSize=14;fail(4,8);label(4,0).fontSize=15;
+label(1,1).fills=paint("Dodai","kit/select-bg");fail(1,9);label(1,1).fills=paint("Dodai","kit/select-fg");
+field(4,0).fills=paint("Swiss","kit/select-border");fail(4,10);field(4,0).fills=paint("Swiss","kit/select-bg");
+const missing=figma.root.children[2].children[0].children.pop();fail(2,11);figma.root.children[2].children[0].children.push(missing);
+if(check(figma).length)process.exit(12);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: snackbar geometry and paint follow gpui" [] {
+    let js = '
+const fs=require("fs");
+const check=new Function("figma",fs.readFileSync("scripts/design/check-snackbar.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// Default-mode values: role corners, spacing, size, secondary outline and Snackbar outline.
+const data={
+ Cyberpunk:{sm:8,lg:24,size:15,bw:2,corners:["square","square","cut:16","square"],radius:0,border:1,secondary:0},
+ Dodai:{sm:12,lg:24,size:15,bw:1,corners:["round:20","round:20","round:20","round:20"],radius:20,border:0,secondary:1},
+ Material:{sm:8,lg:24,size:14,bw:1,corners:["round:4","round:4","round:4","round:4"],radius:4,border:0,secondary:0},
+ Neobrutalism:{sm:8,lg:24,size:16,bw:2,corners:["round:5","round:5","round:5","round:5"],radius:5,border:1,secondary:1},
+ Swiss:{sm:8,lg:24,size:15,bw:1,corners:["square","square","square","square"],radius:0,border:1,secondary:1}
+};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const c=data[s], vals={"shape/border-width":c.bw,"space/lg":c.lg,"space/sm":c.sm,"font/size/md":c.size,"kit/snackbar-border":{a:c.border},"button/secondary-idle-border":{a:c.secondary},"kit/snackbar-bg":{a:1},"kit/snackbar-fg":{a:1}};["tl","tr","br","bl"].forEach((q,i)=>vals["shape/snackbar-corner-"+q]=c.corners[i]);return Object.entries(vals).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}));});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const make=s=>{const c=data[s],cut=s==="Cyberpunk",stroke=c.border&&c.secondary,inset=stroke&&!cut?c.bw:0,w=226+2*(c.sm-8)+2*inset,h=40+2*(c.sm-8)+2*inset;const txt=(str,colour)=>({type:"TEXT",characters:str,fontSize:c.size,lineHeight:{unit:"PERCENT",value:(1+Math.sqrt(5))*50},fills:paint(s,colour)});const label=txt("Message sent","kit/snackbar-fg"),action={type:"FRAME",name:"Action",layoutMode:"HORIZONTAL",layoutSizingHorizontal:"HUG",layoutSizingVertical:"HUG",paddingLeft:c.sm,paddingRight:c.sm,fills:[],children:[txt("UNDO","placeholder")]};const bar={name:"Snackbar",type:"COMPONENT",width:w,height:h,layoutMode:"HORIZONTAL",layoutSizingHorizontal:"HUG",layoutSizingVertical:"HUG",counterAxisAlignItems:"CENTER",primaryAxisAlignItems:"MIN",paddingLeft:c.lg+inset,paddingRight:c.lg+inset,paddingTop:c.sm+inset,paddingBottom:c.sm+inset,itemSpacing:c.lg,cornerRadius:c.radius,fills:paint(s,"kit/snackbar-bg"),strokes:stroke?paint(s,"kit/snackbar-border"):[],strokeWeight:c.bw,strokeAlign:"INSIDE",children:[label,action]};label.width=90;label.height=24;label.x=c.lg+inset;action.width=48+2*c.sm;action.height=24;action.x=label.x+label.width+c.lg;action.children[0].width=48;action.children[0].x=c.sm;if(cut){bar.fills=[];bar.children.unshift({type:"VECTOR",width:226,height:40,vectorPaths:[{data:"M0 0L226 0L226 0L226 26.6666666667L212.6666666667 40L0 40L0 40L0 0Z"}],fills:paint(s,"kit/snackbar-bg"),strokes:[]});}return bar;};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(s=>({name:s+" / Feedback",children:[make(s)]}))}};
+if(check(figma).length)process.exit(1);
+const bar=i=>figma.root.children[i].children[0],label=i=>bar(i).children.find(x=>x.type==="TEXT"),action=i=>bar(i).children.find(x=>x.name==="Action"),fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
+const vec=bar(0).children[0],path=vec.vectorPaths[0].data;vec.vectorPaths[0].data="M0 0L226 0Z";fail(0,2);vec.vectorPaths[0].data=path;
+bar(1).paddingLeft=16;fail(1,3);bar(1).paddingLeft=24;
+bar(2).cornerRadius=2;fail(2,4);bar(2).cornerRadius=4;
+bar(3).strokeWeight=1;fail(3,5);bar(3).strokeWeight=2;
+bar(4).strokes=paint("Swiss","kit/snackbar-bg");fail(4,6);bar(4).strokes=paint("Swiss","kit/snackbar-border");
+label(2).fills=paint("Material","kit/snackbar-bg");fail(2,7);label(2).fills=paint("Material","kit/snackbar-fg");
+action(0).paddingRight=0;fail(0,8);action(0).paddingRight=8;
+bar(1).layoutSizingVertical="FIXED";fail(1,9);bar(1).layoutSizingVertical="HUG";
+label(4).fontSize=14;fail(4,10);label(4).fontSize=15;
+bar(3).itemSpacing=16;fail(3,11);bar(3).itemSpacing=24;
+action(0).x=label(0).x+label(0).width;fail(0,12);action(0).x=label(0).x+label(0).width+24;
+if(check(figma).length)process.exit(13);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: card geometry and card paint follow gpui" [] {
+    let js = '
+const fs=require("fs");
+const check=new Function("figma",fs.readFileSync("scripts/design/check-card.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// Default mode geometry and whether an outline exists in any mode.
+const data={Cyberpunk:{r:0,ch:16,bits:"0010",bw:2,gap:8,lg:18,sm:13,uc:true,edge:[1,0,1]},Dodai:{r:16,ch:0,bits:"0000",bw:1,gap:12,lg:18,sm:13,uc:false,edge:[0,0,1]},Material:{r:12,ch:0,bits:"0000",bw:1,gap:8,lg:18,sm:13,uc:false,edge:[0,0,1]},Neobrutalism:{r:5,ch:0,bits:"0000",bw:2,gap:8,lg:20,sm:14,uc:false,edge:[1,1,1]},Swiss:{r:0,ch:0,bits:"0000",bw:1,gap:8,lg:19,sm:13,uc:true,edge:[1,1,1]}};
+const variants=["Elevated","Filled","Outlined"];
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const d=data[s];const vals={"shape/radius":d.r,"shape/chamfer":d.ch,"shape/chamfered-corners":d.bits,"shape/border-width":d.bw,"space/sm":d.gap,"space/lg":24,"font/size/lg":d.lg,"font/size/sm":d.sm,"font/label-case":d.uc?"uppercase":"none"};const numeric=Object.entries(vals).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}));const colors=["color/text-muted",...variants.flatMap(v=>["kit/card-"+v.toLowerCase()+"-bg","kit/card-"+v.toLowerCase()+"-border"])].map(name=>{const i=variants.findIndex(v=>name==="kit/card-"+v.toLowerCase()+"-border");return {name,id:s+name,variableCollectionId:s,valuesByMode:{base:{a:i<0?1:0},other:{a:i<0?1:d.edge[i]}}}});return [...numeric,...colors];});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const card=(s,v,i)=>{const d=data[s],key="kit/card-"+v.toLowerCase(),label=(text,size,ink,uc)=>({type:"TEXT",characters:text,fontSize:size,lineHeight:{unit:"PERCENT",value:161.80339887498948},textCase:uc?"UPPER":"ORIGINAL",fills:paint(s,ink)});const c={type:"COMPONENT",name:"Variant="+v,width:160,height:112,layoutMode:"VERTICAL",layoutSizingVertical:"HUG",layoutSizingHorizontal:"FIXED",itemSpacing:d.gap,paddingLeft:24,paddingRight:24,paddingTop:24,paddingBottom:24,cornerRadius:d.r,fills:paint(s,key+"-bg"),strokes:d.edge[i]?paint(s,key+"-border"):[],strokeWeight:d.bw,strokeAlign:"INSIDE",children:[label("Title",d.lg,"headline",d.uc),label("Supporting text",d.sm,"color/text-muted",false)]};if(d.ch){c.fills=[];c.strokes=[];c.children.unshift({type:"VECTOR",width:160,height:112,fills:paint(s,key+"-bg"),strokes:d.edge[i]?paint(s,key+"-border"):[],strokeWeight:d.bw,strokeAlign:"INSIDE",vectorPaths:[{data:"M0 0L160 0L160 0L160 96L144 112L0 112L0 112L0 0Z"}]});}return c;};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(s=>({name:s+" / Feedback",children:[{name:"Card",type:"COMPONENT_SET",children:variants.map((v,i)=>card(s,v,i))}]}))}};
+const get=(i,j)=>figma.root.children[i].children[0].children[j];const fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
+if(check(figma).length)process.exit(1);
+const vector=get(0,0).children[0],path=vector.vectorPaths[0].data;vector.vectorPaths[0].data="M0 0L160 0Z";fail(0,2);vector.vectorPaths[0].data=path;
+get(1,1).cornerRadius=48;fail(1,3);get(1,1).cornerRadius=16;
+get(2,0).fills=paint("Material","kit/card-filled-bg");fail(2,4);get(2,0).fills=paint("Material","kit/card-elevated-bg");
+get(3,1).strokeWeight=1;fail(3,5);get(3,1).strokeWeight=2;
+get(4,2).paddingLeft=16;fail(4,6);get(4,2).paddingLeft=24;
+get(0,2).itemSpacing=4;fail(0,7);get(0,2).itemSpacing=8;
+get(2,1).layoutSizingVertical="FIXED";fail(2,8);get(2,1).layoutSizingVertical="HUG";
+get(3,0).children[1].fills=paint("Neobrutalism","kit/card-filled-bg");fail(3,9);get(3,0).children[1].fills=paint("Neobrutalism","color/text-muted");
+get(4,0).children[0].fontSize=15;fail(4,10);get(4,0).children[0].fontSize=19;
+const removed=figma.root.children[2].children[0].children.pop();fail(2,11);figma.root.children[2].children[0].children.push(removed);
+if(check(figma).length)process.exit(12);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: toast geometry and tone follow gpui" [] {
+    let js = '
+const fs=require("fs");
+const check=new Function("figma",fs.readFileSync("scripts/design/check-toast.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// Default-mode geometry from exported tokens; the 40px message width is a mock text metric.
+const data={Cyberpunk:{r:0,ch:16,bits:"0010",h:48,bw:2,sm:8,size:15},Dodai:{r:16,ch:0,bits:"0000",h:48,bw:1,sm:12,size:15},Material:{r:12,ch:0,bits:"0000",h:40,bw:1,sm:8,size:14},Neobrutalism:{r:5,ch:0,bits:"0000",h:40,bw:2,sm:8,size:16},Swiss:{r:0,ch:0,bits:"0000",h:40,bw:1,sm:8,size:15}};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const d=data[s];const vals={"shape/radius":d.r,"shape/chamfer":d.ch,"shape/chamfered-corners":d.bits,"shape/control-height":d.h,"shape/border-width":d.bw,"space/md":16,"space/sm":d.sm,"size/icon-sm":18,"font/size/md":d.size,"color/surface-raised":{a:1},"color/border-strong":{a:1},"color/success":{a:1},"color/text":{a:1}};return Object.entries(vals).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}));});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const make=s=>{const d=data[s], cut=d.ch>0, inset=cut?0:d.bw,w=20+inset+18+d.sm+40+16+inset;const icon={name:"Tone icon",type:"FRAME",width:18,height:18,x:20+inset,y:(d.h-18)/2,fills:[],children:[{type:"VECTOR",fills:paint(s,"color/success"),strokes:[]}]}, label={type:"TEXT",characters:"Saved",width:40,height:24,x:20+inset+18+d.sm,y:(d.h-24)/2,fontSize:d.size,lineHeight:{unit:"PERCENT",value:161.80339887498948},fills:paint(s,"color/text")}, bar={type:"RECTANGLE",name:"Tone bar",layoutPositioning:"ABSOLUTE",width:4,height:d.h-2*inset,x:inset,y:inset,fills:paint(s,"color/success")};const t={name:"Toast",type:"FRAME",width:w,height:d.h,layoutMode:"HORIZONTAL",layoutSizingHorizontal:"HUG",layoutSizingVertical:"FIXED",primaryAxisAlignItems:"MIN",counterAxisAlignItems:"CENTER",paddingLeft:20+inset,paddingRight:16+inset,paddingTop:0,paddingBottom:0,itemSpacing:d.sm,cornerRadius:d.r,fills:paint(s,"color/surface-raised"),strokes:paint(s,"color/border-strong"),strokeWeight:d.bw,strokeAlign:"INSIDE",children:[icon,label,bar]};if(cut){t.fills=[];t.strokes=[];t.children.unshift({type:"VECTOR",width:102,height:48,fills:paint(s,"color/surface-raised"),strokes:paint(s,"color/border-strong"),strokeWeight:2,strokeAlign:"INSIDE",vectorPaths:[{data:"M0 0L102 0L102 0L102 32L86 48L0 48L0 48L0 0Z"}]});}return t;};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(s=>({name:s+" / Components",children:[make(s)]}))}};
+const toast=i=>figma.root.children[i].children[0],child=(i,n)=>toast(i).children.find(x=>x.name===n),fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
+if(check(figma).length)process.exit(1);
+const vec=toast(0).children[0],path=vec.vectorPaths[0].data;vec.vectorPaths[0].data="M0 0L102 0Z";fail(0,2);vec.vectorPaths[0].data=path;
+toast(1).cornerRadius=24;fail(1,3);toast(1).cornerRadius=16;
+toast(2).fills=paint("Material","color/surface");fail(2,4);toast(2).fills=paint("Material","color/surface-raised");
+toast(3).strokeWeight=1;fail(3,5);toast(3).strokeWeight=2;
+toast(4).paddingLeft=20;fail(4,6);toast(4).paddingLeft=21;
+child(0,"Tone bar").x=2;fail(0,7);child(0,"Tone bar").x=0;
+child(1,"Tone bar").height=48;fail(1,8);child(1,"Tone bar").height=46;
+child(2,"Tone icon").children[0].fills=paint("Material","color/text");fail(2,9);child(2,"Tone icon").children[0].fills=paint("Material","color/success");
+const label=toast(3).children.find(x=>x.type==="TEXT");label.x-=8;fail(3,10);label.x+=8;
+toast(4).layoutSizingHorizontal="FIXED";fail(4,11);toast(4).layoutSizingHorizontal="HUG";
+child(2,"Tone icon").y+=1;fail(2,14);child(2,"Tone icon").y-=1;
+child(0,"Tone bar").fills=paint("Cyberpunk","color/text");fail(0,12);child(0,"Tone bar").fills=paint("Cyberpunk","color/success");
+if(check(figma).length)process.exit(13);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: dialog geometry and typography follow gpui" [] {
+    let js = '
+const fs=require("fs");
+const check=new Function("figma",fs.readFileSync("scripts/design/check-dialog.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// Default mode expectations are independent of the builder.
+const data={Cyberpunk:{corners:["square","square","cut:16","square"],radius:0,sm:8,lg:18,md:15,upper:true},Dodai:{corners:["round:28","round:28","round:28","round:28"],radius:28,sm:12,lg:18,md:15},Material:{corners:["round:28","round:28","round:28","round:28"],radius:28,sm:8,lg:18,md:14,tonal:true},Neobrutalism:{corners:["round:5","round:5","round:5","round:5"],radius:5,sm:8,lg:20,md:16},Swiss:{corners:["square","square","square","square"],radius:0,sm:8,lg:19,md:15}};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const d=data[s];const vals={"look/tonal":!!d.tonal,"font/label-case":d.upper?"uppercase":"none","font/size/lg":d.lg,"font/size/md":d.md,"space/sm":d.sm,"space/md":16,"space/lg":24};["tl","tr","br","bl"].forEach((q,i)=>vals["shape/dialog-corner-"+q]=d.corners[i]);return [...Object.entries(vals).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}})),...["color/text","color/text-muted","color/on-surface-variant"].map(name=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:{a:1}}}))]});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const make=s=>{const d=data[s],title={type:"TEXT",characters:"Dialog title",x:24,y:24,height:32,textCase:d.upper?"UPPER":"ORIGINAL",fontSize:d.tonal?24:d.lg,fills:paint(s,"color/text")};const bodyText={type:"TEXT",characters:"Dialog body text explaining the choice.",fontSize:d.tonal?14:d.md,fills:paint(s,d.tonal?"color/on-surface-variant":"color/text-muted")};if(d.tonal){title.lineHeight={unit:"PIXELS",value:32};bodyText.lineHeight={unit:"PIXELS",value:20}}const body={type:"FRAME",name:"Body",x:24,y:72,width:372,height:20,layoutMode:"VERTICAL",layoutSizingHorizontal:"FILL",layoutSizingVertical:"HUG",itemSpacing:d.sm,fills:[],children:[bodyText]};const a={type:"TEXT",characters:"Cancel",width:50,x:262-d.sm};const b={type:"TEXT",characters:"Confirm",width:60,x:312};const acts={type:"FRAME",name:"Actions",x:24,y:108,width:372,height:28,layoutMode:"HORIZONTAL",layoutSizingHorizontal:"FILL",layoutSizingVertical:"HUG",primaryAxisAlignItems:"MAX",itemSpacing:d.sm,fills:[],children:[a,b]};const dlg={type:"COMPONENT",name:"Dialog",width:420,height:160,layoutMode:"VERTICAL",layoutSizingHorizontal:"FIXED",layoutSizingVertical:"HUG",itemSpacing:16,paddingLeft:24,paddingRight:24,paddingTop:24,paddingBottom:24,cornerRadius:d.radius,children:[title,body,acts]};if(s==="Cyberpunk")dlg.children.unshift({type:"VECTOR",width:420,height:160,vectorPaths:[{data:"M0 0L420 0L420 0L420 144L404 160L0 160L0 160L0 0Z"}]});return dlg;};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(s=>({name:s+" / Feedback",children:[make(s)]}))}};
+const dialog=i=>figma.root.children[i].children[0];const child=(i,n)=>dialog(i).children.find(x=>x.name===n);const title=i=>dialog(i).children.find(x=>x.type==="TEXT");const body=i=>child(i,"Body").children[0];const fail=(i,code)=>{if(!check(figma).some(e=>e.startsWith(systems[i]+":")))process.exit(code)};
+if(check(figma).length)process.exit(1);
+dialog(4).width=520;fail(4,2);dialog(4).width=420;
+dialog(0).children[0].vectorPaths[0].data="M0 0L420 0L420 0L420 140L400 160L0 160L0 160L0 0Z";fail(0,3);dialog(0).children[0].vectorPaths[0].data="M0 0L420 0L420 0L420 144L404 160L0 160L0 160L0 0Z";
+dialog(1).cornerRadius=16;fail(1,4);dialog(1).cornerRadius=28;
+dialog(3).paddingTop=16;fail(3,5);dialog(3).paddingTop=24;
+title(2).lineHeight.value=28;fail(2,6);title(2).lineHeight.value=32;
+body(2).fills=paint("Material","color/text-muted");fail(2,7);body(2).fills=paint("Material","color/on-surface-variant");
+child(1,"Actions").children[1].x-=3;fail(1,8);child(1,"Actions").children[1].x+=3;
+child(4,"Actions").primaryAxisAlignItems="MIN";fail(4,9);child(4,"Actions").primaryAxisAlignItems="MAX";
+title(0).textCase="ORIGINAL";fail(0,10);title(0).textCase="UPPER";
+child(3,"Body").itemSpacing=12;fail(3,11);child(3,"Body").itemSpacing=8;
+child(2,"Body").y+=4;fail(2,12);child(2,"Body").y-=4;
+if(check(figma).length)process.exit(13);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: select trigger geometry and rest paint follow gpui" [] {
+    let js = '
+const fs=require("fs");
+const check=new Function("figma",fs.readFileSync("scripts/design/check-select.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// Default mode expectations: height, font size, padding, stroke, input corners and inferred x offsets.
+const data={
+ Cyberpunk:{h:48,size:15,pad:8,bw:2,corners:["square","square","cut:16","square"],radius:0,x:8,arrow:174},
+ Dodai:{h:48,size:15,pad:12,bw:1,corners:["round:16","round:16","round:16","round:16"],radius:16,x:13,arrow:169},
+ Material:{h:40,size:14,pad:8,bw:1,corners:["round:4","round:4","square","square"],radius:4,x:9,arrow:173},
+ Neobrutalism:{h:40,size:16,pad:8,bw:2,corners:["round:5","round:5","round:5","round:5"],radius:5,x:10,arrow:172},
+ Swiss:{h:40,size:15,pad:8,bw:1,corners:["square","square","square","square"],radius:0,x:9,arrow:173}
+};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const d=data[s];const vals={"shape/control-height":d.h,"shape/border-width":d.bw,"space/sm":d.pad,"font/size/md":d.size,"size/icon-sm":18};["tl","tr","br","bl"].forEach((q,i)=>vals["shape/input-corner-"+q]=d.corners[i]);return [...Object.entries(vals).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}})),...["kit/select-bg","kit/select-border","color/text-disabled","color/text-muted"].map(name=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:{a:1}}}))];});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const make=s=>{const d=data[s],label={name:"Placeholder",type:"TEXT",characters:"Choose…",width:60,height:24,x:d.x,y:(d.h-24)/2,layoutPositioning:"ABSOLUTE",fontSize:d.size,lineHeight:{unit:"PERCENT",value:(1+Math.sqrt(5))*50},fills:paint(s,"color/text-disabled")},icon={name:"Chevron",type:"FRAME",width:18,height:18,x:d.arrow,y:(d.h-18)/2,layoutPositioning:"ABSOLUTE",fills:[],children:[{type:"VECTOR",fills:paint(s,"color/text-muted"),strokes:[]}]},field={type:"FRAME",name:"Select",width:200,height:d.h,cornerRadius:d.radius,fills:paint(s,"kit/select-bg"),strokes:paint(s,"kit/select-border"),strokeWeight:d.bw,strokeAlign:"INSIDE",children:[label,icon]};if(s==="Cyberpunk"){field.fills=[];field.strokes=[];field.children.unshift({type:"VECTOR",width:200,height:48,fills:paint(s,"kit/select-bg"),strokes:paint(s,"kit/select-border"),strokeWeight:2,strokeAlign:"INSIDE",vectorPaths:[{data:"M0 0L200 0L200 0L200 32L184 48L0 48L0 48L0 0Z"}]});}return field;};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(s=>({name:s+" / Components",children:[make(s)]}))}};
+if(check(figma).length)process.exit(1);
+const field=i=>figma.root.children[i].children[0],label=i=>field(i).children.find(x=>x.name==="Placeholder"),icon=i=>field(i).children.find(x=>x.name==="Chevron"),fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
+const vec=field(0).children[0],path=vec.vectorPaths[0].data;vec.vectorPaths[0].data="M0 0L200 0Z";fail(0,2);vec.vectorPaths[0].data=path;
+label(0).x=10;fail(0,3);label(0).x=8;
+field(1).cornerRadius=24;fail(1,4);field(1).cornerRadius=16;
+field(2).strokes=paint("Material","kit/select-bg");fail(2,5);field(2).strokes=paint("Material","kit/select-border");
+field(3).strokeWeight=1;fail(3,6);field(3).strokeWeight=2;
+label(4).fontSize=14;fail(4,7);label(4).fontSize=15;
+label(2).fills=paint("Material","color/text-muted");fail(2,8);label(2).fills=paint("Material","color/text-disabled");
+icon(1).x=168;fail(1,9);icon(1).x=169;
+icon(4).children[0].fills=paint("Swiss","color/text-disabled");fail(4,10);icon(4).children[0].fills=paint("Swiss","color/text-muted");
+icon(3).width=16;fail(3,11);icon(3).width=18;
+field(4).fills=paint("Swiss","kit/select-border");fail(4,12);field(4).fills=paint("Swiss","kit/select-bg");
+label(1).lineHeight.value=145;fail(1,13);label(1).lineHeight.value=(1+Math.sqrt(5))*50;
+if(check(figma).length)process.exit(14);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: menu and tooltip geometry and paint" [] {
+    let js = '
+const fs=require("fs");
+const check=new Function("figma",fs.readFileSync("scripts/design/check-menu.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// Default mode expectations are explicit, not computed from the fixture builder.
+const data={
+ Cyberpunk:{xs:4,sm:8,md:16,bw:2,control:48,size:15,small:13,tonal:false,radius:0,chamfer:16,bits:"0010",corners:["square","square","cut:16","square"],mc:0,mb:1,pad:6,rh:38.4,mh:90.8,slot:14,tipw:58,tiph:29,tw:42,th:21,tx:8,ty:4,tr:0,uppercase:true},
+ Dodai:{xs:8,sm:12,md:16,bw:1,control:48,size:15,small:13,tonal:false,radius:16,chamfer:0,bits:"0000",corners:["round:16","round:16","round:16","round:16"],mc:16,mb:0,pad:10,rh:38.4,mh:100.8,slot:15.4,tipw:68,tiph:39,tw:42,th:21,tx:13,ty:9,tr:16,uppercase:false},
+ Material:{xs:4,sm:8,md:16,bw:1,control:40,size:14,small:13,tonal:true,radius:12,chamfer:0,bits:"0000",corners:["round:4","round:4","round:4","round:4"],mc:4,mb:0,pad:6,rh:48,mh:110,slot:14,tipw:58,tiph:24,tw:42,th:21,tx:8,ty:0,tr:4,uppercase:false},
+ Neobrutalism:{xs:4,sm:8,md:16,bw:2,control:40,size:16,small:14,tonal:false,radius:5,chamfer:0,bits:"0000",corners:["round:5","round:5","round:5","round:5"],mc:5,mb:1,pad:8,rh:32,mh:82,slot:14,tipw:65,tiph:35,tw:45,th:23,tx:10,ty:6,tr:5,uppercase:false},
+ Swiss:{xs:4,sm:8,md:16,bw:1,control:40,size:15,small:13,tonal:false,radius:0,chamfer:0,bits:"0000",corners:["square","square","square","square"],mc:0,mb:1,pad:7,rh:32,mh:80,slot:14,tipw:60,tiph:31,tw:42,th:21,tx:9,ty:5,tr:0,uppercase:true}
+};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const c=data[s], vals={"look/tonal":c.tonal,"space/xs":c.xs,"space/sm":c.sm,"space/md":c.md,"shape/border-width":c.bw,"shape/control-height":c.control,"shape/radius":c.radius,"shape/chamfer":c.chamfer,"shape/chamfered-corners":c.bits,"font/size/md":c.size,"font/size/sm":c.small,"font/label-case":c.uppercase?"uppercase":"none","size/icon-sm":18,"size/icon":24,"kit/popup-bg":{a:1},"kit/popup-border":{a:c.mb},"kit/tooltip-bg":{a:1},"kit/tooltip-fg":{a:1},"color/border-strong":{a:1},"color/text":{a:1},"color/text-muted":{a:1}};["tl","tr","br","bl"].forEach((q,i)=>{vals["shape/menu-corner-"+q]=c.corners[i];vals["shape/tooltip-corner-"+q]=c.tonal?"round:4":c.corners[i]});return Object.entries(vals).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}));});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}],percent={unit:"PERCENT",value:(1+Math.sqrt(5))*50};
+const make=s=>{const c=data[s],row=(title,w,key)=>{const slot={name:"Check slot",type:"FRAME",x:16,width:c.slot},label={type:"TEXT",characters:title,x:16+c.slot+c.sm,width:w-(16+c.slot+c.sm)-16-(key?c.sm+27:0),layoutSizingHorizontal:"FILL",fontSize:c.size,textCase:c.uppercase?"UPPER":"ORIGINAL",lineHeight:c.tonal?{unit:"PIXELS",value:20}:percent,fills:paint(s,"color/text")};const r={type:"FRAME",layoutMode:"HORIZONTAL",width:w,height:c.rh,primaryAxisAlignItems:"MIN",paddingLeft:16,paddingRight:16,paddingTop:c.xs/2,paddingBottom:c.xs/2,itemSpacing:c.sm,fills:[],strokes:[],children:[slot,label]};if(key)r.children.push({type:"TEXT",characters:"⌘ C",fontSize:c.small,x:w-16-27,width:27,fills:paint(s,"color/text-muted")});return r};
+ const a=row("Open",220-2*c.pad,false),b=row("Save",220-2*c.pad,false);a.x=c.pad;a.y=c.pad;b.x=c.pad;b.y=c.pad+c.rh+c.xs/2;
+ const menu={type:"FRAME",name:"Menu",width:220,height:c.mh,cornerRadius:c.mc,layoutMode:"VERTICAL",layoutSizingHorizontal:"FIXED",layoutSizingVertical:"HUG",paddingLeft:c.pad,paddingRight:c.pad,paddingTop:c.pad,paddingBottom:c.pad,itemSpacing:c.xs/2,fills:paint(s,"kit/popup-bg"),strokes:c.mb?paint(s,"kit/popup-border"):[],strokeWeight:c.bw,strokeAlign:"INSIDE",children:[a,b]};
+ const text={type:"TEXT",characters:"Tooltip",width:c.tw,height:c.th,x:c.tx,fontSize:c.small,lineHeight:percent,fills:paint(s,"kit/tooltip-fg")};
+ const tip={type:"FRAME",name:"Tooltip / DodaiTooltip",width:c.tipw,height:c.tiph,cornerRadius:c.tr,layoutMode:"HORIZONTAL",layoutSizingHorizontal:"HUG",layoutSizingVertical:"HUG",paddingLeft:c.tx,paddingRight:c.tx,paddingTop:c.ty,paddingBottom:c.ty,fills:paint(s,"kit/tooltip-bg"),strokes:c.tonal?[]:paint(s,"color/border-strong"),strokeWeight:c.bw,strokeAlign:"INSIDE",children:[text]};
+ if(s==="Cyberpunk"){menu.fills=[];menu.strokes=[];menu.children.unshift({type:"VECTOR",width:220,height:90.8,vectorPaths:[{data:"M0 0L220 0L220 0L220 74.8L204 90.8L0 90.8L0 90.8L0 0Z"}],fills:paint(s,"kit/popup-bg"),strokes:paint(s,"kit/popup-border"),strokeWeight:2,strokeAlign:"INSIDE"});tip.fills=[];tip.strokes=[];tip.children.unshift({type:"VECTOR",width:58,height:29,vectorPaths:[{data:"M0 0L58 0L58 0L58 19.33333333L48.33333333 29L0 29L0 29L0 0Z"}],fills:paint(s,"kit/tooltip-bg"),strokes:paint(s,"color/border-strong"),strokeWeight:2,strokeAlign:"INSIDE"})}
+ const item=row("Copy",200,true);item.name="MenuItem";return {name:s+" / Components",children:[menu,item,tip]};};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(make)}};
+const fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
+if(check(figma).length){console.log(check(figma));process.exit(1)}
+const menu=i=>figma.root.children[i].children[0],item=i=>figma.root.children[i].children[1],tip=i=>figma.root.children[i].children[2],rows=i=>menu(i).children.filter(n=>n.type==="FRAME");
+const vec=menu(0).children[0],path=vec.vectorPaths[0].data;vec.vectorPaths[0].data="M0 0L220 0Z";fail(0,2);vec.vectorPaths[0].data=path;
+rows(1)[1].y=50;fail(1,3);rows(1)[1].y=52.4;
+menu(2).cornerRadius=12;fail(2,4);menu(2).cornerRadius=4;
+menu(3).strokeWeight=1;fail(3,5);menu(3).strokeWeight=2;
+item(4).children[0].width=20;fail(4,6);item(4).children[0].width=14;
+const ink=tip(2).children[0].fills;tip(2).children[0].fills=paint("Material","kit/tooltip-bg");fail(2,7);tip(2).children[0].fills=ink;
+tip(1).paddingLeft=12;fail(1,8);tip(1).paddingLeft=13;
+item(0).children[2].x=0;fail(0,9);item(0).children[2].x=157;
+if(check(figma).length)process.exit(10);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: button variants geometry and paints" [] {
+    let js = '
+const fs=require("fs");
+const check=new Function("figma",fs.readFileSync("scripts/design/check-button.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"],variants=["primary","secondary","outline","outlinesecondary","danger","scrim","ghost"],states=["idle","hovered","pressed","focused","disabled"];
+// Default mode fixture values and expected dimensions, independently written from the builder.
+const data={Cyberpunk:{height:48,bw:2,font:15,upper:true,corners:["square","square","cut:16","square"],radius:0,w0:82,w1:82},Dodai:{height:48,bw:1,font:15,upper:false,corners:["round:16","round:16","round:16","round:16"],radius:16,w0:82,w1:84},Material:{height:40,bw:1,font:14,upper:false,corners:["round:9999","round:9999","round:9999","round:9999"],radius:20,w0:82,w1:84},Neobrutalism:{height:40,bw:2,font:16,upper:false,corners:["round:5","round:5","round:5","round:5"],radius:5,w0:82,w1:86},Swiss:{height:40,bw:1,font:15,upper:true,corners:["square","square","square","square"],radius:0,w0:82,w1:84}};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const c=data[s], vals={"shape/control-height":c.height,"shape/border-width":c.bw,"font/size/md":c.font,"font/label-case":c.upper?"uppercase":"none"};["tl","tr","br","bl"].forEach((q,i)=>vals["shape/button-corner-"+q]=c.corners[i]);for(const v of variants)for(const st of states){vals[`button/${v}-${st}-bg`]={a:1};vals[`button/${v}-${st}-fg`]={a:1};vals[`button/${v}-${st}-border`]={a:["outline","outlinesecondary","danger"].includes(v)?1:0}}return Object.entries(vals).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}));});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}], make=(s,v,st)=>{const c=data[s],stroke=["outline","outlinesecondary","danger"].includes(v),cut=s==="Cyberpunk",w=stroke?c.w1:c.w0,pad=20+(stroke&&!cut?c.bw:0),edge=`button/${v}-${st}-border`,label={type:"TEXT",characters:"Button",width:42,height:24,x:pad,y:(c.height-24)/2,fontSize:c.font,textCase:c.upper?"UPPER":"ORIGINAL",lineHeight:{unit:"PERCENT",value:(1+Math.sqrt(5))*50},fills:paint(s,`button/${v}-${st}-fg`)};const node={type:"COMPONENT",name:`Variant=${v}, State=${st}`,width:w,height:c.height,cornerRadius:c.radius,layoutMode:"HORIZONTAL",layoutSizingHorizontal:"HUG",layoutSizingVertical:"FIXED",primaryAxisAlignItems:"CENTER",counterAxisAlignItems:"CENTER",paddingLeft:pad,paddingRight:pad,paddingTop:0,paddingBottom:0,fills:paint(s,`button/${v}-${st}-bg`),strokes:paint(s,edge),strokeWeight:stroke?c.bw:0,strokeAlign:"INSIDE",children:[label]};if(cut){node.fills=[];node.strokes=[];node.children.unshift({type:"VECTOR",width:82,height:48,vectorPaths:[{data:"M0 0L82 0L82 0L82 32L66 48L0 48L0 48L0 0Z"}],fills:paint(s,`button/${v}-${st}-bg`),strokes:paint(s,edge),strokeWeight:stroke?2:0,strokeAlign:"INSIDE"})}return node;};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(s=>({name:s+" / Button",children:[{name:"Button",type:"COMPONENT_SET",children:variants.flatMap(v=>states.map(st=>make(s,v,st)))}]}))}};
+if(check(figma).length){console.log(check(figma));process.exit(1)}
+const btn=(i,v,st)=>figma.root.children[i].children[0].children.find(n=>n.name===`Variant=${v}, State=${st}`),fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
+const cut=btn(0,"primary","idle").children[0],path=cut.vectorPaths[0].data;cut.vectorPaths[0].data="M0 0L82 0Z";fail(0,2);cut.vectorPaths[0].data=path;
+const round=btn(1,"primary","idle");round.cornerRadius=24;fail(1,3);round.cornerRadius=16;
+const h=btn(2,"secondary","pressed");h.height=48;fail(2,4);h.height=40;
+const outline=btn(3,"outline","idle");outline.strokeWeight=1;fail(3,5);outline.strokeWeight=2;
+const lab=btn(4,"ghost","focused").children[0],fg=lab.fills;lab.fills=paint("Swiss","button/ghost-idle-fg");fail(4,6);lab.fills=fg;
+const border=btn(2,"primary","disabled"),paint0=border.strokes;border.strokes=[];fail(2,7);border.strokes=paint0;
+const nodes=figma.root.children[0].children[0].children,missing=nodes.pop();fail(0,8);nodes.push(missing);
+if(check(figma).length)process.exit(9);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: list tag divider and drawer checked contracts" [] {
+    let js = '
+const fs=require("fs");const check=new Function("figma",fs.readFileSync("scripts/design/check-lists.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// Default mode expectations. Fixture row height 56 is schematic, not a gpui row-height claim.
+const data={
+ Cyberpunk:{xs:4,sm:8,size:15,tagSize:11,r:0,ch:16,bits:"0010",tag:["square","square","cut:16","square"],tagRadius:0,cap:360,pad:8,gap:8,ih:38.4,ip:16,cg:8,tonal:false,side:0,upper:true},
+ Dodai:{xs:8,sm:12,size:15,tagSize:11,r:16,ch:0,bits:"0000",tag:["round:9999","round:9999","round:9999","round:9999"],tagRadius:10.5,cap:320,pad:8,gap:4,ih:48,ip:16,cg:12,tonal:false,side:28,upper:false},
+ Material:{xs:4,sm:8,size:14,tagSize:11,r:12,ch:0,bits:"0000",tag:["round:8","round:8","round:8","round:8"],tagRadius:8,cap:360,pad:12,gap:0,ih:56,ip:16,cg:12,tonal:true,side:16,upper:false},
+ Neobrutalism:{xs:4,sm:8,size:16,tagSize:12,r:5,ch:0,bits:"0000",tag:["round:5","round:5","round:5","round:5"],tagRadius:5,cap:360,pad:8,gap:8,ih:32,ip:16,cg:8,tonal:false,side:5,upper:false},
+ Swiss:{xs:4,sm:8,size:15,tagSize:11,r:0,ch:0,bits:"0000",tag:["square","square","square","square"],tagRadius:0,cap:320,pad:0,gap:0,ih:32,ip:16,cg:12,tonal:false,side:0,upper:true}
+};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const d=data[s],val={"space/xs":d.xs,"space/sm":d.sm,"space/md":16,"font/size/xs":d.tagSize,"font/size/md":d.size,"font/label-case":d.upper?"uppercase":"none","look/tonal":d.tonal,"shape/radius":d.r,"shape/chamfer":d.ch,"shape/chamfered-corners":d.bits,"nav/drawer-max-width":d.cap,"nav/container-padding":d.pad,"nav/item-gap":d.gap,"nav/item-padding":d.ip,"nav/item-height":d.ih,"nav/item-content-gap":d.cg};["tl","tr","br","bl"].forEach((q,i)=>{val["shape/tag-corner-"+q]=d.tag[i];val["shape/sidesheet-corner-"+q]=d.side?"round:"+d.side:"square"});return [...Object.entries(val).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}})),...["info","success","warning","danger"].flatMap(t=>["color/"+t,"color/on-"+t+"-solid"]).concat(["kit/row-on-bg","kit/row-off-bg","kit/row-on-fg","kit/row-off-fg","color/border","color/surface","color/surface-container-low"]).map(name=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:{a:1}}}))];});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}],line={unit:"PERCENT",value:(1+Math.sqrt(5))*50};
+const tag=(s,t,title)=>{const d=data[s],label={type:"TEXT",characters:title,fontSize:d.tagSize,textCase:d.upper?"UPPER":"ORIGINAL",lineHeight:{...line},fills:paint(s,"color/on-"+t+"-solid")},n={type:"FRAME",width:60,height:21,paddingLeft:d.sm,paddingRight:d.sm,paddingTop:d.xs/2,paddingBottom:d.xs/2,cornerRadius:d.tagRadius,fills:paint(s,"color/"+t),strokes:[],children:[label]};if(s==="Cyberpunk"){n.fills=[];n.children.unshift({type:"VECTOR",width:60,height:21,fills:paint(s,"color/"+t),strokes:[],vectorPaths:[{data:"M0 0L60 0L60 0L60 14L53 21L0 21L0 21L0 0Z"}]});}return n;};
+const row=(s,title,on)=>{const d=data[s],st=on?"on":"off",label={type:"TEXT",characters:title,x:16,fontSize:d.tonal?16:d.size,textCase:d.upper?"UPPER":"ORIGINAL",lineHeight:d.tonal?{unit:"PIXELS",value:24}:{...line},fills:paint(s,"kit/row-"+st+"-fg")},r={type:"FRAME",width:280,height:56,paddingLeft:16,paddingRight:16,paddingTop:d.xs/2,paddingBottom:d.xs/2,itemSpacing:d.sm,cornerRadius:d.r,fills:paint(s,"kit/row-"+st+"-bg"),strokes:[],children:[label]};if(s==="Cyberpunk"){r.fills=[];r.children.unshift({type:"VECTOR",width:280,height:56,fills:paint(s,"kit/row-"+st+"-bg"),strokes:[],vectorPaths:[{data:"M0 0L280 0L280 0L280 40L264 56L0 56L0 56L0 0Z"}]});}return r;};
+const page=s=>{const d=data[s],a=row(s,"One",true),b=row(s,"Two",false),item=row(s,"Selected row",true);a.y=0;b.y=56+d.xs/2;item.name="ListItem";const rows=[0,1,2].map(i=>({type:"FRAME",width:240-2*d.pad,height:d.ih,x:d.pad,y:d.pad+i*(d.ih+d.gap),paddingLeft:16,paddingRight:16,itemSpacing:d.cg}));return {name:s+" / Components",children:[{type:"FRAME",name:"Tag",children:["info","success","warning","danger"].map((t,i)=>tag(s,t,["Info","Done","Wait","Error"][i]))},{type:"FRAME",name:"List",layoutMode:"VERTICAL",itemSpacing:d.xs/2,children:[a,b]},item,{type:"RECTANGLE",name:"Divider",width:200,height:1,fills:paint(s,"color/border")},{type:"FRAME",name:"ModalDrawer",layoutMode:"VERTICAL",width:240,height:200,paddingLeft:d.pad,paddingRight:d.pad,paddingTop:d.pad,paddingBottom:d.pad,itemSpacing:d.gap,topLeftRadius:0,bottomLeftRadius:0,topRightRadius:d.tonal?d.side:0,bottomRightRadius:d.tonal?d.side:0,fills:paint(s,d.tonal?"color/surface-container-low":"color/surface"),strokes:[],children:rows}]};};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(page)}};
+if(check(figma).length)process.exit(1);const obj=(i,j)=>figma.root.children[i].children[j],fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
+const vec=obj(0,0).children[0].children[0],path=vec.vectorPaths[0].data;vec.vectorPaths[0].data="M0 0L60 0L60 0L60 10L50 21L0 21L0 21L0 0Z";fail(0,2);vec.vectorPaths[0].data=path;
+obj(1,0).children[0].cornerRadius=9999;fail(1,3);obj(1,0).children[0].cornerRadius=10.5;
+obj(2,1).itemSpacing=8;fail(2,4);obj(2,1).itemSpacing=2;
+obj(3,2).fills=paint("Neobrutalism","kit/row-off-bg");fail(3,5);obj(3,2).fills=paint("Neobrutalism","kit/row-on-bg");
+obj(4,3).height=2;fail(4,6);obj(4,3).height=1;
+obj(2,4).bottomRightRadius=0;fail(2,7);obj(2,4).bottomRightRadius=16;
+obj(0,4).children[1].y=46;fail(0,8);obj(0,4).children[1].y=54.4;
+obj(1,4).fills=paint("Dodai","color/surface-container-low");fail(1,9);obj(1,4).fills=paint("Dodai","color/surface");
+obj(4,2).paddingLeft=12;fail(4,10);obj(4,2).paddingLeft=16;
+obj(2,1).children[1].children.find(n=>n.type==="TEXT").lineHeight.value=20;fail(2,11);obj(2,1).children[1].children.find(n=>n.type==="TEXT").lineHeight.value=24;
+if(check(figma).length)process.exit(12);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: fab and icon button contracts" [] {
+    let js = '
+const fs=require("fs");const check=new Function("figma",fs.readFileSync("scripts/design/check-fabs.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// Numeric values and expected paths deliberately do not call production layout helpers.
+const data={
+ Cyberpunk:{ctrl:48,side:57.6,icon:24.192,small:24,sm:8,bw:2,border:0,ghost:0,font:15,upper:true,corners:["square","square","cut:16","square"],radius:0,iradius:0,extendedWidth:116.192,extPath:"M0 0L116.192 0L116.192 0L116.192 41.6L100.192 57.6L0 57.6L0 57.6L0 0Z",fabPath:"M0 0L57.6 0L57.6 0L57.6 41.6L41.6 57.6L0 57.6L0 57.6L0 0Z",iconPath:"M0 0L48 0L48 0L48 32L32 48L0 48L0 48L0 0Z"},
+ Dodai:{ctrl:48,side:57.6,icon:24.192,small:24,sm:12,bw:1,border:0,ghost:0,font:15,upper:false,corners:["round:16","round:16","round:16","round:16"],radius:16,iradius:16,extendedWidth:120.192},
+ Material:{ctrl:40,side:56,icon:24,small:20,sm:8,bw:1,border:0,ghost:0,font:14,upper:false,tonal:true,corners:["round:16","round:16","round:16","round:16"],icorners:["round:9999","round:9999","round:9999","round:9999"],radius:16,iradius:20,extendedWidth:116},
+ Neobrutalism:{ctrl:40,side:48,icon:20.16,small:20,sm:8,bw:2,border:1,ghost:1,font:16,upper:false,corners:["round:5","round:5","round:5","round:5"],radius:5,iradius:5,extendedWidth:116.16},
+ Swiss:{ctrl:40,side:48,icon:20.16,small:20,sm:8,bw:1,border:1,ghost:0,font:15,upper:true,corners:["square","square","square","square"],radius:0,iradius:0,extendedWidth:114.16}
+};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const d=data[s],val={"look/tonal":!!d.tonal,"shape/control-height":d.ctrl,"shape/border-width":d.bw,"space/sm":d.sm,"space/md":16,"space/lg":24,"font/size/md":d.font,"font/label-case":d.upper?"uppercase":"none","kit/fab-bg":{a:1},"kit/fab-fg":{a:1},"kit/fab-border":{a:d.border},"kit/fab-extended-bg":{a:1},"kit/fab-extended-fg":{a:1},"kit/fab-extended-border":{a:d.border},"button/ghost-idle-bg":{a:0},"button/ghost-idle-fg":{a:1},"button/ghost-idle-border":{a:d.ghost},"color/on-surface-variant":{a:1}};["tl","tr","br","bl"].forEach((q,i)=>{val["shape/fab-corner-"+q]=d.corners[i];val["shape/iconbutton-corner-"+q]=(d.icorners||d.corners)[i]});return Object.entries(val).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}));});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}],line={unit:"PERCENT",value:(1+Math.sqrt(5))*50};
+const icon=(s,size,x,y,ink)=>({name:"Icon",type:"FRAME",x,y,width:size,height:size,fills:[],strokes:[],children:[{type:"VECTOR",fills:paint(s,ink),strokes:[],children:[]}]});
+const base=(s,name,w,h,r,bg,edge,border,path)=>{let n={type:"FRAME",name,width:w,height:h,cornerRadius:r,fills:paint(s,bg),strokes:border?paint(s,edge):[],strokeWeight:data[s].bw,strokeAlign:"INSIDE",children:[]};if(path){n.fills=[];n.strokes=[];n.children.push({type:"VECTOR",width:w,height:h,fills:paint(s,bg),strokes:border?paint(s,edge):[],strokeWeight:data[s].bw,strokeAlign:"INSIDE",vectorPaths:[{data:path}]})}return n};
+const page=s=>{let d=data[s],i=base(s,"IconButton",d.ctrl,d.ctrl,d.iradius,"button/ghost-idle-bg","button/ghost-idle-border",d.ghost,d.iconPath),f=base(s,"Fab",d.side,d.side,d.radius,"kit/fab-bg","kit/fab-border",d.border,d.fabPath),e=base(s,"ExtendedFab",d.extendedWidth,d.side,d.radius,"kit/fab-extended-bg","kit/fab-extended-border",d.border,d.extPath);i.children.push(icon(s,d.small,(d.ctrl-d.small)/2,(d.ctrl-d.small)/2,d.tonal?"color/on-surface-variant":"button/ghost-idle-fg"));f.children.push(icon(s,d.icon,(d.side-d.icon)/2,(d.side-d.icon)/2,"kit/fab-fg"));let inset=d.border&&s!=="Cyberpunk"?d.bw:0;e.paddingLeft=16+inset;e.paddingRight=24+inset;e.layoutSizingHorizontal="HUG";e.itemSpacing=d.sm;e.children.push(icon(s,d.icon,e.paddingLeft,(d.side-d.icon)/2,"kit/fab-extended-fg"));e.children.push({type:"TEXT",characters:"Create",x:e.paddingLeft+d.icon+d.sm,y:(d.side-24)/2,width:44,height:24,fontSize:d.font,textCase:d.upper?"UPPER":"ORIGINAL",lineHeight:{...line},fills:paint(s,"kit/fab-extended-fg")});return {name:s+" / Components",children:[i,f,e]};};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(page)}};
+if(check(figma).length)process.exit(1);const node=(i,j)=>figma.root.children[i].children[j],fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
+let v=node(0,1).children[0],p=v.vectorPaths[0].data;v.vectorPaths[0].data="M0 0L57.6 0Z";fail(0,2);v.vectorPaths[0].data=p;
+node(1,2).itemSpacing=8;fail(1,3);node(1,2).itemSpacing=12;
+let ic=node(2,0).children[0];ic.children[0].fills=paint("Material","button/ghost-idle-fg");fail(2,4);ic.children[0].fills=paint("Material","color/on-surface-variant");
+node(3,1).strokeWeight=1;fail(3,5);node(3,1).strokeWeight=2;
+node(4,2).paddingRight=20;fail(4,6);node(4,2).paddingRight=25;
+node(2,2).children[1].x+=2;fail(2,7);node(2,2).children[1].x-=2;
+node(3,0).cornerRadius=20;fail(3,8);node(3,0).cornerRadius=5;
+node(1,1).children[0].width=30;fail(1,9);node(1,1).children[0].width=24.192;
+if(check(figma).length)process.exit(10);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
 def main [] { run-tests }
+
+def "test design build: field rest recipes and geometry" [] {
+    let js = '
+const fs=require("fs");const check=new Function("figma",fs.readFileSync("scripts/design/check-fields.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// The dimensions and default-mode inputs are independently written, not read from the builder.
+const data={
+ Cyberpunk:{ctrl:48,bw:2,sm:8,md:16,font:15,xl:24,radius:0,ch:16,bits:"0010",corners:["square","square","cut:16","square"],ir:0,cw:50.4,chh:62.4,pw:264,ph:48,cut:16,offset:8},
+ Dodai:{ctrl:48,bw:1,sm:12,md:16,font:15,xl:24,radius:16,ch:0,bits:"0000",corners:["round:16","round:16","round:16","round:16"],ir:16,cw:50.4,chh:62.4,pw:264,ph:48,cut:0,offset:13},
+ Material:{ctrl:40,bw:1,sm:8,md:16,font:14,xl:24,radius:12,ch:0,bits:"0000",corners:["round:4","round:4","square","square"],ir:4,cw:42,chh:52,pw:220,ph:56,cut:0,offset:9},
+ Neobrutalism:{ctrl:40,bw:2,sm:8,md:16,font:16,xl:24,radius:5,ch:0,bits:"0000",corners:["round:5","round:5","round:5","round:5"],ir:5,cw:42,chh:52,pw:220,ph:40,cut:0,offset:10},
+ Swiss:{ctrl:40,bw:1,sm:8,md:16,font:15,xl:24,radius:0,ch:0,bits:"0000",corners:["square","square","square","square"],ir:0,cw:42,chh:52,pw:220,ph:40,cut:0,offset:9}
+};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const c=data[s],v={"shape/control-height":c.ctrl,"shape/border-width":c.bw,"shape/radius":c.radius,"shape/chamfer":c.ch,"shape/chamfered-corners":c.bits,"space/sm":c.sm,"space/md":c.md,"font/size/md":c.font,"font/size/xl":c.xl,"look/tonal":s==="Material","look/floating-label":s==="Material"};["tl","tr","br","bl"].forEach((q,i)=>v["shape/input-corner-"+q]=c.corners[i]);["kit/select-bg","kit/select-border","kit/select-fg","color/text","color/surface-container-high"].forEach(n=>v[n]={a:1});return Object.entries(v).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}));});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}],phi=(1+Math.sqrt(5))*50;
+const make=s=>{const c=data[s],cut=!!c.cut,shape=(name,w,h,r,bg,edge)=>{const n={name,type:"FRAME",width:w,height:h,cornerRadius:r,fills:paint(s,bg),strokes:edge?paint(s,edge):[],strokeWeight:c.bw,strokeAlign:"INSIDE",children:[]};if(cut){n.fills=[];n.strokes=[];n.children.push({type:"VECTOR",width:w,height:h,fills:paint(s,bg),strokes:paint(s,edge),strokeWeight:c.bw,strokeAlign:"INSIDE",vectorPaths:[{data:`M0 0L${w} 0L${w} 0L${w} ${h-16}L${w-16} ${h}L0 ${h}L0 ${h}L0 0Z`}]})}return n};
+ const text=(content,x,y,lh,ink)=>({name:"Field text",type:"TEXT",characters:content,width:32,height:24,x,y,layoutPositioning:"ABSOLUTE",fontSize:c.font,lineHeight:{unit:"PIXELS",value:lh},fills:ink?paint(s,ink):[]});
+ const combo=shape("Combobox",200,c.ctrl,c.ir,"kit/select-bg","kit/select-border");combo.children.push(text("Typ",c.offset,(c.ctrl-24)/2,Math.round(c.font*1.45),"kit/select-fg"));
+ const otp={name:"OtpInput",type:"FRAME",layoutMode:"HORIZONTAL",itemSpacing:c.sm,children:[]};for(let i=0;i<4;i++){const cell=shape("Cell",c.cw,c.chh,c.ir,"kit/select-bg","kit/select-border");cell.x=i*(c.cw+c.sm);if(i<2)cell.children.push({type:"TEXT",characters:String(i+4),width:12,height:32,x:(c.cw-12)/2,y:(c.chh-32)/2,fontSize:c.xl,lineHeight:{unit:"PERCENT",value:phi},fills:paint(s,"color/text")});otp.children.push(cell)}
+ const picker=(name)=>{const n=shape(name,c.pw,c.ph,c.ir,"kit/select-bg","kit/select-border");n.children.push(text(name==="DateInput"?"Date":"Time",c.offset,(c.ph-Math.round(c.font*1.45))/2+(cut?0:c.bw),Math.round(c.font*1.4)));return n};
+ const tonal=s==="Material",search=shape("SearchBar",280,c.ctrl,tonal?20:c.radius,tonal?"color/surface-container-high":"kit/select-bg",tonal?null:"kit/select-border"),x=c.md+(tonal||cut?0:c.bw),iw=c.font*1.1;search.children.push({name:"Search glyph",type:"FRAME",width:iw,height:iw,x,y:(c.ctrl-iw)/2,layoutPositioning:"ABSOLUTE"},{name:"Search text",type:"TEXT",characters:"Search",width:45,height:24,x:x+iw+c.sm,y:(c.ctrl-24)/2,layoutPositioning:"ABSOLUTE",fontSize:c.font,lineHeight:{unit:"PERCENT",value:phi}});return {name:s+" / Components",children:[combo,otp,picker("DateInput"),picker("TimeInput"),search]};};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(make)}};
+const fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
+if(check(figma).length){console.log(check(figma));process.exit(1)}
+const node=(i,j)=>figma.root.children[i].children[j],cell=(i,j)=>node(i,1).children[j];
+let a=node(0,0).children[0],p=a.vectorPaths[0].data;a.vectorPaths[0].data="M0 0L1 0Z";fail(0,2);a.vectorPaths[0].data=p;
+a=cell(1,1);a.x+=1;fail(1,3);a.x-=1;
+a=node(2,2);a.height=40;fail(2,4);a.height=56;
+a=cell(3,0);a.strokeWeight=1;fail(3,5);a.strokeWeight=2;
+a=node(4,4).children[1];a.x+=2;fail(4,6);a.x-=2;
+a=node(2,4);p=a.fills;a.fills=paint("Material","kit/select-bg");fail(2,7);a.fills=p;
+a=node(1,0).children[0];p=a.fills;a.fills=paint("Dodai","color/text");fail(1,8);a.fills=p;
+a=cell(0,0).children[1];a.fontSize=18;fail(0,9);a.fontSize=24;
+if(check(figma).length)process.exit(10);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
