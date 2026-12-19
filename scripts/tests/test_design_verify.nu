@@ -1530,3 +1530,81 @@ console.log('range/drop/stepper mock: pass, mutations rejected, restored pass');
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
 }
+
+def "test design build: overlay menu panel contracts" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-overlay-menus.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+const common={'space/xs':4,'space/sm':8,'space/md':16,'shape/border-width':1,'shape/control-height':40,'size/icon-sm':16,'font/size/md':15,'font/label-case':'normal','kit/popup-bg':{a:1},'kit/popup-border':{a:1},'color/text':{a:1},'shape/menu-corner-tl':'square:0','shape/menu-corner-tr':'square:0','shape/menu-corner-br':'square:0','shape/menu-corner-bl':'square:0'};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=cols.flatMap(c=>Object.entries({...common,'look/tonal':c.name==='Material'}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+function panel(s,labels) {
+ const tonal=s==='Material',rh=tonal?48:32,pad=7;
+ const rows=labels.map((label,i)=>({type:'FRAME',layoutMode:'HORIZONTAL',x:7,y:7+i*(rh+2),width:186,height:rh,paddingLeft:16,paddingRight:16,paddingTop:2,paddingBottom:2,itemSpacing:8,children:[{name:'Check slot',width:12.6,x:16},{type:'TEXT',characters:label,x:36.6,fontSize:tonal?14:15,layoutSizingHorizontal:'FILL',textCase:'ORIGINAL',fills:paint(s,'color/text')}]}));
+ return {type:'FRAME',name:'Open menu panel',layoutMode:'VERTICAL',layoutSizingHorizontal:'FIXED',layoutSizingVertical:'HUG',width:200,height:14+labels.length*rh+(labels.length-1)*2,paddingLeft:7,paddingRight:7,paddingTop:7,paddingBottom:7,itemSpacing:2,cornerRadius:0,fills:paint(s,'kit/popup-bg'),strokes:paint(s,'kit/popup-border'),strokeWeight:1,strokeAlign:'INSIDE',children:rows};
+}
+const pages=systems.map(s=>{const drop=panel(s,['Edit','Share']),ctx=panel(s,['Open','Rename','Delete']);ctx.name='ContextMenu';return {name:s+' / Components',children:[{type:'FRAME',name:'DropdownMenu',children:[{type:'FRAME'},drop]},ctx]}});
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+if(check(figma).length)throw Error('valid '+JSON.stringify(check(figma)));
+let p=pages[0].children[0].children[1];p.width=180;if(!check(figma).some(e=>e.startsWith('Cyberpunk: DropdownMenu')))throw Error('dropdown width mutation');p.width=200;
+p=pages[1].children[1];p.strokes=paint('Dodai','color/text');if(!check(figma).some(e=>e.startsWith('Dodai: ContextMenu')))throw Error('context paint mutation');p.strokes=paint('Dodai','kit/popup-border');
+p=pages[2].children[1].children[1];p.y++;if(!check(figma).some(e=>e.startsWith('Material: ContextMenu')))throw Error('row position mutation');p.y--;
+if(check(figma).length)throw Error('not restored');
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: static loading contracts" [] {
+    let js = r#'
+const fs=require('fs');const check=new Function('figma',fs.readFileSync('scripts/design/check-loading-static.js','utf8'));
+// Default theme tokens and phase-zero values transcribed independently from gpui.
+const data={Cyberpunk:{chamfer:16,bits:'0010',radius:0,border:2,sm:8,tonal:false},Dodai:{chamfer:0,bits:'0000',radius:16,border:1,sm:12,tonal:false},Material:{chamfer:0,bits:'0000',radius:12,border:1,sm:8,tonal:true},Neobrutalism:{chamfer:0,bits:'0000',radius:5,border:2,sm:8,tonal:false},Swiss:{chamfer:0,bits:'0000',radius:0,border:1,sm:8,tonal:false}};
+const heights=[20,11.075,12.35,13.625,14.9,16.175,17.45,18.725];
+const alphas=[1,0.25625,0.3625,0.46875,0.575,0.68125,0.7875,0.89375];
+const cols=Object.keys(data).map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=cols.flatMap(c=>{const d=data[c.id],v={'shape/chamfer':d.chamfer,'shape/chamfered-corners':d.bits,'shape/radius':d.radius,'shape/border-width':d.border,'space/sm':d.sm,'look/tonal':d.tonal,'color/primary':{a:1},'color/text':{a:1},'color/surface-raised':{a:1},'kit/progress-track':{a:1},'kit/progress-fill':{a:1},'kit/progress-border':{a:1}};return Object.entries(v).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}}))});
+const paint=(s,n,a=1)=>[{opacity:a,boundVariables:{color:{id:s+n}}}];
+function shape(s,name,w,h,ink,edge,r,opacity=1){const d=data[s];const n={name,type:'FRAME',x:0,y:0,width:w,height:h,cornerRadius:r,fills:paint(s,ink,opacity),strokes:edge?paint(s,edge):[],strokeWeight:d.border,strokeAlign:'INSIDE',children:[]};if(d.chamfer){const cut=Math.min(d.chamfer,Math.min(w,h)/3);n.cornerRadius=0;n.fills=[];n.strokes=[];n.children.push({type:'VECTOR',x:0,y:0,width:w,height:h,vectorPaths:[{data:`M 0 0 L ${w} 0 L ${w} 0 L ${w} ${h-cut} L ${w-cut} ${h} L 0 ${h} L 0 ${h} L 0 0 Z`}],fills:paint(s,ink,opacity),strokes:edge?paint(s,edge):[],strokeWeight:d.border,strokeAlign:'INSIDE'});}return n;}
+function page(s){const d=data[s];const spin={name:'Spinner',type:'FRAME',width:53,height:20,children:heights.map((h,i)=>{const n=shape(s,'Spinner bar '+(i+1),4,h,'color/primary',null,Math.min(d.radius,1),alphas[i]);n.x=i*7;n.y=20-h;return n})};
+const size=d.tonal?48:56,weight=d.tonal?4:5,start=-Math.PI/2,gap=weight*1.5/(size/2-weight/2);
+const ellipse=(name,ink,st,en)=>({name,type:'ELLIPSE',width:size,height:size,x:0,y:0,fills:[],strokes:paint(s,ink),strokeWeight:weight,strokeAlign:'INSIDE',arcData:{startingAngle:st,endingAngle:en}});
+const circ={name:'CircularProgress',type:'FRAME',width:size,height:size,children:[ellipse('Circular track','kit/progress-track',d.tonal?start+Math.PI*1.2+gap:0,d.tonal?start+Math.PI*2-gap:Math.PI*2),ellipse('Circular fill','kit/progress-fill',start,start+Math.PI*1.2),{name:'Circular label',type:'TEXT',characters:'60%',width:24,height:20,x:(size-24)/2,y:(size-20)/2,fontSize:size*.26,fills:paint(s,'color/text')}]};
+const skel=shape(s,'Skeleton',200,14,'color/surface-raised',null,Math.min(d.radius,3.5));const h=d.sm+2;const ind=shape(s,'IndeterminateBar',220,h,'kit/progress-track','kit/progress-border',d.radius>0?h/2:0);const seg=shape(s,'segment',66,h,'kit/progress-fill',null,d.radius>0?h/2:0);seg.x=34.1;seg.y=0;ind.children.push(seg);return {name:s+' / Components',children:[spin,circ,skel,ind]};}
+const pages=Object.keys(data).map(page),figma={root:{children:pages},variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars}};
+function pass(){const e=check(figma);if(e.length)throw Error(JSON.stringify(e))}function fail(s,n){if(!check(figma).some(e=>e.startsWith(s+': '+n)))throw Error('mutation missed '+s+' '+n)}
+pass();let x=pages[0].children[0].children[0];x.x++;fail('Cyberpunk','Spinner');x.x--;
+x=pages[1].children[1].children[1];const stroke=x.strokes;x.strokes=paint('Dodai','kit/progress-track');fail('Dodai','CircularProgress');x.strokes=stroke;
+x=pages[2].children[2];x.cornerRadius++;fail('Material','Skeleton');x.cornerRadius--;
+x=pages[3].children[3].children[0];x.x++;fail('Neobrutalism','IndeterminateBar');x.x--;
+x=pages[4].children[1].children[1].arcData;x.endingAngle+=.2;fail('Swiss','CircularProgress');x.endingAngle-=.2;pass();
+console.log('static loading mock passed, mutations rejected and restored');
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: property grid static contracts" [] {
+    let js = r#'
+const fs = require('fs');
+const check = new Function('figma', fs.readFileSync('scripts/design/check-widgets-static.js','utf8'));
+const systems = ['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+const cols = systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const data = {'kit/property-grid-pad-x':16,'kit/property-grid-pad-y':4,'space/md':16,'font/size/sm':13,'shape/border-width':2,'kit/property-grid-fg':0,'kit/property-grid-border':0,'color/text-muted':0};
+const vars=cols.flatMap(c=>Object.entries(data).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const pairs=[['Name','Wall-01'],['Layer','Structure'],['Length','4.20 m'],['Height','2.60 m']];
+const text=(s,t,ink,x)=>({type:'TEXT',characters:t,fontSize:13,lineHeight:{unit:'PERCENT',value:161.803398875},fills:paint(s,ink),x});
+const page=s=>({name:s+' / Components',children:[{name:'PropertyGrid',type:'FRAME',layoutMode:'VERTICAL',width:320,itemSpacing:0,fills:[],children:pairs.map(([k,v],i)=>{const label=text(s,k,'color/text-muted',0),val=text(s,v,'kit/property-grid-fg',147.2);const column={name:'Label column',x:16,width:115.2,children:[label]};const content={name:'Row content',layoutMode:'HORIZONTAL',width:320,height:29,paddingLeft:16,paddingRight:16,paddingTop:4,paddingBottom:4,itemSpacing:16,children:[column,val]};const rule={name:'Row rule',width:320,height:2,y:29,fills:paint(s,'kit/property-grid-border')};return {name:'Property row',layoutMode:'VERTICAL',width:320,x:0,children:i<3?[content,rule]:[content]}})}]});
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:systems.map(page)}};
+const verify=()=>{const out=check(figma);if(out.length)throw Error('valid '+JSON.stringify(out))};
+verify();const row=figma.root.children[0].children[0].children[0];row.children[0].children[0].width=128;
+if(!check(figma).some(e=>e.startsWith('Cyberpunk')))throw Error('width mutation passed');row.children[0].children[0].width=115.2;
+row.children[1].fills=paint('Cyberpunk','color/text-muted');
+if(!check(figma).some(e=>e.startsWith('Cyberpunk')))throw Error('paint mutation passed');row.children[1].fills=paint('Cyberpunk','kit/property-grid-border');verify();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}

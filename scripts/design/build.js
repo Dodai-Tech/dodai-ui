@@ -1193,9 +1193,23 @@ function buildSystem(sys, label) {
     row.appendChild(rule); rule.layoutPositioning = 'ABSOLUTE'; rule.x = rule.y = 0;
     return row;
   })());
-  put('PropertyGrid', box({ dir: 'V', align: 'MIN', w: 320, fill: 'kit/property-grid-bg', gap: 0 }, ...[['Name', 'Wall-01'], ['Layer', 'Structure'], ['Length', '4.20 m'], ['Height', '2.60 m']].flatMap(([k, v], i) => [
-    ...(i > 0 ? [bar(320, num('shape/border-width'), 'kit/property-grid-border')] : []),
-    box({ w: 320, pad: [num('kit/property-grid-pad-x'), num('kit/property-grid-pad-y')], gap: 0 }, box({ w: 128 }, T(k, num('font/size/sm'), 'color/text-muted')), T(v, num('font/size/sm'), 'kit/property-grid-fg'))])));
+  // PropertyGrid has no container paint in gpui. The example width is caller-supplied;
+  // the default label share is 40% of the row content box, not the outer width.
+  put('PropertyGrid', (() => {
+    const w = 320, px = num('kit/property-grid-pad-x'), py = num('kit/property-grid-pad-y');
+    const grid = box({ dir: 'V', align: 'MIN', w, gap: 0 });
+    const rows = [['Name', 'Wall-01'], ['Layer', 'Structure'], ['Length', '4.20 m'], ['Height', '2.60 m']];
+    rows.forEach(([label, value], i) => {
+      const l = gpuiLine(T(label, num('font/size/sm'), 'color/text-muted')); l.name = 'Property label';
+      const v = gpuiLine(T(value, num('font/size/sm'), 'kit/property-grid-fg')); v.name = 'Property value';
+      const col = box({ w: (w - 2 * px) * 0.4, gap: 0 }, l); col.name = 'Label column';
+      const content = box({ w, pad: [px, py], gap: num('space/md') }, col, v); content.name = 'Row content';
+      const row = box({ dir: 'V', align: 'MIN', w, gap: 0 }, content); row.name = 'Property row';
+      if (i < rows.length - 1) { const rule = bar(w, num('shape/border-width'), 'kit/property-grid-border', 0); rule.name = 'Row rule'; row.appendChild(rule); }
+      grid.appendChild(row);
+    });
+    return grid;
+  })());
   put('TabItem', box({ dir: 'V', pad: [20, 12], gap: 6 }, ico('home', 18, 'color/primary'), T('Home', 15, 'color/primary'), bar(48, 3, 'color/primary')));
   // Horizontal non-floating Toolbar. Its children are supplied by the caller: four 32px
   // schematic actions here, not a checked IconButton recipe. Rounded borders consume layout space.
@@ -1368,7 +1382,19 @@ function buildSystem(sys, label) {
     paintShape(menu, 'kit/popup-bg', 'kit/popup-border', actual.cuts, actual.radius);
     return menu;
   })());
-  put('DropdownMenu', box({ dir: 'V', align: 'MIN', gap: 4 }, box({ w: 140, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, main: 'SPACE_BETWEEN' }, T('Actions', 14), ch()), box({ dir: 'V', align: 'MIN', w: 180, pad: [0, 6], fill: 'color/surface-container', stroke: 'color/border', round: true, gap: 0 }, ...['Edit', 'Share'].map((s) => box({ w: 180, h: 36, pad: [12, 0] }, T(s, 14))))));
+  // Open wrappers delegate to Menu with width 200; their trigger/placement is schematic.
+  const overlayMenuPanel = (labels) => {
+    const width = 200, pad = num('space/xs') + 2;
+    const shape = roleShape('menu', width, 2 * pad + labels.length * menuRowHeight + (labels.length - 1) * menuHalf);
+    const inset = hasOutline('kit/popup-border') && !shape.cuts.some(x => x > 0) ? num('shape/border-width') : 0;
+    const panel = box({ dir: 'V', align: 'MIN', w: width, pad: [pad + inset, pad + inset], gap: menuHalf },
+      ...labels.map(label => menuRow(label, width - 2 * (pad + inset))));
+    panel.name = 'Open menu panel';
+    const actual = roleShape('menu', panel.width, panel.height);
+    paintShape(panel, 'kit/popup-bg', 'kit/popup-border', actual.cuts, actual.radius);
+    return panel;
+  };
+  put('DropdownMenu', box({ dir: 'V', align: 'MIN', gap: 4 }, box({ w: 140, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, main: 'SPACE_BETWEEN' }, T('Actions', 14), ch()), overlayMenuPanel(['Edit', 'Share'])));
   put('Tabs', box({ gap: 0 }, ...['One', 'Two', 'Three'].map((s, i) => box({ dir: 'V', pad: [20, 12], gap: 8 }, T(s, 15, i === 0 ? 'color/primary' : 'color/text-muted'), bar(48, 3, i === 0 ? 'color/primary' : 'color/border')))));
   // One open, settled Accordion item; glyph is a schematic chevron, not gpui's text glyph.
   put('Accordion', (() => {
@@ -1491,18 +1517,50 @@ function buildSystem(sys, label) {
     paintShape(row, 'kit/alert-info-banner-bg', edge, shape.cuts, shape.radius);
     return row;
   })());
-  put('Spinner', (() => { const e = figma.createEllipse(); e.resize(32, 32); e.fills = []; bindStroke(e, 'color/primary'); e.strokeWeight = 3; e.arcData = { startingAngle: 0, endingAngle: 4.7, innerRadius: 0.8 }; return e; })());
-  put('CircularProgress', (() => { const R = tonal ? 48 : 56, W = tonal ? 4 : 5; const g = box({ w: R, h: R, main: 'CENTER' }); g.layoutMode = 'NONE'; const e = figma.createEllipse(); e.resize(R, R); e.fills = []; bindStroke(e, outlined ? 'color/surface' : 'color/surface-container-highest'); e.strokeWeight = W; g.appendChild(e); const a = figma.createEllipse(); a.resize(R, R); a.fills = []; bindStroke(a, 'color/primary'); a.strokeWeight = W; a.arcData = { startingAngle: -1.57, endingAngle: 2.2, innerRadius: 0.88 }; g.appendChild(a); const t = T('60%', R * 0.26); g.appendChild(t); t.x = R / 2 - t.width / 2; t.y = R / 2 - t.height / 2; return g; })());
+  // Explicit Ring style: gpui renders eight bars for this override; the design default is not exported.
+  // Phase 0 of spinner_alpha, not an animation or a claim about the default style.
+  put('Spinner', (() => {
+    const row = box({ w: 53, h: 20, gap: 0 }); row.layoutMode = 'NONE';
+    for (let i = 0; i < 8; i++) {
+      const a = 1 - ((8 - i) % 8) / 8 * 0.85, h = 8 + 12 * a;
+      const b = box({ w: 4, h, gap: 0 }); b.name = 'Spinner bar ' + (i + 1);
+      const shape = flatShape(4, h);
+      if (!shape.cuts.some(x => x > 0)) shape.radius = Math.min(num('shape/radius'), 1);
+      paintShape(b, 'color/primary', null, shape.cuts, shape.radius, a);
+      row.appendChild(b); b.x = i * 7; b.y = 20 - h;
+    }
+    return row;
+  })());
+  // 60% determinate, no wavy variant. Tonal track leaves gpui's stroke-width gap at each end.
+  put('CircularProgress', (() => {
+    const size = tonal ? 48 : 56, weight = tonal ? 4 : 5, start = -Math.PI / 2;
+    const g = box({ w: size, h: size }); g.layoutMode = 'NONE';
+    const ring = (name, ink) => { const e = figma.createEllipse(); e.name = name; e.resize(size, size); e.fills = []; bindStroke(e, ink); e.strokeWeight = weight; e.strokeAlign = 'INSIDE'; g.appendChild(e); return e; };
+    const track = ring('Circular track', 'kit/progress-track');
+    if (tonal) { const gap = Math.min(weight * 1.5 / (size / 2 - weight / 2), 0.5); track.arcData = { startingAngle: start + Math.PI * 2 * 0.6 + gap, endingAngle: start + Math.PI * 2 - gap, innerRadius: 0 }; }
+    const fill = ring('Circular fill', 'kit/progress-fill');
+    fill.arcData = { startingAngle: start, endingAngle: start + Math.PI * 2 * 0.6, innerRadius: 0 };
+    const label = gpuiLine(themedFont(T('60%', size * 0.26, 'color/text'), 'display')); label.name = 'Circular label';
+    g.appendChild(label); label.x = size / 2 - label.width / 2; label.y = size / 2 - label.height / 2;
+    return g;
+  })());
   // A stopped cycle at phase .35, matching gpui's indeterminate_segment and screenshot fixture.
   // Unlike determinate progress, an indeterminate bar has no segment separators.
   const indeterminateHeight = num('space/sm') + 2;
-  const indeterminate = box({ w: 220, h: indeterminateHeight, gap: 0, fill: 'kit/progress-track', stroke: 'kit/progress-border', sw: num('shape/border-width'), round: indeterminateHeight / 2, cut: 'button' });
-  const indeterminateFill = box({ w: 220 * 0.3, h: indeterminateHeight, gap: 0, fill: 'kit/progress-fill', round: indeterminateHeight / 2, cut: 'button' });
+  const indeterminate = box({ w: 220, h: indeterminateHeight, gap: 0 });
+  const trackShape = flatShape(220, indeterminateHeight);
+  paintShape(indeterminate, 'kit/progress-track', 'kit/progress-border', trackShape.cuts, trackShape.radius);
+  const indeterminateFill = box({ w: 220 * 0.3, h: indeterminateHeight, gap: 0 });
+  const fillShape = flatShape(220 * 0.3, indeterminateHeight);
+  paintShape(indeterminateFill, 'kit/progress-fill', null, fillShape.cuts, fillShape.radius);
   indeterminate.appendChild(indeterminateFill); indeterminateFill.layoutPositioning = 'ABSOLUTE'; indeterminateFill.x = 220 * (-0.3 + 1.3 * 0.35); indeterminateFill.y = 0;
   put('IndeterminateBar', indeterminate);
-  // The component's default is a single 14px-high block. Additional examples remain separate
-  // so a comparison with one gpui Skeleton does not include unrelated blocks.
-  put('Skeleton', box({ w: 200, h: 14, gap: 0, fill: 'color/surface-raised', round: 3.5, cut: 'button' }));
+  // Fixed example width; gpui defaults to fill width and 14px height. No shimmer is drawn.
+  const skeleton = box({ w: 200, h: 14, gap: 0 });
+  const skeletonShape = flatShape(200, 14);
+  if (!skeletonShape.cuts.some(x => x > 0)) skeletonShape.radius = Math.min(num('shape/radius'), 14 / 4);
+  paintShape(skeleton, 'color/surface-raised', null, skeletonShape.cuts, skeletonShape.radius);
+  put('Skeleton', skeleton);
   put('Skeleton examples', box({ dir: 'V', align: 'MIN', gap: 8 }, bar(200, 14, 'color/surface-raised', 3.5), bar(140, 14, 'color/surface-raised', 3.5), bar(200, 64, 'color/surface-raised', 8)));
   // Divider uses gpui's literal HAIRLINE (1px), not the size/hairline token. Theme::divider
   // is not exported: color/border is a documented placeholder even where the values coincide.
@@ -1662,7 +1720,7 @@ function buildSystem(sys, label) {
   put('DataTable', tablePreview(true));
   put('Command', box({ dir: 'V', align: 'MIN', w: 360, fill: 'color/surface-container', stroke: 'color/border', round: true, gap: 0 }, box({ w: 360, h: 48, pad: [16, 0], gap: 12, stroke: 'color/border' }, ico('search', 18, 'color/text-muted'), T('Type a command…', 14, 'color/text-muted')), ...['Open file|⌘ O', 'Save|⌘ S', 'Settings|⌘ ,'].map((r, i) => { const [a, b] = r.split('|'); return box({ w: 360, h: 40, pad: [16, 0], main: 'SPACE_BETWEEN', fill: i === 0 ? 'color/selection' : null }, T(a, 14), T(b, 12, 'color/text-muted')); })));
   put('CommandPalette', box({ dir: 'V', align: 'MIN', w: 420, fill: 'color/surface-container-high', stroke: 'color/border-strong', round: true, gap: 0 }, box({ w: 420, h: 52, pad: [16, 0], gap: 12 }, ico('search', 20, 'color/text-muted'), T('Search commands', 16, 'color/text-muted')), box({ w: 420, pad: [16, 8], fill: 'color/surface-container' }, T('Recent', 11, 'color/text-muted')), ...['Toggle theme', 'Open charts', 'Show shaders'].map((s, i) => box({ w: 420, h: 40, pad: [16, 0], fill: i === 1 ? 'color/selection' : null }, T(s, 14)))));
-  put('ContextMenu', box({ dir: 'V', align: 'MIN', w: 180, pad: [0, 6], fill: 'color/surface-container-high', stroke: 'color/border', round: true, gap: 0 }, ...['Open', 'Rename', 'Delete'].map((s, i) => box({ w: 180, h: 36, pad: [12, 0], fill: i === 1 ? 'color/selection' : null }, T(s, 14, i === 2 ? 'color/danger' : 'color/text')))));
+  put('ContextMenu', overlayMenuPanel(['Open', 'Rename', 'Delete']));
   put('HoverCard', popupPreview('Hover content', 260));
   put('FullScreenDialog', box({ dir: 'V', align: 'MIN', w: 260, h: 180, fill: 'color/surface', stroke: 'color/border-strong', round: true, gap: 0 }, box({ w: 260, h: 52, pad: [16, 0], main: 'SPACE_BETWEEN' }, ico('close', 16), T('Save', 14, 'color/primary')), box({ pad: [16, 8] }, T('Full-screen content', 14, 'color/text-muted'))));
   // The panel is an example viewport (240×200), not a fixed gpui drawer width. The embedded

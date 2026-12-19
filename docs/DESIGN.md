@@ -97,6 +97,8 @@ locally or cached. It covers only the named fixtures, not the rest of the design
   TreeView (unselected geometry subset), Pagination (page 2 of 10), Stepper (settled three steps),
   DatePicker (March 2026 grid), TimePicker (24h stepper vs Material dial layout), RangeSlider,
   FileDropZone (idle content) and NumberStepper (static subset).
+  DropdownMenu/ContextMenu (open panels), Spinner (Ring override), CircularProgress (60%),
+  Skeleton, IndeterminateBar (stopped) and PropertyGrid (static rows).
   Still schematic: SelectOption, TagField, SplitButton, FabMenu and every other `put(...)`
   row in `build.js` (including TopAppBar and BottomAppBar, other navigation, bars, data, pickers and effects).
   The exported variable identities are verified; token values and component coverage are not complete checks.
@@ -645,3 +647,23 @@ placeholders. Sources: `range.rs:101–177,225–308`, `extras.rs:490–526,806�
 
 All three sections are source-derived and not visually measured; text metrics, interaction, other states and
 non-default-mode geometry are unverified. No visual parity is claimed.
+
+### Overlay menus, loading and PropertyGrid
+
+`check-overlay-menus.js`: open DropdownMenu and ContextMenu panels at gpui's 200 px default width, Menu role
+shape, exported popup paints and the existing idle menu-row recipe (`popover.rs:349–356,401–439,467–475,504–525`,
+`menu.rs:163–179`). The DropdownMenu trigger and placement stay schematic; `menu_row_height` is unexported.
+Command is gpui data, not a rendered widget; CommandPalette (unexported row-state and scrim recipes) and
+SearchView (tonal and non-tonal layouts with unexported hooks) stay schematic.
+
+`check-loading-static.js`: Spinner as an explicit Ring override at phase 0 (gpui draws eight bars; the
+design-default spinner style is unexported), CircularProgress at 60% with progress kit paints and the tonal
+track gap, flat-shape Skeleton and stopped IndeterminateBar (200 and 220 px widths, phase .35, are fixture
+choices). Sources: `feedback.rs:201–419,469–591`, `display.rs:75–231`, `paint.rs:892–909`. Ellipse arcs,
+animation and shimmer are not checked; the old `check-loading.js` still runs.
+
+`check-widgets-static.js`: PropertyGrid with transparent container, 40% label column, `space/md` gap, kit
+padding, row rules and exported text colours (`chrome.rs:247–309`, `kit.rs:414–425`; 320 px width is a fixture
+choice). Knob, Clock, Stopwatch, Timer, CodeBlock and IconBadge stay schematic.
+
+Source-derived, not visually measured; text metrics, interaction and non-default modes are unverified.
