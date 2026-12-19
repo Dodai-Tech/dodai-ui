@@ -71,7 +71,7 @@ Every toolkit uses the same component, property and event names. The names are f
 | [`dodai-bevy`](crates/dodai-bevy) | [Bevy](https://bevyengine.org) 0.20 | **Released.** `bevy_ui` components, chamfer material, hard shadows, glass, scanlines, charts. |
 | [`dodai-topcoat`](crates/dodai-topcoat) | Web, server-rendered HTML | **Released.** CSS custom properties, `.dodai-*` classes, one stylesheet per design, typed builders. |
 | [`dodai-iced`](crates/dodai-iced), [`dodai-dioxus`](crates/dodai-dioxus), [`dodai-leptos`](crates/dodai-leptos), [`dodai-yew`](crates/dodai-yew), [`dodai-egui`](crates/dodai-egui), [`dodai-slint`](crates/dodai-slint), [`dodai-tui`](crates/dodai-tui) | Iced, Dioxus, Leptos, Yew, egui, Slint, terminal | In development. |
-| `dodai-fusuma` | [Fusuma](https://github.com/Dodai-Tech/fusuma), the Rust UI toolkit and rendering engine for Hibari OS (see below) | Planned. The crate follows once Fusuma is finished; it is not in the repo yet. |
+| `dodai-fusuma` | [Fusuma](https://github.com/Dodai-Tech/fusuma), the Rust UI toolkit and rendering engine | Planned. The crate follows once Fusuma is finished; it is not in the repo yet. |
 | [`dodai-freya`](crates/dodai-freya), [`dodai-xilem`](crates/dodai-xilem) | Freya, xilem | In development, separate workspaces. |
 
 ### Building blocks
@@ -110,17 +110,6 @@ just run-gpui          # native gallery of every component, chart, shader and an
 ```
 
 The `Design` and `Theme` pickers at the top switch designs live.
-
-## Hibari OS
-
-Hibari OS is in development. It is planned as an operating system for microcontrollers and as a Linux distribution for the desktop and for mobile devices.
-
-- **Microcontrollers:** the OS for small boards, with UI drawn by [Fusuma](https://github.com/Dodai-Tech/fusuma).
-- **Linux desktop and mobile:** a distribution that uses Fusuma as its rendering engine and UI toolkit.
-- **Dodai UI:** the intended source of the designs, tokens and components. On the desktop, Dodai's designs (Dodai, Cyberpunk, Material 3, Neo-Brutalism) will be offered as additional design systems.
-- **`dodai-fusuma`:** a Dodai crate for Fusuma is planned once Fusuma is finished. It does not exist yet.
-
-Nothing of Hibari OS is released.
 
 ## Design spec (OpenPencil)
 
