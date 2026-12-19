@@ -91,10 +91,11 @@ locally or cached. It covers only the named fixtures, not the rest of the design
   Select (closed trigger), Tab (partial), Card, Snackbar, Toast, Dialog, Menu/Tooltip, Button, Tag, List,
   Divider, ModalDrawer, Fab/ExtendedFab/Ghost IconButton, Combobox, OTP, SearchBar, Date/Time inputs,
   Breadcrumb and StatusBar (idle previews), NavigationBar/Rail/Drawer/Item (geometry only),
-  ColorPicker (unselected), Toolbar (container only), Accordion (open) and Timeline (default Info).
+  ColorPicker (unselected), Toolbar (container only), Accordion (open), Timeline (default Info),
+  Rating (whole stars, glyph approximate), FormField (default with help), Banner (default Info) and RichTooltip (short idle example).
   Still schematic: SelectOption, NumberStepper, TagField, SplitButton, FabMenu and every other `put(...)`
   row in `build.js` (including TopAppBar and BottomAppBar, other navigation, bars, data, pickers and effects).
-  Tokens are complete; components are not.
+  The exported variable identities are verified; token values and component coverage are not complete checks.
 - **Components**: add the gpui widget first, then its recipe to `scripts/design/build.js` (read
   variables only, never literal values). Toolkit coverage shows in `docs/PARITY.md` and the spec.
 - **New design system or token group**: add it to the `groups` list in `scripts/design.nu` and to
@@ -548,3 +549,35 @@ bottom padding and body text with label casing; the last rail takes the backgrou
 does. The rail is sized from the laid-out body; its placement and rounding are inferred. Geometry is
 source-derived, not visually measured; font metrics, effects, interactions, other tones and non-default
 mode shape changes are unverified. Table, DataTable and TreeView remain schematic and unchecked.
+
+**Rating and FormField** (`scripts/design/check-widgets.js`) follow `extras.rs` Rating and
+`forms.rs` FormField. Rating shows three of five whole stars with `font/size/xl`, `space/xs / 2`,
+`color/primary` for lit stars and `color/border-strong` for unlit stars. The icon-pack SVG is only
+an approximation: gpui selects filled versus outlined star variants, while this fixture uses one
+pack glyph with different inks; the checker does not verify icon path fidelity. Half-star clipping,
+interaction and other values are not covered. The default FormField shows a formatted `font/size/sm`
+label, caller-supplied entered TextInput and `font/size/xs` help, with `space/xs` gaps and exported
+text inks. The 220 px input width and example text are fixture choices. Required, error, warning,
+success and animated states are not represented. Input shape/paint is the existing rest-state
+`kit/select-*` recipe. Geometry is source-derived, with input border insets inferred; text metrics,
+wrapping, effects and non-default-mode shapes are unverified. Neither fixture has been visually
+measured. RangeSlider, FileDropZone, PropertyGrid, Knob, Clock, Stopwatch, Timer, CodeBlock, Carousel,
+Image, Markdown, Panel, SplitPane, ScrollArea, IconBadge and Spinner remain schematic and unchecked
+by this checker; Segmented and Kbd retain their existing separate checks.
+
+`check-overlays.js` covers the default Info Banner and a short RichTooltip (`display.rs:286–337`,
+`search.rs:402–470`). The Banner is a 360 px example of gpui full width: unlike Alert it has no
+leading icon, has `space/md` horizontal and `space/sm` vertical padding, a flexing message and a
+`size/icon-sm` dismiss glyph. Its background, foreground and optional border bind to exported
+`kit/alert-info-banner-*`. RichTooltip uses `kit/tooltip-rich-bg`; Material uses its role shape,
+16/12 padding, 4 gap and 8 top action margin, while the other designs use the flat shape,
+`space/md` padding, `space/xs` gap and `color/border-strong` outline (not the kit tooltip border).
+Title/body use `color/on-surface-variant` in tonal mode or `color/text`/`color/text-muted` otherwise;
+the action uses `color/primary`. The short text stays below the gpui 280/320 px maximum, but wrapping
+and max-width behavior are not checked. Sizes and layout are source-derived, not visually measured;
+rounded-border layout insets are inferred. Close-icon fidelity, font metrics, surface effects, glow,
+shadows, motion, action interactions, other tones and non-default-mode shapes are unverified.
+Popover, DropdownMenu, ContextMenu, HoverCard, SideSheet, BottomSheet, FullScreenDialog, Command,
+CommandPalette, SearchView, Spinner and CircularProgress remain schematic and unchecked by this
+checker. Skeleton and IndeterminateBar retain only their existing stopped-preview `check-loading.js`
+coverage, not full paint or animation coverage.

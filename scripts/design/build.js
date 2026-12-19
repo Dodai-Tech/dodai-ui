@@ -1044,7 +1044,13 @@ function buildSystem(sys, label) {
     paintShape(cell, 'kit/select-bg', 'kit/select-border', shape.cuts, shape.radius);
     return cell;
   })));
-  put('Rating', box({ gap: 4 }, ...[1, 1, 1, 0, 0].map((on) => ico('star', 24, on ? 'color/warning' : 'color/outline-variant'))));
+  // Three whole stars in an enabled Rating. The icon-pack star is only an approximation:
+  // gpui requests filled vs outlined variants, while this SVG helper chooses one pack glyph.
+  put('Rating', box({ gap: num('space/xs') / 2 }, ...[1, 1, 1, 0, 0].map((on) => {
+    const star = ico('star', num('font/size/xl'), on ? 'color/primary' : 'color/border-strong');
+    star.name = 'Star'; return star;
+  })));
+
   // SearchBar uses the flat shape, except the tonal default which is a borderless pill.
   // Its placeholder ink is unexported and the search glyph is an icon approximation.
   put('SearchBar', (() => {
@@ -1068,7 +1074,15 @@ function buildSystem(sys, label) {
   put('TagField', box({ w: 260, pad: [8, 8], fill: 'color/surface', stroke: 'color/outline', round: true, gap: 6 }, ...['alpha', 'beta'].map((s) => box({ pad: [8, 2], fill: 'color/selection', stroke: 'color/primary', round: true, gap: 4 }, T(s, 12), ico('close', 14, 'color/text-muted'))), T('add…', 13, 'color/text-muted')));
   put('RangeSlider', (() => { const th = sz('slider-track'), kn = sz('slider-thumb'); const g = box({ w: 200, h: kn, gap: 0 }); g.layoutMode = 'NONE'; const t = bar(200, th, 'color/surface-container-highest'); const f = bar(100, th, 'color/primary'); g.appendChild(t); g.appendChild(f); f.x = 40; const a = dot(kn, 'color/primary'); const b = dot(kn, 'color/primary'); g.appendChild(a); g.appendChild(b); a.x = 40 - kn / 2; b.x = 140 - kn / 2; t.y = f.y = (kn - th) / 2; return g; })());
   put('FileDropZone', box({ dir: 'V', w: 280, h: 110, main: 'CENTER', fill: 'color/surface', stroke: 'color/outline-variant', round: true, gap: 6 }, ico('upload', 24, 'color/text-muted'), T('Drop files here', 14, 'color/text-muted')));
-  put('FormField', box({ dir: 'V', align: 'MIN', gap: 4 }, T('Label', 12, 'color/text-muted'), field('Value', 220, false), T('Helper text', 12, 'color/text-muted')));
+  // FormField supplies spacing and label/help only; the entered control is caller-supplied.
+  const formLabel = gpuiLine(upper(themedFont(T('Label', num('font/size/sm'), 'color/text'), 'body')));
+  formLabel.name = 'Form label';
+  const formLabelRow = box({ gap: num('space/xs') / 2 }, formLabel); formLabelRow.name = 'Label row';
+  const formInput = restTextField(220, ctrl, 'Value'); formInput.name = 'Form control';
+  const formControls = box({ dir: 'V', align: 'MIN', gap: num('space/xs') }, formInput); formControls.name = 'Controls';
+  const formHelp = gpuiLine(themedFont(T('Helper text', num('font/size/xs'), 'color/text-muted'), 'body'));
+  formHelp.name = 'Form help';
+  put('FormField', box({ dir: 'V', align: 'MIN', gap: num('space/xs') }, formLabelRow, formControls, formHelp));
   // Unselected ColorPicker: a Compact-scale flat-shaped swatch grid and the empty readout.
   put('ColorPicker', (() => {
     const side = ctrl * 0.8, xs = num('space/xs');
@@ -1306,7 +1320,22 @@ function buildSystem(sys, label) {
     paintShape(tip, 'kit/tooltip-bg', tonalLook ? null : 'color/border-strong', shape.cuts, shape.radius);
     return tip;
   })());
-  put('RichTooltip', box({ dir: 'V', align: 'MIN', pad: [14, 10], fill: 'color/overlay', round: 10, gap: 4 }, T('Title', 14), T('Supporting text for the control.', 12, 'color/text-muted'), T('Learn more', 12, 'color/link')));
+  // RichTooltip::render: plain text, body family and a compact example below the max width.
+  // Its non-tonal border is border-strong (not kit/tooltip-rich-border).
+  put('RichTooltip', (() => {
+    const cut = num('shape/chamfer') > 0 && String(num('shape/chamfered-corners')).includes('1');
+    const inset = !tonalLook && !cut ? num('shape/border-width') : 0;
+    const title = gpuiLine(themedFont(T('Title', num('font/size/md'), tonalLook ? 'color/on-surface-variant' : 'color/text'), 'body')); title.name = 'Rich title';
+    const body = gpuiLine(themedFont(T('More details', num('font/size/sm'), tonalLook ? 'color/on-surface-variant' : 'color/text-muted'), 'body')); body.name = 'Rich body';
+    const action = gpuiLine(themedFont(T('Learn more', num('font/size/sm'), 'color/primary'), 'body')); action.name = 'Rich action';
+    const actionRow = box({ dir: 'V', align: 'MIN', pad: [0, 0], gap: 0 }, action); actionRow.name = 'Action row';
+    actionRow.paddingTop = tonalLook ? 8 : 0;
+    const tip = box({ dir: 'V', align: 'MIN', pad: [(tonalLook ? 16 : num('space/md')) + inset, (tonalLook ? 12 : num('space/md')) + inset], gap: tonalLook ? 4 : num('space/xs') }, title, body, actionRow);
+    const shape = tonalLook ? roleShape('richtooltip', tip.width, tip.height) : flatShape(tip.width, tip.height);
+    if (!tonalLook && !shape.cuts.some(x => x > 0)) shape.radius = num('shape/radius');
+    paintShape(tip, 'kit/tooltip-rich-bg', tonalLook ? null : 'color/border-strong', shape.cuts, shape.radius);
+    return tip;
+  })());
   put('Popover', box({ dir: 'V', align: 'MIN', pad: [16, 12], fill: 'color/surface-container', stroke: 'color/border', round: true, gap: 4 }, T('Popover', 15), T('Anchored content', 13, 'color/text-muted')));
   // Toast::build: fixed control height, natural width, flat theme Shape and a success tone strip.
   // Its rounded/square border consumes layout space; a chamfer is painted on a canvas instead.
@@ -1346,8 +1375,20 @@ function buildSystem(sys, label) {
     return f;
   })());
   // the banner's fill and text come from the design's own kit tokens
-  put('Banner', box({ w: 360, h: 2 * (num('space/sm') + 2) + 19, pad: [num('space/md'), num('space/sm') + 2], fill: 'kit/alert-info-banner-bg', gap: num('space/md') },
-    ico('info', 18, 'kit/alert-info-banner-fg'), T('Update available', 14, 'kit/alert-info-banner-fg')));
+  // Default Info Banner: message flexes and the dismiss icon sits at the end; width is a fixture choice.
+  put('Banner', (() => {
+    const edge = 'kit/alert-info-banner-border';
+    const cut = num('shape/chamfer') > 0 && String(num('shape/chamfered-corners')).includes('1');
+    const inset = hasOutline(edge) && !cut ? num('shape/border-width') : 0;
+    const label = gpuiLine(themedFont(T('Update available', num('font/size/md'), 'kit/alert-info-banner-fg'), 'body')); label.name = 'Banner message';
+    const icon = ico('close', sz('icon-sm'), 'kit/alert-info-banner-fg'); icon.name = 'Dismiss icon';
+    const row = box({ w: 360, pad: [num('space/md') + inset, num('space/sm') + inset], gap: num('space/md'), main: 'MIN' }, label, icon);
+    label.layoutSizingHorizontal = 'FILL';
+    const shape = flatShape(row.width, row.height);
+    if (!shape.cuts.some(x => x > 0)) shape.radius = num('shape/radius');
+    paintShape(row, 'kit/alert-info-banner-bg', edge, shape.cuts, shape.radius);
+    return row;
+  })());
   put('Spinner', (() => { const e = figma.createEllipse(); e.resize(32, 32); e.fills = []; bindStroke(e, 'color/primary'); e.strokeWeight = 3; e.arcData = { startingAngle: 0, endingAngle: 4.7, innerRadius: 0.8 }; return e; })());
   put('CircularProgress', (() => { const R = tonal ? 48 : 56, W = tonal ? 4 : 5; const g = box({ w: R, h: R, main: 'CENTER' }); g.layoutMode = 'NONE'; const e = figma.createEllipse(); e.resize(R, R); e.fills = []; bindStroke(e, outlined ? 'color/surface' : 'color/surface-container-highest'); e.strokeWeight = W; g.appendChild(e); const a = figma.createEllipse(); a.resize(R, R); a.fills = []; bindStroke(a, 'color/primary'); a.strokeWeight = W; a.arcData = { startingAngle: -1.57, endingAngle: 2.2, innerRadius: 0.88 }; g.appendChild(a); const t = T('60%', R * 0.26); g.appendChild(t); t.x = R / 2 - t.width / 2; t.y = R / 2 - t.height / 2; return g; })());
   // A stopped cycle at phase .35, matching gpui's indeterminate_segment and screenshot fixture.
