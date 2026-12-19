@@ -92,7 +92,9 @@ locally or cached. It covers only the named fixtures, not the rest of the design
   Divider, ModalDrawer, Fab/ExtendedFab/Ghost IconButton, Combobox, OTP, SearchBar, Date/Time inputs,
   Breadcrumb and StatusBar (idle previews), NavigationBar/Rail/Drawer/Item (geometry only),
   ColorPicker (unselected), Toolbar (container only), Accordion (open), Timeline (default Info),
-  Rating (whole stars, glyph approximate), FormField (default with help), Banner (default Info) and RichTooltip (short idle example).
+  Rating (whole stars, glyph approximate), FormField (default with help), Banner (default Info), RichTooltip (short idle example),
+  Popover (open non-bare panel), HoverCard (open panel), Table/DataTable (idle geometry subset)
+  and TreeView (unselected geometry subset).
   Still schematic: SelectOption, NumberStepper, TagField, SplitButton, FabMenu and every other `put(...)`
   row in `build.js` (including TopAppBar and BottomAppBar, other navigation, bars, data, pickers and effects).
   The exported variable identities are verified; token values and component coverage are not complete checks.
@@ -548,7 +550,7 @@ separators are unchecked. Timeline uses 12 px default Info markers, 2 px rails, 
 bottom padding and body text with label casing; the last rail takes the background colour as gpui
 does. The rail is sized from the laid-out body; its placement and rounding are inferred. Geometry is
 source-derived, not visually measured; font metrics, effects, interactions, other tones and non-default
-mode shape changes are unverified. Table, DataTable and TreeView remain schematic and unchecked.
+mode shape changes are unverified.
 
 **Rating and FormField** (`scripts/design/check-widgets.js`) follow `extras.rs` Rating and
 `forms.rs` FormField. Rating shows three of five whole stars with `font/size/xl`, `space/xs / 2`,
@@ -577,7 +579,41 @@ the action uses `color/primary`. The short text stays below the gpui 280/320 px 
 and max-width behavior are not checked. Sizes and layout are source-derived, not visually measured;
 rounded-border layout insets are inferred. Close-icon fidelity, font metrics, surface effects, glow,
 shadows, motion, action interactions, other tones and non-default-mode shapes are unverified.
-Popover, DropdownMenu, ContextMenu, HoverCard, SideSheet, BottomSheet, FullScreenDialog, Command,
-CommandPalette, SearchView, Spinner and CircularProgress remain schematic and unchecked by this
-checker. Skeleton and IndeterminateBar retain only their existing stopped-preview `check-loading.js`
+DropdownMenu, ContextMenu, SideSheet, BottomSheet, FullScreenDialog, Command, CommandPalette,
+SearchView, Spinner and CircularProgress remain schematic. Popover and HoverCard panels have
+separate coverage below. Skeleton and IndeterminateBar retain only their existing stopped-preview `check-loading.js`
 coverage, not full paint or animation coverage.
+
+### Open Popover and HoverCard panels
+
+`check-popup-sheets.js` checks the open, non-bare Popover panel and the open HoverCard panel on
+all five designs: the Menu role shape, `space/md` padding, `kit/popup-bg` and `kit/popup-border`
+bindings, body-sized text and its `color/text` binding. Popover hugs the caller-provided example;
+HoverCard uses gpui's default 260 px width. Both show a single caller-supplied line, not prescribed
+widget contents. Source: `crates/dodai-gpui/src/popover.rs:70–77,169–186,241–249,305–314`,
+`select.rs:52–54` and `crates/dodai-core/src/kit.rs:367–369`. Rounded/square border insets are
+inferred; geometry is source-derived, not visually measured. Anchor placement, the 6 px bridge,
+trigger, clipping, wrapping, hover/click dismissal, effects, text metrics and non-default-mode shapes
+are not checked. `SideSheet` and `BottomSheet` remain schematic and unchecked: their `Theme::sheet`
+surface and modal scrim paints are not exported, and their panel size depends on the viewport
+(`crates/dodai-gpui/src/sheets.rs:80–90,117–169,192–205,236–290`).
+
+
+**Table, DataTable and TreeView (partial):** `check-table-tree.js` checks the default
+unsorted Table (two equal-weight columns), default selectable DataTable (three unselected rows,
+40 px checkbox gutter, two 140 px default columns, 280 px viewport and footer), and four enabled,
+unselected TreeView rows. The example widths (320/420/200 px) are fixture choices.
+`data.rs:103–182`, `datatable.rs:99–116,155–166,254–269,348–571`, `layout.rs:246–315`
+and `tokens.rs:104–119` give header height 0.85 × control height, row height control height,
+TreeView minimum row height 0.8 × control height, `space/md` table inset, `space/xs` cell
+inset, and TreeView left `space/sm + depth × 16`, chevron slot `size/icon-sm` and `space/xs` gap.
+Header/footer use `color/surface-raised`, header ink `color/text-muted`, rows use
+`kit/row-off-bg`, text `color/text`, and row rules use `color/border`. The checker reads
+default-mode values and identity-checks bindings. These numbers and placements are source-derived,
+not visually measured. Source min-height is represented as a fixed height only for this short-text
+example. The parent container fill/outline/radius are schematic (surface effects and actual flat
+shape/inside-border insets not reproduced); row cut shapes and selected/hover/disabled paints,
+markers and outlines are not modeled. DataTable header checkbox is a placeholder, column resize
+grips, scrolling, selection and clipping are not represented; cell widths are represented by text
+positions, and DataTable final column stretches within the example. Tree chevrons are approximate
+icons. Text metrics, wrapping, overflow, effects and non-default-mode geometry are unverified.

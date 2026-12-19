@@ -1403,3 +1403,63 @@ if(check(figma).length)process.exit(8);
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
 }
+
+def "test design build: table and tree default geometry" [] {
+    let js = '
+const fs=require("fs"),check=new Function("figma",fs.readFileSync("scripts/design/check-table-tree.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// Default tokens AND expected absolute layout are independent examples, not checker-generated.
+const data={Cyberpunk:{xs:4,sm:8,ctrl:48,fs:13,fm:15,fx:11,upper:true,hy:40.8,ry:[40.8,88.8],dy:[0,48,96],ty:[0,38.4,76.8,115.2],tx:[8,24,24,8],tl:[30,46,46,30],cx:[20,164],dx:[60,200,340]},Dodai:{xs:8,sm:12,ctrl:48,fs:13,fm:15,fx:11,upper:false,hy:40.8,ry:[40.8,88.8],dy:[0,48,96],ty:[0,38.4,76.8,115.2],tx:[12,28,28,12],tl:[38,54,54,38],cx:[24,168],dx:[64,204,344]},Material:{xs:4,sm:8,ctrl:40,fs:13,fm:14,fx:11,upper:false,hy:34,ry:[34,74],dy:[0,40,80],ty:[0,32,64,96],tx:[8,24,24,8],tl:[30,46,46,30],cx:[20,164],dx:[60,200,340]},Neobrutalism:{xs:4,sm:8,ctrl:40,fs:14,fm:16,fx:12,upper:false,hy:34,ry:[34,74],dy:[0,40,80],ty:[0,32,64,96],tx:[8,24,24,8],tl:[30,46,46,30],cx:[20,164],dx:[60,200,340]},Swiss:{xs:4,sm:8,ctrl:40,fs:13,fm:15,fx:11,upper:true,hy:34,ry:[34,74],dy:[0,40,80],ty:[0,32,64,96],tx:[8,24,24,8],tl:[30,46,46,30],cx:[20,164],dx:[60,200,340]}};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const d=data[s],v={"space/xs":d.xs,"space/sm":d.sm,"space/md":16,"shape/control-height":d.ctrl,"size/icon-sm":18,"font/size/sm":d.fs,"font/size/md":d.fm,"font/size/xs":d.fx,"font/label-case":d.upper?"uppercase":"none"};for(const n of ["color/surface-raised","color/text-muted","color/text","color/border","kit/row-off-bg"])v[n]={a:1};return Object.entries(v).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}))});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}],line={unit:"PERCENT",value:161.80339887498948};
+function page(s){const d=data[s];const text=(name,str,size,ink,x,format=false)=>({name,type:"TEXT",characters:str,fontSize:size,x,textCase:format&&d.upper?"UPPER":"ORIGINAL",lineHeight:line,fills:paint(s,ink)});
+const makeTable=isData=>{const width=isData?420:320,xs=isData?d.dx:d.cx,headers=isData?["Name","Status","Qty"]:["Name","Qty"],vals=isData?[["Alpha","Active","3"],["Beta","Paused","9"],["Gamma","Active","4"]]:[["Alpha","3"],["Beta","9"]];
+ const header={name:"Table header",x:0,y:0,width,height:d.hy,fills:paint(s,"color/surface-raised"),children:headers.map((v,i)=>text("Table cell",v,d.fs,"color/text-muted",xs[i],true))};
+ const rows=vals.map((r,i)=>({name:"Table row",x:0,y:isData?d.dy[i]:d.ry[i],width,height:d.ctrl,fills:paint(s,"kit/row-off-bg"),children:[{name:"Table row rule",type:"RECTANGLE",x:0,y:0,width,height:1,fills:paint(s,"color/border")},...r.map((v,j)=>text("Table cell",v,d.fm,"color/text",xs[j]))]}));
+ const body={name:"Table viewport",x:0,y:d.hy,width:420,height:280,children:rows};
+ const footer={name:"Table footer",x:0,y:d.hy+280,width:420,height:d.hy,fills:paint(s,"color/surface-raised"),children:[text("Table footer count","3 of 3 rows",d.fx,"color/text-muted",16),text("Table footer selected","0 selected",d.fx,"color/text-muted",330)]};
+ return {name:isData?"DataTable":"Table",type:"FRAME",layoutMode:"VERTICAL",width,itemSpacing:0,children:isData?[header,body,footer]:[header,...rows]};};
+ const tree={name:"TreeView",type:"FRAME",layoutMode:"VERTICAL",width:200,itemSpacing:0,children:["src","lib.rs","main.rs","docs"].map((v,i)=>({name:"Tree row",x:0,y:d.ty[i],width:200,height:d.ty[1],fills:paint(s,"kit/row-off-bg"),children:[{name:"Tree chevron slot",x:d.tx[i],width:18,height:18},text("Tree label",v,d.fm,"color/text",d.tl[i])]}))};
+ return {name:s+" / Components",children:[makeTable(false),makeTable(true),tree]};}
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:systems.map(page)}};
+if(check(figma).length){console.log(check(figma));process.exit(1)}const obj=(i,j)=>figma.root.children[i].children[j],fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
+let n=obj(0,0).children[0];n.height++;fail(0,2);n.height--;
+n=obj(1,1).children[0].children[1];n.x++;fail(1,3);n.x--;
+n=obj(2,2).children[1].children[0];n.x++;fail(2,4);n.x--;
+n=obj(3,0).children[1].children[0];let p=n.fills;n.fills=paint("Neobrutalism","color/text");fail(3,5);n.fills=p;
+n=obj(4,1).children[1];n.height=100;fail(4,6);n.height=280;
+n=obj(0,2).children[1];n.y++;fail(0,7);n.y--;
+if(check(figma).length)process.exit(8);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: popup panels contracts" [] {
+    let js = '
+const fs=require("fs"),check=new Function("figma",fs.readFileSync("scripts/design/check-popup-sheets.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// Independent default tokens and hand-authored panel bounds; mock text dimensions are illustrative.
+const data={Cyberpunk:{bw:2,font:15,kind:"cut:16",border:1,pad:16,ph:56,pw:142,hh:56},Dodai:{bw:1,font:15,kind:"round:16",border:0,pad:16,ph:56,pw:142,hh:56},Material:{bw:1,font:14,kind:"round:4",border:0,pad:16,ph:55,pw:142,hh:55},Neobrutalism:{bw:2,font:16,kind:"round:5",border:1,pad:18,ph:62,pw:146,hh:62},Swiss:{bw:1,font:15,kind:"square",border:1,pad:17,ph:58,pw:144,hh:58}};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const d=data[s],v={"space/md":16,"shape/border-width":d.bw,"font/size/md":d.font,"kit/popup-bg":{a:1},"kit/popup-border":{a:d.border},"color/text":{a:1}};for(const q of ["tl","tr","br","bl"])v["shape/menu-corner-"+q]=s==="Cyberpunk"&&q!=="br"?"square":d.kind;return Object.entries(v).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}))});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+function panel(s,name,w,h,text){const d=data[s],cut=s==="Cyberpunk",n={name,type:"FRAME",width:w,height:h,cornerRadius:d.kind.startsWith("round")?Number(d.kind.split(":")[1]):0,fills:cut?[]:paint(s,"kit/popup-bg"),strokes:cut||!d.border?[]:paint(s,"kit/popup-border"),strokeWeight:d.bw,strokeAlign:"INSIDE",layoutMode:"VERTICAL",layoutSizingHorizontal:name==="Popover"?"HUG":"FIXED",layoutSizingVertical:"HUG",paddingLeft:d.pad,paddingRight:d.pad,paddingTop:d.pad,paddingBottom:d.pad,itemSpacing:0,children:[]};
+ if(cut)n.children.push({type:"VECTOR",x:0,y:0,width:w,height:h,fills:paint(s,"kit/popup-bg"),strokes:paint(s,"kit/popup-border"),strokeWeight:2,strokeAlign:"INSIDE",vectorPaths:[{data:`M 0 0 L ${w} 0 L ${w} 0 L ${w} ${h-16} L ${w-16} ${h} L 0 ${h} L 0 ${h} L 0 0 Z`}]});
+ n.children.push({name:"Popup content",type:"TEXT",characters:text,width:110,height:s==="Material"?23:s==="Neobrutalism"?26:24,x:d.pad,y:d.pad,fontSize:d.font,textCase:"ORIGINAL",lineHeight:{unit:"PERCENT",value:161.8034},fills:paint(s,"color/text")});return n}
+const pages=systems.map(s=>({name:s+" / Components",children:[panel(s,"Popover",data[s].pw,data[s].ph,"Anchored content"),panel(s,"HoverCard",260,data[s].hh,"Hover content")]}));
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const fail=(i,name,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i]+": "+name)))process.exit(n)};
+if(check(figma).length){console.log(check(figma));process.exit(1)}
+let p=pages[0].children[0].children[0],old=p.vectorPaths[0].data;p.vectorPaths[0].data="M0 0 L1 0 Z";fail(0,"Popover",2);p.vectorPaths[0].data=old;
+p=pages[1].children[1];p.paddingLeft++;fail(1,"HoverCard",3);p.paddingLeft--;
+p=pages[2].children[1];p.width=261;fail(2,"HoverCard",4);p.width=260;
+p=pages[3].children[0];old=p.fills;p.fills=paint("Neobrutalism","color/text");fail(3,"Popover",5);p.fills=old;
+p=pages[4].children[0].children[0];p.x++;fail(4,"Popover",6);p.x--;
+p=pages[2].children[0].children[0];old=p.characters;p.characters="changed";fail(2,"Popover",7);p.characters=old;
+if(check(figma).length)process.exit(8);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}

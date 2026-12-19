@@ -1250,7 +1250,22 @@ function buildSystem(sys, label) {
     box({ w: 28, h: 28, main: 'CENTER', round: 999, fill: i <= 1 ? 'color/primary' : null, stroke: i <= 1 ? null : 'color/outline' }, i === 0 ? ico('check', 16, 'color/on-primary') : T(String(i + 1), 13, i === 1 ? 'color/on-primary' : 'color/text-muted')),
     T(label, 14, i <= 1 ? 'color/text' : 'color/text-muted'),
     ...(i < 2 ? [bar(20, 2, i === 0 ? 'color/primary' : 'color/outline-variant')] : [])])));
-  put('TreeView', box({ dir: 'V', align: 'MIN', gap: 2, w: 200 }, T('v src', 14), box({ pad: [16, 0] }, T('lib.rs', 14, 'color/text-muted')), box({ pad: [16, 0], fill: 'color/selection', round: 6 }, T('main.rs', 14)), T('> docs', 14)));
+  // TreeView preview: enabled, unselected rows. Selection/shape and glyph are schematic.
+  put('TreeView', (() => {
+    const tree = box({ dir: 'V', align: 'MIN', w: 200, gap: 0 });
+    const xs = num('space/xs'), sm = num('space/sm'), icon = num('size/icon-sm');
+    for (const [label, depth, expandable] of [['src', 0, true], ['lib.rs', 1, false], ['main.rs', 1, false], ['docs', 0, true]]) {
+      const row = box({ w: 200, h: ctrl * 0.8, gap: 0, fill: 'kit/row-off-bg' });
+      row.name = 'Tree row';
+      const glyph = box({ w: icon, h: icon, gap: 0 }); glyph.name = 'Tree chevron slot';
+      if (expandable) glyph.appendChild(ico(label === 'src' ? 'chevron_down' : 'chevron_right', icon, 'color/text-muted'));
+      row.appendChild(glyph); glyph.layoutPositioning = 'ABSOLUTE'; glyph.x = sm + depth * 16; glyph.y = (row.height - icon) / 2;
+      const title = gpuiLine(themedFont(T(label, num('font/size/md'), 'color/text'), 'body')); title.name = 'Tree label';
+      row.appendChild(title); title.layoutPositioning = 'ABSOLUTE'; title.x = sm + depth * 16 + icon + xs; title.y = (row.height - title.height) / 2;
+      tree.appendChild(row);
+    }
+    return tree;
+  })());
   // Menu::new default width and idle MenuItem geometry. MenuItem is data, so its standalone
   // fixture below is the same row preview at a chosen width, not an independently rendered widget.
   const menuHalf = num('space/xs') / 2;
@@ -1336,7 +1351,18 @@ function buildSystem(sys, label) {
     paintShape(tip, 'kit/tooltip-rich-bg', tonalLook ? null : 'color/border-strong', shape.cuts, shape.radius);
     return tip;
   })());
-  put('Popover', box({ dir: 'V', align: 'MIN', pad: [16, 12], fill: 'color/surface-container', stroke: 'color/border', round: true, gap: 4 }, T('Popover', 15), T('Anchored content', 13, 'color/text-muted')));
+  // Popover (open, non-bare) and HoverCard (open): caller-supplied single-line content.
+  // Popup outline consumes layout space on rounded/square shapes, inferred from shaped_base.
+  const popupPreview = (content, width) => {
+    const cuts = roleShape('menu', 1000, 1000).cuts;
+    const inset = hasOutline('kit/popup-border') && !cuts.some(n => n > 0) ? num('shape/border-width') : 0;
+    const label = gpuiLine(themedFont(T(content, num('font/size/md'), 'color/text'), 'body')); label.name = 'Popup content';
+    const frame = box({ dir: 'V', align: 'MIN', ...(width ? { w: width } : {}), pad: [num('space/md') + inset, num('space/md') + inset], gap: 0 }, label);
+    const shape = roleShape('menu', frame.width, frame.height);
+    paintShape(frame, 'kit/popup-bg', 'kit/popup-border', shape.cuts, shape.radius);
+    return frame;
+  };
+  put('Popover', popupPreview('Anchored content'));
   // Toast::build: fixed control height, natural width, flat theme Shape and a success tone strip.
   // Its rounded/square border consumes layout space; a chamfer is painted on a canvas instead.
   put('Toast', (() => {
@@ -1431,7 +1457,50 @@ function buildSystem(sys, label) {
     return row;
   };
   put('List', box({ dir: 'V', align: 'MIN', w: 280, gap: num('space/xs') / 2 }, listRow('One', true), listRow('Two', false)));
-  put('Table', box({ dir: 'V', align: 'MIN', w: 320, stroke: 'color/border', round: true, gap: 0 }, box({ w: 320, h: 36, pad: [12, 0], fill: 'color/surface-container', main: 'SPACE_BETWEEN' }, T('Name', 12, 'color/text-muted'), T('Qty', 12, 'color/text-muted')), ...['Alpha|3', 'Beta|9'].map((r) => { const [a, b] = r.split('|'); return box({ w: 320, h: 40, pad: [12, 0], main: 'SPACE_BETWEEN' }, T(a, 14), T(b, 14)); })));
+  // Table widths are fixture choices; the container and row shape are schematic. Source-backed
+  // header/row content uses fixed control-height scales and md + xs cell insets.
+  const tablePreview = (dataTable) => {
+    const w = dataTable ? 420 : 320, md = num('space/md'), xs = num('space/xs');
+    const headers = dataTable ? ['Name', 'Status', 'Qty'] : ['Name', 'Qty'];
+    const rows = dataTable ? [['Alpha','Active','3'], ['Beta','Paused','9'], ['Gamma','Active','4']] : [['Alpha','3'], ['Beta','9']];
+    const gutter = dataTable ? 40 : 0;
+    const widths = dataTable ? [140, 140, w - 2 * md - gutter - 280] : [(w - 2 * md) / 2, (w - 2 * md) / 2];
+    const table = box({ dir: 'V', align: 'MIN', w, gap: 0, fill: 'color/surface', stroke: 'color/border', round: true });
+    const header = box({ w, h: ctrl * 0.85, gap: 0, fill: 'color/surface-raised' }); header.name = 'Table header';
+    // Checkbox itself is a schematic stand-in; 40px column is gpui DataTable default.
+    if (dataTable) {
+      const check = box({ w: num('size/selection-box'), h: num('size/selection-box'), stroke: 'color/border-strong', round: true });
+      check.name = 'Header checkbox placeholder'; header.appendChild(check); check.layoutPositioning = 'ABSOLUTE'; check.x = md; check.y = (header.height - check.height) / 2;
+    }
+    const placeCells = (row, labels, isHeader) => {
+      let x = md + gutter;
+      labels.forEach((s, i) => {
+        const label = gpuiLine(themedFont(T(s, num(isHeader ? 'font/size/sm' : 'font/size/md'), isHeader ? 'color/text-muted' : 'color/text'), 'body'));
+        if (isHeader) upper(label);
+        label.name = 'Table cell'; row.appendChild(label); label.layoutPositioning = 'ABSOLUTE';
+        label.x = x + xs; label.y = (row.height - label.height) / 2; x += widths[i];
+      });
+    };
+    placeCells(header, headers, true); table.appendChild(header);
+    const body = dataTable ? box({ dir: 'V', align: 'MIN', w, h: 280, gap: 0 }) : table;
+    if (dataTable) body.name = 'Table viewport';
+    rows.forEach(cells => {
+      const row = box({ w, h: ctrl, gap: 0, fill: 'kit/row-off-bg' }); row.name = 'Table row';
+      const line = bar(w, 1, 'color/border', 0); line.name = 'Table row rule'; row.appendChild(line); line.layoutPositioning = 'ABSOLUTE'; line.x = 0; line.y = 0;
+      placeCells(row, cells, false); body.appendChild(row);
+    });
+    if (dataTable) {
+      table.appendChild(body);
+      const footer = box({ w, h: ctrl * 0.85, gap: 0, fill: 'color/surface-raised' }); footer.name = 'Table footer';
+      const info = gpuiLine(themedFont(T('3 of 3 rows', num('font/size/xs'), 'color/text-muted'), 'body')); info.name = 'Table footer count';
+      footer.appendChild(info); info.layoutPositioning = 'ABSOLUTE'; info.x = md; info.y = (footer.height-info.height)/2;
+      const selected = gpuiLine(themedFont(T('0 selected', num('font/size/xs'), 'color/text-muted'), 'body')); selected.name = 'Table footer selected';
+      footer.appendChild(selected); selected.layoutPositioning = 'ABSOLUTE'; selected.x = w - md - selected.width; selected.y = (footer.height-selected.height)/2;
+      table.appendChild(footer);
+    }
+    return table;
+  };
+  put('Table', tablePreview(false));
   // Default Info timeline events. The last rail is background-coloured in gpui, not absent.
   put('Timeline', (() => {
     const md = num('space/md');
@@ -1467,11 +1536,11 @@ function buildSystem(sys, label) {
   put('DateTimePicker', box({ dir: 'V', gap: 8 }, cal(12), box({ gap: 8 }, field('10 : 30', 100, false), box({ gap: 0, stroke: 'color/outline', round: 8 }, box({ w: 44, h: ctrl, main: 'CENTER', fill: 'color/secondary-container' }, T('AM', 13, 'color/on-secondary-container')), box({ w: 44, h: ctrl, main: 'CENTER' }, T('PM', 13))))));
   put('DateTimeRangePicker', box({ gap: 8 }, field('12 Mar 10:00', 150, false), ico('arrow_right', 16, 'color/text-muted'), field('14 Mar 18:30', 150, false)));
   put('TimePicker', box({ dir: 'V', gap: 8, pad: [16, 16], fill: 'color/surface-container', stroke: 'color/border', round: true }, box({ gap: 6 }, box({ w: 72, h: 64, main: 'CENTER', fill: 'color/primary-container', round: 10 }, T('10', 32, 'color/on-primary-container')), T(':', 32), box({ w: 72, h: 64, main: 'CENTER', fill: 'color/surface-container-highest', round: 10 }, T('30', 32)))));
-  put('DataTable', box({ dir: 'V', align: 'MIN', w: 420, stroke: 'color/border', round: true, gap: 0 }, box({ w: 420, h: 40, pad: [12, 0], fill: 'color/surface-container', gap: 12 }, bar(14, 14, 'color/outline', 3), T('Name ↑', 12, 'color/text-muted'), T('Status', 12, 'color/text-muted'), T('Qty', 12, 'color/text-muted')), ...['Alpha|Active|3', 'Beta|Paused|9', 'Gamma|Active|4'].map((r, i) => { const [a, b, c] = r.split('|'); return box({ w: 420, h: 44, pad: [12, 0], gap: 12, fill: i === 1 ? 'color/selection' : null }, bar(14, 14, i === 1 ? 'color/primary' : 'color/outline', 3), T(a, 14), T(b, 14, 'color/text-muted'), T(c, 14)); })));
+  put('DataTable', tablePreview(true));
   put('Command', box({ dir: 'V', align: 'MIN', w: 360, fill: 'color/surface-container', stroke: 'color/border', round: true, gap: 0 }, box({ w: 360, h: 48, pad: [16, 0], gap: 12, stroke: 'color/border' }, ico('search', 18, 'color/text-muted'), T('Type a command…', 14, 'color/text-muted')), ...['Open file|⌘ O', 'Save|⌘ S', 'Settings|⌘ ,'].map((r, i) => { const [a, b] = r.split('|'); return box({ w: 360, h: 40, pad: [16, 0], main: 'SPACE_BETWEEN', fill: i === 0 ? 'color/selection' : null }, T(a, 14), T(b, 12, 'color/text-muted')); })));
   put('CommandPalette', box({ dir: 'V', align: 'MIN', w: 420, fill: 'color/surface-container-high', stroke: 'color/border-strong', round: true, gap: 0 }, box({ w: 420, h: 52, pad: [16, 0], gap: 12 }, ico('search', 20, 'color/text-muted'), T('Search commands', 16, 'color/text-muted')), box({ w: 420, pad: [16, 8], fill: 'color/surface-container' }, T('Recent', 11, 'color/text-muted')), ...['Toggle theme', 'Open charts', 'Show shaders'].map((s, i) => box({ w: 420, h: 40, pad: [16, 0], fill: i === 1 ? 'color/selection' : null }, T(s, 14)))));
   put('ContextMenu', box({ dir: 'V', align: 'MIN', w: 180, pad: [0, 6], fill: 'color/surface-container-high', stroke: 'color/border', round: true, gap: 0 }, ...['Open', 'Rename', 'Delete'].map((s, i) => box({ w: 180, h: 36, pad: [12, 0], fill: i === 1 ? 'color/selection' : null }, T(s, 14, i === 2 ? 'color/danger' : 'color/text')))));
-  put('HoverCard', box({ gap: 12, pad: [16, 14], fill: 'color/surface-container-high', stroke: 'color/border', round: true }, dot(40, 'color/primary-container'), box({ dir: 'V', align: 'MIN', gap: 2 }, T('@dodai', 15), T('Design system · 4 designs', 12, 'color/text-muted'))));
+  put('HoverCard', popupPreview('Hover content', 260));
   put('FullScreenDialog', box({ dir: 'V', align: 'MIN', w: 260, h: 180, fill: 'color/surface', stroke: 'color/border-strong', round: true, gap: 0 }, box({ w: 260, h: 52, pad: [16, 0], main: 'SPACE_BETWEEN' }, ico('close', 16), T('Save', 14, 'color/primary')), box({ pad: [16, 8] }, T('Full-screen content', 14, 'color/text-muted'))));
   // The panel is an example viewport (240×200), not a fixed gpui drawer width. The embedded
   // NavigationDrawer has exported geometry; row ink/selection and the scrim are not exported.
