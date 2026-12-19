@@ -1775,3 +1775,120 @@ if(run().length)throw Error('restore');
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
 }
+
+def "test design build: default composed calendar panels" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-composed-calendars.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const data={'space/sm':8,'space/md':16,'space/xs':4,'shape/control-height':40,'font/size/sm':12,'color/text-muted':0,'button/ghost-idle-fg':0};
+const vars=cols.flatMap(c=>Object.entries({...data,'look/tonal':c.id==='Material'}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const caption=(s,t)=>({name:'Composite caption',type:'TEXT',characters:t,fontSize:12,fills:paint(s,'color/text-muted')});
+function date(s){const day={name:'Date day 12',width:32,children:[{type:'TEXT',characters:'12',fills:paint(s,'button/ghost-idle-fg')}]};const weeks=Array.from({length:6},(_,i)=>({name:`Date week ${i+1}`,children:Array.from({length:7},(_,j)=>i===2&&j===3?day:{})}));return {name:'Composite date',children:[{name:'Date grid',children:weeks}]}}
+function time(s){let inner;if(s==='Material'){inner=[{name:'Time readouts',children:Array.from({length:2},()=>({type:'FRAME',name:'Time 00',width:96,height:80,children:[{characters:'00'}]}))},{name:'Time dial',width:256}]}else{inner=[{name:'Time steppers',itemSpacing:8,children:Array.from({length:2},()=>({type:'FRAME',children:[{name:'Time 00',width:64,height:56,children:[{characters:'00'}]}]}))}]};return {name:'Composite time',layoutMode:'VERTICAL',children:inner}}
+function panel(name,children){return {name,type:'FRAME',layoutMode:'VERTICAL',itemSpacing:8,paddingLeft:8,paddingRight:8,paddingTop:8,paddingBottom:8,children}}
+function page(s){const times={name:'Range times',layoutMode:'HORIZONTAL',itemSpacing:16,children:['Start','End'].map(x=>({name:x+' time',layoutMode:'VERTICAL',itemSpacing:4,children:[caption(s,x),time(s)]}))};return {name:s+' / Components',children:[panel('DateTimePicker',[date(s),time(s),caption(s,'00:00')]),panel('DateTimeRangePicker',[date(s),times,caption(s,'pick the start day, then the end day')])]}}
+const pages=systems.map(page),figma={root:{children:pages},variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars}};
+const valid=()=>{const e=check(figma);if(e.length)throw Error('valid '+JSON.stringify(e))};
+const reject=(s,n)=>{if(!check(figma).some(e=>e.startsWith(s+': '+n)))throw Error('mutation accepted '+s+' '+n)};
+valid();
+const p=pages[0].children[0];p.paddingLeft=9;reject('Cyberpunk','DateTimePicker');p.paddingLeft=8;
+const d=pages[1].children[1].children[0].children[0].children[2].children[3].children[0];d.fills=paint('Dodai','color/text-muted');reject('Dodai','DateTimeRangePicker');d.fills=paint('Dodai','button/ghost-idle-fg');
+const a=pages[2].children[1].children[1].children[1].children[1].children[0].children[0];a.width=95;reject('Material','DateTimeRangePicker');a.width=96;
+const r=pages[3].children[1].children[1];r.itemSpacing=15;reject('Neobrutalism','DateTimeRangePicker');r.itemSpacing=16;
+const c=pages[4].children[0].children[2];c.characters='01:00';reject('Swiss','DateTimePicker');c.characters='00:00';valid();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: carousel static viewport and pages" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-carousel-static.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+// Hand-calculated reference dimensions, not generated from the fixture builder.
+const data={Cyberpunk:{gap:16,sm:8,xs:4,d:6,side:48,vw:512,w:624,rh:120},Dodai:{gap:16,sm:12,xs:8,d:6,side:48,vw:512,w:632,rh:120},Material:{gap:8,sm:8,xs:4,d:4,side:40,vw:496,w:592,rh:120},Neobrutalism:{gap:20,sm:10,xs:4,d:8,side:40,vw:520,w:620,rh:120},Swiss:{gap:16,sm:8,xs:4,d:4,side:40,vw:512,w:608,rh:120}};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=systems.flatMap(s=>{const d=data[s];return Object.entries({'look/tonal':s==='Material','space/md':d.gap,'space/sm':d.sm,'space/xs':d.xs,'size/bar-thickness':d.d,'shape/control-height':d.side,'color/primary':{a:1},'color/border-strong':{a:1}}).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}))});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const pages=systems.map(s=>{const {gap,sm,xs,d,side,vw,w,rh}=data[s];
+  const slots=[0,1,2].map(i=>({name:`Carousel slot ${i+1}`,type:'FRAME',width:160,height:120,x:i*(160+gap),y:0}));
+  const view={name:'Carousel viewport',type:'FRAME',layoutMode:'HORIZONTAL',width:vw,height:120,x:side+sm,y:0,itemSpacing:gap,clipsContent:true,children:slots};
+  const row={name:'Carousel row',type:'FRAME',layoutMode:'NONE',width:w,height:rh,x:0,y:0,children:[{name:'Previous arrow placeholder'},view,{name:'Next arrow placeholder'}]};
+  const active={name:'Active page',type:'RECTANGLE',x:0,width:3*d,height:d,fills:paint(s,'color/primary')};
+  const other={name:'Other page',type:'RECTANGLE',x:3*d+xs,width:d,height:d,fills:paint(s,'color/border-strong')};
+  const dots={name:'Carousel indicators',layoutMode:'HORIZONTAL',width:4*d+xs,height:d,x:(w-4*d-xs)/2,y:rh+sm,itemSpacing:xs,children:[active,other]};
+  return {name:s+' / Components',children:[{name:'Carousel',type:'FRAME',layoutMode:'NONE',width:w,height:rh+sm+d,children:[row,dots]}]};
+});
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+function pass(){const e=check(figma);if(e.length)throw Error('valid rejected '+JSON.stringify(e))}
+function fail(s){if(!check(figma).some(e=>e.startsWith(s+': Carousel')))throw Error('mutation accepted '+s)}
+pass();
+const slot=pages[0].children[0].children[0].children[1].children[1];slot.x++;fail('Cyberpunk');slot.x--;
+const dot=pages[2].children[0].children[1].children[0];dot.fills=paint('Material','color/border-strong');fail('Material');dot.fills=paint('Material','color/primary');
+const track=pages[4].children[0].children[0].children[1];track.width++;fail('Swiss');track.width--;
+pass();console.log('Carousel mock: valid, mutations rejected, restored pass');
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: failed image and plain markdown geometry" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-image-markdown-static.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const data={'space/md':16,'space/sm':8,'space/xs':4,'font/size/md':15,'color/surface-raised':{a:1},'color/border':{a:1},'color/text-muted':{a:1},'color/text':{a:1},'color/primary':{a:1}};
+const vars=cols.flatMap(c=>Object.entries(data).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const txt=(s,name,characters,ink,w=80,h=24)=>({name,type:'TEXT',characters,fontSize:15,width:w,height:h,fills:paint(s,ink)});
+const page=s=>{
+ const fallback=txt(s,'Image fallback','image unavailable','color/text-muted',120,24); fallback.x=60; fallback.y=63;
+ const img={name:'Image',type:'FRAME',width:240,height:150,clipsContent:true,fills:paint(s,'color/surface-raised'),strokes:paint(s,'color/border'),children:[fallback]};
+ const paragraph=txt(s,'Markdown paragraph','Body text.','color/text');
+ const rows=['First item','Nested item'].map((value,i)=>({name:'Markdown item',paddingLeft:i*18,itemSpacing:8,children:[{name:'List marker',width:22,children:[txt(s,'mark',i?'◦':'•','color/primary',8)]},txt(s,'List body',value,'color/text')]}));
+ return {name:s+' / Components',children:[img,{name:'Markdown',type:'FRAME',width:320,itemSpacing:16,children:[paragraph,{name:'Markdown list',itemSpacing:4,children:rows}]}]};
+};
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:systems.map(page)}};
+const pass=()=>{const out=check(figma); if(out.length)throw Error(JSON.stringify(out));};
+const fail=(s,n)=>{if(!check(figma).some(e=>e.startsWith(s+': '+n)))throw Error('mutation accepted');};
+pass();
+const img=figma.root.children[0].children[0]; img.width=241; fail('Cyberpunk','Image'); img.width=240;
+const row=figma.root.children[2].children[1].children[1].children[1];row.paddingLeft=17;fail('Material','Markdown');row.paddingLeft=18;
+const mark=row.children[0].children[0];mark.fills=paint('Material','color/text');fail('Material','Markdown');mark.fills=paint('Material','color/primary');
+pass();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: menu bar and select option idle previews" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-menubar-selectoption.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+const data={'shape/control-height':40,'space/xs':4,'space/sm':8,'space/md':16,'font/size/md':14,'font/label-case':'normal','button/ghost-idle-bg':{},'button/ghost-idle-fg':{},'kit/row-off-bg':{},'kit/row-off-fg':{}};
+const cols=systems.map(name=>({name,id:name,defaultModeId:'base'}));
+const vars=cols.flatMap(c=>Object.entries(data).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const pages=systems.map(s=>{
+ let x=0;
+ const headers=['File','Edit','View','Window','Help'].map((name,i)=>{
+  const width=[72,72,72,88,72][i], n={name:'Menu trigger',width,height:40,x,paddingLeft:20,paddingRight:20,fills:paint(s,'button/ghost-idle-bg'),children:[{name:'Menu title',characters:name,fontSize:14,textCase:'ORIGINAL',x:20,fills:paint(s,'button/ghost-idle-fg')}]};x+=width+4;return n;
+ });
+ const rows=['Beta','Gamma'].map((name,i)=>({name:'Idle option preview',width:200,height:40,y:i*42,paddingLeft:16,paddingRight:16,paddingTop:2,paddingBottom:2,itemSpacing:8,fills:paint(s,'kit/row-off-bg'),children:[{name:'Option label',characters:name,fontSize:14,x:16,fills:paint(s,'kit/row-off-fg')}]}));
+ return {name:s+' / Components',children:[{name:'MenuBar',type:'FRAME',layoutMode:'HORIZONTAL',itemSpacing:4,children:headers},{name:'SelectOption',type:'FRAME',layoutMode:'VERTICAL',width:200,itemSpacing:2,children:rows}]};
+});
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+function ok(){const e=check(figma);if(e.length)throw Error('valid '+JSON.stringify(e));} ok();
+const menu=pages[0].children[0].children[0];menu.height=39;if(!check(figma).some(e=>e.startsWith('Cyberpunk: MenuBar')))throw Error('menu mutation');menu.height=40;
+const label=pages[1].children[1].children[0].children[0];label.fills=paint('Dodai','button/ghost-idle-fg');if(!check(figma).some(e=>e.startsWith('Dodai: SelectOption')))throw Error('option mutation');label.fills=paint('Dodai','kit/row-off-fg');
+const row=pages[2].children[1].children[1];row.y++;if(!check(figma).some(e=>e.startsWith('Material: SelectOption')))throw Error('position mutation');row.y--;ok();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}

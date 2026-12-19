@@ -1196,7 +1196,13 @@ function buildSystem(sys, label) {
       ...(i > 0 ? [bar(1, sz('segmented-height') - 2, 'color/outline')] : []),
       box({ h: sz('segmented-height'), pad: [12, 0], gap: 6, fill: i === 0 ? 'color/secondary-container' : null, round: 999 }, ...(i === 0 ? [ico('check', 18, 'color/on-secondary-container')] : []), T(s, 14, i === 0 ? 'color/on-secondary-container' : 'color/text'))])));
   // gpui `chrome.rs`: a bar of ghost-button titles, a footer strip with rules between items, labelled rows.
-  put('MenuBar', box({ gap: num('space/xs') }, ...['File', 'Edit', 'View', 'Window', 'Help'].map((s) => box({ pad: [num('space/md'), num('space/xs')], main: 'CENTER' }, T(s, num('font/size/sm'))))));
+  // Idle Ghost trigger labels; 20px horizontal padding is a placeholder for unexported button_padding.
+  put('MenuBar', box({ gap: num('space/xs') }, ...['File', 'Edit', 'View', 'Window', 'Help'].map((s) => {
+    const label = upper(gpuiLine(themedFont(T(s, num('font/size/md'), 'button/ghost-idle-fg'), 'body'))); label.name = 'Menu title';
+    const trigger = box({ h: ctrl, pad: [20, 0], gap: 0, main: 'CENTER', fill: 'button/ghost-idle-bg' }, label);
+    trigger.name = 'Menu trigger';
+    return trigger;
+  })));
   // StatusBar is full width in gpui; 420 is the chosen preview width. Its rule is top-only.
   put('StatusBar', (() => {
     const w = 420, bw = num('shape/border-width'), font = num('font/size/sm');
@@ -1704,18 +1710,59 @@ function buildSystem(sys, label) {
   put('Stat (CountUp)', box({ dir: 'V', align: 'MIN', gap: 0 }, T('12,480', 32), T('Active users', 12, 'color/text-muted')));
   put('SideSheet', box({ dir: 'V', align: 'MIN', w: 240, h: 200, pad: [20, 16], fill: 'color/surface', stroke: 'color/border-strong', round: true, gap: 8 }, T('Side sheet', 18), T('Detail content', 13, 'color/text-muted')));
   put('BottomSheet', box({ dir: 'V', w: 320, h: 140, pad: [16, 12], fill: 'color/surface', stroke: 'color/border-strong', round: true, gap: 12 }, bar(sz('sheet-handle-w'), sz('sheet-handle-h'), 'color/outline-variant'), T('Bottom sheet', 16)));
-  put('Carousel', box({ gap: 8 }, bar(120, 140, 'color/primary-container', 16), bar(80, 140, 'color/secondary-container', 16), bar(40, 140, 'color/tertiary-container', 16)));
-  put('Image', box({ w: 160, h: 100, main: 'CENTER', fill: 'color/surface-container-high', round: true }, ico('image', 32, 'color/text-muted')));
-  put('Markdown', box({ dir: 'V', align: 'MIN', gap: 4 }, T('Heading', 20), T('Body text with a link.', 14, 'color/text-muted'), T('• list item', 14)));
+  // Four caller-supplied 120px-high slides, initial uncontained window of three; arrow art is schematic.
+  put('Carousel', (() => {
+    const gap = num('look/tonal') ? 8 : num('space/md'), sm = num('space/sm'), xs = num('space/xs');
+    const side = num('shape/control-height'), d = sz('bar-thickness');
+    const viewportW = 3 * 160 + 2 * gap, rowH = Math.max(120, side), w = viewportW + 2 * (side + sm);
+    const root = box({ w, h: rowH + sm + d, gap: 0 }); root.layoutMode = 'NONE';
+    const row = box({ w, h: rowH, gap: 0 }); row.layoutMode = 'NONE'; row.name = 'Carousel row'; root.appendChild(row);
+    const arrow = (name, glyph, x) => {
+      const a = box({ w: side, h: side, main: 'CENTER', gap: 0 }, T(glyph, num('font/size/lg'), 'color/text-muted'));
+      a.name = name; row.appendChild(a); a.x = x; a.y = (rowH - side) / 2;
+    };
+    arrow('Previous arrow placeholder', '‹', 0);
+    const track = box({ w: viewportW, h: 120, gap }); track.name = 'Carousel viewport'; track.clipsContent = true;
+    for (let i = 0; i < 3; i++) {
+      const slot = box({ w: 160, h: 120, gap: 0, fill: 'color/surface-raised' }); slot.name = `Carousel slot ${i + 1}`; track.appendChild(slot);
+    }
+    row.appendChild(track); track.x = side + sm; track.y = (rowH - 120) / 2;
+    arrow('Next arrow placeholder', '›', side + sm + viewportW + sm);
+    const dots = box({ w: d * 4 + xs, h: d, gap: xs }); dots.name = 'Carousel indicators';
+    const active = bar(d * 3, d, 'color/primary', 0); active.name = 'Active page'; dots.appendChild(active);
+    const inactive = bar(d, d, 'color/border-strong', 0); inactive.name = 'Other page'; dots.appendChild(inactive);
+    root.appendChild(dots); dots.x = (w - dots.width) / 2; dots.y = rowH + sm;
+    return root;
+  })());
+  // Explicit failed-load Image example: the fallback's inherited font is a placeholder.
+  put('Image', (() => {
+    const frame = box({ w: 240, h: 150, gap: 0 }); frame.clipsContent = true;
+    const shape = flatShape(240, 150);
+    paintShape(frame, 'color/surface-raised', 'color/border', shape.cuts, shape.radius);
+    const label = gpuiLine(themedFont(T('image unavailable', num('font/size/md'), 'color/text-muted'), 'body'));
+    label.name = 'Image fallback'; frame.appendChild(label); label.layoutPositioning = 'ABSOLUTE';
+    label.x = (240 - label.width) / 2; label.y = (150 - label.height) / 2;
+    return frame;
+  })());
+  // Markdown example: a plain paragraph and two list items at depths 0 and 1.
+  put('Markdown', (() => {
+    const size = num('font/size/md');
+    const line = (content, ink) => gpuiLine(themedFont(T(content, size, ink), 'body'));
+    const paragraph = line('Body text.', 'color/text'); paragraph.name = 'Markdown paragraph';
+    const list = box({ dir: 'V', align: 'MIN', gap: num('space/xs') }); list.name = 'Markdown list';
+    ['First item', 'Nested item'].forEach((value, depth) => {
+      const marker = box({ w: 22, gap: 0, align: 'MIN' }, line(depth ? '◦' : '•', 'color/primary')); marker.name = 'List marker';
+      const body = line(value, 'color/text'); body.name = 'List body';
+      const row = box({ pad: [0, 0], gap: num('space/sm'), align: 'MIN' }, marker, body);
+      row.name = 'Markdown item'; row.paddingLeft = depth * 18; list.appendChild(row);
+    });
+    return box({ dir: 'V', w: 320, align: 'MIN', gap: num('space/md') }, paragraph, list);
+  })());
   put('SnapStack', box({ dir: 'V', gap: 6 }, bar(200, 56, 'color/primary-container', 12), bar(200, 56, 'color/secondary-container', 12)));
   // Batch two: pickers, tables, palettes, overlays, shells, selectors, effect layers, typography.
-  const cal = (sel) => box({ dir: 'V', align: 'MIN', gap: 6, pad: [12, 12], fill: 'color/surface-container', stroke: 'color/border', round: true },
-    box({ w: 224, main: 'SPACE_BETWEEN' }, ico('chevron_left', 16, 'color/text-muted'), T('March 2026', 14), ico('chevron_right', 16, 'color/text-muted')),
-    box({ gap: 0 }, ...['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => box({ w: 32, h: 20, main: 'CENTER' }, T(d, 11, 'color/text-muted')))),
-    ...[0, 1, 2].map((r) => box({ gap: 0 }, ...[1, 2, 3, 4, 5, 6, 7].map((c) => { const n = r * 7 + c; return box({ w: 32, h: 32, main: 'CENTER', round: 999, fill: n === sel ? 'color/primary' : null, stroke: n === 9 ? 'color/primary' : null }, T(String(n), 12, n === sel ? 'color/on-primary' : 'color/text')); }))));
   // March 2026, Monday first, selected 12th. Panel paint/title ink remain placeholders:
   // gpui Theme::panel(false) is not exported. The grid uses the Compact control scale.
-  put('DatePicker', (() => {
+  const datePickerPreview = (selected = 12) => {
     const cell = ctrl * 0.8, md = num('space/md'), sm = num('space/sm'), half = num('space/xs') / 2;
     const nav = glyph => box({ w: ctrl, h: ctrl, main: 'CENTER', gap: 0 }, gpuiLine(T(glyph, num('font/size/lg'), 'color/text-muted')));
     const title = upper(gpuiLine(themedFont(T('March 2026', num('font/size/lg'), 'color/text'), 'display')));
@@ -1726,21 +1773,20 @@ function buildSystem(sys, label) {
       const days = Array.from({ length: 7 }, (_, col) => {
         const day = row * 7 + col - 5;
         if (day < 1 || day > 31) return box({ w: cell, h: cell, gap: 0 });
-        const ink = day === 12 ? 'button/primary-idle-fg' : 'button/ghost-idle-fg';
+        const ink = day === selected ? 'button/primary-idle-fg' : 'button/ghost-idle-fg';
         const slot = box({ w: cell, h: cell, main: 'CENTER', gap: 0 }, gpuiLine(T(String(day), num('font/size/md'), ink)));
-        if (day === 12) { const shape = flatShape(cell, cell); paintShape(slot, 'button/primary-idle-bg', 'button/primary-idle-border', shape.cuts, shape.radius); }
+        if (day === selected) { const shape = flatShape(cell, cell); paintShape(slot, 'button/primary-idle-bg', 'button/primary-idle-border', shape.cuts, shape.radius); }
         slot.name = `Date day ${day}`; return slot;
       });
       const line = box({ gap: 0 }, ...days); line.name = `Date week ${row + 1}`; return line;
     });
     const grid = box({ dir: 'V', align: 'MIN', gap: half }, ...rows); grid.name = 'Date grid';
     return box({ dir: 'V', align: 'MIN', gap: sm, pad: [md, md], fill: 'color/surface-container', stroke: 'color/border', round: true }, header, weekdays, grid);
-  })());
-  put('DateTimePicker', box({ dir: 'V', gap: 8 }, cal(12), box({ gap: 8 }, field('10 : 30', 100, false), box({ gap: 0, stroke: 'color/outline', round: 8 }, box({ w: 44, h: ctrl, main: 'CENTER', fill: 'color/secondary-container' }, T('AM', 13, 'color/on-secondary-container')), box({ w: 44, h: ctrl, main: 'CENTER' }, T('PM', 13))))));
-  put('DateTimeRangePicker', box({ gap: 8 }, field('12 Mar 10:00', 150, false), ico('arrow_right', 16, 'color/text-muted'), field('14 Mar 18:30', 150, false)));
+  };
+  put('DatePicker', datePickerPreview());
   // 24-hour 10:30 example: Material uses a dial; the other designs use steppers.
   // Panel and stepper border paints are placeholders for unexported Theme::panel(false).
-  put('TimePicker', (() => {
+  const timePickerPreview = (hour = '10', minute = '30') => {
     const md = num('space/md'), lg = num('space/lg'), sm = num('space/sm'), xs = num('space/xs');
     const panel = { dir: 'V', gap: tonal ? lg : 0, pad: [tonal ? lg : md, tonal ? lg : md], fill: 'color/surface-container', stroke: 'color/border', round: true };
     if (tonal) {
@@ -1749,7 +1795,7 @@ function buildSystem(sys, label) {
         const tile = box({ w: 96, h: 80, main: 'CENTER', gap: 0, fill: active ? 'color/primary' : 'color/surface-raised' }, txt);
         tile.cornerRadius = 8; tile.name = `Time ${label}`; return tile;
       };
-      const head = box({ gap: xs }, readout('10', true), T(':', 56), readout('30', false)); head.name = 'Time readouts';
+      const head = box({ gap: xs }, readout(hour, true), T(':', 56), readout(minute, false)); head.name = 'Time readouts';
       const face = box({ w: 256, h: 256, gap: 0 }); face.name = 'Time dial';
       const circle = dot(256, 'color/surface-raised'); face.appendChild(circle); circle.layoutPositioning = 'ABSOLUTE'; circle.x = circle.y = 0;
       // Selector, hand and labels are intentionally schematic; the checker covers dial size/paint only.
@@ -1761,9 +1807,22 @@ function buildSystem(sys, label) {
       digits.name = `Time ${value}`;
       return box({ dir: 'V', gap: xs }, arrow('▲'), digits, arrow('▼'));
     };
-    const row = box({ gap: sm }, column('10'), gpuiLine(T(':', num('font/size/xl'))), column('30')); row.name = 'Time steppers';
+    const row = box({ gap: sm }, column(hour), gpuiLine(T(':', num('font/size/xl'))), column(minute)); row.name = 'Time steppers';
     return box(panel, row);
-  })());
+  };
+  // Composite panel paint is intentionally omitted: Theme::panel(false) is not exported.
+  // March 2026 and the unwrapped range row are fixture choices; controls are at defaults.
+  const compositeCalendar = () => { const n = datePickerPreview(null); n.name = 'Composite date'; return n; };
+  const compositeTime = () => { const n = timePickerPreview('00', '00'); n.name = 'Composite time'; return n; };
+  const compositeCaption = value => { const n = gpuiLine(themedFont(T(value, num('font/size/sm'), 'color/text-muted'), 'body')); n.name = 'Composite caption'; return n; };
+  const compositePanel = (...children) => box({ dir: 'V', align: 'MIN', gap: num('space/sm'), pad: [num('space/sm'), num('space/sm')] }, ...children);
+  put('DateTimePicker', compositePanel(compositeCalendar(), compositeTime(), compositeCaption('00:00')));
+  const rangeTimes = box({ gap: num('space/md'), align: 'MIN' }, ...['Start', 'End'].map(label => {
+    const n = box({ dir: 'V', align: 'MIN', gap: num('space/xs') }, compositeCaption(label), compositeTime()); n.name = label + ' time'; return n;
+  }));
+  rangeTimes.name = 'Range times';
+  put('DateTimeRangePicker', compositePanel(compositeCalendar(), rangeTimes, compositeCaption('pick the start day, then the end day')));
+  put('TimePicker', timePickerPreview());
   put('DataTable', tablePreview(true));
   put('Command', box({ dir: 'V', align: 'MIN', w: 360, fill: 'color/surface-container', stroke: 'color/border', round: true, gap: 0 }, box({ w: 360, h: 48, pad: [16, 0], gap: 12, stroke: 'color/border' }, ico('search', 18, 'color/text-muted'), T('Type a command…', 14, 'color/text-muted')), ...['Open file|⌘ O', 'Save|⌘ S', 'Settings|⌘ ,'].map((r, i) => { const [a, b] = r.split('|'); return box({ w: 360, h: 40, pad: [16, 0], main: 'SPACE_BETWEEN', fill: i === 0 ? 'color/selection' : null }, T(a, 14), T(b, 12, 'color/text-muted')); })));
   put('CommandPalette', box({ dir: 'V', align: 'MIN', w: 420, fill: 'color/surface-container-high', stroke: 'color/border-strong', round: true, gap: 0 }, box({ w: 420, h: 52, pad: [16, 0], gap: 12 }, ico('search', 20, 'color/text-muted'), T('Search commands', 16, 'color/text-muted')), box({ w: 420, pad: [16, 8], fill: 'color/surface-container' }, T('Recent', 11, 'color/text-muted')), ...['Toggle theme', 'Open charts', 'Show shaders'].map((s, i) => box({ w: 420, h: 40, pad: [16, 0], fill: i === 1 ? 'color/selection' : null }, T(s, 14)))));
@@ -1785,7 +1844,14 @@ function buildSystem(sys, label) {
   })());
   put('ResponsiveShell', box({ gap: 0, stroke: 'color/border', round: true }, box({ dir: 'V', w: 64, h: 180, pad: [8, 16], gap: 16, fill: 'color/surface-container' }, ...[0, 1, 2].map((i) => bar(32, 8, i === 0 ? 'color/primary' : 'color/outline-variant'))), box({ dir: 'V', align: 'MIN', w: 240, h: 180, pad: [16, 12], gap: 8 }, bar(120, 14, 'color/surface-container-highest', 4), bar(200, 60, 'color/surface-container', 8), bar(200, 40, 'color/surface-container', 8))));
   put('SearchView', box({ dir: 'V', align: 'MIN', w: 320, fill: 'color/surface-container-high', round: 24, gap: 0 }, box({ w: 320, h: 52, pad: [16, 0], gap: 12 }, ico('search', 18, 'color/text-muted'), T('Search', 15, 'color/text-muted')), ...['Recent one', 'Recent two'].map((s) => box({ w: 320, h: 44, pad: [20, 0], gap: 12 }, ico('history', 16, 'color/text-muted'), T(s, 14)))));
-  put('SelectOption', box({ dir: 'V', align: 'MIN', w: 200, pad: [0, 6], fill: 'color/surface-container', stroke: 'color/border', round: true }, ...['Alpha', 'Beta', 'Gamma'].map((s, i) => box({ w: 200, h: 36, pad: [12, 0], main: 'SPACE_BETWEEN', fill: i === 1 ? 'color/selection' : null }, T(s, 14), ...(i === 1 ? [ico('check', 15, 'color/primary')] : [])))));
+  // SelectOption is data, not a widget: preview two idle unselected rows, without a popup.
+  // 200px row width and control-height minimum are placeholders; menu_row_height is unexported.
+  put('SelectOption', box({ dir: 'V', align: 'MIN', w: 200, gap: num('space/xs') / 2 }, ...['Beta', 'Gamma'].map(s => {
+    const label = gpuiLine(themedFont(T(s, num('font/size/md'), 'kit/row-off-fg'), 'body')); label.name = 'Option label';
+    const row = box({ w: 200, h: ctrl, pad: [num('space/md'), num('space/xs') / 2], gap: num('space/sm'), fill: 'kit/row-off-bg' }, label);
+    row.name = 'Idle option preview';
+    return row;
+  })));
   // Closed selected Select wrappers. Width is illustrative; DesignSystemSelector's first-family
   // swatches can differ from the active mode, so its current-mode colours are placeholders.
   const themeSelectPreview = (caption) => {

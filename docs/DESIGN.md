@@ -100,8 +100,9 @@ locally or cached. It covers only the named fixtures, not the rest of the design
   DropdownMenu/ContextMenu (open panels), Spinner (Ring override), CircularProgress (60%),
   Skeleton, IndeterminateBar (stopped), PropertyGrid (static rows), CodeBlock (plain text),
   IconBadge (count), Stopwatch and Timer (freshly stopped readouts), Panel, SplitPane, ScrollArea,
-  TagField, ThemeSelector, DesignSystemSelector and TapTempo (static subsets).
-  Still schematic: SelectOption, SplitButton, FabMenu and every other `put(...)`
+  TagField, ThemeSelector, DesignSystemSelector and TapTempo (static subsets); DateTimePicker,
+  DateTimeRangePicker, Carousel, Image, Markdown, MenuBar and SelectOption (static subsets).
+  Still schematic: SplitButton, FabMenu and every other `put(...)`
   row in `build.js` (including TopAppBar and BottomAppBar, other navigation, bars, data, pickers and effects).
   The exported variable identities are verified; token values and component coverage are not complete checks.
 - **Components**: add the gpui widget first, then its recipe to `scripts/design/build.js` (read
@@ -279,8 +280,8 @@ default: gpui uses `w_full`, `min_h` and a flexible, clipped label. Child offset
 inferred from source, including the layout border on rounded/square shapes but not on canvas-painted
 chamfers; they have not been measured in a gpui render. Text metrics, clipping for long labels, fonts,
 effects, selected, focused, hovered, disabled and open states are not verified. The separate
-`SelectOption` fixture remains schematic and unchecked: it is not the popup built by `Select`, whose
-row height comes from an unexported `menu_row_height` hook and differs between designs. Numeric checks
+`SelectOption` fixture has a separate idle row-preview check. It is not the popup built by `Select`,
+whose row height comes from an unexported `menu_row_height` hook and differs between designs. Numeric checks
 use default modes; Neo-Brutalism paper modes change Input role corners but the shape remains baked from
 the default. Bound colours resolve per mode.
 
@@ -505,10 +506,8 @@ disabled slash ink and current-page text ink). StatusBar follows `chrome.rs` and
 font size, horizontal/vertical kit padding and a top-only rule. Its width is a preview choice; gpui
 fills available width. Top-rule layout inset is inferred from gpui border layout, not measured.
 
-MenuBar, TabItem, Tabs, Pagination and Stepper remain schematic and unchecked in this
-pass. MenuBar includes Ghost Buttons whose padding hook is unexported; TabItem/Tabs depend on the
-unexported tab-state contract already documented above. Toolbar's container is checked separately
-below; Pagination and Stepper are covered in the Pagination, Stepper and picker section. Breadcrumb hover and click, StatusBar arbitrary children,
+TabItem and Tabs remain schematic because the tab-state contract is unexported. Toolbar, MenuBar,
+Pagination and Stepper have separate checks. Breadcrumb hover and click, StatusBar arbitrary children,
 font metrics and all visual output remain unverified; no visual parity is claimed.
 
 ### Navigation geometry
@@ -675,8 +674,7 @@ Copy header, three numbered lines, source-derived gutter and row spacing, and ex
 surface paints (`crates/dodai-gpui/src/content.rs:144–155,190–415`). It also checks the danger count
 IconBadge anchored 6 px above and beyond a caller-supplied 40 px child's right edge
 (`crates/dodai-gpui/src/search.rs:474–518`). Border insets are inferred. Clipping, syntax highlighting,
-selection, icon fidelity and copy interaction are unchecked. Image and Markdown stay schematic:
-image/fallback and clipping are not represented, and Markdown's heading ink is unexported.
+selection, icon fidelity and copy interaction are unchecked.
 
 `check-time-readouts.js` checks the freshly stopped Stopwatch (`00:00.00`) and Timer (`01:00`),
 readout typography and paint, control labels and heights, and spacing. Timer uses a 160 px dial
@@ -698,8 +696,7 @@ unverified. Neither checker establishes visual parity.
 - `check-picker-composites.js` checks an idle TagField with two non-removable chips and no trailing
   input. The 260 px width is an example; padding, gap and minimum height are source-derived, and
   idle input and chip paints are exported. Chip paths, wrapping, removal and trailing input are
-  unchecked. DateTimePicker and DateTimeRangePicker stay schematic; both need reusable calendar
-  and time panel fixtures and use an outer panel with unexported paints. Sources:
+  unchecked. Sources:
   `crates/dodai-gpui/src/extras.rs:859–921`, `data.rs:387–550`, `crates/dodai-core/src/kit.rs:437–447`.
 - `check-theme-selectors.js` checks closed selected ThemeSelector and DesignSystemSelector triggers,
   with input-role paints, label, four swatches and chevron. The 300 px width is an example, and
@@ -709,8 +706,33 @@ unverified. Neither checker establishes visual parity.
   `crates/dodai-gpui/src/select.rs:52–65,240–310,455–575`, `switcher.rs:21–43`, `paint.rs:903–908`.
 - `check-carousel-dialog-tap.js` checks fresh TapTempo's empty readout, hint, four 22 px lights and
   control geometry (`crates/dodai-gpui/src/time/tap.rs:50–218`). Light and control paints are
-  schematic. Carousel stays schematic pending paging, slot and control fidelity; FullScreenDialog
-  uses an unexported sheet surface recipe and parent-sized layout.
+  schematic. FullScreenDialog remains schematic because it uses an unexported sheet surface recipe
+  and parent-sized layout.
 
 These are static, source-derived checks. Text metrics, border insets, motion, interactions and
 non-default-mode geometry are not visually verified.
+
+### Composite calendars, Carousel, content fallbacks and menu headers
+
+- `check-composed-calendars.js` checks DateTimePicker and DateTimeRangePicker spacing and composition:
+  the shared calendar and time builders show an unselected March 2026 grid and default `00:00` time
+  panels. The range is shown without wrapping. Outer panel paints are omitted because `Theme::panel(false)`
+  is unexported; nested picker placeholders and omitted dial details still apply. Source:
+  `crates/dodai-gpui/src/picker.rs:508–513,535–629,671–805`.
+- `check-carousel-static.js` checks the initial uncontained window: three 160 px slots in a
+  four-item example, source-derived gaps and two page indicators with exported paints. Slide content
+  and 120 px height are example choices; arrows are schematic and paging, clipping and motion are
+  unchecked. Sources: `crates/dodai-gpui/src/carousel.rs:116–151,208–337,477–524`, `surfaces.rs:299–342`.
+- `check-image-markdown-static.js` checks the 240 × 150 failed-load Image fallback and a 320 px
+  Markdown example with a plain paragraph and two nested list depths. The Image fallback font is
+  a placeholder; image loading, clipping and shape fidelity are unchecked. Markdown headings are
+  omitted because heading ink is unexported; wrapping and rich spans are unchecked. Sources:
+  `crates/dodai-gpui/src/display.rs:623–720`, `markdown.rs:64–141`, `crates/dodai-core/src/markdown.rs:274–299`.
+- `check-menubar-selectoption.js` checks idle MenuBar Ghost triggers and an idle two-row SelectOption
+  preview. SelectOption is data, not a standalone widget. Trigger padding and option row height are
+  placeholders for unexported hooks; the 200 px preview width is an example. Shapes, selected and
+  highlighted states, and popup behaviour are unchecked. Sources: `crates/dodai-gpui/src/chrome.rs:69–108`,
+  `button.rs:440–470`, `select.rs:23–42,355–445`, `list.rs:14–32`, `crates/dodai-core/src/kit.rs:318–330`.
+
+Geometry is source-derived, not visually measured. Text metrics, interactions, effects and
+non-default-mode geometry remain unverified.
