@@ -1652,8 +1652,36 @@ function buildSystem(sys, label) {
     return box({ dir: 'V', align: 'MIN', gap: 0 }, ...rows);
   })());
   put('Clock', (() => { const g = box({ w: 96, h: 96 }); g.layoutMode = 'NONE'; const f = dot(96, 'color/surface'); bindStroke(f, 'color/outline'); g.appendChild(f); const h1 = bar(3, 28, 'color/text', 2); const h2 = bar(2, 38, 'color/primary', 1); g.appendChild(h1); g.appendChild(h2); h1.x = 47; h1.y = 20; h2.x = 47; h2.y = 10; return g; })());
-  put('Stopwatch', box({ gap: 12, pad: [16, 10], fill: 'color/surface-container', round: true }, T('00:42.7', 22), ico('play', 16, 'color/primary')));
-  put('CodeBlock', box({ dir: 'V', align: 'MIN', pad: [16, 12], fill: 'color/surface-container-highest', stroke: 'color/border', round: true, gap: 2 }, T('fn main() {', 13, 'color/text'), T('    run();', 13, 'color/text-muted'), T('}', 13, 'color/text')));
+  // Fresh stopped stopwatch; buttons are schematic placeholders, not Button recipes.
+  put('Stopwatch', (() => {
+    const readout = gpuiLine(themedFont(T('00:00.00', num('font/size/xxl') * 1.4, 'color/text'), 'mono')); readout.name = 'Stopwatch readout';
+    const controls = box({ gap: num('space/sm') }, ...['Start', 'Lap', 'Reset'].map(s => { const t = upper(gpuiLine(themedFont(T(s, num('font/size/md'), 'color/text'), 'body'))); const b = box({ h: num('shape/control-height'), pad: [20, 0], gap: 0 }, t); b.name = 'Stopwatch control'; return b; })); controls.name = 'Stopwatch controls';
+    return box({ dir: 'V', gap: num('space/md') }, readout, controls);
+  })());
+  // gpui CodeBlock: plain language, default line numbers and Copy header. Width is a preview choice.
+  put('CodeBlock', (() => {
+    const md = num('space/md'), sm = num('space/sm'), xs = num('space/xs');
+    const size = num('font/size/sm'), small = num('font/size/xs');
+    const root = box({ dir: 'V', w: 320, align: 'MIN', gap: 0 });
+    const head = box({ w: 320, pad: [md, xs], gap: 0 }); head.name = 'Code header';
+    const copy = gpuiLine(themedFont(T('Copy', small, 'color/text-muted'), 'mono')); copy.name = 'Copy label';
+    head.appendChild(copy); copy.layoutPositioning = 'ABSOLUTE'; copy.x = 320 - md - copy.width; copy.y = xs;
+    // Header's empty language still occupies the line height of the Copy label.
+    head.minHeight = copy.height + 2 * xs;
+    root.appendChild(head);
+    const body = box({ dir: 'V', w: 320, pad: [0, sm], gap: 0, align: 'MIN' }); body.name = 'Code body';
+    ['fn main() {', '    run();', '}'].forEach((line, i) => {
+      const row = box({ w: 320, gap: 0, align: 'MIN' }); row.name = 'Code row'; row.minHeight = size * 1.6;
+      const gutter = box({ w: 22, gap: 0, main: 'MAX', pad: [0, 0] }); gutter.name = 'Line gutter';
+      const n = gpuiLine(themedFont(T(String(i + 1), size, 'color/text-disabled'), 'mono')); gutter.appendChild(n); n.x = 22 - sm - n.width;
+      n.layoutPositioning = 'ABSOLUTE'; n.x = 22 - sm - n.width; n.y = 0;
+      row.appendChild(gutter); const content = box({ gap: 0, pad: [xs, 0] }); content.name = 'Code text';
+      content.appendChild(gpuiLine(themedFont(T(line, size, 'color/text'), 'mono'))); row.appendChild(content); body.appendChild(row);
+    });
+    root.appendChild(body);
+    const shape = flatShape(root.width, root.height); paintShape(root, 'color/surface-raised', 'color/border', shape.cuts, shape.radius);
+    return root;
+  })());
   put('Stat (CountUp)', box({ dir: 'V', align: 'MIN', gap: 0 }, T('12,480', 32), T('Active users', 12, 'color/text-muted')));
   put('SideSheet', box({ dir: 'V', align: 'MIN', w: 240, h: 200, pad: [20, 16], fill: 'color/surface', stroke: 'color/border-strong', round: true, gap: 8 }, T('Side sheet', 18), T('Detail content', 13, 'color/text-muted')));
   put('BottomSheet', box({ dir: 'V', w: 320, h: 140, pad: [16, 12], fill: 'color/surface', stroke: 'color/border-strong', round: true, gap: 12 }, bar(sz('sheet-handle-w'), sz('sheet-handle-h'), 'color/outline-variant'), T('Bottom sheet', 16)));
@@ -1743,14 +1771,30 @@ function buildSystem(sys, label) {
   put('ThemeSwitcherBar', box({ pad: [12, 8], fill: 'color/surface-container', stroke: 'color/border', round: 999, gap: 12 }, T('Dark', 13), box({ w: 44, h: 24, pad: [2, 0], fill: 'color/primary', round: 999, main: 'MAX' }, dot(20, 'color/on-primary')), T('Light', 13, 'color/text-muted')));
   put('DesignSystemSelector', box({ gap: 0, stroke: 'color/outline', round: 999 }, ...['Cyberpunk', 'Material', 'Neo-Brutalism', 'Dodai'].map((s, i) => box({ h: sz('segmented-height'), pad: [14, 0], fill: i === 3 ? 'color/secondary-container' : null }, T(s, 13, i === 3 ? 'color/on-secondary-container' : 'color/text')))));
   put('Knob', (() => { const g = box({ w: 72, h: 72 }); g.layoutMode = 'NONE'; const t = ring(64, 'color/surface-container-highest'); t.strokeWeight = 6; g.appendChild(t); t.x = 4; t.y = 4; const a = ring(64, 'color/primary'); a.strokeWeight = 6; a.arcData = { startingAngle: 2.2, endingAngle: 4.9, innerRadius: 0.9 }; g.appendChild(a); a.x = 4; a.y = 4; const v = T('64', 16); g.appendChild(v); v.x = 26; v.y = 26; return g; })());
-  put('Timer', box({ gap: 12, pad: [16, 10], fill: 'color/surface-container', round: true }, T('05:00', 22), ico('stop', 16, 'color/danger')));
+  // Fresh stopped default timer; toned ring paint and buttons are schematic placeholders.
+  put('Timer', (() => {
+    const dial = box({ w: 160, h: 160, gap: 0 }); dial.name = 'Timer dial'; dial.layoutMode = 'NONE';
+    const arc = figma.createEllipse(); arc.name = 'Timer ring'; arc.resize(160, 160); arc.fills = []; bindStroke(arc, 'color/info'); arc.strokeWeight = 7; arc.strokeAlign = 'INSIDE'; dial.appendChild(arc); arc.x = arc.y = 0;
+    const readout = gpuiLine(themedFont(T('01:00', 32, 'color/text'), 'display')); readout.name = 'Timer readout'; dial.appendChild(readout); readout.x = (160 - readout.width) / 2; readout.y = (160 - readout.height) / 2;
+    const controls = box({ gap: num('space/sm') }, ...['−1 min', 'Start', 'Reset', '+1 min'].map(s => { const t = upper(gpuiLine(themedFont(T(s, num('font/size/md'), 'color/text'), 'body'))); const b = box({ h: num('shape/control-height'), pad: [20, 0], gap: 0 }, t); b.name = 'Timer control'; return b; })); controls.name = 'Timer controls';
+    return box({ dir: 'V', gap: num('space/md') }, dial, controls);
+  })());
   put('TapTempo', box({ dir: 'V', gap: 4, w: 96, h: 96, main: 'CENTER', fill: 'color/primary-container', round: 999 }, T('120', 26, 'color/on-primary-container'), T('BPM', 11, 'color/on-primary-container')));
   put('Activity feed', box({ dir: 'V', align: 'MIN', gap: 0, w: 300 }, ...['New release|2m', 'Build passed|1h'].map((r) => { const [a, b] = r.split('|'); return box({ w: 300, h: 52, gap: 12, stroke: 'color/border' }, dot(10, 'color/primary'), T(a, 14), T(b, 12, 'color/text-muted')); })));
   put('Panel', box({ dir: 'V', align: 'MIN', w: 240, h: 120, pad: [16, 14], fill: 'color/surface', stroke: 'color/border', round: true, gap: 6 }, T('Panel', 16), T('Container surface', 13, 'color/text-muted')));
   put('SplitPane', box({ gap: 0, stroke: 'color/border', round: true }, box({ w: 140, h: 110, pad: [12, 12], fill: 'color/surface' }, T('Left', 14)), bar(6, 110, 'color/outline-variant', 0), box({ w: 180, h: 110, pad: [12, 12], fill: 'color/surface' }, T('Right', 14))));
   put('ScrollArea', box({ gap: 4, h: 110 }, box({ dir: 'V', align: 'MIN', w: 200, h: 110, pad: [12, 8], gap: 6, fill: 'color/surface', stroke: 'color/border', round: true }, T('Row one', 14), T('Row two', 14), T('Row three', 14)), bar(6, 50, 'color/outline')));
   put('ScrollSpy', box({ dir: 'V', align: 'MIN', gap: 4 }, ...['Intro', 'Usage', 'API'].map((s, i) => box({ gap: 8 }, bar(2, 18, i === 1 ? 'color/primary' : 'color/outline-variant', 1), T(s, 14, i === 1 ? 'color/text' : 'color/text-muted')))));
-  put('IconBadge', (() => { const g = box({ w: 40, h: 40 }); g.layoutMode = 'NONE'; const heart = ico('heart', 22); g.appendChild(heart); heart.x = 10; heart.y = 8; const b = box({ w: 16, h: sz('badge-min'), main: 'CENTER', fill: 'color/danger', round: 999 }, T('3', 10, 'color/on-error')); g.appendChild(b); b.x = 24; b.y = 0; return g; })());
+  // IconBadge wraps any supplied child and anchors the count badge -6px from its top and right.
+  put('IconBadge', (() => {
+    const g = box({ w: 40, h: 40 }); g.layoutMode = 'NONE'; g.clipsContent = false;
+    const child = box({ w: 40, h: 40, main: 'CENTER', gap: 0 }, ico('heart', 22)); child.name = 'Badge child'; g.appendChild(child);
+    const b = box({ h: sz('badge-min'), pad: [sz('chip-pad'), 0], main: 'CENTER', gap: 0 }, T('3', num('font/size/xs'), 'kit/count-danger-fg'));
+    b.name = 'Count badge'; b.minWidth = sz('badge-min');
+    const shape = flatShape(b.width, b.height); paintShape(b, 'kit/count-danger-bg', 'kit/count-danger-border', shape.cuts, shape.radius);
+    g.appendChild(b); b.x = 40 + 6 - b.width; b.y = -6;
+    return g;
+  })());
   put('SelectionTrack/Marker', box({ gap: 0 }, bar(120, 4, 'color/primary', 2), dot(16, 'color/primary'), bar(60, 4, 'color/outline-variant', 2)));
   put('Shimmer', box({ w: 200, h: 24, round: 6, fill: 'color/surface-container-highest' }, bar(60, 24, 'color/surface-container-high', 6)));
   put('LoadingIndicator', box({ gap: 6 }, ...[0.4, 0.7, 1, 0.7, 0.4].map((a) => { const d = dot(12, 'color/primary'); d.opacity = a; return d; })));

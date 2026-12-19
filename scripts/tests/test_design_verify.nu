@@ -1608,3 +1608,51 @@ if(!check(figma).some(e=>e.startsWith('Cyberpunk')))throw Error('paint mutation 
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
 }
+
+def "test design build: content and indicator static contracts" [] {
+    let js = r#'
+const fs=require('fs');const check=new Function('figma',fs.readFileSync('scripts/design/check-content-indicators.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+const data={'space/xs':4,'space/sm':8,'space/md':16,'font/size/sm':12,'font/size/xs':10,'size/badge-min':20,'size/chip-pad':6,'color/surface-raised':{},'color/text-muted':{},'color/text-disabled':{},'color/text':{},'kit/count-danger-fg':{},'kit/count-danger-bg':{}};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=cols.flatMap(c=>Object.entries(data).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const fill=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const pages=systems.map(s=>{const rows=['fn main() {','    run();','}'].map((line,i)=>({name:'Code row',minHeight:19.2,children:[{name:'Line gutter',width:22,children:[{characters:String(i+1),width:7,x:7,fills:fill(s,'color/text-disabled')}]},{name:'Code text',paddingLeft:4,children:[{characters:line,fontSize:12,fills:fill(s,'color/text')}]}]}));return {name:s+' / Components',children:[{type:'FRAME',name:'CodeBlock',width:320,fills:fill(s,'color/surface-raised'),children:[{name:'Code header',paddingLeft:16,paddingTop:4,children:[{name:'Copy label',characters:'Copy',fontSize:10,x:284,y:4,width:20,fills:fill(s,'color/text-muted')}]},{name:'Code body',paddingTop:8,paddingBottom:8,children:rows}]},{name:'IconBadge',type:'FRAME',width:40,height:40,children:[{name:'Badge child',width:40,height:40},{name:'Count badge',x:26,y:-6,width:20,height:20,paddingLeft:6,paddingRight:6,fills:fill(s,'kit/count-danger-bg'),children:[{type:'TEXT',characters:'3',fontSize:10,fills:fill(s,'kit/count-danger-fg')}]}]}]}});
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+if(check(figma).length)throw Error('valid '+JSON.stringify(check(figma)));
+const row=pages[0].children[0].children[1].children[0];row.minHeight=18;if(!check(figma).some(e=>e.includes('CodeBlock')))throw Error('row');row.minHeight=19.2;
+const badge=pages[2].children[1].children[1];badge.x=25;if(!check(figma).some(e=>e.includes('IconBadge')))throw Error('badge');badge.x=26;
+const old=badge.fills;badge.fills=fill('Material','color/text');if(!check(figma).some(e=>e.includes('IconBadge')))throw Error('paint');badge.fills=old;
+if(check(figma).length)throw Error('restore');console.log('content mock pass, mutations rejected, restored pass');
+
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: stopped stopwatch and timer readouts" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-time-readouts.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+// Independent example dimensions, not sourced from the generator.
+const data={Cyberpunk:{md:20,sm:8,ctrl:48,xxl:32},Dodai:{md:16,sm:8,ctrl:48,xxl:28},Material:{md:16,sm:8,ctrl:40,xxl:28},Neobrutalism:{md:16,sm:8,ctrl:40,xxl:30},Swiss:{md:16,sm:8,ctrl:40,xxl:30}};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=cols.flatMap(c=>{const d=data[c.id];return Object.entries({'space/md':d.md,'space/sm':d.sm,'shape/control-height':d.ctrl,'font/size/xxl':d.xxl,'color/text':{a:1}}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}}));});
+const paint=s=>[{boundVariables:{color:{id:s+'color/text'}}}];
+const text=(s,name,characters,fontSize,width,height)=>({name,type:'TEXT',characters,fontSize,width,height,fills:paint(s)});
+const controls=(s,p,labels)=>({name:p+' controls',layoutMode:'HORIZONTAL',itemSpacing:data[s].sm,children:labels.map(x=>({name:p+' control',height:data[s].ctrl,children:[{characters:x}]}))});
+const page=s=>{const d=data[s];const read=text(s,'Stopwatch readout','00:00.00',d.xxl*1.4,140,50);const sw={name:'Stopwatch',type:'FRAME',layoutMode:'VERTICAL',itemSpacing:d.md,fills:[],children:[read,controls(s,'Stopwatch',['Start','Lap','Reset'])]};const label=text(s,'Timer readout','01:00',32,80,40);label.x=40;label.y=60;const ring={name:'Timer ring',type:'ELLIPSE',width:160,height:160,x:0,y:0,strokeWeight:7};const dial={name:'Timer dial',layoutMode:'NONE',width:160,height:160,children:[ring,label]};const timer={name:'Timer',type:'FRAME',layoutMode:'VERTICAL',itemSpacing:d.md,fills:[],children:[dial,controls(s,'Timer',['−1 min','Start','Reset','+1 min'])]};return {name:s+' / Components',children:[sw,timer]};};
+const pages=systems.map(page),figma={root:{children:pages},variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars}};
+const fail=(i,name)=>{if(!check(figma).some(e=>e.startsWith(systems[i]+': '+name)))throw Error('mutation missed '+name)};
+if(check(figma).length)throw Error('valid '+JSON.stringify(check(figma)));
+let n=pages[0].children[0].children[0]; n.characters='00:01.00';fail(0,'Stopwatch');n.characters='00:00.00';
+n=pages[1].children[1].children[0].children[0];n.strokeWeight=8;fail(1,'Timer');n.strokeWeight=7;
+n=pages[2].children[0].children[0];const p=n.fills;n.fills=[];fail(2,'Stopwatch');n.fills=p;
+n=pages[3].children[1].children[1];n.itemSpacing++;fail(3,'Timer');n.itemSpacing--;
+n=pages[4].children[1].children[0].children[1];n.x++;fail(4,'Timer');n.x--;
+if(check(figma).length)throw Error('not restored');
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}

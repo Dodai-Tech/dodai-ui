@@ -98,7 +98,8 @@ locally or cached. It covers only the named fixtures, not the rest of the design
   DatePicker (March 2026 grid), TimePicker (24h stepper vs Material dial layout), RangeSlider,
   FileDropZone (idle content) and NumberStepper (static subset).
   DropdownMenu/ContextMenu (open panels), Spinner (Ring override), CircularProgress (60%),
-  Skeleton, IndeterminateBar (stopped) and PropertyGrid (static rows).
+  Skeleton, IndeterminateBar (stopped), PropertyGrid (static rows), CodeBlock (plain text),
+  IconBadge (count), Stopwatch and Timer (freshly stopped readouts).
   Still schematic: SelectOption, TagField, SplitButton, FabMenu and every other `put(...)`
   row in `build.js` (including TopAppBar and BottomAppBar, other navigation, bars, data, pickers and effects).
   The exported variable identities are verified; token values and component coverage are not complete checks.
@@ -565,9 +566,7 @@ text inks. The 220 px input width and example text are fixture choices. Required
 success and animated states are not represented. Input shape/paint is the existing rest-state
 `kit/select-*` recipe. Geometry is source-derived, with input border insets inferred; text metrics,
 wrapping, effects and non-default-mode shapes are unverified. Neither fixture has been visually
-measured. RangeSlider, FileDropZone, PropertyGrid, Knob, Clock, Stopwatch, Timer, CodeBlock, Carousel,
-Image, Markdown, Panel, SplitPane, ScrollArea, IconBadge and Spinner remain schematic and unchecked
-by this checker; Segmented and Kbd retain their existing separate checks.
+measured. This checker covers only Rating and FormField; other fixtures may have separate checks.
 
 `check-overlays.js` covers the default Info Banner and a short RichTooltip (`display.rs:286–337`,
 `search.rs:402–470`). The Banner is a 360 px example of gpui full width: unlike Alert it has no
@@ -664,6 +663,25 @@ animation and shimmer are not checked; the old `check-loading.js` still runs.
 
 `check-widgets-static.js`: PropertyGrid with transparent container, 40% label column, `space/md` gap, kit
 padding, row rules and exported text colours (`chrome.rs:247–309`, `kit.rs:414–425`; 320 px width is a fixture
-choice). Knob, Clock, Stopwatch, Timer, CodeBlock and IconBadge stay schematic.
+choice).
 
 Source-derived, not visually measured; text metrics, interaction and non-default modes are unverified.
+
+### CodeBlock, IconBadge and stopped time readouts
+
+`check-content-indicators.js` checks an example 320 px plain-language CodeBlock with the default
+Copy header, three numbered lines, source-derived gutter and row spacing, and exported text and
+surface paints (`crates/dodai-gpui/src/content.rs:144–155,190–415`). It also checks the danger count
+IconBadge anchored 6 px above and beyond a caller-supplied 40 px child's right edge
+(`crates/dodai-gpui/src/search.rs:474–518`). Border insets are inferred. Clipping, syntax highlighting,
+selection, icon fidelity and copy interaction are unchecked. Image and Markdown stay schematic:
+image/fallback and clipping are not represented, and Markdown's heading ink is unexported.
+
+`check-time-readouts.js` checks the freshly stopped Stopwatch (`00:00.00`) and Timer (`01:00`),
+readout typography and paint, control labels and heights, and spacing. Timer uses a 160 px dial
+with a 7 px ring and centred readout (`crates/dodai-gpui/src/time/stopwatch.rs:50–143` and
+`crates/dodai-gpui/src/time/timer.rs:41–215`). Controls are schematic, not Button recipes. The full
+ellipse approximates gpui's near-full arc, and its tone paint is a placeholder for the unexported
+progress recipe. Knob and Clock stay schematic; their canvas details and style paints are not fully
+represented. Motion, lap lists, other states, font metrics and non-default-mode geometry are
+unverified. Neither checker establishes visual parity.
