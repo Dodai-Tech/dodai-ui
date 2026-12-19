@@ -1080,7 +1080,26 @@ function buildSystem(sys, label) {
   // Their popup-scale width and floating-label height are source-derived.
   put('DateInput', restTextField(ctrl * 5.5, num('look/floating-label') ? 56 : ctrl, 'Date', true));
   put('TimeInput', restTextField(ctrl * 5.5, num('look/floating-label') ? 56 : ctrl, 'Time', true));
-  put('TagField', box({ w: 260, pad: [8, 8], fill: 'color/surface', stroke: 'color/outline', round: true, gap: 6 }, ...['alpha', 'beta'].map((s) => box({ pad: [8, 2], fill: 'color/selection', stroke: 'color/primary', round: true, gap: 4 }, T(s, 12), ico('close', 14, 'color/text-muted'))), T('add…', 13, 'color/text-muted')));
+  // TagField default: two idle non-removable chips, with no optional trailing element.
+  // 260 px is a preview choice. Border-layout insets and text metrics are not measured.
+  put('TagField', (() => {
+    const sm = num('space/sm'), md = num('space/md'), xs = num('space/xs');
+    const tonal = !!num('look/tonal'), ch = tonal ? 32 : ctrl * 0.7;
+    const chips = ['alpha', 'beta'].map(label => {
+      const txt = upper(themedFont(T(label, tonal ? 14 : num('font/size/sm'), 'kit/chip-off-fg'), 'body'));
+      if (tonal) { txt.lineHeight = { unit: 'PIXELS', value: 20 }; txt.letterSpacing = { unit: 'PIXELS', value: 0.1 }; }
+      else gpuiLine(txt);
+      txt.name = 'Tag label';
+      const c = box({ h: ch, pad: [md, 0], gap: sm, main: 'CENTER' }, txt); c.name = 'Tag chip';
+      const shape = tonal ? roleShape('chip', c.width, c.height) : flatShape(c.width, c.height);
+      paintShape(c, 'kit/chip-off-bg', 'kit/chip-off-border', shape.cuts, shape.radius);
+      return c;
+    });
+    const root = box({ w: 260, h: Math.max(ctrl, ch + 2 * sm), pad: [sm, sm], gap: xs }, ...chips);
+    const shape = flatShape(root.width, root.height);
+    paintShape(root, 'kit/select-bg', 'kit/select-border', shape.cuts, shape.radius);
+    return root;
+  })());
   // RangeSlider horizontal 0.2..0.7 example. Thumb paint is Theme::toggle, not exported;
   // primary is a placeholder. Rounded-track border inset and fill placement are inferred.
   put('RangeSlider', (() => {
@@ -1767,9 +1786,34 @@ function buildSystem(sys, label) {
   put('ResponsiveShell', box({ gap: 0, stroke: 'color/border', round: true }, box({ dir: 'V', w: 64, h: 180, pad: [8, 16], gap: 16, fill: 'color/surface-container' }, ...[0, 1, 2].map((i) => bar(32, 8, i === 0 ? 'color/primary' : 'color/outline-variant'))), box({ dir: 'V', align: 'MIN', w: 240, h: 180, pad: [16, 12], gap: 8 }, bar(120, 14, 'color/surface-container-highest', 4), bar(200, 60, 'color/surface-container', 8), bar(200, 40, 'color/surface-container', 8))));
   put('SearchView', box({ dir: 'V', align: 'MIN', w: 320, fill: 'color/surface-container-high', round: 24, gap: 0 }, box({ w: 320, h: 52, pad: [16, 0], gap: 12 }, ico('search', 18, 'color/text-muted'), T('Search', 15, 'color/text-muted')), ...['Recent one', 'Recent two'].map((s) => box({ w: 320, h: 44, pad: [20, 0], gap: 12 }, ico('history', 16, 'color/text-muted'), T(s, 14)))));
   put('SelectOption', box({ dir: 'V', align: 'MIN', w: 200, pad: [0, 6], fill: 'color/surface-container', stroke: 'color/border', round: true }, ...['Alpha', 'Beta', 'Gamma'].map((s, i) => box({ w: 200, h: 36, pad: [12, 0], main: 'SPACE_BETWEEN', fill: i === 1 ? 'color/selection' : null }, T(s, 14), ...(i === 1 ? [ico('check', 15, 'color/primary')] : [])))));
-  put('ThemeSelector', box({ gap: 8 }, ...['primary', 'secondary', 'tertiary', 'info'].map((r, i) => box({ w: 56, h: 56, main: 'CENTER', fill: 'color/surface', stroke: i === 0 ? 'color/primary' : 'color/border', sw: i === 0 ? 2 : 1, round: true }, dot(28, `color/${r}`)))));
+  // Closed selected Select wrappers. Width is illustrative; DesignSystemSelector's first-family
+  // swatches can differ from the active mode, so its current-mode colours are placeholders.
+  const themeSelectPreview = (caption) => {
+    const width = 300, h = ctrl, gap = num('space/sm'), size = sz('legend-swatch') * 1.2;
+    const field = box({ w: width, h, gap: 0 });
+    const shape = roleShape('input', width, h);
+    paintShape(field, 'kit/select-bg', 'kit/select-border', shape.cuts, shape.radius);
+    const inset = shape.cuts.some(x => x > 0) ? 0 : num('shape/border-width');
+    const text = gpuiLine(themedFont(T(caption, num('font/size/md'), 'color/text'), 'body')); text.name = 'Selected label';
+    field.appendChild(text); text.layoutPositioning = 'ABSOLUTE'; text.x = gap + inset; text.y = (h - text.height) / 2;
+    const arrow = ico('chevron_down', sz('icon-sm'), 'color/text-muted'); arrow.name = 'Chevron';
+    field.appendChild(arrow); arrow.layoutPositioning = 'ABSOLUTE'; arrow.x = width - gap - inset - arrow.width; arrow.y = (h - arrow.height) / 2;
+    const rowGap = num('space/xs') / 2;
+    const swatches = box({ gap: rowGap }, ...['background','primary','secondary','accent'].map(role => {
+      const swatch = box({ w: size, h: size, gap: 0 }); swatch.name = 'Swatch';
+      const swatchShape = flatShape(size, size);
+      if (!swatchShape.cuts.some(x => x > 0)) swatchShape.radius = Math.min(num('shape/radius'), size / 4);
+      paintShape(swatch, `color/${role}`, 'color/border-strong', swatchShape.cuts, swatchShape.radius);
+      return swatch;
+    }));
+    swatches.name = 'Swatches'; field.appendChild(swatches); swatches.layoutPositioning = 'ABSOLUTE';
+    swatches.x = arrow.x - gap - swatches.width; swatches.y = (h - swatches.height) / 2;
+    return field;
+  };
+  const exampleThemeName = { cyberpunk: 'Cyberpunk · Yellow', dodai: 'Dodai · Light', material: 'Material 3 · Light', neobrutalism: 'Neo-Brutalism · Blue', swiss: 'Swiss Technical · Mono' }[sys];
+  put('ThemeSelector', themeSelectPreview(exampleThemeName));
   put('ThemeSwitcherBar', box({ pad: [12, 8], fill: 'color/surface-container', stroke: 'color/border', round: 999, gap: 12 }, T('Dark', 13), box({ w: 44, h: 24, pad: [2, 0], fill: 'color/primary', round: 999, main: 'MAX' }, dot(20, 'color/on-primary')), T('Light', 13, 'color/text-muted')));
-  put('DesignSystemSelector', box({ gap: 0, stroke: 'color/outline', round: 999 }, ...['Cyberpunk', 'Material', 'Neo-Brutalism', 'Dodai'].map((s, i) => box({ h: sz('segmented-height'), pad: [14, 0], fill: i === 3 ? 'color/secondary-container' : null }, T(s, 13, i === 3 ? 'color/on-secondary-container' : 'color/text')))));
+  put('DesignSystemSelector', themeSelectPreview({ cyberpunk: 'Cyberpunk', dodai: 'Dodai', material: 'Material', neobrutalism: 'Neobrutalism', swiss: 'Swiss Technical' }[sys]));
   put('Knob', (() => { const g = box({ w: 72, h: 72 }); g.layoutMode = 'NONE'; const t = ring(64, 'color/surface-container-highest'); t.strokeWeight = 6; g.appendChild(t); t.x = 4; t.y = 4; const a = ring(64, 'color/primary'); a.strokeWeight = 6; a.arcData = { startingAngle: 2.2, endingAngle: 4.9, innerRadius: 0.9 }; g.appendChild(a); a.x = 4; a.y = 4; const v = T('64', 16); g.appendChild(v); v.x = 26; v.y = 26; return g; })());
   // Fresh stopped default timer; toned ring paint and buttons are schematic placeholders.
   put('Timer', (() => {
@@ -1779,11 +1823,44 @@ function buildSystem(sys, label) {
     const controls = box({ gap: num('space/sm') }, ...['−1 min', 'Start', 'Reset', '+1 min'].map(s => { const t = upper(gpuiLine(themedFont(T(s, num('font/size/md'), 'color/text'), 'body'))); const b = box({ h: num('shape/control-height'), pad: [20, 0], gap: 0 }, t); b.name = 'Timer control'; return b; })); controls.name = 'Timer controls';
     return box({ dir: 'V', gap: num('space/md') }, dial, controls);
   })());
-  put('TapTempo', box({ dir: 'V', gap: 4, w: 96, h: 96, main: 'CENTER', fill: 'color/primary-container', round: 999 }, T('120', 26, 'color/on-primary-container'), T('BPM', 11, 'color/on-primary-container')));
+  // Fresh TapTempo: controls and mixed beat-light paints remain schematic placeholders.
+  put('TapTempo', (() => {
+    const value = gpuiLine(themedFont(T('—', num('font/size/xxl') * 1.8, 'color/text'), 'display')); value.name = 'Tempo value';
+    const unit = box({ pad: [0, 0], gap: 0 }, gpuiLine(T('BPM', num('font/size/md'), 'color/text-muted'))); unit.name = 'Tempo unit'; unit.paddingBottom = 8;
+    const readout = box({ gap: num('space/sm'), align: 'MAX' }, value, unit); readout.name = 'Tempo readout';
+    const note = gpuiLine(T('Tap along with the beat', num('font/size/sm'), 'color/text-muted')); note.name = 'Tempo note';
+    const lights = box({ gap: num('space/sm') }, ...Array.from({ length: 4 }, () => dot(22, 'color/border'))); lights.name = 'Tempo lights';
+    const control = (label, tap = false) => { const t = upper(gpuiLine(T(label, num('font/size/md'), 'color/text'))); const b = box({ w: tap ? 120 : undefined, h: tap ? 56 : num('shape/control-height'), pad: [20, 0], gap: 0 }, t); b.name = 'Tempo control'; return b; };
+    const first = box({ gap: num('space/sm') }, control('−1'), control('Tap', true), control('+1')); first.name = 'Tempo main controls';
+    const second = box({ gap: num('space/sm') }, control('Play'), control('Reset')); second.name = 'Tempo secondary controls';
+    return box({ dir: 'V', gap: num('space/md') }, readout, note, lights, first, second);
+  })());
   put('Activity feed', box({ dir: 'V', align: 'MIN', gap: 0, w: 300 }, ...['New release|2m', 'Build passed|1h'].map((r) => { const [a, b] = r.split('|'); return box({ w: 300, h: 52, gap: 12, stroke: 'color/border' }, dot(10, 'color/primary'), T(a, 14), T(b, 12, 'color/text-muted')); })));
-  put('Panel', box({ dir: 'V', align: 'MIN', w: 240, h: 120, pad: [16, 14], fill: 'color/surface', stroke: 'color/border', round: true, gap: 6 }, T('Panel', 16), T('Container surface', 13, 'color/text-muted')));
-  put('SplitPane', box({ gap: 0, stroke: 'color/border', round: true }, box({ w: 140, h: 110, pad: [12, 12], fill: 'color/surface' }, T('Left', 14)), bar(6, 110, 'color/outline-variant', 0), box({ w: 180, h: 110, pad: [12, 12], fill: 'color/surface' }, T('Right', 14))));
-  put('ScrollArea', box({ gap: 4, h: 110 }, box({ dir: 'V', align: 'MIN', w: 200, h: 110, pad: [12, 8], gap: 6, fill: 'color/surface', stroke: 'color/border', round: true }, T('Row one', 14), T('Row two', 14), T('Row three', 14)), bar(6, 50, 'color/outline')));
+  // gpui Panel uses lg padding and sm gaps. Panel background/border/title paints are unexported;
+  // the existing surface, border and muted title inks are preview placeholders, not theme recipes.
+  put('Panel', box({ dir: 'V', align: 'MIN', w: 240, h: 160, pad: [num('space/lg')], fill: 'color/surface', stroke: 'color/border', round: true, gap: num('space/sm') },
+    upper(gpuiLine(themedFont(T('Panel', num('font/size/sm'), 'color/text-muted'), 'display'))),
+    gpuiLine(themedFont(T('Container surface', num('font/size/md'), 'color/text'), 'body'))));
+  // SplitPane's width is a caller choice; 0.5 ratio, 200px height and sm inset are gpui defaults.
+  put('SplitPane', (() => {
+    const width = 320, height = 200, inset = num('space/sm'), handleWidth = sz('bar-thickness');
+    const root = box({ w: width, h: height }); root.layoutMode = 'NONE';
+    const pane = (name, w) => { const p = box({ w, h: height, pad: [inset], gap: 0, align: 'MIN' }); p.name = name; p.clipsContent = true; return p; };
+    const first = pane('First pane', width / 2), second = pane('Second pane', width / 2 - handleWidth);
+    const handle = box({ w: handleWidth, h: height, gap: 0 }); handle.name = 'Split handle';
+    const shape = flatShape(handleWidth, height); paintShape(handle, 'color/border-strong', null, shape.cuts, shape.radius);
+    root.appendChild(first); root.appendChild(handle); root.appendChild(second);
+    first.x = 0; first.y = 0; handle.x = width / 2; handle.y = 0; second.x = width / 2 + handleWidth; second.y = 0;
+    return root;
+  })());
+  // A non-overflowing default-height ScrollArea: children are caller-supplied; no scrollbar is shown.
+  put('ScrollArea', (() => {
+    const root = box({ w: 200, h: 240, gap: 0 }); root.layoutMode = 'NONE'; root.clipsContent = true;
+    const view = box({ dir: 'V', align: 'MIN', w: 200, h: 240, gap: 0 },
+      ...['Row one', 'Row two', 'Row three'].map(s => gpuiLine(T(s, num('font/size/md'), 'color/text'))));
+    view.name = 'Scroll viewport'; view.clipsContent = true; root.appendChild(view); view.x = view.y = 0;
+    return root;
+  })());
   put('ScrollSpy', box({ dir: 'V', align: 'MIN', gap: 4 }, ...['Intro', 'Usage', 'API'].map((s, i) => box({ gap: 8 }, bar(2, 18, i === 1 ? 'color/primary' : 'color/outline-variant', 1), T(s, 14, i === 1 ? 'color/text' : 'color/text-muted')))));
   // IconBadge wraps any supplied child and anchors the count badge -6px from its top and right.
   put('IconBadge', (() => {

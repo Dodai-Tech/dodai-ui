@@ -1656,3 +1656,122 @@ if(check(figma).length)throw Error('not restored');
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
 }
+
+def "test design build: panel split pane scroll area static contracts" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-layout-containers.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const data={'space/lg':24,'space/sm':8,'font/size/md':15,'font/size/sm':13,'size/bar-thickness':6,'font/label-case':'normal','color/text':0,'color/border-strong':0};
+const vars=cols.flatMap(c=>Object.entries({...data,'font/label-case':c.id==='Cyberpunk'?'uppercase':'normal'}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const pad=n=>({paddingLeft:n,paddingRight:n,paddingTop:n,paddingBottom:n});
+const text=(s,content,font,token)=>({type:'TEXT',characters:content,fontSize:font,textCase:'ORIGINAL',fills:paint(s,token)});
+const page=s=>{
+ const title=text(s,'Panel',13,'color/text-muted');title.textCase=s==='Cyberpunk'?'UPPER':'ORIGINAL';
+ const panel={type:'FRAME',name:'Panel',layoutMode:'VERTICAL',width:240,height:160,...pad(24),itemSpacing:8,children:[title,text(s,'Container surface',15,'color/text')]};
+ const pane=(name,w,x)=>({name,width:w,height:200,x,y:0,clipsContent:true,...pad(8),fills:[]});
+ const handle={name:'Split handle',width:6,height:200,x:160,y:0,fills:paint(s,'color/border-strong'),children:[]};
+ const split={type:'FRAME',name:'SplitPane',layoutMode:'NONE',width:320,height:200,fills:[],children:[pane('First pane',160,0),handle,pane('Second pane',154,166)]};
+ const viewport={name:'Scroll viewport',layoutMode:'VERTICAL',width:200,height:240,x:0,y:0,clipsContent:true,fills:[],...pad(0),itemSpacing:0,children:['Row one','Row two','Row three'].map(t=>text(s,t,15,'color/text'))};
+ const area={type:'FRAME',name:'ScrollArea',layoutMode:'NONE',width:200,height:240,clipsContent:true,fills:[],children:[viewport]};
+ return {name:s+' / Components',children:[panel,split,area]};
+};
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:systems.map(page)}};
+const valid=()=>{const errors=check(figma);if(errors.length)throw Error('valid '+JSON.stringify(errors))};
+const reject=(system,part)=>{if(!check(figma).some(e=>e.startsWith(system+': '+part)))throw Error('mutation missed '+part)};
+valid();
+const p=figma.root.children[0].children[0];p.paddingLeft=16;reject('Cyberpunk','Panel');p.paddingLeft=24;
+const h=figma.root.children[1].children[1].children[1];h.fills=paint('Dodai','color/text');reject('Dodai','SplitPane');h.fills=paint('Dodai','color/border-strong');
+const v=figma.root.children[2].children[2].children[0];v.height=110;reject('Material','ScrollArea');v.height=240;
+valid();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: tag field default static contracts" [] {
+    let js = r#'
+const fs = require('fs');
+const check = new Function('figma', fs.readFileSync('scripts/design/check-picker-composites.js', 'utf8'));
+const systems = ['Cyberpunk', 'Dodai', 'Material', 'Neobrutalism', 'Swiss'];
+const collections = systems.map(s => ({name:s, id:s, defaultModeId:'base'}));
+const data = {'look/tonal':false, 'space/sm':8, 'space/md':16, 'space/xs':4,
+  'shape/control-height':40, 'shape/border-width':1, 'font/size/sm':12, 'font/label-case':'normal',
+  'kit/select-bg':{a:1}, 'kit/select-border':{a:1}, 'kit/chip-off-bg':{a:1},
+  'kit/chip-off-fg':{a:1}, 'kit/chip-off-border':{a:1}};
+const vars = collections.flatMap(c => Object.entries({...data, 'look/tonal':c.id==='Material'}).map(([name,value]) => ({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint = (s,n) => [{boundVariables:{color:{id:s+n}}}];
+const page = s => {
+  const chip = (label,x) => ({name:'Tag chip',type:'FRAME',x,width:60,height:s==='Material'?32:28,paddingLeft:16,paddingRight:16,itemSpacing:8,
+    fills:paint(s,'kit/chip-off-bg'),strokes:paint(s,'kit/chip-off-border'),strokeWeight:1,strokeAlign:'INSIDE',
+    children:[{name:'Tag label',type:'TEXT',characters:label,fontSize:s==='Material'?14:12,textCase:'ORIGINAL',fills:paint(s,'kit/chip-off-fg')}]});
+  const root={name:'TagField',type:'FRAME',width:260,height:s==='Material'?48:44,layoutMode:'HORIZONTAL',itemSpacing:4,
+    paddingLeft:8,paddingRight:8,paddingTop:8,paddingBottom:8,
+    fills:paint(s,'kit/select-bg'),strokes:paint(s,'kit/select-border'),strokeWeight:1,strokeAlign:'INSIDE',children:[chip('alpha',8),chip('beta',72)]};
+  return {name:s+' / Components',children:[root]};
+};
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(page)}};
+const pass=()=>{const e=check(figma); if(e.length)throw Error('valid '+JSON.stringify(e));};
+pass();
+const root=figma.root.children[0].children[0]; root.paddingTop=9;
+if(!check(figma).some(e=>e.startsWith('Cyberpunk')))throw Error('padding mutation passed'); root.paddingTop=8;
+root.children[1].x=71; if(!check(figma).some(e=>e.startsWith('Cyberpunk')))throw Error('gap mutation passed');root.children[1].x=72;
+root.children[0].children[0].fills=paint('Cyberpunk','kit/select-bg');if(!check(figma).length)throw Error('ink mutation passed');
+root.children[0].children[0].fills=paint('Cyberpunk','kit/chip-off-fg');pass();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: selected theme selector triggers" [] {
+    let js = r#'
+const fs=require('fs');const check=new Function('figma',fs.readFileSync('scripts/design/check-theme-selectors.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+const themes=['Cyberpunk · Yellow','Dodai · Light','Material 3 · Light','Neo-Brutalism · Blue','Swiss Technical · Mono'];
+const families=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss Technical'];
+const data={'shape/control-height':40,'shape/border-width':1,'space/sm':8,'space/xs':4,'size/icon-sm':16,'size/legend-swatch':10,'font/size/md':14,'shape/input-corner-tl':'square','shape/input-corner-tr':'square','shape/input-corner-br':'square','shape/input-corner-bl':'square'};
+for(const x of ['kit/select-bg','kit/select-border','color/text','color/text-muted','color/background','color/primary','color/secondary','color/accent'])data[x]={a:1};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=cols.flatMap(c=>Object.entries(data).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+function trigger(s,name,caption){const swatches=['background','primary','secondary','accent'].map((role,i)=>({name:'Swatch',type:'FRAME',width:12,height:12,x:i*14,children:[],fills:paint(s,'color/'+role)}));
+const label={name:'Selected label',type:'TEXT',characters:caption,x:9,y:9,height:22,fontSize:14,lineHeight:{unit:'PERCENT',value:161.8034},fills:paint(s,'color/text')};
+const icon={name:'Chevron',width:16,height:16,x:275,y:12,fills:paint(s,'color/text-muted'),children:[]};
+const row={name:'Swatches',x:213,y:14,width:54,height:12,itemSpacing:2,children:swatches};
+return {name,type:'FRAME',width:300,height:40,cornerRadius:0,strokeWeight:1,strokeAlign:'INSIDE',fills:paint(s,'kit/select-bg'),strokes:paint(s,'kit/select-border'),children:[label,icon,row]};}
+const pages=systems.map((s,i)=>({name:s+' / Components',children:[trigger(s,'ThemeSelector',themes[i]),trigger(s,'DesignSystemSelector',families[i])]}));
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+function pass(){const e=check(figma);if(e.length)throw Error('valid '+JSON.stringify(e))}pass();
+const a=pages[0].children[0].children[2];a.itemSpacing=3;if(!check(figma).some(e=>e.startsWith('Cyberpunk: ThemeSelector')))throw Error('gap mutation passed');a.itemSpacing=2;
+const b=pages[1].children[1].children[0];b.fills=paint('Dodai','color/text-muted');if(!check(figma).some(e=>e.startsWith('Dodai: DesignSystemSelector')))throw Error('paint mutation passed');b.fills=paint('Dodai','color/text');
+const c=pages[2].children[0].children[2].children[3];c.x=44;if(!check(figma).some(e=>e.startsWith('Material: ThemeSelector')))throw Error('position mutation passed');c.x=42;pass();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: tap tempo initial static subset" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-carousel-dialog-tap.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+// Independently selected token inputs and derived expected dimensions.
+const data={'space/md':16,'space/sm':8,'font/size/xxl':24,'font/size/md':14,'font/size/sm':12,'shape/control-height':40,'color/text':0,'color/text-muted':0};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=cols.flatMap(c=>Object.entries(data).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const text=(s,chars,size,ink,name)=>({name,type:'TEXT',characters:chars,fontSize:size,fills:paint(s,ink)});
+const controls=(name,labels)=>({name,layoutMode:'HORIZONTAL',itemSpacing:8,children:labels.map(x=>({name:'Tempo control',height:x==='Tap'?56:40,width:x==='Tap'?120:50,children:[{characters:x}]}))});
+const page=s=>({name:s+' / Components',children:[{name:'TapTempo',type:'FRAME',layoutMode:'VERTICAL',itemSpacing:16,fills:[],children:[{name:'Tempo readout',layoutMode:'HORIZONTAL',itemSpacing:8,children:[text(s,'—',43.2,'color/text','Tempo value'),{name:'Tempo unit',paddingBottom:8,children:[text(s,'BPM',14,'color/text-muted')]}]},text(s,'Tap along with the beat',12,'color/text-muted','Tempo note'),{name:'Tempo lights',layoutMode:'HORIZONTAL',itemSpacing:8,children:Array.from({length:4},()=>({type:'ELLIPSE',width:22,height:22}))},controls('Tempo main controls',['−1','Tap','+1']),controls('Tempo secondary controls',['Play','Reset'])]}]});
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:systems.map(page)}};
+const run=()=>check(figma); if(run().length)throw Error('valid '+JSON.stringify(run()));
+const light=figma.root.children[0].children[0].children[2].children[0];light.width=21;if(!run().some(x=>x.startsWith('Cyberpunk')))throw Error('light mutation');light.width=22;
+const value=figma.root.children[1].children[0].children[0].children[0];value.fills=paint('Dodai','color/text-muted');if(!run().some(x=>x.startsWith('Dodai')))throw Error('paint mutation');value.fills=paint('Dodai','color/text');
+const tap=figma.root.children[2].children[0].children[3].children[1];tap.height=55;if(!run().some(x=>x.startsWith('Material')))throw Error('tap mutation');tap.height=56;
+if(run().length)throw Error('restore');
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}

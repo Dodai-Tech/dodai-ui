@@ -99,8 +99,9 @@ locally or cached. It covers only the named fixtures, not the rest of the design
   FileDropZone (idle content) and NumberStepper (static subset).
   DropdownMenu/ContextMenu (open panels), Spinner (Ring override), CircularProgress (60%),
   Skeleton, IndeterminateBar (stopped), PropertyGrid (static rows), CodeBlock (plain text),
-  IconBadge (count), Stopwatch and Timer (freshly stopped readouts).
-  Still schematic: SelectOption, TagField, SplitButton, FabMenu and every other `put(...)`
+  IconBadge (count), Stopwatch and Timer (freshly stopped readouts), Panel, SplitPane, ScrollArea,
+  TagField, ThemeSelector, DesignSystemSelector and TapTempo (static subsets).
+  Still schematic: SelectOption, SplitButton, FabMenu and every other `put(...)`
   row in `build.js` (including TopAppBar and BottomAppBar, other navigation, bars, data, pickers and effects).
   The exported variable identities are verified; token values and component coverage are not complete checks.
 - **Components**: add the gpui widget first, then its recipe to `scripts/design/build.js` (read
@@ -265,8 +266,8 @@ the picker labels and SearchBar ink, is unexported:
 `color/text-muted` is a placeholder, not a checked colour. Widths 200 and 280 are examples, not gpui
 constraints. Text centring and layout-border offsets are inferred from source, not measured in a gpui
 render. Text metrics, wrapping, entered picker values, errors, focus, hover, disabled states, popup rows,
-masking, effects and interactions are not checked. `TagField` remains schematic and
-unchecked; `NumberStepper` is covered in the range, drop zone and stepper section. Default-mode geometry is
+masking, effects and interactions are not checked. `TagField` and `NumberStepper` have separate
+static checks. Default-mode geometry is
 baked; Neo-Brutalism paper-mode shapes may differ. No visual parity is claimed.
 
 Select (Components page): `check-select.js` checks an unselected, closed, enabled trigger. It uses
@@ -685,3 +686,31 @@ ellipse approximates gpui's near-full arc, and its tone paint is a placeholder f
 progress recipe. Knob and Clock stay schematic; their canvas details and style paints are not fully
 represented. Motion, lap lists, other states, font metrics and non-default-mode geometry are
 unverified. Neither checker establishes visual parity.
+
+### Layout containers, TagField, selectors and TapTempo
+
+- `check-layout-containers.js` checks Panel padding, gap and typography, a 320 px SplitPane at a
+  0.5 ratio with default 200 px height, and a 200 × 240 px non-overflowing ScrollArea. Panel surface,
+  border and title inks are placeholders for the unexported panel recipe. SplitPane handle shape and
+  dragging and ScrollArea overflow are unchecked. ScrollSpy is state logic, not a rendered widget.
+  Sources: `crates/dodai-gpui/src/panel.rs:64–215`, `layout.rs:488–609`, `display.rs:351–599`,
+  and `spy.rs:15–64`.
+- `check-picker-composites.js` checks an idle TagField with two non-removable chips and no trailing
+  input. The 260 px width is an example; padding, gap and minimum height are source-derived, and
+  idle input and chip paints are exported. Chip paths, wrapping, removal and trailing input are
+  unchecked. DateTimePicker and DateTimeRangePicker stay schematic; both need reusable calendar
+  and time panel fixtures and use an outer panel with unexported paints. Sources:
+  `crates/dodai-gpui/src/extras.rs:859–921`, `data.rs:387–550`, `crates/dodai-core/src/kit.rs:437–447`.
+- `check-theme-selectors.js` checks closed selected ThemeSelector and DesignSystemSelector triggers,
+  with input-role paints, label, four swatches and chevron. The 300 px width is an example, and
+  DesignSystemSelector swatch colours are placeholders for the family's first registered theme.
+  Swatch shapes and popup behaviour are unchecked. ThemeSwitcherBar stays schematic: gpui renders
+  a runtime-registry button row with unexported Button padding. Sources:
+  `crates/dodai-gpui/src/select.rs:52–65,240–310,455–575`, `switcher.rs:21–43`, `paint.rs:903–908`.
+- `check-carousel-dialog-tap.js` checks fresh TapTempo's empty readout, hint, four 22 px lights and
+  control geometry (`crates/dodai-gpui/src/time/tap.rs:50–218`). Light and control paints are
+  schematic. Carousel stays schematic pending paging, slot and control fidelity; FullScreenDialog
+  uses an unexported sheet surface recipe and parent-sized layout.
+
+These are static, source-derived checks. Text metrics, border insets, motion, interactions and
+non-default-mode geometry are not visually verified.
