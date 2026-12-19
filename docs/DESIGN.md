@@ -94,8 +94,10 @@ locally or cached. It covers only the named fixtures, not the rest of the design
   ColorPicker (unselected), Toolbar (container only), Accordion (open), Timeline (default Info),
   Rating (whole stars, glyph approximate), FormField (default with help), Banner (default Info), RichTooltip (short idle example),
   Popover (open non-bare panel), HoverCard (open panel), Table/DataTable (idle geometry subset)
-  and TreeView (unselected geometry subset).
-  Still schematic: SelectOption, NumberStepper, TagField, SplitButton, FabMenu and every other `put(...)`
+  TreeView (unselected geometry subset), Pagination (page 2 of 10), Stepper (settled three steps),
+  DatePicker (March 2026 grid), TimePicker (24h stepper vs Material dial layout), RangeSlider,
+  FileDropZone (idle content) and NumberStepper (static subset).
+  Still schematic: SelectOption, TagField, SplitButton, FabMenu and every other `put(...)`
   row in `build.js` (including TopAppBar and BottomAppBar, other navigation, bars, data, pickers and effects).
   The exported variable identities are verified; token values and component coverage are not complete checks.
 - **Components**: add the gpui widget first, then its recipe to `scripts/design/build.js` (read
@@ -260,8 +262,8 @@ the picker labels and SearchBar ink, is unexported:
 `color/text-muted` is a placeholder, not a checked colour. Widths 200 and 280 are examples, not gpui
 constraints. Text centring and layout-border offsets are inferred from source, not measured in a gpui
 render. Text metrics, wrapping, entered picker values, errors, focus, hover, disabled states, popup rows,
-masking, effects and interactions are not checked. `NumberStepper` and `TagField` remain schematic and
-unchecked; the stepper panel border and tonal icon-button recipe are unexported. Default-mode geometry is
+masking, effects and interactions are not checked. `TagField` remains schematic and
+unchecked; `NumberStepper` is covered in the range, drop zone and stepper section. Default-mode geometry is
 baked; Neo-Brutalism paper-mode shapes may differ. No visual parity is claimed.
 
 Select (Components page): `check-select.js` checks an unselected, closed, enabled trigger. It uses
@@ -502,7 +504,7 @@ fills available width. Top-rule layout inset is inferred from gpui border layout
 MenuBar, TabItem, Tabs, Pagination and Stepper remain schematic and unchecked in this
 pass. MenuBar includes Ghost Buttons whose padding hook is unexported; TabItem/Tabs depend on the
 unexported tab-state contract already documented above. Toolbar's container is checked separately
-below; Pagination and Stepper need further source/fixture work. Breadcrumb hover and click, StatusBar arbitrary children,
+below; Pagination and Stepper are covered in the Pagination, Stepper and picker section. Breadcrumb hover and click, StatusBar arbitrary children,
 font metrics and all visual output remain unverified; no visual parity is claimed.
 
 ### Navigation geometry
@@ -536,9 +538,7 @@ tonal height is `1.6 × shape/control-height` (`Scale::Wide`). Four 32 px action
 caller-supplied examples, not checked IconButton recipes. The hug width, rounded-outline layout inset
 and child positions are inferred; gpui can also fill a parent. Vertical, floating and vibrant variants,
 surface effects and interaction are not checked. Both examples are source-derived, never visually
-measured; baked geometry uses default mode and can differ in other modes. Pagination, Stepper,
-DatePicker and TimePicker remain schematic and unchecked: their composite states/geometry need
-further fixture work; DatePicker panel title/border and TimePicker panel paint include unexported hooks.
+measured; baked geometry uses default mode and can differ in other modes.
 
 
 **Accordion and Timeline:** `check-data.js` checks one open, settled Accordion item and a three-event
@@ -617,3 +617,31 @@ markers and outlines are not modeled. DataTable header checkbox is a placeholder
 grips, scrolling, selection and clipping are not represented; cell widths are represented by text
 positions, and DataTable final column stretches within the example. Tree chevrons are approximate
 icons. Text metrics, wrapping, overflow, effects and non-default-mode geometry are unverified.
+
+### Pagination, Stepper, DatePicker and TimePicker
+
+`check-steps-pagination.js` checks Pagination (page 2 of 10) and a settled three-step Stepper.
+Pagination uses the flat shape, `space/xs` row gap, `space/sm` button padding, control-height buttons and
+the exported idle Outline, Primary and Ghost `button/*` paints. Stepper uses 26 px nodes, exported
+`kit/step-{done,current,todo}-*` paints and source-derived connector spacing and colours. Sources:
+`nav.rs:90–117,144–245,278–346`, `paging.rs:34–68`, `kit.rs:330–345`. The 420 px viewport is a fixture
+choice; step label ink (`Theme::step(...).text`) is an unexported placeholder; border insets are inferred.
+
+`check-date-time-pickers.js` checks a full six-week March 2026 DatePicker grid (Compact-scale cells, day 12
+selected) and a 24h TimePicker: non-tonal designs show steppers, Material shows the dial layout (the dial
+hand, selector and labels are omitted). Sources: `picker.rs:86–200,249–519`, `tokens.rs:61–119`,
+`calendar.rs:76,102–124`. Panel and stepper-border paints are placeholders (`Theme::panel(false)` is
+unexported); date-cell shape, stepper glyphs and other states are incomplete.
+
+### RangeSlider, FileDropZone and NumberStepper
+
+`check-range-drop-stepper.js` checks static subsets. RangeSlider uses `size/slider-track` and
+`size/slider-thumb` (also for tonal designs) with progress kit paints and an inset rail; thumb paint is
+unexported. FileDropZone shows the idle three-line content with `space/xl` padding, `space/xs` gaps and
+exported text colours; its outline geometry stays schematic. NumberStepper uses separate control-height
+buttons, an `xs` gap and a `1.6 × control-height` display; panel border and tonal button paints are
+placeholders. Sources: `range.rs:101–177,225–308`, `extras.rs:490–526,806–849`, `surfaces.rs:299–374`,
+`tokens.rs:108–119`.
+
+All three sections are source-derived and not visually measured; text metrics, interaction, other states and
+non-default-mode geometry are unverified. No visual parity is claimed.

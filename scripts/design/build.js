@@ -1030,10 +1030,19 @@ function buildSystem(sys, label) {
   put('Combobox', restTextField(200, ctrl, 'Typ'));
   // A design with thick outlines and no cut corners (Neo-Brutalism) draws the button as its outline variant.
   const outlined = num('shape/border-width') >= 2 && num('shape/chamfer') === 0;
-  put('NumberStepper', outlined
-    // Neo-Brutalism: two outlined buttons around a separate outlined field.
-    ? box({ gap: 4 }, box({ w: ctrl, h: ctrl, main: 'CENTER', fill: 'color/surface', stroke: 'color/border', sw: num('shape/border-width'), round: true }, ico('minus', 18)), box({ w: 56, h: ctrl, main: 'CENTER', fill: 'color/background', stroke: 'color/border', sw: num('shape/border-width'), round: true }, T('3')), box({ w: ctrl, h: ctrl, main: 'CENTER', fill: 'color/surface', stroke: 'color/border', sw: num('shape/border-width'), round: true }, ico('plus', 18)))
-    : box({ gap: 0, fill: 'color/surface', stroke: 'color/outline', round: true }, box({ w: ctrl, h: ctrl, main: 'CENTER' }, ico('minus', 18)), box({ w: 56, h: ctrl, main: 'CENTER' }, T('3')), box({ w: ctrl, h: ctrl, main: 'CENTER' }, ico('plus', 18))));
+  // NumberStepper: separate square Outline IconButtons around a Wide display. Panel border and
+  // tonal IconButton paints are unexported: the generic outlines here remain placeholders.
+  put('NumberStepper', (() => {
+    const button = (name, glyph) => {
+      const label = gpuiLine(themedFont(T(glyph, num('font/size/lg'), 'color/text'), 'body')); label.name = 'Stepper glyph';
+      const n = box({ w: ctrl, h: ctrl, main: 'CENTER', gap: 0, stroke: 'color/border', sw: num('shape/border-width'), round: true }, label);
+      n.name = name; return n;
+    };
+    const label = gpuiLine(themedFont(T('3', num('font/size/md'), 'color/text'), 'mono')); label.name = 'Stepper value';
+    const display = box({ w: ctrl * 1.6, h: ctrl, main: 'CENTER', gap: 0, stroke: 'color/border', sw: num('shape/border-width'), round: true }, label);
+    display.name = 'Stepper display';
+    return box({ gap: num('space/xs') }, button('Decrement', '−'), display, button('Increment', '+'));
+  })());
   // Enabled, unfocused OtpInput with a partial value. Focused ink is not exported.
   put('OtpInput', box({ gap: num('space/sm') }, ...[0, 1, 2, 3].map((i) => {
     const w = ctrl * 1.05, h = ctrl * 1.3;
@@ -1072,8 +1081,33 @@ function buildSystem(sys, label) {
   put('DateInput', restTextField(ctrl * 5.5, num('look/floating-label') ? 56 : ctrl, 'Date', true));
   put('TimeInput', restTextField(ctrl * 5.5, num('look/floating-label') ? 56 : ctrl, 'Time', true));
   put('TagField', box({ w: 260, pad: [8, 8], fill: 'color/surface', stroke: 'color/outline', round: true, gap: 6 }, ...['alpha', 'beta'].map((s) => box({ pad: [8, 2], fill: 'color/selection', stroke: 'color/primary', round: true, gap: 4 }, T(s, 12), ico('close', 14, 'color/text-muted'))), T('add…', 13, 'color/text-muted')));
-  put('RangeSlider', (() => { const th = sz('slider-track'), kn = sz('slider-thumb'); const g = box({ w: 200, h: kn, gap: 0 }); g.layoutMode = 'NONE'; const t = bar(200, th, 'color/surface-container-highest'); const f = bar(100, th, 'color/primary'); g.appendChild(t); g.appendChild(f); f.x = 40; const a = dot(kn, 'color/primary'); const b = dot(kn, 'color/primary'); g.appendChild(a); g.appendChild(b); a.x = 40 - kn / 2; b.x = 140 - kn / 2; t.y = f.y = (kn - th) / 2; return g; })());
-  put('FileDropZone', box({ dir: 'V', w: 280, h: 110, main: 'CENTER', fill: 'color/surface', stroke: 'color/outline-variant', round: true, gap: 6 }, ico('upload', 24, 'color/text-muted'), T('Drop files here', 14, 'color/text-muted')));
+  // RangeSlider horizontal 0.2..0.7 example. Thumb paint is Theme::toggle, not exported;
+  // primary is a placeholder. Rounded-track border inset and fill placement are inferred.
+  put('RangeSlider', (() => {
+    const w = 200, th = sz('slider-track'), kn = sz('slider-thumb');
+    const g = box({ w, h: kn + 4, gap: 0 }); g.layoutMode = 'NONE';
+    const part = (name, width, height, fill, border) => {
+      const n = box({ w: width, h: height, gap: 0 }); n.name = name; n.layoutMode = 'NONE';
+      const shape = flatShape(width, height); paintShape(n, fill, border, shape.cuts, shape.radius); return n;
+    };
+    const track = part('Range track', w, th, 'kit/progress-track', 'kit/progress-border');
+    const fill = part('Range fill', w * 0.5, th, 'kit/progress-fill', null);
+    g.appendChild(track); track.x = 0; track.y = (kn + 4 - th) / 2;
+    g.appendChild(fill); fill.x = w * 0.2; fill.y = track.y;
+    for (const [name, fraction] of [['Range low', 0.2], ['Range high', 0.7]]) {
+      const thumb = part(name, kn, kn, 'color/primary', null);
+      g.appendChild(thumb); thumb.x = (w - kn) * fraction; thumb.y = num('space/xs') / 2;
+    }
+    return g;
+  })());
+  // Default idle FileDropZone: transparent, content-hugging column with xl padding.
+  // Border geometry stays schematic; glyph uses gpui text rather than an icon-pack SVG.
+  put('FileDropZone', (() => {
+    const glyph = gpuiLine(themedFont(T('⇪', num('font/size/xl') * 1.6, 'color/text-muted'), 'body')); glyph.name = 'Drop glyph';
+    const title = gpuiLine(upper(themedFont(T('Drop files here', num('font/size/md'), 'color/text'), 'body'))); title.name = 'Drop title';
+    const hint = gpuiLine(themedFont(T('or click to browse', num('font/size/sm'), 'color/text-muted'), 'body')); hint.name = 'Drop hint';
+    return box({ dir: 'V', pad: [num('space/xl')], gap: num('space/xs'), stroke: 'color/border-strong', sw: num('shape/border-width'), round: true }, glyph, title, hint);
+  })());
   // FormField supplies spacing and label/help only; the entered control is caller-supplied.
   const formLabel = gpuiLine(upper(themedFont(T('Label', num('font/size/sm'), 'color/text'), 'body')));
   formLabel.name = 'Form label';
@@ -1237,19 +1271,61 @@ function buildSystem(sys, label) {
     };
     return box({ gap: num('space/sm') }, crumb('Home', 'color/link'), crumb('/', 'color/text-disabled', false), crumb('Library', 'color/link'), crumb('/', 'color/text-disabled', false), crumb('Data', 'color/text'));
   })());
-  // Page 2 of 10, as gpui lays it out: previous, the first pages, a gap, the last page, next.
-  const cutLook = (() => { try { return !!num('look/cut-corners'); } catch (e) { return false; } })();
-  put('Pagination', box({ gap: 4 }, ...['‹', '1', '2', '3', '4', '5', '…', '10', '›'].map((s) => {
-    const sel = s === '2';
-    if (s === '…') return box({ w: 20, h: 36, main: 'CENTER' }, T(s, 14, 'color/text-muted'));
-    const edge = s === '‹' || s === '›';
-    return box({ w: cutLook ? (edge ? ctrl : 40) : 36, h: cutLook ? ctrl : 36, main: 'CENTER', round: 8, fill: sel ? 'color/primary' : (outlined ? 'color/background' : null), stroke: (sel && !outlined) ? null : 'color/border', sw: outlined ? num('shape/border-width') : undefined }, s === '‹' ? ico('chevron_left', 18) : s === '›' ? ico('chevron_right', 18) : T(s, 14, sel ? 'color/on-primary' : 'color/text'));
-  })));
-  // gpui: Account, Profile, Done with the second current; a circle, its label, then a line to the next.
-  put('Stepper', box({ gap: 6 }, ...['Cart', 'Ship', 'Pay'].flatMap((label, i) => [
-    box({ w: 28, h: 28, main: 'CENTER', round: 999, fill: i <= 1 ? 'color/primary' : null, stroke: i <= 1 ? null : 'color/outline' }, i === 0 ? ico('check', 16, 'color/on-primary') : T(String(i + 1), 13, i === 1 ? 'color/on-primary' : 'color/text-muted')),
-    T(label, 14, i <= 1 ? 'color/text' : 'color/text-muted'),
-    ...(i < 2 ? [bar(20, 2, i === 0 ? 'color/primary' : 'color/outline-variant')] : [])])));
+  // Page 2 of 10: idle outline arrows, primary current page and ghost other pages.
+  // Pagination uses the flat Shape (not Button role), and sm page padding.
+  put('Pagination', (() => {
+    const sm = num('space/sm'), xs = num('space/xs'), bw = num('shape/border-width');
+    const row = box({ gap: xs });
+    for (const [i, label] of ['‹', '1', '2', '3', '4', '5', '…', '10', '›'].entries()) {
+      if (label === '…') {
+        const t = gpuiLine(themedFont(T(label, num('font/size/md'), 'color/text-muted'), 'body')); t.name = 'Page label';
+        const ellipsis = box({ pad: [xs, 0], gap: 0 }, t); ellipsis.name = 'Page ellipsis'; row.appendChild(ellipsis); continue;
+      }
+      const variant = i === 0 || i === 8 ? 'outline' : i === 2 ? 'primary' : 'ghost';
+      const edge = 'button/' + variant + '-idle-border';
+      const t = gpuiLine(themedFont(T(label, num('font/size/md'), 'button/' + variant + '-idle-fg'), 'body')); t.name = 'Page label';
+      const cut = flatShape(ctrl, ctrl).cuts.some(n => n > 0);
+      // Rounded/square strokes contribute layout in gpui; chamfer strokes paint on a canvas.
+      const inset = hasOutline(edge) && !cut ? bw : 0;
+      const w = Math.max(ctrl, t.width + 2 * (sm + inset));
+      const n = box({ w, h: ctrl, gap: 0 }); n.name = 'Page button';
+      const shape = flatShape(w, ctrl); if (!cut) shape.radius = Math.min(num('shape/radius'), ctrl / 2);
+      paintShape(n, 'button/' + variant + '-idle-bg', edge, shape.cuts, shape.radius);
+      n.appendChild(t); t.layoutPositioning = 'ABSOLUTE'; t.x = (w - t.width) / 2; t.y = (ctrl - t.height) / 2;
+      row.appendChild(n);
+    }
+    return row;
+  })());
+  // Settled current index 1. The 420px viewport is an example of gpui w_full; node-label
+  // text inks are placeholders because Theme::step(...).text is not exported.
+  put('Stepper', (() => {
+    const sm = num('space/sm'), labels = ['Cart', 'Ship', 'Pay'], states = ['done', 'current', 'todo'];
+    const steps = labels.map((label, i) => {
+      const state = states[i];
+      const t = upper(gpuiLine(themedFont(T(label, num('font/size/sm'), i === 2 ? 'color/text-muted' : 'color/text'), 'body'))); t.name = 'Step label';
+      const item = box({ w: 26 + sm + t.width, h: 26, gap: 0 }); item.name = 'Step';
+      const node = box({ w: 26, h: 26, gap: 0 }); node.name = 'Step node';
+      const shape = flatShape(26, 26);
+      paintShape(node, 'kit/step-' + state + '-bg', 'kit/step-' + state + '-border', shape.cuts, shape.radius);
+      const mark = i === 0 ? box({ w: 15.6, h: 15.6, gap: 0 }, ico('check', 15.6, 'kit/step-done-fg')) : gpuiLine(themedFont(T(String(i + 1), num('font/size/sm'), 'kit/step-' + state + '-fg'), 'body')); mark.name = 'Step mark';
+      node.appendChild(mark); mark.layoutPositioning = 'ABSOLUTE'; mark.x = (26 - mark.width) / 2; mark.y = (26 - mark.height) / 2;
+      item.appendChild(node); node.layoutPositioning = 'ABSOLUTE'; node.x = 0; node.y = 0;
+      item.appendChild(t); t.layoutPositioning = 'ABSOLUTE'; t.x = 26 + sm; t.y = (26 - t.height) / 2;
+      return item;
+    });
+    const railWidth = (420 - steps.reduce((sum, item) => sum + item.width, 0) - 4 * sm) / 2;
+    const row = box({ w: 420, h: 26, gap: sm });
+    steps.forEach((item, i) => {
+      row.appendChild(item);
+      if (i < 2) {
+        // Rectangles cannot contain a fill child; use a fixed-size frame around the rail.
+        const frame = box({ w: railWidth, h: 2, gap: 0, fill: 'color/border' }); frame.name = 'Step connector';
+        if (i === 0) { const fill = bar(railWidth, 2, 'color/primary', 0); fill.name = 'Connector fill'; frame.appendChild(fill); fill.layoutPositioning = 'ABSOLUTE'; fill.x = fill.y = 0; }
+        row.appendChild(frame);
+      }
+    });
+    return row;
+  })());
   // TreeView preview: enabled, unselected rows. Selection/shape and glyph are schematic.
   put('TreeView', (() => {
     const tree = box({ dir: 'V', align: 'MIN', w: 200, gap: 0 });
@@ -1532,10 +1608,57 @@ function buildSystem(sys, label) {
     box({ w: 224, main: 'SPACE_BETWEEN' }, ico('chevron_left', 16, 'color/text-muted'), T('March 2026', 14), ico('chevron_right', 16, 'color/text-muted')),
     box({ gap: 0 }, ...['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => box({ w: 32, h: 20, main: 'CENTER' }, T(d, 11, 'color/text-muted')))),
     ...[0, 1, 2].map((r) => box({ gap: 0 }, ...[1, 2, 3, 4, 5, 6, 7].map((c) => { const n = r * 7 + c; return box({ w: 32, h: 32, main: 'CENTER', round: 999, fill: n === sel ? 'color/primary' : null, stroke: n === 9 ? 'color/primary' : null }, T(String(n), 12, n === sel ? 'color/on-primary' : 'color/text')); }))));
-  put('DatePicker', cal(12));
+  // March 2026, Monday first, selected 12th. Panel paint/title ink remain placeholders:
+  // gpui Theme::panel(false) is not exported. The grid uses the Compact control scale.
+  put('DatePicker', (() => {
+    const cell = ctrl * 0.8, md = num('space/md'), sm = num('space/sm'), half = num('space/xs') / 2;
+    const nav = glyph => box({ w: ctrl, h: ctrl, main: 'CENTER', gap: 0 }, gpuiLine(T(glyph, num('font/size/lg'), 'color/text-muted')));
+    const title = upper(gpuiLine(themedFont(T('March 2026', num('font/size/lg'), 'color/text'), 'display')));
+    const header = box({ w: cell * 7, h: ctrl, main: 'SPACE_BETWEEN', gap: 0 }, nav('‹'), title, nav('›')); header.name = 'Date header';
+    const weekdays = box({ gap: 0 }, ...['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(day => box({ w: cell, main: 'CENTER', gap: 0 }, gpuiLine(T(day, num('font/size/sm'), 'color/text-muted')))));
+    weekdays.name = 'Date weekdays';
+    const rows = Array.from({ length: 6 }, (_, row) => {
+      const days = Array.from({ length: 7 }, (_, col) => {
+        const day = row * 7 + col - 5;
+        if (day < 1 || day > 31) return box({ w: cell, h: cell, gap: 0 });
+        const ink = day === 12 ? 'button/primary-idle-fg' : 'button/ghost-idle-fg';
+        const slot = box({ w: cell, h: cell, main: 'CENTER', gap: 0 }, gpuiLine(T(String(day), num('font/size/md'), ink)));
+        if (day === 12) { const shape = flatShape(cell, cell); paintShape(slot, 'button/primary-idle-bg', 'button/primary-idle-border', shape.cuts, shape.radius); }
+        slot.name = `Date day ${day}`; return slot;
+      });
+      const line = box({ gap: 0 }, ...days); line.name = `Date week ${row + 1}`; return line;
+    });
+    const grid = box({ dir: 'V', align: 'MIN', gap: half }, ...rows); grid.name = 'Date grid';
+    return box({ dir: 'V', align: 'MIN', gap: sm, pad: [md, md], fill: 'color/surface-container', stroke: 'color/border', round: true }, header, weekdays, grid);
+  })());
   put('DateTimePicker', box({ dir: 'V', gap: 8 }, cal(12), box({ gap: 8 }, field('10 : 30', 100, false), box({ gap: 0, stroke: 'color/outline', round: 8 }, box({ w: 44, h: ctrl, main: 'CENTER', fill: 'color/secondary-container' }, T('AM', 13, 'color/on-secondary-container')), box({ w: 44, h: ctrl, main: 'CENTER' }, T('PM', 13))))));
   put('DateTimeRangePicker', box({ gap: 8 }, field('12 Mar 10:00', 150, false), ico('arrow_right', 16, 'color/text-muted'), field('14 Mar 18:30', 150, false)));
-  put('TimePicker', box({ dir: 'V', gap: 8, pad: [16, 16], fill: 'color/surface-container', stroke: 'color/border', round: true }, box({ gap: 6 }, box({ w: 72, h: 64, main: 'CENTER', fill: 'color/primary-container', round: 10 }, T('10', 32, 'color/on-primary-container')), T(':', 32), box({ w: 72, h: 64, main: 'CENTER', fill: 'color/surface-container-highest', round: 10 }, T('30', 32)))));
+  // 24-hour 10:30 example: Material uses a dial; the other designs use steppers.
+  // Panel and stepper border paints are placeholders for unexported Theme::panel(false).
+  put('TimePicker', (() => {
+    const md = num('space/md'), lg = num('space/lg'), sm = num('space/sm'), xs = num('space/xs');
+    const panel = { dir: 'V', gap: tonal ? lg : 0, pad: [tonal ? lg : md, tonal ? lg : md], fill: 'color/surface-container', stroke: 'color/border', round: true };
+    if (tonal) {
+      const readout = (label, active) => {
+        const txt = themedFont(T(label, 56, active ? 'color/on-primary' : 'color/text'), 'display');
+        const tile = box({ w: 96, h: 80, main: 'CENTER', gap: 0, fill: active ? 'color/primary' : 'color/surface-raised' }, txt);
+        tile.cornerRadius = 8; tile.name = `Time ${label}`; return tile;
+      };
+      const head = box({ gap: xs }, readout('10', true), T(':', 56), readout('30', false)); head.name = 'Time readouts';
+      const face = box({ w: 256, h: 256, gap: 0 }); face.name = 'Time dial';
+      const circle = dot(256, 'color/surface-raised'); face.appendChild(circle); circle.layoutPositioning = 'ABSOLUTE'; circle.x = circle.y = 0;
+      // Selector, hand and labels are intentionally schematic; the checker covers dial size/paint only.
+      return box(panel, head, face);
+    }
+    const column = value => {
+      const arrow = glyph => box({ w: ctrl, h: ctrl, main: 'CENTER', gap: 0 }, gpuiLine(T(glyph, num('font/size/lg'), 'color/text-muted')));
+      const digits = box({ w: ctrl * 1.6, h: ctrl * 1.4, main: 'CENTER', gap: 0, fill: 'color/surface-raised', stroke: 'color/border', round: true }, themedFont(gpuiLine(T(value, num('font/size/xl'))), 'display'));
+      digits.name = `Time ${value}`;
+      return box({ dir: 'V', gap: xs }, arrow('▲'), digits, arrow('▼'));
+    };
+    const row = box({ gap: sm }, column('10'), gpuiLine(T(':', num('font/size/xl'))), column('30')); row.name = 'Time steppers';
+    return box(panel, row);
+  })());
   put('DataTable', tablePreview(true));
   put('Command', box({ dir: 'V', align: 'MIN', w: 360, fill: 'color/surface-container', stroke: 'color/border', round: true, gap: 0 }, box({ w: 360, h: 48, pad: [16, 0], gap: 12, stroke: 'color/border' }, ico('search', 18, 'color/text-muted'), T('Type a command…', 14, 'color/text-muted')), ...['Open file|⌘ O', 'Save|⌘ S', 'Settings|⌘ ,'].map((r, i) => { const [a, b] = r.split('|'); return box({ w: 360, h: 40, pad: [16, 0], main: 'SPACE_BETWEEN', fill: i === 0 ? 'color/selection' : null }, T(a, 14), T(b, 12, 'color/text-muted')); })));
   put('CommandPalette', box({ dir: 'V', align: 'MIN', w: 420, fill: 'color/surface-container-high', stroke: 'color/border-strong', round: true, gap: 0 }, box({ w: 420, h: 52, pad: [16, 0], gap: 12 }, ico('search', 20, 'color/text-muted'), T('Search commands', 16, 'color/text-muted')), box({ w: 420, pad: [16, 8], fill: 'color/surface-container' }, T('Recent', 11, 'color/text-muted')), ...['Toggle theme', 'Open charts', 'Show shaders'].map((s, i) => box({ w: 420, h: 40, pad: [16, 0], fill: i === 1 ? 'color/selection' : null }, T(s, 14)))));

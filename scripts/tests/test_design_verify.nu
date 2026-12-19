@@ -1463,3 +1463,70 @@ if(check(figma).length)process.exit(8);
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
 }
+
+def "test design build: pagination and stepper idle contracts" [] {
+    let js = "const fs = require('fs');\nconst check = new Function('figma', fs.readFileSync('scripts/design/check-steps-pagination.js','utf8'));\nconst systems = ['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];\nconst data = {'shape/control-height':40,'shape/chamfer':0,'shape/chamfered-corners':'0000','shape/radius':0,'shape/border-width':1,'space/sm':8,'space/xs':4,'space/md':16,'font/size/md':14,'font/size/sm':12};\nfor(const variant of ['outline','primary','ghost']) for(const suffix of ['bg','fg','border']) data[`button/${variant}-idle-${suffix}`]={a:1};\nfor(const state of ['done','current','todo']) for(const suffix of ['bg','fg','border']) data[`kit/step-${state}-${suffix}`]={a:1};\nfor(const name of ['color/text-muted','color/border','color/primary']) data[name]={a:1};\nconst collections=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));\nconst vars=collections.flatMap(c=>Object.entries(data).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));\nconst paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];\nconst text=(s,content,font,ink,width)=>({name:'Page label',type:'TEXT',characters:content,fontSize:font,width,height:20,x:(40-width)/2,y:10,fills:paint(s,ink)});\nconst page=s=>{\n  const content=['‹','1','2','3','4','5','…','10','›'];\n  const items=content.map((v,i)=>{\n    if(i===6)return {name:'Page ellipsis',paddingLeft:4,paddingRight:4,children:[text(s,v,14,'color/text-muted',8)]};\n    const kind=i===0||i===8?'outline':i===2?'primary':'ghost', ink=`button/${kind}-idle-fg`, edge=`button/${kind}-idle-border`;\n    return {name:'Page button',width:40,height:40,cornerRadius:0,strokeWeight:1,fills:paint(s,`button/${kind}-idle-bg`),strokes:paint(s,edge),children:[text(s,v,14,ink,i===7?16:8)]};\n  });\n  const states=['done','current','todo'], names=['Cart','Ship','Pay'], widths=[24,32,24];\n  const steps=states.map((state,i)=>{\n    const mark=i===0?{name:'Step mark',type:'FRAME',width:15.6,height:15.6,children:[{fills:paint(s,'kit/step-done-fg')}]}:{name:'Step mark',type:'TEXT',characters:String(i+1),fontSize:12,fills:paint(s,`kit/step-${state}-fg`)};\n    const node={name:'Step node',width:26,height:26,x:0,cornerRadius:0,strokeWeight:1,fills:paint(s,`kit/step-${state}-bg`),strokes:paint(s,`kit/step-${state}-border`),children:[mark]};\n    const label={name:'Step label',type:'TEXT',characters:names[i],fontSize:12,width:widths[i],x:34};\n    return {name:'Step',height:26,width:34+widths[i],children:[node,label]};\n  });\n  const rails=[0,1].map(i=>({name:'Step connector',width:103,height:2,fills:paint(s,'color/border'),children:i===0?[{name:'Connector fill',width:103,height:2,fills:paint(s,'color/primary')}]:[]}));\n  return {name:s+' / Components',children:[{name:'Pagination',type:'FRAME',layoutMode:'HORIZONTAL',itemSpacing:4,children:items},{name:'Stepper',type:'FRAME',layoutMode:'HORIZONTAL',width:420,children:[steps[0],rails[0],steps[1],rails[1],steps[2]]}]};\n};\nconst figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(page)}};\nif(check(figma).length) throw Error('valid '+JSON.stringify(check(figma)));\nconst p=figma.root.children[0].children[0].children[2]; p.height=39;\nif(!check(figma).some(e=>e.startsWith('Cyberpunk')&&e.includes('Pagination'))) throw Error('pagination mutation'); p.height=40;\nconst step=figma.root.children[1].children[1].children[0].children[0]; step.fills=paint('Dodai','kit/step-todo-bg');\nif(!check(figma).some(e=>e.startsWith('Dodai')&&e.includes('Stepper'))) throw Error('step mutation'); step.fills=paint('Dodai','kit/step-done-bg');\nif(check(figma).length) throw Error('not restored');\nconsole.log('step pagination mock mutations and restore passed');\n"
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: date and time picker static geometry" [] {
+    let js = '
+const fs=require("fs");
+const check=new Function("figma",fs.readFileSync("scripts/design/check-date-time-pickers.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const data={"shape/control-height":40,"space/md":16,"space/lg":24,"space/sm":8,"space/xs":4,"font/size/md":16,"font/size/sm":12,"font/size/xl":20,"look/tonal":false,"color/text-muted":0,"color/text":0,"color/on-primary":0,"color/primary":0,"color/surface-raised":0,"button/primary-idle-fg":0,"button/primary-idle-bg":0,"button/ghost-idle-fg":0};
+const vars=collections.flatMap(c=>Object.entries({...data,"look/tonal":c.id==="Material"}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const text=(s,characters,fontSize,ink)=>({type:"TEXT",characters,fontSize,fills:paint(s,ink)});
+const pad=(n)=>({paddingLeft:n,paddingRight:n,paddingTop:n,paddingBottom:n});
+function page(s) {
+  const rows=Array.from({length:6},(_,i)=>({name:`Date week ${i+1}`,itemSpacing:0,children:Array.from({length:7},(_,j)=>{const n=i*7+j-5;return {name:`Date day ${n}`,width:32,height:32,fills:n===12?paint(s,"button/primary-idle-bg"):[],children:n>=1&&n<=31?[text(s,String(n),16,n===12?"button/primary-idle-fg":"button/ghost-idle-fg")]:[]};})}));
+  const weekdays={name:"Date weekdays",children:["Mo","Tu","We","Th","Fr","Sa","Su"].map(d=>({width:32,children:[text(s,d,12,"color/text-muted")]}))};
+  const date={name:"DatePicker",type:"FRAME",layoutMode:"VERTICAL",...pad(16),itemSpacing:8,children:[{name:"Date header",width:224,height:40},weekdays,{name:"Date grid",layoutMode:"VERTICAL",itemSpacing:2,children:rows}]};
+  let time;
+  if(s==="Material") { const tile=(n,fill,ink)=>({name:`Time ${n}`,width:96,height:80,cornerRadius:8,fills:paint(s,fill),children:[text(s,n,56,ink)]}); time={name:"TimePicker",type:"FRAME",layoutMode:"VERTICAL",...pad(24),itemSpacing:24,children:[{name:"Time readouts",itemSpacing:4,children:[tile("10","color/primary","color/on-primary"),tile("30","color/surface-raised","color/text")]},{name:"Time dial",width:256,height:256,children:[{type:"ELLIPSE",width:256,height:256,fills:paint(s,"color/surface-raised")}]}]}; }
+  else {const col=n=>({type:"FRAME",itemSpacing:4,children:[{width:40,height:40},{name:`Time ${n}`,width:64,height:56,fills:paint(s,"color/surface-raised"),children:[text(s,n,20,"color/text")]},{width:40,height:40}]}); time={name:"TimePicker",type:"FRAME",layoutMode:"VERTICAL",...pad(16),children:[{name:"Time steppers",itemSpacing:8,children:[col("10"),{type:"TEXT"},col("30")]}]};}
+  return {name:s+" / Components",children:[date,time]};
+}
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(page)}};
+if(check(figma).length) process.exit(1);
+const row=figma.root.children[0].children[0].children[2].children[0]; row.children[0].width=31;
+if(!check(figma).some(e=>e.startsWith("Cyberpunk: DatePicker"))) process.exit(2); row.children[0].width=32;
+const dial=figma.root.children[2].children[1].children[1]; dial.width=250;
+if(!check(figma).some(e=>e.startsWith("Material: TimePicker"))) process.exit(3); dial.width=256;
+if(check(figma).length) process.exit(4);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: range drop and number stepper static contracts" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-range-drop-stepper.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+// Independently transcribed default-token dimensions and expected serialized positions.
+const data={Cyberpunk:{xs:4,xl:40,kn:16,th:6,ctrl:48,sm:13,md:15,lg:18,fsxl:24,upper:true,lx:36.8,hx:128.8,sx:52,ix:132.8},Dodai:{xs:8,xl:32,kn:22,th:6,ctrl:48,sm:13,md:15,lg:18,fsxl:22,upper:false,lx:35.6,hx:124.6,sx:56,ix:140.8},Material:{xs:4,xl:32,kn:16,th:6,ctrl:40,sm:13,md:14,lg:18,fsxl:24,upper:false,lx:36.8,hx:128.8,sx:44,ix:112},Neobrutalism:{xs:4,xl:40,kn:20,th:6,ctrl:40,sm:14,md:16,lg:20,fsxl:26,upper:false,lx:36,hx:126,sx:44,ix:112},Swiss:{xs:4,xl:40,kn:14,th:6,ctrl:40,sm:13,md:15,lg:19,fsxl:26,upper:true,lx:37.2,hx:130.2,sx:44,ix:112}};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=systems.flatMap(s=>{const d=data[s],v={'space/xs':d.xs,'space/xl':d.xl,'shape/control-height':d.ctrl,'size/slider-thumb':d.kn,'size/slider-track':d.th,'font/size/sm':d.sm,'font/size/md':d.md,'font/size/xl':d.fsxl,'font/label-case':d.upper?'uppercase':'none','kit/progress-track':{},'kit/progress-fill':{},'color/text':{},'color/text-muted':{}};return Object.entries(v).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}))});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+function page(s){const d=data[s],trackY=(d.kn-2)/2,range={name:'RangeSlider',type:'FRAME',layoutMode:'NONE',width:200,height:d.kn+4,children:[{name:'Range track',width:200,height:d.th,x:0,y:trackY,fills:paint(s,'kit/progress-track')},{name:'Range fill',width:100,height:d.th,x:40,y:trackY,fills:paint(s,'kit/progress-fill')},{name:'Range low',width:d.kn,height:d.kn,x:d.lx,y:d.xs/2},{name:'Range high',width:d.kn,height:d.kn,x:d.hx,y:d.xs/2}]};
+const step={name:'NumberStepper',type:'FRAME',layoutMode:'HORIZONTAL',itemSpacing:d.xs,children:[{name:'Decrement',width:d.ctrl,height:d.ctrl,x:0,children:[{name:'Stepper glyph',characters:'−'}]},{name:'Stepper display',width:d.ctrl*1.6,height:d.ctrl,x:d.sx,children:[{name:'Stepper value',characters:'3'}]},{name:'Increment',width:d.ctrl,height:d.ctrl,x:d.ix,children:[{name:'Stepper glyph',characters:'+'}]}]};
+const drop={name:'FileDropZone',type:'FRAME',layoutMode:'VERTICAL',itemSpacing:d.xs,paddingLeft:d.xl,paddingRight:d.xl,paddingTop:d.xl,paddingBottom:d.xl,children:[{name:'Drop glyph',characters:'⇪',fontSize:d.fsxl*1.6,fills:paint(s,'color/text-muted')},{name:'Drop title',characters:'Drop files here',fontSize:d.md,textCase:d.upper?'UPPER':'ORIGINAL',fills:paint(s,'color/text')},{name:'Drop hint',characters:'or click to browse',fontSize:d.sm,fills:paint(s,'color/text-muted')}]};return {name:s+' / Components',children:[range,step,drop]}}
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:systems.map(page)}};
+const assertClean=()=>{const r=check(figma);if(r.length)throw Error('expected clean: '+r.join('; '))};
+function mutate(i,fn,restore){fn();if(!check(figma).some(e=>e.startsWith(systems[i]+':')))throw Error('mutation missed '+systems[i]);restore();assertClean()}
+assertClean();
+let n=figma.root.children[0].children[0].children[1];mutate(0,()=>n.width=99,()=>n.width=100);
+n=figma.root.children[1].children[0].children[2];mutate(1,()=>n.x++,()=>n.x--);
+n=figma.root.children[2].children[1].children[1];mutate(2,()=>n.width=56,()=>n.width=64);
+n=figma.root.children[3].children[2].children[2];let p=n.fills;mutate(3,()=>n.fills=paint('Neobrutalism','color/text'),()=>n.fills=p);
+n=figma.root.children[4].children[2];mutate(4,()=>n.paddingTop=0,()=>n.paddingTop=40);
+console.log('range/drop/stepper mock: pass, mutations rejected, restored pass');
+
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
