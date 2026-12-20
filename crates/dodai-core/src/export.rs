@@ -356,6 +356,11 @@ fn kit_tokens(t: &Theme) -> Vec<(String, String)> {
         v.push((format!("{k}-pad-x"), px(s.padding.0)));
         v.push((format!("{k}-pad-y"), px(s.padding.1)));
     }
+    // TextInput's text element resolves the placeholder from the focused input hook.
+    v.push((
+        "input-placeholder".into(),
+        col(Some(t.input(true).placeholder)),
+    ));
     // The progress bar's track, fill and outline, which differ per design.
     let bar = t.progress(None);
     v.push(("progress-track".into(), col(Some(bar.track))));

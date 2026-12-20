@@ -431,9 +431,9 @@ Where this design follows the Material 3 spec (m3.material.io). `nu scripts/m3.n
 
 `primary-idle`, `primary-hovered`, `primary-pressed`, `primary-focused`, `primary-disabled`, `secondary-idle`, `secondary-hovered`, `secondary-pressed`, `secondary-focused`, `secondary-disabled`, `outline-idle`, `outline-hovered`, `outline-pressed`, `outline-focused`, `outline-disabled`, `outlinesecondary-idle`, `outlinesecondary-hovered`, `outlinesecondary-pressed`, `outlinesecondary-focused`, `outlinesecondary-disabled`, `danger-idle`, `danger-hovered`, `danger-pressed`, `danger-focused`, `danger-disabled`, `scrim-idle`, `scrim-hovered`, `scrim-pressed`, `scrim-focused`, `scrim-disabled`, `ghost-idle`, `ghost-hovered`, `ghost-pressed`, `ghost-focused`, `ghost-disabled`
 
-## Surface families (Kit, 24)
+## Surface families (Kit, 25)
 
-`card`, `snackbar`, `avatar`, `code`, `tooltip`, `step`, `dot`, `skeleton`, `popup`, `select`, `table`, `fab`, `elevated`, `segmented`, `status`, `property`, `toolbar`, `chip`, `row`, `page`, `segment`, `alert`, `count`, `progress`
+`card`, `snackbar`, `avatar`, `code`, `tooltip`, `step`, `dot`, `skeleton`, `popup`, `select`, `table`, `fab`, `elevated`, `segmented`, `status`, `property`, `toolbar`, `chip`, `row`, `page`, `segment`, `alert`, `count`, `input`, `progress`
 
 ## Charts (63 )
 

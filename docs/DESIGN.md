@@ -64,8 +64,9 @@ nu scripts/design.nu check   # catalog and spec are up to date (what CI runs)
 Run `just design` and commit the result after changing a token, a component, or a toolkit's
 coverage. CI fails on a stale catalog or spec.
 
-For font-specific comparison of a single design's **Kbd, Tag and two typography fixtures**, build
-an alternate file and compare it without replacing the default:
+For font-specific comparisons, build an alternate file without replacing the default. The opt-in
+font checker covers Kbd, Tag, the two typography fixtures, the primary-idle Button label and the
+Components-page TextInput placeholder:
 
 ```sh
 nu scripts/design.nu build --font-system material --out /tmp/dodai-material-fonts.fig
@@ -77,7 +78,25 @@ cannot load a face. It does not silently substitute another family. OpenPencil m
 fonts; the file does not make the font available to another machine. Install the same faces for gpui
 and OpenPencil before comparing: gpui can fall back when a face is missing, and font versions and
 renderers can differ. The alternate build is not reproducible offline unless those faces are available
-locally or cached. It covers only the named fixtures, not the rest of the design file or other modes.
+locally or cached. The checker covers the named fixtures, not the rest of the design file or other
+modes. Material gpui Button and TextInput use the body family (first family `Roboto`) and 14 px at
+their unspecified default sizes (`crates/dodai-gpui/src/button.rs:439–461`, `text_input.rs:843–876`,
+`crates/dodai-core/src/material/mod.rs:24–34`). TextInput's placeholder uses the inherited font and
+`round(size × 1.45)` line height (`text_input.rs:675–707,843–876`); the fixture applies those settings.
+The font checker verifies the requested family and Regular style, not the actual installed font file,
+gpui's inherited weight, glyph shaping, fallback in gpui, text metrics or visual parity.
+
+For the proposed Material Button/TextInput pilot, run `nu scripts/design/material-font-preflight.nu`
+first. It checks macOS inventory for exactly one enabled, valid Roboto Regular and Roboto Mono Regular;
+it cannot confirm either renderer's choice. `scripts/design/material-pilot-targets.json` maps the two
+nested design targets. Pass it as `--targets-json` to `scripts/compare-frames.nu` to compare only those
+manifest entries. Other explicit mappings filter the comparison, not the gpui window layout.
+With the supplied Material mapping, the gpui harness limits the actual grid to an idle
+Primary Button and an empty, unfocused 200 px TextInput. The placeholder binds the resolved
+`kit/input-placeholder` paint. After confirming the fonts and allowing macOS Screen Recording, run
+`--probe` first to check crop coordinates, then rerun without it for the comparison. Keep the pointer
+away from the Button and run only one `frames` window at a time: capture finds the window by title,
+not process. The probe verifies alignment, not widget appearance.
 
 ## Keeping it aligned
 

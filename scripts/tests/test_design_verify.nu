@@ -661,14 +661,29 @@ if(check(figma).length)process.exit(12);
 def "test design build: font checker rejects wrong family and absent face" [] {
     let js = '
 const fs=require("fs"); const check=new Function("figma","FONT_SYSTEM",fs.readFileSync("scripts/design/check-fonts.js","utf8"));
-const vars=["display","body","mono"].map((r)=>({name:"font/family/"+r,variableCollectionId:"c",valuesByMode:{base:r+", Fallback"}}));
-const t=(f)=>({type:"TEXT",fontName:{family:f,style:"Regular"}});
+const families={display:"Roboto",body:"Roboto",mono:"Roboto Mono"};
+const vars=Object.keys(families).map((r)=>({name:"font/family/"+r,variableCollectionId:"c",valuesByMode:{base:families[r]+", Fallback"}}));
+const t=(f)=>({type:"TEXT",fontName:{family:families[f],style:"Regular"}});
 const frame=(name,children)=>({type:"FRAME",name,children});
-const page={name:"Material / Components",children:[frame("Heading / Text / Label",[t("display"),t("body"),t("body"),t("mono")]),frame("Mono / Muted",[t("mono"),t("body")]),frame("Kbd",[t("mono")]),frame("Tag",[0,1,2,3].map(()=>frame("tag",[t("body")]))) ]};
-const figma={variables:{getLocalVariableCollections:()=>[{name:"material",id:"c",defaultModeId:"base"}],getLocalVariables:()=>vars},root:{children:[page]}};
-if(check(figma,"material").length) process.exit(1);
-page.children[0].children[3].fontName.family="body"; if(!check(figma,"material").length) process.exit(2);
-page.children[0].children[3].fontName.family="mono"; vars.pop(); if(!check(figma,"material").length) process.exit(3);
+const placeholder={...t("body"),name:"Placeholder"};
+const page={name:"Material / Components",children:[frame("Heading / Text / Label",[t("display"),t("body"),t("body"),t("mono")]),frame("Mono / Muted",[t("mono"),t("body")]),frame("Kbd",[t("mono")]),frame("Tag",[0,1,2,3].map(()=>frame("tag",[t("body")]))),frame("TextInput",[placeholder])]};
+const buttonLabel=t("body");
+const variant={type:"COMPONENT",name:"Variant=primary, State=idle",children:[buttonLabel]};
+const set={type:"COMPONENT_SET",name:"Button",children:[variant]};
+const buttonPage={name:"Material / Button",children:[set]};
+const figma={variables:{getLocalVariableCollections:()=>[{name:"material",id:"c",defaultModeId:"base"}],getLocalVariables:()=>vars},root:{children:[page,buttonPage]}};
+const pass=()=>{if(check(figma,"material").length) process.exit(1)};
+const fail=()=>{if(!check(figma,"material").length) process.exit(2)};
+pass();
+page.children[0].children[3].fontName.family="Roboto"; fail(); page.children[0].children[3].fontName.family="Roboto Mono";
+const mono=vars.pop(); fail(); vars.push(mono);
+placeholder.fontName.family="Inter"; fail(); placeholder.fontName.family="Roboto";
+placeholder.fontName.style="Bold"; fail(); placeholder.fontName.style="Regular";
+buttonLabel.fontName.family="Inter"; fail(); buttonLabel.fontName.family="Roboto";
+buttonPage.children.pop(); fail(); buttonPage.children.push(set);
+set.children.push(variant); fail(); set.children.pop();
+page.children.push(page.children[4]); fail(); page.children.pop();
+pass();
 '
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
@@ -2422,9 +2437,9 @@ const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
 // Independently transcribed default control tokens and expected serialized offsets.
 const data={Cyberpunk:{h:48,size:15,lh:22,pad:8,bw:2,corners:['square','square','cut:16','square'],radius:0,x:8},Dodai:{h:48,size:15,lh:22,pad:12,bw:1,corners:['round:16','round:16','round:16','round:16'],radius:16,x:13},Material:{h:40,size:14,lh:20,pad:8,bw:1,corners:['round:4','round:4','square','square'],radius:4,x:9},Neobrutalism:{h:40,size:16,lh:23,pad:8,bw:2,corners:['round:5','round:5','round:5','round:5'],radius:5,x:10},Swiss:{h:40,size:15,lh:22,pad:8,bw:1,corners:['square','square','square','square'],radius:0,x:9}};
 const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
-const vars=systems.flatMap(s=>{const d=data[s],v={'shape/control-height':d.h,'shape/border-width':d.bw,'space/sm':d.pad,'font/size/md':d.size,'kit/select-bg':{},'kit/select-border':{}};['tl','tr','br','bl'].forEach((q,i)=>v['shape/input-corner-'+q]=d.corners[i]);return Object.entries(v).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}))});
+const vars=systems.flatMap(s=>{const d=data[s],v={'shape/control-height':d.h,'shape/border-width':d.bw,'space/sm':d.pad,'font/size/md':d.size,'kit/select-bg':{},'kit/select-border':{},'kit/input-placeholder':{}};['tl','tr','br','bl'].forEach((q,i)=>v['shape/input-corner-'+q]=d.corners[i]);return Object.entries(v).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}))});
 const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
-const make=s=>{const d=data[s],label={name:'Placeholder',type:'TEXT',characters:'Placeholder',layoutPositioning:'ABSOLUTE',fontSize:d.size,lineHeight:{unit:'PIXELS',value:d.lh},height:d.lh,x:d.x,y:(d.h-d.lh)/2,fills:paint(s,'unexported-placeholder')};const n={name:'TextInput',type:'FRAME',width:200,height:d.h,cornerRadius:d.radius,fills:paint(s,'kit/select-bg'),strokes:paint(s,'kit/select-border'),strokeWeight:d.bw,strokeAlign:'INSIDE',children:[label]};if(s==='Cyberpunk'){n.fills=[];n.strokes=[];n.children.unshift({type:'VECTOR',width:200,height:48,fills:paint(s,'kit/select-bg'),strokes:paint(s,'kit/select-border'),strokeWeight:2,strokeAlign:'INSIDE',vectorPaths:[{data:'M0 0L200 0L200 0L200 32L184 48L0 48L0 48L0 0Z'}]})}return n};
+const make=s=>{const d=data[s],label={name:'Placeholder',type:'TEXT',characters:'Placeholder',layoutPositioning:'ABSOLUTE',fontSize:d.size,lineHeight:{unit:'PIXELS',value:d.lh},height:d.lh,x:d.x,y:(d.h-d.lh)/2,fills:paint(s,'kit/input-placeholder')};const n={name:'TextInput',type:'FRAME',width:200,height:d.h,cornerRadius:d.radius,fills:paint(s,'kit/select-bg'),strokes:paint(s,'kit/select-border'),strokeWeight:d.bw,strokeAlign:'INSIDE',children:[label]};if(s==='Cyberpunk'){n.fills=[];n.strokes=[];n.children.unshift({type:'VECTOR',width:200,height:48,fills:paint(s,'kit/select-bg'),strokes:paint(s,'kit/select-border'),strokeWeight:2,strokeAlign:'INSIDE',vectorPaths:[{data:'M0 0L200 0L200 0L200 32L184 48L0 48L0 48L0 0Z'}]})}return n};
 const pages=systems.map(s=>({name:s+' / Components',children:[make(s)]}));
 const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
 const ok=()=>{const out=check(figma);if(out.length)throw Error('valid '+JSON.stringify(out))};
@@ -2434,6 +2449,8 @@ let label=pages[1].children[0].children[0];label.x++;fail('Dodai');label.x--;
 field=pages[2].children[0];field.strokes=paint('Material','kit/select-bg');fail('Material');field.strokes=paint('Material','kit/select-border');
 field=pages[3].children[0];field.cornerRadius=4;fail('Neobrutalism');field.cornerRadius=5;
 label=pages[4].children[0].children[0];label.lineHeight.value=20;fail('Swiss');label.lineHeight.value=22;
+for(const [i,s] of systems.entries()){const label=pages[i].children[0].children.find(n=>n.name==='Placeholder');label.fills=paint(s,'kit/select-bg');fail(s);label.fills=paint(s,'kit/input-placeholder');}ok();
+const materialToken=vars.find(v=>v.name==='kit/input-placeholder' && v.variableCollectionId==='Material');vars.splice(vars.indexOf(materialToken),1);fail('Material');vars.push(materialToken);
 const saved=pages[4].children.pop();fail('Swiss');pages[4].children.push(saved);ok();
 console.log('Components TextInput mock passed mutations and restoration');
 

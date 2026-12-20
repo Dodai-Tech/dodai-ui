@@ -1,5 +1,5 @@
 // Components-page TextInput: empty, enabled, unfocused, single-line and unlabelled.
-// Placeholder ink and rounded/square border layout inset are not exported/visually verified.
+// Placeholder ink uses Theme::input(true); rounded/square border layout insets are inferred.
 const errors = [];
 const cols = figma.variables.getLocalVariableCollections(), vars = figma.variables.getLocalVariables();
 const near = (a,b) => typeof a === 'number' && Number.isFinite(a) && Math.abs(a-b) < 0.02;
@@ -30,7 +30,7 @@ for (const system of ['Cyberpunk','Dodai','Material','Neobrutalism','Swiss']) {
     near(shape?.strokeWeight,bw) && shape?.strokeAlign === 'INSIDE';
   const labels = node?.children?.filter(n=>n.type==='TEXT') || [], label = labels[0], size = val('font/size/md');
   const labelOk = labels.length === 1 && node.children.length === (cut ? 2 : 1) && label?.name === 'Placeholder' &&
-    label.characters === 'Placeholder' && label.layoutPositioning === 'ABSOLUTE' && near(label.fontSize,size) &&
+    label.characters === 'Placeholder' && bound(label.fills,'kit/input-placeholder') && label.layoutPositioning === 'ABSOLUTE' && near(label.fontSize,size) &&
     label.lineHeight?.unit === 'PIXELS' && near(label.lineHeight?.value,Math.round(size*1.45)) &&
     near(label.x,val('space/sm')+(cut ? 0 : bw)) && near(label.y,(h-label.height)/2);
   if (matches.length !== 1 || !shapeOk || !labelOk) errors.push(`${system}: Components TextInput geometry or exported paint differs`);

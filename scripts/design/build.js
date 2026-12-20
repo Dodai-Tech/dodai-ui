@@ -1017,14 +1017,14 @@ function buildSystem(sys, label) {
   })));
 
   // Inputs
-  // Unlabelled, empty single-line TextInput; 200 px is a preview choice. Placeholder ink is
-  // unexported and `color/text-muted` is only a placeholder. Border layout insets are inferred.
+  // Unlabelled, empty single-line TextInput; 200 px is a preview choice. Placeholder ink uses
+  // the resolved `kit/input-placeholder` paint. Border layout insets are inferred.
   put('TextInput', (() => {
     const node = box({ w: 200, h: ctrl, gap: 0 });
     const shape = roleShape('input', node.width, node.height);
     paintShape(node, 'kit/select-bg', 'kit/select-border', shape.cuts, shape.radius);
     const size = num('font/size/md');
-    const label = T('Placeholder', size, 'color/text-muted'); label.name = 'Placeholder';
+    const label = themedFont(T('Placeholder', size, 'kit/input-placeholder'), 'body'); label.name = 'Placeholder';
     label.lineHeight = { unit: 'PIXELS', value: Math.round(size * 1.45) };
     node.appendChild(label); label.layoutPositioning = 'ABSOLUTE';
     label.x = num('space/sm') + (shape.cuts.some(x => x > 0) ? 0 : num('shape/border-width'));

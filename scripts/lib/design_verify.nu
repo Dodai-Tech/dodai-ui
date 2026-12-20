@@ -41,3 +41,68 @@ export def variable-differences [expected: list<string>, actual: list<string>]: 
         duplicates: ($actual | group-by {|name| $name } | transpose name entries | where { ($in.entries | length) > 1 } | get name | sort)
     }
 }
+
+# Explicit target resolution must fail closed even when OpenPencil eval exits successfully.
+export def selected-frame-ids [result: record]: nothing -> record {
+    if not (($result | get -o errors | describe) in ['list<string>' 'list<any>']) {
+        error make { msg: 'invalid explicit frame selection response' }
+    }
+    if not ($result.errors | is-empty) { error make { msg: ($result.errors | str join '; ') } }
+    let targets = ($result | get -o targets)
+    if not (($targets | describe | str starts-with 'record') and not ($targets | is-empty)) {
+        error make { msg: 'invalid explicit frame selection targets' }
+    }
+    for name in ($targets | columns) {
+        let entry = ($targets | get $name)
+        if not ($name =~ '^[A-Za-z0-9][A-Za-z0-9 _/-]*$') or not (($entry | describe | str starts-with 'record')) {
+            error make { msg: "invalid explicit target entry" }
+        }
+        let id = ($entry | get -o id)
+        let w = ($entry | get -o w)
+        let h = ($entry | get -o h)
+        if ($id | describe) != 'string' or ($id | is-empty) or ($w | describe) != 'int' or ($h | describe) != 'int' {
+            error make { msg: "invalid explicit target id or dimensions" }
+        }
+        if $w <= 0 or $h <= 0 { error make { msg: "invalid explicit target id or dimensions" } }
+    }
+    $targets
+}
+
+# Match the finite, non-negative window-point values consumed by dodai-diff (f32).
+def frame-point [field: string]: nothing -> float {
+    let value = (try { $field | into float } catch { null })
+    if $value == null or not ($value >= 0.0 and $value <= 3.402823466e38) {
+        error make { msg: $"frame manifest: invalid coordinate or dimension: ($field)" }
+    }
+    $value
+}
+
+# Reject malformed geometry and missing/duplicate selected entries before capture.
+export def selected-frame-manifest [ids: record, manifest: string]: nothing -> string {
+    let lines = ($manifest | lines)
+    let header = ($lines | first | default '' | split row "\t")
+    if ($header | length) != 3 or $header.0 != 'window' {
+        error make { msg: 'frame manifest: expected window, width and height in the header' }
+    }
+    if (frame-point $header.1) <= 0 or (frame-point $header.2) <= 0 {
+        error make { msg: 'frame manifest: window dimensions must be positive' }
+    }
+    let rows = ($lines | skip 1 | each {|line| {name: ($line | split row "\t" | first), line: $line} })
+    for name in ($ids | columns) {
+        let matches = ($rows | where {|it| $it.name == $name })
+        let count = ($matches | length)
+        if $count != 1 { error make { msg: $"frame manifest: ($name) matched ($count) entries \(expected one\)" } }
+        let fields = ($matches.0.line | split row "\t")
+        if ($fields | length) != 5 {
+            error make { msg: $"frame manifest: expected name, x, y, width and height for ($name)" }
+        }
+        frame-point $fields.1 | ignore
+        frame-point $fields.2 | ignore
+        let w = (frame-point $fields.3)
+        let h = (frame-point $fields.4)
+        if $w <= 0 or $h <= 0 {
+            error make { msg: $"frame manifest: ($name) dimensions must be positive" }
+        }
+    }
+    ([$lines.0] | append ($rows | where {|it| $it.name in ($ids | columns) } | get line) | str join "\n")
+}

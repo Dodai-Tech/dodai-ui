@@ -3,17 +3,18 @@
 //! `window W H`, then `name X Y W H` (component origin and cell size, in window points).
 //!
 //! `DODAI_THEME=<theme id>` picks the design. Add a component by adding one entry to [`frames`]:
-//! the name must be the design frame's name.
+//! the name must be the design frame's name. `DODAI_FRAME_PILOT=material` selects only the
+//! default Material Button and TextInput comparison frames.
 
 use dodai_core::Tone;
 use dodai_gpui::{
-    hsla, theme_of, Accordion, Alert, Badge, Breadcrumb, Checkbox, Chip, CircularProgress,
+    hsla, theme_of, Accordion, Alert, Badge, Breadcrumb, Button, Checkbox, Chip, CircularProgress,
     CodeBlock, Divider, Fab, Heading, IconButton, IndeterminateBar, Kbd, Knob, Label, ListItem,
     Menu, MenuItem, Mono, Muted, NumberStepper, Pagination, ProgressBar, Rating, SearchBar,
-    Segmented, Skeleton, Stepper, Tag, Toast, Toggle,
+    Segmented, Skeleton, Stepper, Tag, TextInput, Toast, Toggle,
 };
 use gpui::prelude::*;
-use gpui::{div, px, size, AnyElement, App, Bounds, Context, Window, WindowOptions};
+use gpui::{div, px, size, AnyElement, App, Bounds, Context, Entity, Window, WindowOptions};
 
 /// Space between cells and around the grid, in points.
 const GAP: f32 = 24.0;
@@ -22,12 +23,12 @@ const SLACK: f32 = 40.0;
 /// The grid wraps to a new row past this width.
 const MAX_WIDTH: f32 = 1600.0;
 
-type Make = fn() -> AnyElement;
+type Make = fn(&Entity<TextInput>) -> AnyElement;
 
 /// Every component of the grid, by design-frame name.
 fn frames() -> Vec<(&'static str, Make)> {
     vec![
-        ("Toggle states", || {
+        ("Toggle states", |_| {
             div()
                 .flex()
                 .gap(px(16.0))
@@ -35,7 +36,7 @@ fn frames() -> Vec<(&'static str, Make)> {
                 .child(Toggle::new("sw-off", false))
                 .into_any_element()
         }),
-        ("Checkbox states", || {
+        ("Checkbox states", |_| {
             div()
                 .flex()
                 .gap(px(16.0))
@@ -44,16 +45,16 @@ fn frames() -> Vec<(&'static str, Make)> {
                 .child(Checkbox::new("cb-mix", false).indeterminate(true))
                 .into_any_element()
         }),
-        ("Stepper", || {
+        ("Stepper", |_| {
             Stepper::new(["Cart", "Ship", "Pay"], 1).into_any_element()
         }),
-        ("Skeleton", || {
+        ("Skeleton", |_| {
             div()
                 .w(px(200.0))
                 .child(Skeleton::new("sk").playback(dodai_core::motion::Playback::Stopped))
                 .into_any_element()
         }),
-        ("IndeterminateBar", || {
+        ("IndeterminateBar", |_| {
             div()
                 .w(px(220.0))
                 .child(
@@ -61,19 +62,19 @@ fn frames() -> Vec<(&'static str, Make)> {
                 )
                 .into_any_element()
         }),
-        ("CircularProgress", || {
+        ("CircularProgress", |_| {
             CircularProgress::new(0.6).into_any_element()
         }),
-        ("NumberStepper", || {
+        ("NumberStepper", |_| {
             NumberStepper::new("ns", 3).into_any_element()
         }),
-        ("CodeBlock", || {
+        ("CodeBlock", |_| {
             CodeBlock::new("cbk", "fn main() {\n    run();\n}").into_any_element()
         }),
-        ("Segmented", || {
+        ("Segmented", |_| {
             Segmented::new("seg", ["Day", "Week", "Month"]).into_any_element()
         }),
-        ("Accordion", || {
+        ("Accordion", |_| {
             div()
                 .w(px(320.0))
                 .child(
@@ -83,13 +84,13 @@ fn frames() -> Vec<(&'static str, Make)> {
                 )
                 .into_any_element()
         }),
-        ("Menu", || {
+        ("Menu", |_| {
             div()
                 .w(px(200.0))
                 .child(Menu::new("menu").items([MenuItem::new("Open"), MenuItem::new("Save")]))
                 .into_any_element()
         }),
-        ("ListItem", || {
+        ("ListItem", |_| {
             div()
                 .w(px(561.0))
                 .flex()
@@ -102,19 +103,19 @@ fn frames() -> Vec<(&'static str, Make)> {
                 )
                 .into_any_element()
         }),
-        ("SearchBar", || {
+        ("SearchBar", |_| {
             div()
                 .w(px(300.0))
                 .child(SearchBar::new("sb"))
                 .into_any_element()
         }),
-        ("ProgressBar", || {
+        ("ProgressBar", |_| {
             div()
                 .w(px(220.0))
                 .child(ProgressBar::new(140.0 / 220.0))
                 .into_any_element()
         }),
-        ("Tag", || {
+        ("Tag", |_| {
             div()
                 .flex()
                 .gap(px(8.0))
@@ -124,8 +125,8 @@ fn frames() -> Vec<(&'static str, Make)> {
                 .child(Tag::new("Error", Tone::Danger).solid(true))
                 .into_any_element()
         }),
-        ("Kbd", || Kbd::new("⌘ K").into_any_element()),
-        ("Heading / Text / Label", || {
+        ("Kbd", |_| Kbd::new("⌘ K").into_any_element()),
+        ("Heading / Text / Label", |_| {
             div()
                 .flex()
                 .flex_col()
@@ -135,7 +136,7 @@ fn frames() -> Vec<(&'static str, Make)> {
                 .child(Mono::new("Mono 0x2A"))
                 .into_any_element()
         }),
-        ("Mono / Muted", || {
+        ("Mono / Muted", |_| {
             div()
                 .flex()
                 .flex_col()
@@ -143,38 +144,50 @@ fn frames() -> Vec<(&'static str, Make)> {
                 .child(Muted::new("muted caption"))
                 .into_any_element()
         }),
-        ("Fab", || Fab::new("f", "+").into_any_element()),
-        ("IconButton", || {
+        ("Fab", |_| Fab::new("f", "+").into_any_element()),
+        ("IconButton", |_| {
             IconButton::new("ib", "+")
                 .icon(dodai_gpui::icons::IconName::Heart)
                 .variant(dodai_core::ButtonVariant::Outline)
                 .into_any_element()
         }),
-        ("Rating", || Rating::new("r", 3.0).into_any_element()),
-        ("Knob", || Knob::new("k", 0.5).into_any_element()),
-        ("Pagination", || {
+        ("Rating", |_| Rating::new("r", 3.0).into_any_element()),
+        ("Knob", |_| Knob::new("k", 0.5).into_any_element()),
+        ("Pagination", |_| {
             Pagination::new("pg", 2, 10).into_any_element()
         }),
-        ("Breadcrumb", || {
+        ("Breadcrumb", |_| {
             Breadcrumb::new("bc", ["Home", "Library", "Data"]).into_any_element()
         }),
-        ("Toast", || {
+        ("Toast", |_| {
             Toast::new(Tone::Success, "Saved").into_any_element()
         }),
-        ("Banner", || {
+        ("Banner", |_| {
             div()
                 .w(px(360.0))
                 .child(Alert::new(Tone::Info, "Update available").banner(true))
                 .into_any_element()
         }),
-        ("Chip states", || {
+        ("Chip states", |_| {
             Chip::new("c", "Assist").into_any_element()
         }),
-        ("IconBadge", || {
+        ("IconBadge", |_| {
             Badge::new("3", Tone::Danger).into_any_element()
         }),
-        ("Divider", || {
+        ("Divider", |_| {
             div().w(px(200.0)).child(Divider::new()).into_any_element()
+        }),
+    ]
+}
+
+/// Only these matching frame names are laid out in the opt-in Material pilot.
+fn material_pilot_frames() -> Vec<(&'static str, Make)> {
+    vec![
+        ("Button", |_| {
+            Button::new("pilot-button", "Button").into_any_element()
+        }),
+        ("TextInput", |input| {
+            div().w(px(200.0)).child(input.clone()).into_any_element()
         }),
     ]
 }
@@ -187,7 +200,7 @@ struct Layout {
     height: f32,
 }
 
-fn layout() -> Layout {
+fn layout(pilot: bool) -> Layout {
     let sizes: std::collections::HashMap<String, (f32, f32)> = std::env::var("DODAI_SIZES")
         .ok()
         .and_then(|p| std::fs::read_to_string(p).ok())
@@ -201,9 +214,17 @@ fn layout() -> Layout {
             ))
         })
         .collect();
+    layout_with_sizes(pilot, &sizes)
+}
+
+fn layout_with_sizes(pilot: bool, sizes: &std::collections::HashMap<String, (f32, f32)>) -> Layout {
     let (mut x, mut y, mut row_h, mut width) = (GAP, GAP, 0.0f32, 0.0f32);
     let mut cells = Vec::new();
-    for (name, make) in frames() {
+    for (name, make) in if pilot {
+        material_pilot_frames()
+    } else {
+        frames()
+    } {
         // room beyond the design frame, so a component that comes out bigger is shown whole
         let (w, h) = sizes.get(name).copied().unwrap_or((300.0, 140.0));
         let (w, h) = (w + SLACK, h + SLACK);
@@ -222,14 +243,17 @@ fn layout() -> Layout {
     }
 }
 
-struct Grid;
+struct Grid {
+    input: Entity<TextInput>,
+    pilot: bool,
+}
 
 impl Render for Grid {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let bg = hsla(theme_of(cx).palette.background);
         let mut root = div().size_full().bg(bg).relative();
         let probe = std::env::var("DODAI_PROBE").is_ok_and(|v| v == "1");
-        for (_, make, x, y, w, h) in layout().cells {
+        for (_, make, x, y, w, h) in layout(self.pilot).cells {
             if probe {
                 // alignment self-test: a magenta square at each cell origin, read by `dodai-diff probe`
                 root = root.child(
@@ -249,7 +273,7 @@ impl Render for Grid {
                     .top(px(y))
                     .w(px(w))
                     .h(px(h))
-                    .child(div().flex().child(make())),
+                    .child(div().flex().child(make(&self.input))),
             );
         }
         root
@@ -257,7 +281,13 @@ impl Render for Grid {
 }
 
 fn main() {
-    let lay = layout();
+    let pilot = match std::env::var("DODAI_FRAME_PILOT") {
+        Ok(value) if value == "material" => true,
+        Ok(value) => panic!("unsupported DODAI_FRAME_PILOT: {value}"),
+        Err(std::env::VarError::NotPresent) => false,
+        Err(err) => panic!("invalid DODAI_FRAME_PILOT: {err}"),
+    };
+    let lay = layout(pilot);
     let (w, h) = (lay.width, lay.height);
     println!("window\t{w}\t{h}");
     for (name, _, x, y, w, h) in &lay.cells {
@@ -286,9 +316,50 @@ fn main() {
                 display_id: big,
                 ..Default::default()
             },
-            |_, cx| cx.new(|_| Grid),
+            move |_, cx| {
+                cx.new(|cx| Grid {
+                    input: cx.new(|cx| TextInput::new(cx).placeholder("Placeholder")),
+                    pilot,
+                })
+            },
         )
         .detach();
         cx.activate(true);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn material_pilot_layout_uses_only_the_two_target_frames() {
+        let sizes = std::collections::HashMap::from([
+            ("Button".to_string(), (92.0, 40.0)),
+            ("TextInput".to_string(), (200.0, 40.0)),
+            ("Tag".to_string(), (20.0, 20.0)),
+        ]);
+        let pilot = layout_with_sizes(true, &sizes);
+        assert_eq!(pilot.cells.len(), 2);
+        assert_eq!(pilot.cells[0].0, "Button");
+        assert_eq!(pilot.cells[1].0, "TextInput");
+        assert_eq!((pilot.cells[0].2, pilot.cells[0].3), (GAP, GAP));
+        assert_eq!((pilot.cells[0].4, pilot.cells[0].5), (132.0, 80.0));
+        assert_eq!((pilot.cells[1].4, pilot.cells[1].5), (240.0, 80.0));
+        assert_eq!(pilot.cells[1].2, GAP + 132.0 + GAP);
+        assert_eq!((pilot.width, pilot.height), (444.0, 128.0));
+    }
+
+    #[test]
+    fn default_layout_keeps_all_legacy_frames() {
+        let expected: Vec<_> = frames().iter().map(|(name, _)| *name).collect();
+        let actual: Vec<_> = layout_with_sizes(false, &Default::default())
+            .cells
+            .iter()
+            .map(|cell| cell.0)
+            .collect();
+        assert_eq!(actual, expected);
+        assert!(!actual.contains(&"Button"));
+        assert!(!actual.contains(&"TextInput"));
+    }
 }
