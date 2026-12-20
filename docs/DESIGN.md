@@ -103,7 +103,9 @@ locally or cached. It covers only the named fixtures, not the rest of the design
   TagField, ThemeSelector, DesignSystemSelector and TapTempo (static subsets); DateTimePicker,
   DateTimeRangePicker, Carousel, Image, Markdown, MenuBar, SelectOption, SideSheet, BottomSheet,
   FullScreenDialog, TopAppBar, BottomAppBar, SplitButton, FabMenu, TabItem, Tabs and ThemeSwitcherBar
-  (static subsets). Other `put(...)` rows in `build.js` may still be schematic.
+  (static subsets), plus ResponsiveShell, SnapStack, SelectionTrack/Marker, SelectionMarker,
+  TreeItem / TreeRow, TreeNavigation, TimelineEvent, Stat (CountUp), LoadingIndicator, CommandPalette
+  and SearchView. Other `put(...)` rows in `build.js` may still be schematic.
   The exported variable identities are verified; token values and component coverage are not complete checks.
 - **Components**: add the gpui widget first, then its recipe to `scripts/design/build.js` (read
   variables only, never literal values). Toolkit coverage shows in `docs/PARITY.md` and the spec.
@@ -579,8 +581,8 @@ the action uses `color/primary`. The short text stays below the gpui 280/320 px 
 and max-width behavior are not checked. Sizes and layout are source-derived, not visually measured;
 rounded-border layout insets are inferred. Close-icon fidelity, font metrics, surface effects, glow,
 shadows, motion, action interactions, other tones and non-default-mode shapes are unverified.
-Command, CommandPalette and SearchView remain schematic. Open menus, popup panels, sheets and
-loading previews have separate static checks; animation is not checked.
+Command remains schematic. Open menus, popup panels, sheets, loading previews, CommandPalette and
+SearchView have separate static checks; animation is not checked.
 
 ### Open Popover and HoverCard panels
 
@@ -648,8 +650,8 @@ non-default-mode geometry are unverified. No visual parity is claimed.
 `check-overlay-menus.js`: open DropdownMenu and ContextMenu panels at gpui's 200 px default width, Menu role
 shape, exported popup paints and the existing idle menu-row recipe (`popover.rs:349–356,401–439,467–475,504–525`,
 `menu.rs:163–179`). The DropdownMenu trigger and placement stay schematic; `menu_row_height` is unexported.
-Command is gpui data, not a rendered widget; CommandPalette (unexported row-state and scrim recipes) and
-SearchView (tonal and non-tonal layouts with unexported hooks) stay schematic.
+Command is gpui data, not a rendered widget. CommandPalette and SearchView have separate static
+layout checks; unexported row states and paints are not covered.
 
 `check-loading-static.js`: Spinner as an explicit Ring override at phase 0 (gpui draws eight bars; the
 design-default spinner style is unexported), CircularProgress at 60% with progress kit paints and the tonal
@@ -754,4 +756,32 @@ non-default-mode geometry remain unverified.
   `switcher.rs:21–43`, `crates/dodai-core/src/tokens.rs:36–40`.
 
 Static structural checks only; shapes not covered above, interactions, motion, text metrics and
+non-default-mode geometry remain unverified.
+
+### Adaptive layout, selection, data previews, stats and search
+
+- `check-adaptive-shell-snap.js` checks an 800 × 240 wide, uncollapsed ResponsiveShell with the
+  default 220 px sidebar, and SnapStack's first page at the default 200 px height with two
+  indicators. Empty slots are caller content; the 240 px stack width is an example. Narrow layout,
+  resizing and snapping are unchecked. Sources: `crates/dodai-gpui/src/shell.rs:85–118,257–361`,
+  `snap_stack.rs:98–120,175–199,326–355,411–423`.
+- `check-selection-track.js` checks an explicit square Fill marker bound to `color/primary` on
+  the second of three 80 × 40 items and separately previews that marker in one item. Sizes and
+  shape are example choices; SelectionMarker is configuration, not a standalone widget.
+  Underlines and arbitrary shapes are unchecked. Source: `crates/dodai-gpui/src/selection.rs:20–62,107–148,162–229,244–263`.
+- `check-tree-event-previews.js` checks enabled, unselected TreeView rows for the TreeItem / TreeRow
+  preview and TreeNavigation, and one default Info TimelineEvent without time or detail. TreeItem,
+  TreeRow and TimelineEvent are data; chevrons are approximate, and row shapes and selection are
+  unchecked. Sources: `crates/dodai-gpui/src/layout.rs:19–84,246–315,383–474`, `extras.rs:533–650`.
+- `check-stat-loading-previews.js` checks a settled CountUp value of `12.5k` and a touch-target-sized
+  LoadingIndicator with the 72-point phase-zero outline and exported primary paint. The default
+  build does not verify gpui's mono font. Shimmer remains schematic: it is a moving paint effect,
+  not a standalone widget. Sources: `crates/dodai-gpui/src/count.rs:15–80`, `expressive.rs:225–303`,
+  `paint.rs:85–97`, `crates/dodai-core/src/math.rs:124–134,218–221`, `kit.rs:572–608`.
+- `check-command-search-layout.js` checks CommandPalette's empty card width, padding, gap and
+  message, plus a closed empty SearchView header (tonal 56 px header vs non-tonal icon spacing).
+  Input slots are placeholders; panel and scrim paints, search icon fidelity and results are
+  unchecked. Sources: `crates/dodai-gpui/src/command.rs:157–272`, `search.rs:121–258,261–350`.
+
+These checks are source-derived, not visually measured. Motion, interactions, text metrics and
 non-default-mode geometry remain unverified.

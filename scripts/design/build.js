@@ -1747,7 +1747,12 @@ function buildSystem(sys, label) {
     const shape = flatShape(root.width, root.height); paintShape(root, 'color/surface-raised', 'color/border', shape.cuts, shape.radius);
     return root;
   })());
-  put('Stat (CountUp)', box({ dir: 'V', align: 'MIN', gap: 0 }, T('12,480', 32), T('Active users', 12, 'color/text-muted')));
+  // Settled CountUp(12480), default decimals/size: fmt_num formats the value as 12.5k.
+  put('Stat (CountUp)', (() => {
+    const value = gpuiLine(themedFont(T('12.5k', num('font/size/lg'), 'color/text'), 'mono'));
+    value.name = 'CountUp value';
+    return box({ gap: 0 }, value);
+  })());
   // Fixed example viewport: sheet surfaces/scrim and IconButton appearance are deliberately omitted.
   const sheetLayoutPreview = (kind) => {
     const lg = num('space/lg'), md = num('space/md'), ctrl = num('shape/control-height');
@@ -1821,7 +1826,19 @@ function buildSystem(sys, label) {
     });
     return box({ dir: 'V', w: 320, align: 'MIN', gap: num('space/md') }, paragraph, list);
   })());
-  put('SnapStack', box({ dir: 'V', gap: 6 }, bar(200, 56, 'color/primary-container', 12), bar(200, 56, 'color/secondary-container', 12)));
+  // Settled first page; 240px width and blank page contents are caller choices.
+  put('SnapStack', (() => {
+    const root = box({ w: 240, h: 200 }); root.layoutMode = 'NONE'; root.clipsContent = false;
+    const page = box({ w: 240, h: 200 }); page.name = 'Snap page'; root.appendChild(page); page.x = 0; page.y = 0;
+    const dot = Math.max(2, sz('bar-thickness') * 0.75), gap = num('space/xs');
+    const dots = box({ w: dot, h: dot * 4 + gap }); dots.name = 'Snap indicators'; dots.layoutMode = 'NONE';
+    for (let i = 0; i < 2; i++) {
+      const marker = bar(dot, dot * (i === 0 ? 3 : 1), 'color/text', dot); marker.name = 'Snap indicator'; marker.opacity = i === 0 ? 0.7 : 0.25;
+      dots.appendChild(marker); marker.x = 0; marker.y = i === 0 ? 0 : dot * 3 + gap;
+    }
+    root.appendChild(dots); dots.x = 240 + gap; dots.y = (200 - dots.height) / 2;
+    return root;
+  })());
   // Batch two: pickers, tables, palettes, overlays, shells, selectors, effect layers, typography.
   // March 2026, Monday first, selected 12th. Panel paint/title ink remain placeholders:
   // gpui Theme::panel(false) is not exported. The grid uses the Compact control scale.
@@ -1888,7 +1905,13 @@ function buildSystem(sys, label) {
   put('TimePicker', timePickerPreview());
   put('DataTable', tablePreview(true));
   put('Command', box({ dir: 'V', align: 'MIN', w: 360, fill: 'color/surface-container', stroke: 'color/border', round: true, gap: 0 }, box({ w: 360, h: 48, pad: [16, 0], gap: 12, stroke: 'color/border' }, ico('search', 18, 'color/text-muted'), T('Type a command…', 14, 'color/text-muted')), ...['Open file|⌘ O', 'Save|⌘ S', 'Settings|⌘ ,'].map((r, i) => { const [a, b] = r.split('|'); return box({ w: 360, h: 40, pad: [16, 0], main: 'SPACE_BETWEEN', fill: i === 0 ? 'color/selection' : null }, T(a, 14), T(b, 12, 'color/text-muted')); })));
-  put('CommandPalette', box({ dir: 'V', align: 'MIN', w: 420, fill: 'color/surface-container-high', stroke: 'color/border-strong', round: true, gap: 0 }, box({ w: 420, h: 52, pad: [16, 0], gap: 12 }, ico('search', 20, 'color/text-muted'), T('Search commands', 16, 'color/text-muted')), box({ w: 420, pad: [16, 8], fill: 'color/surface-container' }, T('Recent', 11, 'color/text-muted')), ...['Toggle theme', 'Open charts', 'Show shaders'].map((s, i) => box({ w: 420, h: 40, pad: [16, 0], fill: i === 1 ? 'color/selection' : null }, T(s, 14)))));
+  // Open palette, no commands: transparent card and input placeholder omit unexported surface/field details.
+  put('CommandPalette', (() => {
+    const md = num('space/md'), width = sz('dialog-width');
+    const input = box({ w: width - 2 * md, h: ctrl, gap: 0 }); input.name = 'Palette input slot';
+    const empty = box({ w: width - 2 * md, pad: [md, md], gap: 0, align: 'MIN' }, gpuiLine(themedFont(T('No matching commands', num('font/size/md'), 'color/text-muted'), 'body'))); empty.name = 'Palette empty';
+    return box({ dir: 'V', align: 'MIN', w: width, pad: [md, md], gap: num('space/sm') }, input, empty);
+  })());
   put('ContextMenu', overlayMenuPanel(['Open', 'Rename', 'Delete']));
   put('HoverCard', popupPreview('Hover content', 260));
   put('FullScreenDialog', sheetLayoutPreview('full'));
@@ -1905,8 +1928,23 @@ function buildSystem(sys, label) {
     }
     return panel;
   })());
-  put('ResponsiveShell', box({ gap: 0, stroke: 'color/border', round: true }, box({ dir: 'V', w: 64, h: 180, pad: [8, 16], gap: 16, fill: 'color/surface-container' }, ...[0, 1, 2].map((i) => bar(32, 8, i === 0 ? 'color/primary' : 'color/outline-variant'))), box({ dir: 'V', align: 'MIN', w: 240, h: 180, pad: [16, 12], gap: 8 }, bar(120, 14, 'color/surface-container-highest', 4), bar(200, 60, 'color/surface-container', 8), bar(200, 40, 'color/surface-container', 8))));
-  put('SearchView', box({ dir: 'V', align: 'MIN', w: 320, fill: 'color/surface-container-high', round: 24, gap: 0 }, box({ w: 320, h: 52, pad: [16, 0], gap: 12 }, ico('search', 18, 'color/text-muted'), T('Search', 15, 'color/text-muted')), ...['Recent one', 'Recent two'].map((s) => box({ w: 320, h: 44, pad: [20, 0], gap: 12 }, ico('history', 16, 'color/text-muted'), T(s, 14)))));
+  // Settled wide, uncollapsed shell; 800×240 viewport with caller-supplied empty slots.
+  put('ResponsiveShell', (() => {
+    const root = box({ w: 800, h: 240 }); root.layoutMode = 'NONE';
+    const side = box({ w: 220, h: 240 }); side.name = 'Shell sidebar'; root.appendChild(side); side.x = side.y = 0;
+    const content = box({ w: 580, h: 240 }); content.name = 'Shell content'; root.appendChild(content); content.x = 220; content.y = 0;
+    return root;
+  })());
+  // Closed, empty, docked SearchView; caller input is an unpainted schematic slot.
+  put('SearchView', (() => {
+    const tonal = num('look/tonal'), width = 320, pad = tonal ? num('space/md') : 0;
+    const gap = num(tonal ? 'space/md' : 'space/sm');
+    const iconSize = tonal ? sz('icon') : num('font/size/md') * 1.1;
+    const icon = ico('search', iconSize, tonal ? 'color/on-surface' : 'color/text-muted'); icon.name = 'Search icon';
+    const input = box({ w: width - 2 * pad - gap - iconSize, h: ctrl, gap: 0 }); input.name = 'Search input slot';
+    const head = box({ w: width, h: tonal ? 56 : ctrl, pad: [pad, 0], gap }, icon, input); head.name = 'Search head';
+    return box({ dir: 'V', w: width, align: 'MIN', gap: 0 }, head);
+  })());
   // SelectOption is data, not a widget: preview two idle unselected rows, without a popup.
   // 200px row width and control-height minimum are placeholders; menu_row_height is unexported.
   put('SelectOption', box({ dir: 'V', align: 'MIN', w: 200, gap: num('space/xs') / 2 }, ...['Beta', 'Gamma'].map(s => {
@@ -2006,9 +2044,34 @@ function buildSystem(sys, label) {
     g.appendChild(b); b.x = 40 + 6 - b.width; b.y = -6;
     return g;
   })());
-  put('SelectionTrack/Marker', box({ gap: 0 }, bar(120, 4, 'color/primary', 2), dot(16, 'color/primary'), bar(60, 4, 'color/outline-variant', 2)));
+  // Caller-chosen square Fill marker on the second of three equal 80x40 example items.
+  // gpui SelectionTrack measures caller-provided item bounds and paints the supplied marker there.
+  put('SelectionTrack/Marker', (() => {
+    const row = box({ w: 240, h: 40, gap: 0 }); row.layoutMode = 'NONE';
+    const mark = box({ w: 80, h: 40, fill: 'color/primary', gap: 0 }); mark.name = 'Track fill marker';
+    row.appendChild(mark); mark.x = 80; mark.y = 0;
+    for (let i = 0; i < 3; i++) {
+      const slot = box({ w: 80, h: 40, gap: 0 }); slot.name = `Track item ${i + 1}`;
+      row.appendChild(slot); slot.x = 80 * i; slot.y = 0;
+    }
+    return row;
+  })());
   put('Shimmer', box({ w: 200, h: 24, round: 6, fill: 'color/surface-container-highest' }, bar(60, 24, 'color/surface-container-high', 6)));
-  put('LoadingIndicator', box({ gap: 6 }, ...[0.4, 0.7, 1, 0.7, 0.4].map((a) => { const d = dot(12, 'color/primary'); d.opacity = a; return d; })));
+  // Uncontained LoadingIndicator at phase 0: the gpui canvas samples a 12-lobed outline 72 times.
+  put('LoadingIndicator', (() => {
+    const side = sz('touch-target');
+    const g = box({ w: side, h: side, gap: 0 }); g.layoutMode = 'NONE';
+    const radius = 19 / 1.1, extent = radius * 1.08;
+    const pts = Array.from({ length: 72 }, (_, i) => {
+      const a = i * 2 * Math.PI / 72, r = radius * (1 + 0.08 * Math.cos(12 * a));
+      return [extent + r * Math.cos(a), extent + r * Math.sin(a)];
+    });
+    const shape = figma.createVector(); shape.name = 'Loading phase 0';
+    shape.vectorPaths = [{ windingRule: 'NONZERO', data: pts.map(([x, y], i) => `${i ? 'L' : 'M'} ${x} ${y}`).join(' ') + ' Z' }];
+    bindFill(shape, 'color/primary'); shape.strokes = []; g.appendChild(shape);
+    shape.x = (side - shape.width) / 2; shape.y = (side - shape.height) / 2;
+    return g;
+  })());
   // Effect layers (the full-surface effects the showcase applies over an app).
   put('FrostLayer', (() => { const g = box({ w: 220, h: 110, round: true }); g.layoutMode = 'NONE'; g.clipsContent = true; const a = bar(220, 110, 'color/primary-container', 0); g.appendChild(a); const d1 = dot(60, 'color/secondary'); g.appendChild(d1); d1.x = 30; d1.y = 30; const pane = figma.createRectangle(); pane.resize(140, 70); pane.cornerRadius = 12; bindFill(pane, 'color/surface'); pane.fills = pane.fills.map((p) => ({ ...p, opacity: 0.5 })); pane.effects = [{ type: 'BACKGROUND_BLUR', radius: 16, visible: true }]; g.appendChild(pane); pane.x = 40; pane.y = 20; return g; })());
   put('GlowLayer', (() => { const g = box({ w: 160, h: 80, main: 'CENTER', fill: 'color/surface', stroke: 'color/primary', round: true }, T('Glow', 16, 'color/primary')); g.effects = [{ type: 'DROP_SHADOW', color: { r: 0.2, g: 0.8, b: 1, a: 0.25 }, offset: { x: 0, y: 0 }, radius: 6, spread: 0, visible: true, blendMode: 'NORMAL' }]; return g; })());
@@ -2021,11 +2084,45 @@ function buildSystem(sys, label) {
     gpuiLine(themedFont(T('Label', num('font/size/sm'), 'color/text-muted'), 'body')),
     gpuiLine(themedFont(T('Mono 0x2A', num('font/size/sm')), 'mono'))));
   put('Icon', box({ gap: 12 }, ico('heart', 26), ico('star', 26, 'color/warning'), ico('check', 26, 'color/success')));
-  put('TreeItem / TreeRow', box({ dir: 'V', align: 'MIN', gap: 0, w: 220 }, box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_down', 14, 'color/text-muted'), T('Folder', 14)), box({ w: 220, h: 32, pad: [28, 0], fill: 'color/selection', round: 6 }, T('file.txt', 14))));
+  // TreeItem and TreeRow are data; preview them as enabled, unselected TreeView rows.
+  const treeEventPreview = (entries) => {
+    const w = 220, icon = num('size/icon-sm'), sm = num('space/sm'), xs = num('space/xs');
+    const tree = box({ dir: 'V', align: 'MIN', w, gap: 0 });
+    for (const [label, depth, glyphName] of entries) {
+      const row = box({ w, h: ctrl * 0.8, gap: 0, fill: 'kit/row-off-bg' }); row.name = 'Preview tree row';
+      const slot = box({ w: icon, h: icon, gap: 0 }); slot.name = 'Preview chevron slot';
+      if (glyphName) slot.appendChild(ico(glyphName, icon, 'color/text-muted'));
+      row.appendChild(slot); slot.layoutPositioning = 'ABSOLUTE'; slot.x = sm + depth * 16; slot.y = (row.height - icon) / 2;
+      const title = gpuiLine(themedFont(T(label, num('font/size/md'), 'color/text'), 'body')); title.name = 'Preview tree label';
+      row.appendChild(title); title.layoutPositioning = 'ABSOLUTE'; title.x = slot.x + icon + xs; title.y = (row.height - title.height) / 2;
+      tree.appendChild(row);
+    }
+    return tree;
+  };
+  put('TreeItem / TreeRow', treeEventPreview([['Folder', 0, 'chevron_down'], ['file.txt', 1, null]]));
   put('NavigationItem', navRow('Home', true, 200, true));
   put('MenuItem', menuRow('Copy', 200, '⌘ C'));
-  put('TimelineEvent', box({ gap: 12, align: 'MIN' }, dot(12, 'color/primary'), box({ dir: 'V', align: 'MIN', gap: 0 }, T('Shipped', 14), T('2 days ago', 12, 'color/text-muted'))));
-  put('SelectionMarker', box({ gap: 8 }, box({ w: 22, h: 22, main: 'CENTER', fill: 'color/primary', round: 4 }, ico('check', 16, 'color/on-primary')), box({ w: 22, h: 22, stroke: 'color/outline', round: 4 })));
+  // TimelineEvent is data; preview one default Info event in Timeline, with no optional time/detail.
+  put('TimelineEvent', (() => {
+    const md = num('space/md');
+    const label = upper(gpuiLine(themedFont(T('Shipped', num('font/size/md'), 'color/text'), 'body'))); label.name = 'Preview event title';
+    const body = box({ dir: 'V', align: 'MIN', gap: 0 }, label); body.name = 'Preview event body'; body.paddingLeft = 12 + md; body.paddingBottom = md;
+    const row = box({ align: 'MIN', gap: 0 }, body);
+    const mark = box({ w: 12, h: 12, gap: 0 }); mark.name = 'Preview event marker';
+    const shape = flatShape(12, 12); paintShape(mark, 'color/info', null, shape.cuts, shape.radius);
+    row.appendChild(mark); mark.layoutPositioning = 'ABSOLUTE'; mark.x = mark.y = 0;
+    const rail = bar(2, Math.max(0.01, row.height - 12), 'color/background', 0); rail.name = 'Preview event rail';
+    row.appendChild(rail); rail.layoutPositioning = 'ABSOLUTE'; rail.x = 5; rail.y = 12;
+    return row;
+  })());
+  // SelectionMarker is gpui track configuration, not a standalone checkmark widget: preview a
+  // caller-specified square Fill marker in one 80x40 item instead of inventing checkbox geometry.
+  put('SelectionMarker', (() => {
+    const item = box({ w: 80, h: 40, gap: 0 }); item.layoutMode = 'NONE';
+    const mark = box({ w: 80, h: 40, fill: 'color/primary', gap: 0 }); mark.name = 'Fill marker preview';
+    item.appendChild(mark); mark.x = 0; mark.y = 0;
+    return item;
+  })());
   put('Pagination (compact)', box({ gap: 12 }, ico('chevron_left', 18), T('3 / 12', 14), ico('chevron_right', 18)));
   put('Mono / Muted', box({ dir: 'V', align: 'MIN', gap: 0 },
     gpuiLine(themedFont(T('fn main()', num('font/size/sm')), 'mono')),
@@ -2103,7 +2200,7 @@ function buildSystem(sys, label) {
     paintShape(tag, `color/${r}`, null, shape.cuts, shape.radius);
     return tag;
   })));
-  put('TreeNavigation', box({ dir: 'V', align: 'MIN', gap: 0, w: 220 }, box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_down', 14, 'color/text-muted'), T('Designs', 14)), box({ w: 220, h: 32, pad: [28, 0], gap: 6, fill: 'color/selection', round: 6 }, T('Dodai', 14, 'color/primary')), box({ w: 220, h: 32, pad: [28, 0], gap: 6 }, T('Material', 14)), box({ w: 220, h: 32, pad: [8, 0], gap: 6 }, ico('chevron_right', 14, 'color/text-muted'), T('Settings', 14))));
+  put('TreeNavigation', treeEventPreview([['Designs', 0, 'chevron_down'], ['Dodai', 1, null], ['Material', 1, null], ['Settings', 0, 'chevron_right']]));
   put('Column', box({ w: 260, h: 40, pad: [12, 0], fill: 'color/surface-container', stroke: 'color/border', gap: 6, main: 'SPACE_BETWEEN' }, box({ gap: 4 }, T('Name', 12, 'color/text-muted'), ico('chevron_up', 12, 'color/text-muted')), bar(2, 18, 'color/outline-variant', 1)));
   bg0.resize(1320, ky + krow + 160);
   parts2.push(`Components×${kcount}`);
