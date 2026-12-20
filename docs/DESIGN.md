@@ -101,9 +101,9 @@ locally or cached. It covers only the named fixtures, not the rest of the design
   Skeleton, IndeterminateBar (stopped), PropertyGrid (static rows), CodeBlock (plain text),
   IconBadge (count), Stopwatch and Timer (freshly stopped readouts), Panel, SplitPane, ScrollArea,
   TagField, ThemeSelector, DesignSystemSelector and TapTempo (static subsets); DateTimePicker,
-  DateTimeRangePicker, Carousel, Image, Markdown, MenuBar and SelectOption (static subsets).
-  Still schematic: SplitButton, FabMenu and every other `put(...)`
-  row in `build.js` (including TopAppBar and BottomAppBar, other navigation, bars, data, pickers and effects).
+  DateTimeRangePicker, Carousel, Image, Markdown, MenuBar, SelectOption, SideSheet, BottomSheet,
+  FullScreenDialog, TopAppBar, BottomAppBar, SplitButton, FabMenu, TabItem, Tabs and ThemeSwitcherBar
+  (static subsets). Other `put(...)` rows in `build.js` may still be schematic.
   The exported variable identities are verified; token values and component coverage are not complete checks.
 - **Components**: add the gpui widget first, then its recipe to `scripts/design/build.js` (read
   variables only, never literal values). Toolkit coverage shows in `docs/PARITY.md` and the spec.
@@ -506,8 +506,7 @@ disabled slash ink and current-page text ink). StatusBar follows `chrome.rs` and
 font size, horizontal/vertical kit padding and a top-only rule. Its width is a preview choice; gpui
 fills available width. Top-rule layout inset is inferred from gpui border layout, not measured.
 
-TabItem and Tabs remain schematic because the tab-state contract is unexported. Toolbar, MenuBar,
-Pagination and Stepper have separate checks. Breadcrumb hover and click, StatusBar arbitrary children,
+TabItem, Tabs, Toolbar, MenuBar, Pagination and Stepper have separate checks. Breadcrumb hover and click, StatusBar arbitrary children,
 font metrics and all visual output remain unverified; no visual parity is claimed.
 
 ### Navigation geometry
@@ -525,9 +524,9 @@ container paint, text roles and weights are not exported; existing palette fills
 are schematic placeholders, not checked as gpui matches. Actual text metrics and icon paths are not
 verified; Cyberpunk destination content can exceed the fixed bar height. The fixture shows only
 unhovered example destinations, not nested rows, badges or interactions. Rounded/square shapes are
-baked from default mode; later mode changes may differ. TopAppBar and BottomAppBar remain schematic
-and unchecked because `Theme::app_bar(kind, scrolled)` height, paints and title metrics are not
-exported; do not infer them from the default hook. No visual parity, effects or motion is claimed.
+baked from default mode; later mode changes may differ. TopAppBar and BottomAppBar have separate
+static layout checks; `Theme::app_bar(kind, scrolled)` height, paints and title metrics remain
+unexported. No visual parity, effects or motion is claimed.
 
 ColorPicker and Toolbar (Components page): `check-pickers.js` checks the unselected seven-swatch
 example and a horizontal, non-floating Toolbar container. ColorPicker swatches use `0.8 ×`
@@ -580,10 +579,8 @@ the action uses `color/primary`. The short text stays below the gpui 280/320 px 
 and max-width behavior are not checked. Sizes and layout are source-derived, not visually measured;
 rounded-border layout insets are inferred. Close-icon fidelity, font metrics, surface effects, glow,
 shadows, motion, action interactions, other tones and non-default-mode shapes are unverified.
-DropdownMenu, ContextMenu, SideSheet, BottomSheet, FullScreenDialog, Command, CommandPalette,
-SearchView, Spinner and CircularProgress remain schematic. Popover and HoverCard panels have
-separate coverage below. Skeleton and IndeterminateBar retain only their existing stopped-preview `check-loading.js`
-coverage, not full paint or animation coverage.
+Command, CommandPalette and SearchView remain schematic. Open menus, popup panels, sheets and
+loading previews have separate static checks; animation is not checked.
 
 ### Open Popover and HoverCard panels
 
@@ -595,9 +592,8 @@ widget contents. Source: `crates/dodai-gpui/src/popover.rs:70–77,169–186,241
 `select.rs:52–54` and `crates/dodai-core/src/kit.rs:367–369`. Rounded/square border insets are
 inferred; geometry is source-derived, not visually measured. Anchor placement, the 6 px bridge,
 trigger, clipping, wrapping, hover/click dismissal, effects, text metrics and non-default-mode shapes
-are not checked. `SideSheet` and `BottomSheet` remain schematic and unchecked: their `Theme::sheet`
-surface and modal scrim paints are not exported, and their panel size depends on the viewport
-(`crates/dodai-gpui/src/sheets.rs:80–90,117–169,192–205,236–290`).
+are not checked. Sheets have separate layout checks; `Theme::sheet` surface and modal scrim paints
+are not exported.
 
 
 **Table, DataTable and TreeView (partial):** `check-table-tree.js` checks the default
@@ -701,13 +697,11 @@ unverified. Neither checker establishes visual parity.
 - `check-theme-selectors.js` checks closed selected ThemeSelector and DesignSystemSelector triggers,
   with input-role paints, label, four swatches and chevron. The 300 px width is an example, and
   DesignSystemSelector swatch colours are placeholders for the family's first registered theme.
-  Swatch shapes and popup behaviour are unchecked. ThemeSwitcherBar stays schematic: gpui renders
-  a runtime-registry button row with unexported Button padding. Sources:
-  `crates/dodai-gpui/src/select.rs:52–65,240–310,455–575`, `switcher.rs:21–43`, `paint.rs:903–908`.
+  Swatch shapes and popup behaviour are unchecked. Sources:
+  `crates/dodai-gpui/src/select.rs:52–65,240–310,455–575`, `paint.rs:903–908`.
 - `check-carousel-dialog-tap.js` checks fresh TapTempo's empty readout, hint, four 22 px lights and
   control geometry (`crates/dodai-gpui/src/time/tap.rs:50–218`). Light and control paints are
-  schematic. FullScreenDialog remains schematic because it uses an unexported sheet surface recipe
-  and parent-sized layout.
+  schematic.
 
 These are static, source-derived checks. Text metrics, border insets, motion, interactions and
 non-default-mode geometry are not visually verified.
@@ -735,4 +729,29 @@ non-default-mode geometry are not visually verified.
   `button.rs:440–470`, `select.rs:23–42,355–445`, `list.rs:14–32`, `crates/dodai-core/src/kit.rs:318–330`.
 
 Geometry is source-derived, not visually measured. Text metrics, interactions, effects and
+non-default-mode geometry remain unverified.
+
+### Sheets, app bars, split controls and theme bar
+
+- `check-sheet-layout.js` checks panel bounds and content placement in a 640 × 480 example viewport:
+  default 320 px right SideSheet, default 280 px BottomSheet and a viewport-filling FullScreenDialog.
+  The bottom handle uses the exported paint and size. Surface and scrim paints are omitted; close
+  controls represent geometry only. Source: `crates/dodai-gpui/src/sheets.rs:27–58,80–169,192–276,420–465`.
+- `check-appbar-layout.js` checks TopAppBar padding, gaps, leading touch target, title casing and
+  action placement, and BottomAppBar spacing and trailing placement. The 360 px width and slot
+  contents are examples. Heights, title metrics and paints are placeholders for the unexported recipe.
+  Sources: `crates/dodai-gpui/src/surfaces.rs:681–799`, `extras.rs:153–208`,
+  `crates/dodai-core/src/tokens.rs:136,195`.
+- `check-split-fab-menu.js` checks the closed primary SplitButton's control heights, 48 px toggle,
+  tonal/non-tonal gap and exported idle paints. Lead padding and shapes remain schematic. It checks
+  the expanded two-action FabMenu's sizing, alignment, gaps and primary FAB paints; secondary paints
+  and button shapes remain schematic. Sources: `crates/dodai-gpui/src/expressive.rs:127–224`,
+  `surfaces.rs:455–657`, `button.rs:440–495`, `crates/dodai-core/src/placement.rs:65–90`.
+- `check-tabs-theme-bar-layout.js` checks top-positioned, label-only TabItem and Tabs previews with
+  example 120 px slots. TabItem is data, not a standalone widget; tab-state inks and indicator are
+  not checked. ThemeSwitcherBar uses three example registry entries and exported idle Primary and
+  Outline paints; button padding and shape are unchecked. Sources: `crates/dodai-gpui/src/tabs.rs:204–315,471–624`,
+  `switcher.rs:21–43`, `crates/dodai-core/src/tokens.rs:36–40`.
+
+Static structural checks only; shapes not covered above, interactions, motion, text metrics and
 non-default-mode geometry remain unverified.

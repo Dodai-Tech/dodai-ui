@@ -1892,3 +1892,109 @@ const row=pages[2].children[1].children[1];row.y++;if(!check(figma).some(e=>e.st
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
 }
+
+def "test design build: static sheet layout anchors" [] {
+    let js = r#'
+const fs=require('fs');const check=new Function('figma',fs.readFileSync('scripts/design/check-sheet-layout.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+const vals={'space/lg':24,'space/md':16,'shape/control-height':40,'size/sheet-handle-w':32,'size/sheet-handle-h':4,'font/size/lg':18,'look/tonal':false,'color/text':{},'color/on-surface-variant':{},'color/border-strong':{}};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=cols.flatMap(c=>Object.entries({...vals,'look/tonal':c.name==='Material'}).map(([name,value])=>({name,id:c.name+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const panel=(s,kind)=>{const bottom=kind==='bottom',full=kind==='full',w=bottom||full?640:320;
+  const title={name:'Sheet title',type:'TEXT',width:100,height:30,fontSize:18,fills:paint(s,'color/text'),x:bottom?270:full?80:24,y:bottom?44:29};
+  const body={name:'Sheet body placeholder',x:24,y:bottom?90:full?88:80,width:w-48};
+  const item=bottom?{name:'Sheet handle',x:304,y:24,width:32,height:4,fills:paint(s,s==='Material'?'color/on-surface-variant':'color/border-strong')}:{name:'Close placeholder',x:full?24:256,y:24,width:40,height:40};
+  return {name:'Sheet panel',layoutMode:'NONE',width:w,height:bottom?280:480,x:kind==='side'?320:0,y:bottom?200:0,fills:[],strokes:[],children:[item,title,body]};};
+const pages=systems.map(s=>({name:s+' / Components',children:[['SideSheet','side'],['BottomSheet','bottom'],['FullScreenDialog','full']].map(([name,kind])=>({name,type:'FRAME',layoutMode:'NONE',width:640,height:480,fills:[],children:[panel(s,kind)]}))}));
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const verify=()=>{const out=check(figma);if(out.length)throw Error('valid '+JSON.stringify(out))};
+verify();let p=pages[0].children[0].children[0];p.x=319;if(!check(figma).some(e=>e.includes('SideSheet')))throw Error('side mutation');p.x=320;
+p=pages[2].children[1].children[0].children[0];p.fills=paint('Material','color/text');if(!check(figma).some(e=>e.includes('BottomSheet')))throw Error('handle mutation');p.fills=paint('Material','color/on-surface-variant');
+p=pages[4].children[2].children[0].children[2];p.y=89;if(!check(figma).some(e=>e.includes('FullScreenDialog')))throw Error('full mutation');p.y=88;verify();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: appbar static layout contracts" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-appbar-layout.js','utf8'));
+// Independently transcribed token values and positions for five default modes.
+const data={Cyberpunk:{sm:8,md:16,xs:4,upper:true},Dodai:{sm:12,md:16,xs:8,upper:false},Material:{sm:8,md:16,xs:4,upper:false},Neobrutalism:{sm:8,md:16,xs:4,upper:false},Swiss:{sm:8,md:16,xs:4,upper:true}};
+const cols=Object.keys(data).map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=cols.flatMap(c=>{const d=data[c.id];return Object.entries({'space/sm':d.sm,'space/md':d.md,'space/xs':d.xs,'size/touch-target':48,'font/label-case':d.upper?'uppercase':'none'}).map(([name,value])=>({name,variableCollectionId:c.id,valuesByMode:{base:value}}))});
+function page(s){const d=data[s],pad=d.sm+4;
+ const lead={name:'App bar leading',x:pad,width:48};
+ const title={type:'TEXT',name:'App bar title',characters:'Title',textCase:d.upper?'UPPER':'ORIGINAL',x:pad+48+d.sm};
+ const acts={name:'App bar actions',x:360-pad-(48+d.xs),width:48+d.xs,itemSpacing:d.xs,children:[{x:0,width:24},{x:24+d.xs,width:24}]};
+ const items={name:'App bar items',x:16,width:72+2*d.xs,itemSpacing:d.xs,children:[{x:0,width:24},{x:24+d.xs,width:24},{x:48+2*d.xs,width:24}]};
+ const trail={name:'App bar trailing',x:304,width:40};
+ return {name:s+' / Components',children:[{type:'FRAME',name:'TopAppBar',width:360,children:[lead,title,acts]},{type:'FRAME',name:'BottomAppBar',width:360,children:[items,trail]}]};}
+const pages=cols.map(c=>page(c.name));const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const valid=()=>{const r=check(figma);if(r.length)throw Error('expected pass '+JSON.stringify(r))};
+const fail=(s,name)=>{if(!check(figma).some(e=>e.startsWith(s+': '+name)))throw Error('mutation accepted')};
+valid();let t=pages[0].children[0].children[0];t.x++;fail('Cyberpunk','TopAppBar');t.x--;
+t=pages[1].children[0].children[2];t.itemSpacing++;fail('Dodai','TopAppBar');t.itemSpacing--;
+t=pages[2].children[1].children[0];t.children[1].x++;fail('Material','BottomAppBar');t.children[1].x--;
+t=pages[3].children[1].children[1];t.x++;fail('Neobrutalism','BottomAppBar');t.x--;
+t=pages[4].children[0].children[1];t.textCase='ORIGINAL';fail('Swiss','TopAppBar');t.textCase='UPPER';valid();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: split button and expanded fab menu static subsets" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-split-fab-menu.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+// Independently specified common values; Material uses the tonal branch.
+const data={'shape/control-height':40,'look/tonal':false,'space/sm':8,'space/md':16,'space/lg':24,'font/size/md':14,'font/label-case':'normal','size/icon-sm':16,'button/primary-idle-bg':{},'button/primary-idle-fg':{},'kit/fab-bg':{},'kit/fab-fg':{}};
+const cols=systems.map(name=>({name,id:name,defaultModeId:'base'}));
+const vars=cols.flatMap(c=>Object.entries({...data,'look/tonal':c.name==='Material'}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const pages=systems.map(s=>{
+ const tonal=s==='Material',side=tonal?56:48,sz=tonal?24:20.16,gap=tonal?2:4;
+ const label={name:'Split label',characters:'Save',fontSize:14,textCase:'ORIGINAL',fills:paint(s,'button/primary-idle-fg')};
+ const lead={name:'Split lead',x:0,width:72,height:40,fills:paint(s,'button/primary-idle-bg'),children:[label]};
+ const arrow={name:'Split arrow',width:16,height:16,x:16,fills:paint(s,'button/primary-idle-fg')};
+ const toggle={name:'Split toggle',x:72+gap,width:48,height:40,paddingLeft:0,paddingRight:0,fills:paint(s,'button/primary-idle-bg'),children:[arrow]};
+ const action=(name,width,i)=>({name:'Menu action',width,height:side,x:160-width,y:i*(side+10),paddingLeft:16,paddingRight:24,itemSpacing:8,children:[{name:'Action icon',width:sz,height:sz,x:16},{name:'Action label',characters:name,fontSize:14,textCase:'ORIGINAL',x:24+sz}]});
+ const close={name:'Menu close icon',width:sz,height:sz,x:(side-sz)/2,fills:paint(s,'kit/fab-fg')};
+ const main={name:'Menu main',width:side,height:side,x:160-side,y:2*(side+10),fills:paint(s,'kit/fab-bg'),children:[close]};
+ return {name:s+' / Components',children:[{name:'SplitButton',type:'FRAME',layoutMode:'HORIZONTAL',itemSpacing:gap,children:[lead,toggle]},{name:'FabMenu',type:'FRAME',layoutMode:'VERTICAL',width:160,itemSpacing:10,children:[action('Photo',160,0),action('File',145,1),main]}]};
+});
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+function pass(){const e=check(figma);if(e.length)throw Error('valid '+JSON.stringify(e));} pass();
+const toggle=pages[0].children[0].children[1];toggle.width=47;if(!check(figma).some(e=>e.startsWith('Cyberpunk: SplitButton')))throw Error('split width mutation');toggle.width=48;
+const main=pages[1].children[1].children[2];main.fills=paint('Dodai','button/primary-idle-bg');if(!check(figma).some(e=>e.startsWith('Dodai: FabMenu')))throw Error('fab paint mutation');main.fills=paint('Dodai','kit/fab-bg');
+const row=pages[2].children[1].children[1];row.y++;if(!check(figma).some(e=>e.startsWith('Material: FabMenu')))throw Error('fab layout mutation');row.y--;pass();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: tabs and theme switcher bar static layout" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-tabs-theme-bar-layout.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+const cols=systems.map(name=>({name,id:name,defaultModeId:'base'}));
+const data={'look/segmented-tabs':false,'look/tonal':false,'shape/control-height':40,'space/md':16,'space/sm':8,'space/xs':4,'font/size/md':15,'font/label-case':'normal','button/primary-idle-bg':0,'button/primary-idle-fg':0,'button/outline-idle-bg':0,'button/outline-idle-fg':0};
+const vars=cols.flatMap(c=>Object.entries({...data,'look/segmented-tabs':c.id==='Dodai','look/tonal':c.id==='Material','font/label-case':c.id==='Cyberpunk'?'uppercase':'normal'}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const label=(s,name,txt,ink)=>({name,type:'TEXT',characters:txt,fontSize:s==='Material'&&name==='Tab label'?14:15,textCase:s==='Cyberpunk'?'UPPER':'ORIGINAL',lineHeight:s==='Material'&&name==='Tab label'?{unit:'PIXELS',value:20}:null,fills:paint(s,ink)});
+const tab=(s,name,labels)=>{let row={name,type:'FRAME',layoutMode:'HORIZONTAL',itemSpacing:4,children:labels.map((v,i)=>({name:'Tab slot',layoutMode:'HORIZONTAL',width:120,height:s==='Dodai'?34:40,paddingLeft:16,paddingRight:16,x:i*124,children:[label(s,'Tab label',v,'color/text')]}))};if(s!=='Dodai')return row; row.name='Tab row';return {name,type:'FRAME',layoutMode:'HORIZONTAL',paddingLeft:2,paddingRight:2,paddingTop:2,paddingBottom:2,children:[row]}};
+const bar=s=>({name:'ThemeSwitcherBar',type:'FRAME',layoutMode:'HORIZONTAL',itemSpacing:8,children:['Theme A','Theme B','Theme C'].map((v,i)=>{const k=i===0?'primary':'outline';return {name:'Theme button',height:40,width:100,x:i*108,fills:paint(s,`button/${k}-idle-bg`),children:[label(s,'Theme label',v,`button/${k}-idle-fg`)]}})});
+const pages=systems.map(s=>({name:s+' / Components',children:[tab(s,'TabItem',['Home']),tab(s,'Tabs',['One','Two','Three']),bar(s)]}));
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const verify=()=>{let e=check(figma);if(e.length)throw Error('valid '+JSON.stringify(e))};const fail=(s,n)=>{if(!check(figma).some(e=>e.startsWith(s)&&e.includes(n)))throw Error('mutation missed '+s+n)};
+verify();let n=pages[0].children[0].children[0];n.height=39;fail('Cyberpunk','TabItem');n.height=40;
+n=pages[1].children[1].children[0];n.itemSpacing=9;fail('Dodai','Tabs');n.itemSpacing=4;
+n=pages[2].children[2].children[1].children[0];n.fills=paint('Material','button/primary-idle-fg');fail('Material','ThemeSwitcherBar');n.fills=paint('Material','button/outline-idle-fg');verify();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}

@@ -1181,7 +1181,15 @@ function buildSystem(sys, label) {
   };
   put('Fab', fab());
   put('ExtendedFab', fab('Create'));
-  put('SplitButton', box({ gap: 1 }, box({ h: ctrl, pad: [16, 0], fill: 'color/primary', round: 8 }, T('Save', 15, 'color/on-primary')), box({ h: ctrl, pad: [10, 0], fill: 'color/primary', round: 8 }, ico('chevron_down', 14, 'color/on-primary'))));
+  // SplitButton: closed, primary/idle. Lead padding and both half shapes are schematic;
+  // the toggle is the source's fixed 48px Button with no horizontal padding.
+  put('SplitButton', (() => {
+    const label = gpuiLine(upper(themedFont(T('Save', num('font/size/md'), 'button/primary-idle-fg'), 'body'))); label.name = 'Split label';
+    const lead = box({ h: ctrl, pad: [20, 0], gap: 0, main: 'CENTER', fill: 'button/primary-idle-bg' }, label); lead.name = 'Split lead';
+    const arrow = ico('chevron_down', sz('icon-sm'), 'button/primary-idle-fg'); arrow.name = 'Split arrow';
+    const toggle = box({ w: 48, h: ctrl, gap: 0, main: 'CENTER', fill: 'button/primary-idle-bg' }, arrow); toggle.name = 'Split toggle';
+    return box({ gap: tonal ? 2 : 4 }, lead, toggle);
+  })());
   const cutSeg = (() => { try { return !!num('look/cut-corners'); } catch (e) { return false; } })();
   // Cut shapes paint their border without taking layout space; ordinary GPUI borders do take it.
   const segInset = num('space/xs') / 2 + (cutSeg ? 0 : num('shape/border-width'));
@@ -1235,7 +1243,19 @@ function buildSystem(sys, label) {
     });
     return grid;
   })());
-  put('TabItem', box({ dir: 'V', pad: [20, 12], gap: 6 }, ico('home', 18, 'color/primary'), T('Home', 15, 'color/primary'), bar(48, 3, 'color/primary')));
+  // TabItem is data, not a standalone widget: a label-only, top-position strip previews it.
+  // Tab-state fills and inks are unexported. Fixed widths are fixture choices, not gpui defaults.
+  const tabLayoutPreview = (labels) => {
+    const segmented = !!num('look/segmented-tabs'), h = ctrl - (segmented ? 6 : 0);
+    const row = box({ gap: num('space/xs') }, ...labels.map(s => {
+      const label = upper(gpuiLine(themedFont(T(s, num('look/tonal') ? 14 : num('font/size/md'), 'color/text'), 'body'))); label.name = 'Tab label';
+      if (num('look/tonal')) label.lineHeight = { unit: 'PIXELS', value: 20 };
+      const tab = box({ w: 120, h, pad: [num('space/md'), 0], gap: num('space/sm') }, label); tab.name = 'Tab slot'; return tab;
+    })); row.name = 'Tab row';
+    if (!segmented) return row;
+    const wrapper = box({ pad: [num('space/xs') / 2], gap: 0 }, row); wrapper.name = 'Tab capsule'; return wrapper;
+  };
+  put('TabItem', tabLayoutPreview(['Home']));
   // Horizontal non-floating Toolbar. Its children are supplied by the caller: four 32px
   // schematic actions here, not a checked IconButton recipe. Rounded borders consume layout space.
   put('Toolbar', (() => {
@@ -1256,8 +1276,28 @@ function buildSystem(sys, label) {
   })());
 
   // Navigation
-  put('TopAppBar', box({ w: 360, h: 64, pad: [16, 0], fill: 'color/surface', main: 'SPACE_BETWEEN' }, box({ gap: 16 }, burger(), T('Title', 20)), ico('dots', 16)));
-  put('BottomAppBar', box({ w: 360, h: 72, pad: [16, 0], fill: 'color/surface-container', main: 'SPACE_BETWEEN' }, box({ gap: 24 }, ico('home', 18), ico('search', 18), ico('heart', 18)), box({ w: 48, h: 48, main: 'CENTER', fill: 'color/primary-container', round: 14 }, ico('plus', 22, 'color/on-primary-container'))));
+  // App-bar recipe (surface, height, title type and inks) is unexported. Fixed example heights,
+  // 360px width and caller-provided action slots are placeholders; only source-backed layout is checked.
+  put('TopAppBar', (() => {
+    const w = 360, h = 64, sm = num('space/sm'), xs = num('space/xs'), pad = sm + 4;
+    const bar = box({ w, h, gap: 0 }); bar.layoutMode = 'NONE';
+    const leading = box({ w: sz('touch-target'), h: 24, gap: 0, main: 'CENTER' }, ico('menu', num('font/size/lg') * 1.2));
+    leading.name = 'App bar leading'; bar.appendChild(leading); leading.x = pad; leading.y = (h - leading.height) / 2;
+    const title = upper(T('Title', 20)); title.name = 'App bar title'; bar.appendChild(title);
+    title.x = pad + leading.width + sm; title.y = (h - title.height) / 2;
+    const actions = box({ gap: xs }, ico('dots', 24), ico('search', 24)); actions.name = 'App bar actions'; bar.appendChild(actions);
+    actions.x = w - pad - actions.width; actions.y = (h - actions.height) / 2;
+    return bar;
+  })());
+  put('BottomAppBar', (() => {
+    const w = 360, h = 72, md = num('space/md'), xs = num('space/xs');
+    const bar = box({ w, h, gap: 0 }); bar.layoutMode = 'NONE';
+    const items = box({ gap: xs }, ico('home', 24), ico('search', 24), ico('heart', 24)); items.name = 'App bar items'; bar.appendChild(items);
+    items.x = md; items.y = (h - items.height) / 2;
+    const trailing = box({ w: 40, h: 40, main: 'CENTER', gap: 0 }, ico('plus', 24)); trailing.name = 'App bar trailing'; bar.appendChild(trailing);
+    trailing.x = w - md - trailing.width; trailing.y = (h - trailing.height) / 2;
+    return bar;
+  })());
   // Navigation geometry and pill choice are exported. Navigation paint and text roles are not:
   // colours and text sizes remain schematic, as do the unexported outlines and effects.
   const navPad = num('nav/container-padding'), navIcon = num('nav/icon-size');
@@ -1420,7 +1460,7 @@ function buildSystem(sys, label) {
     return panel;
   };
   put('DropdownMenu', box({ dir: 'V', align: 'MIN', gap: 4 }, box({ w: 140, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, main: 'SPACE_BETWEEN' }, T('Actions', 14), ch()), overlayMenuPanel(['Edit', 'Share'])));
-  put('Tabs', box({ gap: 0 }, ...['One', 'Two', 'Three'].map((s, i) => box({ dir: 'V', pad: [20, 12], gap: 8 }, T(s, 15, i === 0 ? 'color/primary' : 'color/text-muted'), bar(48, 3, i === 0 ? 'color/primary' : 'color/border')))));
+  put('Tabs', tabLayoutPreview(['One', 'Two', 'Three']));
   // One open, settled Accordion item; glyph is a schematic chevron, not gpui's text glyph.
   put('Accordion', (() => {
     const w = 280, md = num('space/md'), lg = num('space/lg'), sm = num('space/sm');
@@ -1708,8 +1748,31 @@ function buildSystem(sys, label) {
     return root;
   })());
   put('Stat (CountUp)', box({ dir: 'V', align: 'MIN', gap: 0 }, T('12,480', 32), T('Active users', 12, 'color/text-muted')));
-  put('SideSheet', box({ dir: 'V', align: 'MIN', w: 240, h: 200, pad: [20, 16], fill: 'color/surface', stroke: 'color/border-strong', round: true, gap: 8 }, T('Side sheet', 18), T('Detail content', 13, 'color/text-muted')));
-  put('BottomSheet', box({ dir: 'V', w: 320, h: 140, pad: [16, 12], fill: 'color/surface', stroke: 'color/border-strong', round: true, gap: 12 }, bar(sz('sheet-handle-w'), sz('sheet-handle-h'), 'color/outline-variant'), T('Bottom sheet', 16)));
+  // Fixed example viewport: sheet surfaces/scrim and IconButton appearance are deliberately omitted.
+  const sheetLayoutPreview = (kind) => {
+    const lg = num('space/lg'), md = num('space/md'), ctrl = num('shape/control-height');
+    const root = box({ w: 640, h: 480 }); root.layoutMode = 'NONE';
+    const bottom = kind === 'bottom', full = kind === 'full';
+    const w = bottom || full ? 640 : 320, h = bottom ? 280 : 480;
+    const panel = box({ w, h }); panel.name = 'Sheet panel'; panel.layoutMode = 'NONE';
+    root.appendChild(panel); panel.x = full || bottom ? 0 : 320; panel.y = bottom ? 200 : 0;
+    const label = upper(gpuiLine(themedFont(T(bottom ? 'Bottom sheet' : full ? 'Full-screen dialog' : 'Side sheet', num('font/size/lg'), 'color/text'), 'display'))); label.name = 'Sheet title';
+    if (bottom) {
+      const hw = sz('sheet-handle-w'), hh = sz('sheet-handle-h');
+      const handle = box({ w: hw, h: hh, fill: num('look/tonal') ? 'color/on-surface-variant' : 'color/border-strong' }); handle.name = 'Sheet handle';
+      panel.appendChild(handle); handle.x = (w - hw) / 2; handle.y = lg;
+      panel.appendChild(label); label.x = (w - label.width) / 2; label.y = lg + hh + md;
+    } else {
+      const close = box({ w: ctrl, h: ctrl }); close.name = 'Close placeholder'; panel.appendChild(close);
+      close.x = full ? lg : w - lg - ctrl; close.y = lg;
+      panel.appendChild(label); label.x = full ? lg + ctrl + md : lg; label.y = lg + (ctrl - label.height) / 2;
+    }
+    const body = box({ w: w - 2 * lg, h: 1 }); body.name = 'Sheet body placeholder';
+    panel.appendChild(body); body.x = lg; body.y = bottom ? label.y + label.height + md : lg + ctrl + (full ? lg : md);
+    return root;
+  };
+  put('SideSheet', sheetLayoutPreview('side'));
+  put('BottomSheet', sheetLayoutPreview('bottom'));
   // Four caller-supplied 120px-high slides, initial uncontained window of three; arrow art is schematic.
   put('Carousel', (() => {
     const gap = num('look/tonal') ? 8 : num('space/md'), sm = num('space/sm'), xs = num('space/xs');
@@ -1828,7 +1891,7 @@ function buildSystem(sys, label) {
   put('CommandPalette', box({ dir: 'V', align: 'MIN', w: 420, fill: 'color/surface-container-high', stroke: 'color/border-strong', round: true, gap: 0 }, box({ w: 420, h: 52, pad: [16, 0], gap: 12 }, ico('search', 20, 'color/text-muted'), T('Search commands', 16, 'color/text-muted')), box({ w: 420, pad: [16, 8], fill: 'color/surface-container' }, T('Recent', 11, 'color/text-muted')), ...['Toggle theme', 'Open charts', 'Show shaders'].map((s, i) => box({ w: 420, h: 40, pad: [16, 0], fill: i === 1 ? 'color/selection' : null }, T(s, 14)))));
   put('ContextMenu', overlayMenuPanel(['Open', 'Rename', 'Delete']));
   put('HoverCard', popupPreview('Hover content', 260));
-  put('FullScreenDialog', box({ dir: 'V', align: 'MIN', w: 260, h: 180, fill: 'color/surface', stroke: 'color/border-strong', round: true, gap: 0 }, box({ w: 260, h: 52, pad: [16, 0], main: 'SPACE_BETWEEN' }, ico('close', 16), T('Save', 14, 'color/primary')), box({ pad: [16, 8] }, T('Full-screen content', 14, 'color/text-muted'))));
+  put('FullScreenDialog', sheetLayoutPreview('full'));
   // The panel is an example viewport (240×200), not a fixed gpui drawer width. The embedded
   // NavigationDrawer has exported geometry; row ink/selection and the scrim are not exported.
   put('ModalDrawer', (() => {
@@ -1878,7 +1941,12 @@ function buildSystem(sys, label) {
   };
   const exampleThemeName = { cyberpunk: 'Cyberpunk · Yellow', dodai: 'Dodai · Light', material: 'Material 3 · Light', neobrutalism: 'Neo-Brutalism · Blue', swiss: 'Swiss Technical · Mono' }[sys];
   put('ThemeSelector', themeSelectPreview(exampleThemeName));
-  put('ThemeSwitcherBar', box({ pad: [12, 8], fill: 'color/surface-container', stroke: 'color/border', round: 999, gap: 12 }, T('Dark', 13), box({ w: 44, h: 24, pad: [2, 0], fill: 'color/primary', round: 999, main: 'MAX' }, dot(20, 'color/on-primary')), T('Light', 13, 'color/text-muted')));
+  // Example registry of three themes, first active. 20 px Button padding is a placeholder.
+  put('ThemeSwitcherBar', box({ gap: num('space/sm') }, ...['Theme A', 'Theme B', 'Theme C'].map((s, i) => {
+    const variant = i === 0 ? 'primary' : 'outline';
+    const label = upper(gpuiLine(themedFont(T(s, num('font/size/md'), `button/${variant}-idle-fg`), 'body'))); label.name = 'Theme label';
+    const btn = box({ h: ctrl, pad: [20, 0], gap: 0, fill: `button/${variant}-idle-bg` }, label); btn.name = 'Theme button'; return btn;
+  })));
   put('DesignSystemSelector', themeSelectPreview({ cyberpunk: 'Cyberpunk', dodai: 'Dodai', material: 'Material', neobrutalism: 'Neobrutalism', swiss: 'Swiss Technical' }[sys]));
   put('Knob', (() => { const g = box({ w: 72, h: 72 }); g.layoutMode = 'NONE'; const t = ring(64, 'color/surface-container-highest'); t.strokeWeight = 6; g.appendChild(t); t.x = 4; t.y = 4; const a = ring(64, 'color/primary'); a.strokeWeight = 6; a.arcData = { startingAngle: 2.2, endingAngle: 4.9, innerRadius: 0.9 }; g.appendChild(a); a.x = 4; a.y = 4; const v = T('64', 16); g.appendChild(v); v.x = 26; v.y = 26; return g; })());
   // Fresh stopped default timer; toned ring paint and buttons are schematic placeholders.
@@ -2012,7 +2080,20 @@ function buildSystem(sys, label) {
     return g;
   })());
   put('DialogCard', box({ dir: 'V', align: 'MIN', w: 300, pad: [20, 16], gap: 12, fill: 'color/surface-container-high', stroke: 'color/border-strong', round: true }, T('Dialog title', 18), T('Message body that explains the choice.', 14, 'color/text-muted'), box({ gap: 16, main: 'MAX', w: 260 }, T('Cancel', 14, 'color/text-muted'), T('OK', 14, 'color/primary'))));
-  put('FabMenu', box({ dir: 'V', align: 'MAX', gap: 8 }, ...['Photo', 'File'].map((s) => box({ h: 36, pad: [14, 0], fill: 'color/secondary-container', round: 999, gap: 8 }, T(s, 13, 'color/on-secondary-container'))), box({ w: 56, h: 56, main: 'CENTER', fill: 'color/primary-container', round: 16 }, ico('close', 24, 'color/on-primary-container'))));
+  // Open FabMenu: Secondary extended FAB paints and all button shapes remain schematic.
+  put('FabMenu', (() => {
+    const side = tonal ? 56 : ctrl * 1.2, iconSize = tonal ? 24 : side * 0.42;
+    const actions = [['image', 'Photo'], ['file', 'File']].map(([iconName, label]) => {
+      const icon = ico(iconName, iconSize, 'color/text'); icon.name = 'Action icon';
+      const text = gpuiLine(upper(themedFont(T(label, num('font/size/md'), 'color/text'), 'body'))); text.name = 'Action label';
+      const action = box({ h: side, gap: num('space/sm'), fill: 'color/surface-raised' }, icon, text);
+      action.paddingLeft = num('space/md'); action.paddingRight = num('space/lg'); action.name = 'Menu action';
+      return action;
+    });
+    const close = ico('close', iconSize, 'kit/fab-fg'); close.name = 'Menu close icon';
+    const main = box({ w: side, h: side, gap: 0, main: 'CENTER', fill: 'kit/fab-bg' }, close); main.name = 'Menu main';
+    return box({ dir: 'V', align: 'MAX', gap: num('space/sm') + 2 }, ...actions, main);
+  })());
   put('InputBox', box({ w: 260, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, gap: 8 }, T('$', 14, 'color/text-muted'), T('120.00', 14), bar(8, 1, 'color/surface', 0), T('USD', 12, 'color/text-muted')));
   put('ListItem', listRow('Selected row', true));
   put('ProgressBar', progressTrack(220, 140));
