@@ -21,10 +21,10 @@ for (const system of ['Cyberpunk','Dodai','Material','Neobrutalism','Swiss']) {
   const list=get('SelectOption'), names=['Beta','Gamma'];
   const listOK=list?.layoutMode==='VERTICAL' && near(list.width,200) && near(list.itemSpacing,xs/2) && list.children?.length===2 && list.children.every((row,i)=>{
     const label=row.children?.[0];
-    return row.name==='Idle option preview' && near(row.width,200) && near(row.height,ctrl) && near(row.paddingLeft,md) && near(row.paddingRight,md) &&
+    return row.name==='Idle option preview' && near(row.width,200) && near(row.height,Math.max(val('size/menu-row-min-height'),label.height+xs)) && near(row.paddingLeft,md) && near(row.paddingRight,md) &&
       near(row.paddingTop,xs/2) && near(row.paddingBottom,xs/2) && near(row.itemSpacing,sm) && bound(row,'kit/row-off-bg') &&
       row.children.length===1 && label?.name==='Option label' && label.characters===names[i] && near(label.fontSize,font) &&
-      bound(label,'kit/row-off-fg') && near(label.x,md) && near(row.y,i*(ctrl+xs/2));
+      bound(label,'kit/row-off-fg') && near(label.x,md) && near(row.y,i*(Math.max(val('size/menu-row-min-height'),list.children[0].children[0].height+xs)+xs/2));
   });
   if (!barOK) errors.push(`${system}: MenuBar idle header preview differs`);
   if (!listOK) errors.push(`${system}: SelectOption idle row preview differs`);

@@ -316,6 +316,7 @@ Themes (modes): `neobrutalism-dark`, `neobrutalism-green-dark`, `neobrutalism-gr
 | `control-xl-padding` | `36px` |
 | `control-xl-text-size` | `38px` |
 | `button-default-padding` | `16px` |
+| `menu-row-min-height` | `32px` |
 
 ## Look switches
 
@@ -355,6 +356,35 @@ Themes (modes): `neobrutalism-dark`, `neobrutalism-green-dark`, `neobrutalism-gr
 | `bar-height` | `80px` |
 | `bar-indicator-width` | `78px` |
 | `pill` | `false` |
+
+## Tab state paints
+
+| token | value |
+| --- | --- |
+| `idle-bg` | `#00000000` |
+| `idle-fg` | `#000000` |
+| `idle-indicator` | `#00000000` |
+| `idle-has-bg` | `false` |
+| `idle-has-indicator` | `false` |
+| `idle-outline` | `false` |
+| `hovered-bg` | `#5294ffb3` |
+| `hovered-fg` | `#000000` |
+| `hovered-indicator` | `#00000000` |
+| `hovered-has-bg` | `true` |
+| `hovered-has-indicator` | `false` |
+| `hovered-outline` | `false` |
+| `selected-bg` | `#5294ff` |
+| `selected-fg` | `#000000` |
+| `selected-indicator` | `#000000` |
+| `selected-has-bg` | `true` |
+| `selected-has-indicator` | `true` |
+| `selected-outline` | `true` |
+| `selected-hovered-bg` | `#5294ff` |
+| `selected-hovered-fg` | `#000000` |
+| `selected-hovered-indicator` | `#000000` |
+| `selected-hovered-has-bg` | `true` |
+| `selected-hovered-has-indicator` | `true` |
+| `selected-hovered-outline` | `true` |
 
 ## Button (35 variant/state looks)
 

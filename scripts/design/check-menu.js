@@ -13,7 +13,7 @@ for (const system of ['Cyberpunk', 'Dodai', 'Material', 'Neobrutalism', 'Swiss']
   const page = figma.root.children.find(p => p.name === `${system} / Components`);
   const find = name => page?.children.find(n => n.name === name && n.type === 'FRAME');
   const tonal = !!value('look/tonal'), xs = value('space/xs'), sm = value('space/sm'), md = value('space/md'), bw = value('shape/border-width');
-  const height = value('shape/control-height') * (tonal ? 1.2 : 0.8), slotWidth = (value('size/icon-sm') + xs/2) * 0.7;
+  const minimum = value('size/menu-row-min-height'), slotWidth = (value('size/icon-sm') + xs/2) * 0.7;
   const shapeOK = (frame, role, fill, border) => {
     if (!frame) return false;
     const w=frame.width, h=frame.height;
@@ -38,8 +38,9 @@ for (const system of ['Cyberpunk', 'Dodai', 'Material', 'Neobrutalism', 'Swiss']
     const outlined=border && opaque(border);
     return bound(shape,'fills',fill) && (outlined ? bound(shape,'strokes',border) && near(shape.strokeWeight,bw) && shape.strokeAlign==='INSIDE' : shape.strokes?.length===0);
   };
+  const heightOf = row => Math.max(minimum, Math.max(1, ...((row?.children || []).map(n => n.height))) + xs);
   const rowOK = (row, title, width, shortcut) => {
-    if (!row || row.layoutMode!=='HORIZONTAL' || !near(row.width,width) || !near(row.height,height) || row.primaryAxisAlignItems!=='MIN' ||
+    if (!row || row.layoutMode!=='HORIZONTAL' || !near(row.width,width) || !near(row.height,heightOf(row)) || row.primaryAxisAlignItems!=='MIN' ||
       !near(row.paddingLeft,md) || !near(row.paddingRight,md) || !near(row.paddingTop,xs/2) || !near(row.paddingBottom,xs/2) || !near(row.itemSpacing,sm) || row.fills.length || row.strokes.length) return false;
     const [slot,label,key] = row.children;
     if (row.children.length !== (shortcut ? 3 : 2) || slot?.name!=='Check slot' || !near(slot.width,slotWidth) || !near(slot.x,md) ||
@@ -54,6 +55,7 @@ for (const system of ['Cyberpunk', 'Dodai', 'Material', 'Neobrutalism', 'Swiss']
   const cut=parts.some(([kind,size])=>kind==='cut' && Number(size)>0);
   const pad=xs+2+(opaque('kit/popup-border') && !cut ? bw : 0);
   const rows=menu?.children?.filter(n=>n.type==='FRAME') || [];
+  const height = heightOf(rows[0]);
   const menuOK=menu?.layoutMode==='VERTICAL' && menu.layoutSizingHorizontal==='FIXED' && menu.layoutSizingVertical==='HUG' && near(menu.width,220) &&
     ['paddingLeft','paddingRight','paddingTop','paddingBottom'].every(k=>near(menu[k],pad)) && near(menu.itemSpacing,xs/2) &&
     near(menu.height,2*pad+2*height+xs/2) && shapeOK(menu,'menu','kit/popup-bg','kit/popup-border') && rows.length===2 &&

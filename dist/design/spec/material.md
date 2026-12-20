@@ -316,6 +316,7 @@ Themes (modes): `material-amber-dark`, `material-amber-light`, `material-dark`, 
 | `control-xl-padding` | `64px` |
 | `control-xl-text-size` | `32px` |
 | `button-default-padding` | `24px` |
+| `menu-row-min-height` | `48px` |
 
 ## Look switches
 
@@ -355,6 +356,35 @@ Themes (modes): `material-amber-dark`, `material-amber-light`, `material-dark`, 
 | `bar-height` | `80px` |
 | `bar-indicator-width` | `64px` |
 | `pill` | `true` |
+
+## Tab state paints
+
+| token | value |
+| --- | --- |
+| `idle-bg` | `#00000000` |
+| `idle-fg` | `#49454f` |
+| `idle-indicator` | `#00000000` |
+| `idle-has-bg` | `false` |
+| `idle-has-indicator` | `false` |
+| `idle-outline` | `false` |
+| `hovered-bg` | `#1d1b2014` |
+| `hovered-fg` | `#49454f` |
+| `hovered-indicator` | `#00000000` |
+| `hovered-has-bg` | `true` |
+| `hovered-has-indicator` | `false` |
+| `hovered-outline` | `false` |
+| `selected-bg` | `#00000000` |
+| `selected-fg` | `#6750a4` |
+| `selected-indicator` | `#6750a4` |
+| `selected-has-bg` | `false` |
+| `selected-has-indicator` | `true` |
+| `selected-outline` | `false` |
+| `selected-hovered-bg` | `#6750a414` |
+| `selected-hovered-fg` | `#6750a4` |
+| `selected-hovered-indicator` | `#6750a4` |
+| `selected-hovered-has-bg` | `true` |
+| `selected-hovered-has-indicator` | `true` |
+| `selected-hovered-outline` | `false` |
 
 ## Material 3 reference
 

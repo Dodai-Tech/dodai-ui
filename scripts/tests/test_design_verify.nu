@@ -828,24 +828,24 @@ if(check(figma).length) process.exit(12);
     assert equal $result.exit_code 0
 }
 
-def "test design build: tab common geometry and tonal indicator" [] {
+def "test design build: tab resolved ink and tonal indicator" [] {
     let js = '
 const fs = require("fs");
 const check = new Function("figma", fs.readFileSync("scripts/design/check-tab.js", "utf8"));
 const systems = ["Cyberpunk", "Dodai", "Material", "Neobrutalism", "Swiss"];
 // Default mode expectations are independent of the checker formulas.
 const data = {
- Cyberpunk:{ctrl:48,h:48,pad:16,size:15,upper:true,tonal:false,seg:false,bw:2},
- Dodai:{ctrl:48,h:42,pad:16,size:15,upper:false,tonal:false,seg:true,bw:1},
- Material:{ctrl:40,h:40,pad:16,size:14,upper:false,tonal:true,seg:false,bw:1},
- Neobrutalism:{ctrl:40,h:40,pad:16,size:16,upper:false,tonal:false,seg:false,bw:2},
- Swiss:{ctrl:40,h:40,pad:16,size:15,upper:true,tonal:false,seg:false,bw:1}
+ Cyberpunk:{ctrl:48,h:48,pad:16,size:15,upper:true,tonal:false,seg:false,bw:2,bg:true,ind:true,outline:false},
+ Dodai:{ctrl:48,h:42,pad:16,size:15,upper:false,tonal:false,seg:true,bw:1,bg:true,ind:false,outline:false},
+ Material:{ctrl:40,h:40,pad:16,size:14,upper:false,tonal:true,seg:false,bw:1,bg:false,ind:true,outline:false},
+ Neobrutalism:{ctrl:40,h:40,pad:16,size:16,upper:false,tonal:false,seg:false,bw:2,bg:true,ind:true,outline:true},
+ Swiss:{ctrl:40,h:40,pad:16,size:15,upper:true,tonal:false,seg:false,bw:1,bg:false,ind:true,outline:false}
 };
 const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
-const vars=systems.flatMap(s=>{const c=data[s], values={"look/tonal":c.tonal,"look/segmented-tabs":c.seg,"shape/control-height":c.ctrl,"shape/border-width":c.bw,"space/md":c.pad,"font/size/md":c.size,"font/label-case":c.upper?"uppercase":"none"};return [...Object.entries(values).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}})), ...["color/primary","color/on-surface-variant","color/text-muted"].map(name=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:{a:1}}}))];});
+const vars=systems.flatMap(s=>{const c=data[s], values={"look/tonal":c.tonal,"look/segmented-tabs":c.seg,"shape/control-height":c.ctrl,"shape/border-width":c.bw,"space/md":c.pad,"font/size/md":c.size,"font/label-case":c.upper?"uppercase":"none","tab/selected-has-bg":c.bg,"tab/selected-has-indicator":c.ind,"tab/selected-outline":c.outline};return [...Object.entries(values).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}})), ...["tab/idle-fg","tab/selected-fg","tab/selected-bg","tab/selected-indicator"].map(name=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:{a:1}}}))];});
 const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
-const state=(s,on)=>{const c=data[s],label={type:"TEXT",name:"Label",characters:"Tab",fontSize:c.size,textCase:c.upper?"UPPER":"ORIGINAL",fills:paint(s,on?"color/primary":c.tonal?"color/on-surface-variant":"color/text-muted"),lineHeight:c.tonal?{unit:"PIXELS",value:20}:{unit:"AUTO"}};
- const children=[label];if(c.tonal&&on)children.push({type:"RECTANGLE",name:"Indicator",layoutPositioning:"ABSOLUTE",width:120,height:3,x:0,y:37,topLeftRadius:3,topRightRadius:3,bottomLeftRadius:0,bottomRightRadius:0,fills:paint(s,"color/primary")});
+const state=(s,on)=>{const c=data[s],label={type:"TEXT",name:"Label",characters:"Tab",fontSize:c.size,textCase:c.upper?"UPPER":"ORIGINAL",fills:paint(s,on?"tab/selected-fg":"tab/idle-fg"),lineHeight:c.tonal?{unit:"PIXELS",value:20}:{unit:"AUTO"}};
+ const children=[label];if(c.tonal&&on)children.push({type:"RECTANGLE",name:"Indicator",layoutPositioning:"ABSOLUTE",width:120,height:3,x:0,y:37,topLeftRadius:3,topRightRadius:3,bottomLeftRadius:0,bottomRightRadius:0,fills:paint(s,"tab/selected-indicator")});
  return {type:"COMPONENT",name:"State="+(on?"on":"off"),width:120,height:c.h,layoutMode:"HORIZONTAL",counterAxisAlignItems:"CENTER",paddingLeft:c.pad,paddingRight:c.pad,paddingTop:0,paddingBottom:0,children};};
 const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(s=>({name:s+" / Controls",children:[{name:"Tab",type:"COMPONENT_SET",children:[state(s,false),state(s,true)]}]}))}};
 const set=i=>figma.root.children[i].children[0], st=(i,j)=>set(i).children[j], label=(i,j)=>st(i,j).children[0], indicator=()=>st(2,1).children[1];
@@ -856,12 +856,20 @@ st(1,1).height=48;fail(1,3);st(1,1).height=42;
 st(4,0).paddingLeft=12;fail(4,4);st(4,0).paddingLeft=16;
 label(0,0).textCase="ORIGINAL";fail(0,5);label(0,0).textCase="UPPER";
 label(3,1).fontSize=15;fail(3,6);label(3,1).fontSize=16;
-label(2,0).fills=paint("Material","color/primary");fail(2,7);label(2,0).fills=paint("Material","color/on-surface-variant");
+label(2,0).fills=paint("Material","tab/selected-fg");fail(2,7);label(2,0).fills=paint("Material","tab/idle-fg");
 indicator().height=2;fail(2,8);indicator().height=3;
 indicator().topLeftRadius=0;fail(2,9);indicator().topLeftRadius=3;
-indicator().fills=paint("Material","color/text-muted");fail(2,10);indicator().fills=paint("Material","color/primary");
+indicator().fills=paint("Material","tab/idle-fg");fail(2,10);indicator().fills=paint("Material","tab/selected-indicator");
 const missing=st(2,1).children.pop();fail(2,11);st(2,1).children.push(missing);
 const absent=set(0).children.pop();fail(0,12);set(0).children.push(absent);
+// Some(transparent) is still present: it changes the chosen marker, irrespective of alpha.
+const v=(s,n)=>vars.find(x=>x.variableCollectionId===s&&x.name===n);
+v("Material","tab/selected-bg").valuesByMode.base={r:0,g:0,b:0,a:0};
+v("Material","tab/selected-has-bg").valuesByMode.base=true;fail(2,14);v("Material","tab/selected-has-bg").valuesByMode.base=false;
+v("Material","tab/selected-has-indicator").valuesByMode.base=false;fail(2,15);v("Material","tab/selected-has-indicator").valuesByMode.base=true;
+v("Material","tab/selected-outline").valuesByMode.base=true;fail(2,16);v("Material","tab/selected-outline").valuesByMode.base=false;
+v("Swiss","tab/selected-outline").valuesByMode.base="false";fail(4,17);v("Swiss","tab/selected-outline").valuesByMode.base=false;
+label(3,1).fills=paint("Neobrutalism","tab/idle-fg");fail(3,18);label(3,1).fills=paint("Neobrutalism","tab/selected-fg");
 if(check(figma).length)process.exit(13);
 '
     let result = (do { ^node -e $js } | complete)
@@ -1087,9 +1095,9 @@ const data={
  Swiss:{xs:4,sm:8,md:16,bw:1,control:40,size:15,small:13,tonal:false,radius:0,chamfer:0,bits:"0000",corners:["square","square","square","square"],mc:0,mb:1,pad:7,rh:32,mh:80,slot:14,tipw:60,tiph:31,tw:42,th:21,tx:9,ty:5,tr:0,uppercase:true}
 };
 const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
-const vars=systems.flatMap(s=>{const c=data[s], vals={"look/tonal":c.tonal,"space/xs":c.xs,"space/sm":c.sm,"space/md":c.md,"shape/border-width":c.bw,"shape/control-height":c.control,"shape/radius":c.radius,"shape/chamfer":c.chamfer,"shape/chamfered-corners":c.bits,"font/size/md":c.size,"font/size/sm":c.small,"font/label-case":c.uppercase?"uppercase":"none","size/icon-sm":18,"size/icon":24,"kit/popup-bg":{a:1},"kit/popup-border":{a:c.mb},"kit/tooltip-bg":{a:1},"kit/tooltip-fg":{a:1},"color/border-strong":{a:1},"color/text":{a:1},"color/text-muted":{a:1}};["tl","tr","br","bl"].forEach((q,i)=>{vals["shape/menu-corner-"+q]=c.corners[i];vals["shape/tooltip-corner-"+q]=c.tonal?"round:4":c.corners[i]});return Object.entries(vals).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}));});
+const vars=systems.flatMap(s=>{const c=data[s], vals={"look/tonal":c.tonal,"space/xs":c.xs,"space/sm":c.sm,"space/md":c.md,"shape/border-width":c.bw,"shape/control-height":c.control,"size/menu-row-min-height":c.rh,"shape/radius":c.radius,"shape/chamfer":c.chamfer,"shape/chamfered-corners":c.bits,"font/size/md":c.size,"font/size/sm":c.small,"font/label-case":c.uppercase?"uppercase":"none","size/icon-sm":18,"size/icon":24,"kit/popup-bg":{a:1},"kit/popup-border":{a:c.mb},"kit/tooltip-bg":{a:1},"kit/tooltip-fg":{a:1},"color/border-strong":{a:1},"color/text":{a:1},"color/text-muted":{a:1}};["tl","tr","br","bl"].forEach((q,i)=>{vals["shape/menu-corner-"+q]=c.corners[i];vals["shape/tooltip-corner-"+q]=c.tonal?"round:4":c.corners[i]});return Object.entries(vals).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}));});
 const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}],percent={unit:"PERCENT",value:(1+Math.sqrt(5))*50};
-const make=s=>{const c=data[s],row=(title,w,key)=>{const slot={name:"Check slot",type:"FRAME",x:16,width:c.slot},label={type:"TEXT",characters:title,x:16+c.slot+c.sm,width:w-(16+c.slot+c.sm)-16-(key?c.sm+27:0),layoutSizingHorizontal:"FILL",fontSize:c.size,textCase:c.uppercase?"UPPER":"ORIGINAL",lineHeight:c.tonal?{unit:"PIXELS",value:20}:percent,fills:paint(s,"color/text")};const r={type:"FRAME",layoutMode:"HORIZONTAL",width:w,height:c.rh,primaryAxisAlignItems:"MIN",paddingLeft:16,paddingRight:16,paddingTop:c.xs/2,paddingBottom:c.xs/2,itemSpacing:c.sm,fills:[],strokes:[],children:[slot,label]};if(key)r.children.push({type:"TEXT",characters:"⌘ C",fontSize:c.small,x:w-16-27,width:27,fills:paint(s,"color/text-muted")});return r};
+const make=s=>{const c=data[s],row=(title,w,key)=>{const slot={name:"Check slot",type:"FRAME",x:16,width:c.slot,height:1},label={type:"TEXT",height:20,characters:title,x:16+c.slot+c.sm,width:w-(16+c.slot+c.sm)-16-(key?c.sm+27:0),layoutSizingHorizontal:"FILL",fontSize:c.size,textCase:c.uppercase?"UPPER":"ORIGINAL",lineHeight:c.tonal?{unit:"PIXELS",value:20}:percent,fills:paint(s,"color/text")};const r={type:"FRAME",layoutMode:"HORIZONTAL",width:w,height:c.rh,primaryAxisAlignItems:"MIN",paddingLeft:16,paddingRight:16,paddingTop:c.xs/2,paddingBottom:c.xs/2,itemSpacing:c.sm,fills:[],strokes:[],children:[slot,label]};if(key)r.children.push({type:"TEXT",height:20,characters:"⌘ C",fontSize:c.small,x:w-16-27,width:27,fills:paint(s,"color/text-muted")});return r};
  const a=row("Open",220-2*c.pad,false),b=row("Save",220-2*c.pad,false);a.x=c.pad;a.y=c.pad;b.x=c.pad;b.y=c.pad+c.rh+c.xs/2;
  const menu={type:"FRAME",name:"Menu",width:220,height:c.mh,cornerRadius:c.mc,layoutMode:"VERTICAL",layoutSizingHorizontal:"FIXED",layoutSizingVertical:"HUG",paddingLeft:c.pad,paddingRight:c.pad,paddingTop:c.pad,paddingBottom:c.pad,itemSpacing:c.xs/2,fills:paint(s,"kit/popup-bg"),strokes:c.mb?paint(s,"kit/popup-border"):[],strokeWeight:c.bw,strokeAlign:"INSIDE",children:[a,b]};
  const text={type:"TEXT",characters:"Tooltip",width:c.tw,height:c.th,x:c.tx,fontSize:c.small,lineHeight:percent,fills:paint(s,"kit/tooltip-fg")};
@@ -1109,6 +1117,15 @@ const ink=tip(2).children[0].fills;tip(2).children[0].fills=paint("Material","ki
 tip(1).paddingLeft=12;fail(1,8);tip(1).paddingLeft=13;
 item(0).children[2].x=0;fail(0,9);item(0).children[2].x=157;
 if(check(figma).length)process.exit(10);
+// An override is a minimum, including the content-dominant case.
+const min=vars.find(v=>v.id==="Dodaisize/menu-row-min-height"), mr=rows(1), it=item(1), mm=menu(1);
+min.valuesByMode.base=50;fail(1,11);mr.forEach(r=>r.height=50);it.height=50;mm.height=124;mr[1].y=64;
+if(check(figma).length)process.exit(12);
+min.valuesByMode.base=5;mr.forEach(r=>{r.children[1].height=31;r.height=39});it.children[1].height=31;it.height=39;mm.height=102;mr[1].y=53;
+if(check(figma).length)process.exit(13);
+mr[0].height=5;fail(1,14);mr[0].height=39;
+min.valuesByMode.base=38.4;mr.forEach(r=>{r.children[1].height=20;r.height=38.4});it.children[1].height=20;it.height=38.4;mm.height=100.8;mr[1].y=52.4;
+if(check(figma).length)process.exit(15);
 '
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
@@ -1555,20 +1572,30 @@ const check=new Function('figma',fs.readFileSync('scripts/design/check-overlay-m
 const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
 const common={'space/xs':4,'space/sm':8,'space/md':16,'shape/border-width':1,'shape/control-height':40,'size/icon-sm':16,'font/size/md':15,'font/label-case':'normal','kit/popup-bg':{a:1},'kit/popup-border':{a:1},'color/text':{a:1},'shape/menu-corner-tl':'square:0','shape/menu-corner-tr':'square:0','shape/menu-corner-br':'square:0','shape/menu-corner-bl':'square:0'};
 const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
-const vars=cols.flatMap(c=>Object.entries({...common,'look/tonal':c.name==='Material'}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const vars=cols.flatMap(c=>Object.entries({...common,'look/tonal':c.name==='Material','size/menu-row-min-height':c.name==='Material'?48:32}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
 const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
-function panel(s,labels) {
+function panel(s,labels,width=200) {
  const tonal=s==='Material',rh=tonal?48:32,pad=7;
- const rows=labels.map((label,i)=>({type:'FRAME',layoutMode:'HORIZONTAL',x:7,y:7+i*(rh+2),width:186,height:rh,paddingLeft:16,paddingRight:16,paddingTop:2,paddingBottom:2,itemSpacing:8,children:[{name:'Check slot',width:12.6,x:16},{type:'TEXT',characters:label,x:36.6,fontSize:tonal?14:15,layoutSizingHorizontal:'FILL',textCase:'ORIGINAL',fills:paint(s,'color/text')}]}));
- return {type:'FRAME',name:'Open menu panel',layoutMode:'VERTICAL',layoutSizingHorizontal:'FIXED',layoutSizingVertical:'HUG',width:200,height:14+labels.length*rh+(labels.length-1)*2,paddingLeft:7,paddingRight:7,paddingTop:7,paddingBottom:7,itemSpacing:2,cornerRadius:0,fills:paint(s,'kit/popup-bg'),strokes:paint(s,'kit/popup-border'),strokeWeight:1,strokeAlign:'INSIDE',children:rows};
+ const rows=labels.map((label,i)=>({type:'FRAME',layoutMode:'HORIZONTAL',x:7,y:7+i*(rh+2),width:width-14,height:rh,paddingLeft:16,paddingRight:16,paddingTop:2,paddingBottom:2,itemSpacing:8,children:[{name:'Check slot',height:1,width:12.6,x:16},{type:'TEXT',height:20,characters:label,x:36.6,fontSize:tonal?14:15,layoutSizingHorizontal:'FILL',textCase:'ORIGINAL',fills:paint(s,'color/text')}]}));
+ return {type:'FRAME',name:'Open menu panel',layoutMode:'VERTICAL',layoutSizingHorizontal:'FIXED',layoutSizingVertical:'HUG',width,height:14+labels.length*rh+(labels.length-1)*2,paddingLeft:7,paddingRight:7,paddingTop:7,paddingBottom:7,itemSpacing:2,cornerRadius:0,fills:paint(s,'kit/popup-bg'),strokes:paint(s,'kit/popup-border'),strokeWeight:1,strokeAlign:'INSIDE',children:rows};
 }
-const pages=systems.map(s=>{const drop=panel(s,['Edit','Share']),ctx=panel(s,['Open','Rename','Delete']);ctx.name='ContextMenu';return {name:s+' / Components',children:[{type:'FRAME',name:'DropdownMenu',children:[{type:'FRAME'},drop]},ctx]}});
+const pages=systems.map(s=>{const drop=panel(s,['Edit','Share']),ctx=panel(s,['Open','Rename','Delete']);ctx.name='ContextMenu';const sub=panel(s,['First','Second'],176);sub.name='Menu submenu panel preview';return {name:s+' / Components',children:[{type:'FRAME',name:'DropdownMenu',children:[{type:'FRAME'},drop]},ctx,sub]}});
 const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
 if(check(figma).length)throw Error('valid '+JSON.stringify(check(figma)));
 let p=pages[0].children[0].children[1];p.width=180;if(!check(figma).some(e=>e.startsWith('Cyberpunk: DropdownMenu')))throw Error('dropdown width mutation');p.width=200;
 p=pages[1].children[1];p.strokes=paint('Dodai','color/text');if(!check(figma).some(e=>e.startsWith('Dodai: ContextMenu')))throw Error('context paint mutation');p.strokes=paint('Dodai','kit/popup-border');
 p=pages[2].children[1].children[1];p.y++;if(!check(figma).some(e=>e.startsWith('Material: ContextMenu')))throw Error('row position mutation');p.y--;
 if(check(figma).length)throw Error('not restored');
+p=pages[4].children[2].children[0];p.height++;if(!check(figma).some(e=>e.startsWith('Swiss: submenu')))throw Error('submenu mutation');p.height--;
+const min=vars.find(v=>v.id==='Dodaisize/menu-row-min-height');min.valuesByMode.base=55;
+if(!check(figma).some(e=>e.startsWith('Dodai:')))throw Error('minimum mutation accepted');
+for(const panel of [pages[1].children[0].children[1],pages[1].children[1],pages[1].children[2]]){panel.height=14+panel.children.length*55+(panel.children.length-1)*2;panel.children.forEach((r,i)=>{r.height=55;r.y=7+i*57})}
+if(check(figma).length)throw Error('custom minimum rejected');
+min.valuesByMode.base=5;
+for(const panel of [pages[1].children[0].children[1],pages[1].children[1],pages[1].children[2]]){panel.height=14+panel.children.length*24+(panel.children.length-1)*2;panel.children.forEach((r,i)=>{r.height=24;r.y=7+i*26})}
+if(check(figma).length)throw Error('content minimum rejected');
+for(const panel of [pages[1].children[0].children[1],pages[1].children[1],pages[1].children[2]]){panel.height=14+panel.children.length*32+(panel.children.length-1)*2;panel.children.forEach((r,i)=>{r.height=32;r.y=7+i*34})}
+min.valuesByMode.base=32;if(check(figma).length)throw Error('not restored after override');
 '#
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
@@ -1888,7 +1915,7 @@ def "test design build: menu bar and select option idle previews" [] {
 const fs=require('fs');
 const check=new Function('figma',fs.readFileSync('scripts/design/check-menubar-selectoption.js','utf8'));
 const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
-const data={'shape/control-height':40,'space/xs':4,'space/sm':8,'space/md':16,'font/size/md':14,'font/label-case':'normal','button/ghost-idle-bg':{},'button/ghost-idle-fg':{},'kit/row-off-bg':{},'kit/row-off-fg':{}};
+const data={'shape/control-height':40,'size/menu-row-min-height':40,'space/xs':4,'space/sm':8,'space/md':16,'font/size/md':14,'font/label-case':'normal','button/ghost-idle-bg':{},'button/ghost-idle-fg':{},'kit/row-off-bg':{},'kit/row-off-fg':{}};
 const cols=systems.map(name=>({name,id:name,defaultModeId:'base'}));
 const vars=cols.flatMap(c=>Object.entries(data).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
 const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
@@ -1897,7 +1924,7 @@ const pages=systems.map(s=>{
  const headers=['File','Edit','View','Window','Help'].map((name,i)=>{
   const width=[72,72,72,88,72][i], n={name:'Menu trigger',width,height:40,x,paddingLeft:20,paddingRight:20,fills:paint(s,'button/ghost-idle-bg'),children:[{name:'Menu title',characters:name,fontSize:14,textCase:'ORIGINAL',x:20,fills:paint(s,'button/ghost-idle-fg')}]};x+=width+4;return n;
  });
- const rows=['Beta','Gamma'].map((name,i)=>({name:'Idle option preview',width:200,height:40,y:i*42,paddingLeft:16,paddingRight:16,paddingTop:2,paddingBottom:2,itemSpacing:8,fills:paint(s,'kit/row-off-bg'),children:[{name:'Option label',characters:name,fontSize:14,x:16,fills:paint(s,'kit/row-off-fg')}]}));
+ const rows=['Beta','Gamma'].map((name,i)=>({name:'Idle option preview',width:200,height:40,y:i*42,paddingLeft:16,paddingRight:16,paddingTop:2,paddingBottom:2,itemSpacing:8,fills:paint(s,'kit/row-off-bg'),children:[{name:'Option label',height:20,characters:name,fontSize:14,x:16,fills:paint(s,'kit/row-off-fg')}]}));
  return {name:s+' / Components',children:[{name:'MenuBar',type:'FRAME',layoutMode:'HORIZONTAL',itemSpacing:4,children:headers},{name:'SelectOption',type:'FRAME',layoutMode:'VERTICAL',width:200,itemSpacing:2,children:rows}]};
 });
 const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
@@ -1905,6 +1932,11 @@ function ok(){const e=check(figma);if(e.length)throw Error('valid '+JSON.stringi
 const menu=pages[0].children[0].children[0];menu.height=39;if(!check(figma).some(e=>e.startsWith('Cyberpunk: MenuBar')))throw Error('menu mutation');menu.height=40;
 const label=pages[1].children[1].children[0].children[0];label.fills=paint('Dodai','button/ghost-idle-fg');if(!check(figma).some(e=>e.startsWith('Dodai: SelectOption')))throw Error('option mutation');label.fills=paint('Dodai','kit/row-off-fg');
 const row=pages[2].children[1].children[1];row.y++;if(!check(figma).some(e=>e.startsWith('Material: SelectOption')))throw Error('position mutation');row.y--;ok();
+const min=vars.find(v=>v.id==='Swisssize/menu-row-min-height'), rows=pages[4].children[1].children;
+min.valuesByMode.base=60;if(!check(figma).some(e=>e.startsWith('Swiss: SelectOption')))throw Error('minimum mutation');rows.forEach((r,i)=>{r.height=60;r.y=i*62});ok();
+min.valuesByMode.base=10;rows.forEach((r,i)=>{r.height=24;r.y=i*26});ok();
+rows[0].height=10;if(!check(figma).some(e=>e.startsWith('Swiss: SelectOption')))throw Error('content overflow mutation');rows[0].height=24;
+min.valuesByMode.base=40;rows.forEach((r,i)=>{r.height=40;r.y=i*42});ok();
 '#
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
@@ -2417,9 +2449,9 @@ const check=new Function('figma',fs.readFileSync('scripts/design/check-select-op
 const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
 const data={Cyberpunk:{md:16,xs:4,sm:8,font:15},Dodai:{md:16,xs:8,sm:8,font:15},Material:{md:16,xs:4,sm:8,font:14},Neobrutalism:{md:16,xs:4,sm:8,font:16},Swiss:{md:16,xs:4,sm:8,font:15}};
 const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
-const vars=cols.flatMap(c=>Object.entries({'space/md':data[c.id].md,'space/xs':data[c.id].xs,'space/sm':data[c.id].sm,'font/size/md':data[c.id].font,'kit/row-on-bg':{},'color/text':{}}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const vars=cols.flatMap(c=>Object.entries({'space/md':data[c.id].md,'space/xs':data[c.id].xs,'space/sm':data[c.id].sm,'font/size/md':data[c.id].font,'size/menu-row-min-height':40,'kit/row-on-bg':{},'color/text':{}}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
 const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
-const pages=systems.map(s=>{const d=data[s];return {name:s+' / Components',children:[{name:'SelectOption highlighted preview',type:'FRAME',paddingLeft:d.md,paddingRight:d.md,paddingTop:d.xs/2,paddingBottom:d.xs/2,itemSpacing:d.sm,fills:paint(s,'kit/row-on-bg'),children:[{name:'Option label',type:'TEXT',characters:'Alpha',x:d.md,fontSize:d.font,fills:paint(s,'color/text')}]}]}});
+const pages=systems.map(s=>{const d=data[s];return {name:s+' / Components',children:[{name:'SelectOption highlighted preview',type:'FRAME',width:200,height:40,paddingLeft:d.md,paddingRight:d.md,paddingTop:d.xs/2,paddingBottom:d.xs/2,itemSpacing:d.sm,fills:paint(s,'kit/row-on-bg'),children:[{name:'Option label',type:'TEXT',height:20,characters:'Alpha',x:d.md,fontSize:d.font,fills:paint(s,'color/text')}]}]}});
 const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
 const ok=()=>{const out=check(figma);if(out.length)throw Error('valid '+JSON.stringify(out))};
 const fail=s=>{if(!check(figma).some(e=>e.startsWith(s+':')))throw Error('mutation accepted '+s)};
@@ -2428,6 +2460,9 @@ row=pages[1].children[0];row.paddingLeft++;fail('Dodai');row.paddingLeft--;
 row=pages[2].children[0];row.children[0].fills=paint('Material','kit/row-on-bg');fail('Material');row.children[0].fills=paint('Material','color/text');
 row=pages[3].children[0];row.children[0].x++;fail('Neobrutalism');row.children[0].x--;
 row=pages[4].children[0];let label=row.children.pop();fail('Swiss');row.children.push(label);ok();
+const min=vars.find(v=>v.id==='Swisssize/menu-row-min-height');min.valuesByMode.base=55;fail('Swiss');row.height=55;ok();
+min.valuesByMode.base=10;row.height=24;ok();row.height=10;fail('Swiss');row.height=24;
+min.valuesByMode.base=40;row.height=40;ok();
 '#
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0

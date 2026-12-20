@@ -1,6 +1,6 @@
-// Label-only primary Tab fixtures. Theme::tab is not exported: this checks common
-// sizing, padding and label formatting, and the Material primary underline only. The
-// non-tonal selected background, border and indicator are intentionally not drawn.
+// Label-only primary Tab fixtures. Foregrounds are resolved state paints. Only the existing
+// tonal shared-underline example is represented; backgrounds, outlines and non-tonal markers
+// are omitted. Presence/outline decide the marker in the baked default mode, not paint alpha.
 const errors = [];
 const collections = figma.variables.getLocalVariableCollections();
 const vars = figma.variables.getLocalVariables();
@@ -15,6 +15,11 @@ for (const system of ['Cyberpunk', 'Dodai', 'Material', 'Neobrutalism', 'Swiss']
   const tonal = value('look/tonal') === true;
   const segmented = value('look/segmented-tabs') === true;
   const height = value('shape/control-height') - (segmented ? 6 : 0);
+  const selectedBg = value('tab/selected-has-bg');
+  const selectedIndicator = value('tab/selected-has-indicator');
+  const selectedOutline = value('tab/selected-outline');
+  const validPresence = [selectedBg, selectedIndicator, selectedOutline].every(x => typeof x === 'boolean');
+  const marker = tonal && !selectedBg && selectedIndicator && !selectedOutline;
   const check = (node, on) => {
     if (!node || !near(node.width, 120) || !near(node.height, height) || node.layoutMode !== 'HORIZONTAL' ||
         node.counterAxisAlignItems !== 'CENTER' || !near(node.paddingLeft, value('space/md')) ||
@@ -24,22 +29,20 @@ for (const system of ['Cyberpunk', 'Dodai', 'Material', 'Neobrutalism', 'Swiss']
     const label = labels[0];
     if (labels.length !== 1 || label.characters !== 'Tab' ||
         !near(label.fontSize, tonal ? 14 : value('font/size/md')) ||
-        label.textCase !== (value('font/label-case') === 'uppercase' ? 'UPPER' : 'ORIGINAL')) return false;
-    // Material inactive ink is exactly the on-surface-variant role. Selected ink is
-    // a placeholder: legible(primary) changes to text in some modes and is not exported.
-    if (tonal && !on && !bound(label, 'color/on-surface-variant')) return false;
+        label.textCase !== (value('font/label-case') === 'uppercase' ? 'UPPER' : 'ORIGINAL') ||
+        !bound(label, `tab/${on ? 'selected' : 'idle'}-fg`)) return false;
     if (tonal && (!near(label.lineHeight?.value, 20) || label.lineHeight?.unit !== 'PIXELS')) return false;
-    if (!(tonal && on)) return indicators.length === 0 && node.children.length === 1;
+    if (!(marker && on)) return indicators.length === 0 && node.children.length === 1;
     const band = indicators[0], thickness = Math.max(3, value('shape/border-width'));
     return indicators.length === 1 && node.children.length === 2 && band.type === 'RECTANGLE' &&
       band.layoutPositioning === 'ABSOLUTE' && near(band.width, 120) && near(band.height, thickness) &&
       near(band.x, 0) && near(band.y, height - thickness) && near(band.topLeftRadius, thickness) &&
       near(band.topRightRadius, thickness) && near(band.bottomLeftRadius, 0) && near(band.bottomRightRadius, 0) &&
-      bound(band, 'color/primary');
+      bound(band, 'tab/selected-indicator');
   };
-  if (states.length !== 2 || !['off', 'on'].every(name => {
+  if (!validPresence || states.length !== 2 || !['off', 'on'].every(name => {
     const found = states.filter(s => s.name === `State=${name}`);
     return found.length === 1 && check(found[0], name === 'on');
-  })) errors.push(`${system}: Tab common geometry, label or tonal indicator differ from the documented fixture`);
+  })) errors.push(`${system}: Tab geometry, state ink or tonal marker differ from the documented fixture`);
 }
 return errors;

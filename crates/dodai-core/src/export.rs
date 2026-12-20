@@ -262,6 +262,7 @@ fn size_tokens(t: &Theme) -> Vec<(String, String)> {
         }
     }
     values.push(("button-default-padding".into(), px(t.button_padding())));
+    values.push(("menu-row-min-height".into(), px(t.menu_row_height())));
     values
 }
 
@@ -303,6 +304,39 @@ fn button_tokens(t: &Theme) -> Vec<(String, String)> {
         }
     }
     v
+}
+
+/// The `tab` group: resolved primary tab state paints and their presence flags.
+fn tab_tokens(t: &Theme) -> Vec<(String, String)> {
+    let col = |c: Option<Color>| match c {
+        Some(c) => tok("color", js(&color(c))),
+        None => tok("color", js("#00000000")),
+    };
+    let mut values = Vec::new();
+    for (name, selected, hovered) in [
+        ("idle", false, false),
+        ("hovered", false, true),
+        ("selected", true, false),
+        ("selected-hovered", true, true),
+    ] {
+        let tab = t.tab(crate::ItemState::of(selected, hovered));
+        values.push((format!("{name}-bg"), col(tab.background)));
+        values.push((format!("{name}-fg"), col(Some(tab.foreground))));
+        values.push((format!("{name}-indicator"), col(tab.indicator)));
+        values.push((
+            format!("{name}-has-bg"),
+            tok("boolean", tab.background.is_some().to_string()),
+        ));
+        values.push((
+            format!("{name}-has-indicator"),
+            tok("boolean", tab.indicator.is_some().to_string()),
+        ));
+        values.push((
+            format!("{name}-outline"),
+            tok("boolean", tab.outline.to_string()),
+        ));
+    }
+    values
 }
 
 /// The `kit` group: how every [`Kit`](crate::Kit) box (card, alert, chip, row, ...) looks, as
@@ -488,9 +522,9 @@ pub fn mode_tokens_json(t: &Theme) -> String {
     let (shape, effect) = (shape_tokens(t), effect_tokens(t));
     let (motion, surface) = (motion_tokens(t), surface_tokens(t));
     let (size, look, nav) = (size_tokens(t), look_tokens(t), nav_tokens(t));
-    let (button, kit) = (button_tokens(t), kit_tokens(t));
+    let (button, tab, kit) = (button_tokens(t), tab_tokens(t), kit_tokens(t));
     format!(
-        "{{{},{},{},{},{},{},{},{},{},{},{},{}}}\n",
+        "{{{},{},{},{},{},{},{},{},{},{},{},{},{}}}\n",
         group("color", &colors),
         group("font", &font),
         group("space", &space),
@@ -502,6 +536,7 @@ pub fn mode_tokens_json(t: &Theme) -> String {
         group("look", &look),
         group("nav", &nav),
         group("button", &button),
+        group("tab", &tab),
         group("kit", &kit),
     )
 }

@@ -316,6 +316,7 @@ Themes (modes): `dodai-dark`, `dodai-forest-dark`, `dodai-forest`, `dodai-ocean-
 | `control-xl-padding` | `36px` |
 | `control-xl-text-size` | `28px` |
 | `button-default-padding` | `24px` |
+| `menu-row-min-height` | `38.4px` |
 
 ## Look switches
 
@@ -355,6 +356,35 @@ Themes (modes): `dodai-dark`, `dodai-forest-dark`, `dodai-forest`, `dodai-ocean-
 | `bar-height` | `72px` |
 | `bar-indicator-width` | `56px` |
 | `pill` | `false` |
+
+## Tab state paints
+
+| token | value |
+| --- | --- |
+| `idle-bg` | `#00000000` |
+| `idle-fg` | `#65627a` |
+| `idle-indicator` | `#00000000` |
+| `idle-has-bg` | `false` |
+| `idle-has-indicator` | `false` |
+| `idle-outline` | `false` |
+| `hovered-bg` | `#e9e6f8a8` |
+| `hovered-fg` | `#171434` |
+| `hovered-indicator` | `#00000000` |
+| `hovered-has-bg` | `true` |
+| `hovered-has-indicator` | `false` |
+| `hovered-outline` | `false` |
+| `selected-bg` | `#171434` |
+| `selected-fg` | `#f8f8fc` |
+| `selected-indicator` | `#00000000` |
+| `selected-has-bg` | `true` |
+| `selected-has-indicator` | `false` |
+| `selected-outline` | `false` |
+| `selected-hovered-bg` | `#171434` |
+| `selected-hovered-fg` | `#f8f8fc` |
+| `selected-hovered-indicator` | `#00000000` |
+| `selected-hovered-has-bg` | `true` |
+| `selected-hovered-has-indicator` | `false` |
+| `selected-hovered-outline` | `false` |
 
 ## Button (35 variant/state looks)
 

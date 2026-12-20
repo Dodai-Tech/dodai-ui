@@ -288,6 +288,7 @@ def spec-md [system: string, base: record, themes: list<string>]: nothing -> str
     let groups = [
         [color "Colour roles (default theme)"] [font Typography] [space Spacing] [shape Shape] [effect Effects]
         [motion Motion] [surface "Surface treatments"] [size "Control sizes"] [look "Look switches"] [nav Navigation]
+        [tab "Tab state paints"]
     ]
     let sections = ($groups | each { |g|
         if ($base | get -o $g.0 | is-empty) { "" } else { $"## ($g.1)\n\n(table-md ($base | get $g.0))\n" }

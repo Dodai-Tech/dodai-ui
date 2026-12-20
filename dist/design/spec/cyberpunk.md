@@ -316,6 +316,7 @@ Themes (modes): `cyberpunk-acid-light`, `cyberpunk-acid`, `cyberpunk-cyan-light`
 | `control-xl-padding` | `36px` |
 | `control-xl-text-size` | `36px` |
 | `button-default-padding` | `16px` |
+| `menu-row-min-height` | `38.4px` |
 
 ## Look switches
 
@@ -355,6 +356,35 @@ Themes (modes): `cyberpunk-acid-light`, `cyberpunk-acid`, `cyberpunk-cyan-light`
 | `bar-height` | `80px` |
 | `bar-indicator-width` | `92px` |
 | `pill` | `false` |
+
+## Tab state paints
+
+| token | value |
+| --- | --- |
+| `idle-bg` | `#00000000` |
+| `idle-fg` | `#cbcbcb` |
+| `idle-indicator` | `#00000000` |
+| `idle-has-bg` | `false` |
+| `idle-has-indicator` | `false` |
+| `idle-outline` | `false` |
+| `hovered-bg` | `#16161a` |
+| `hovered-fg` | `#ffffff` |
+| `hovered-indicator` | `#00000000` |
+| `hovered-has-bg` | `true` |
+| `hovered-has-indicator` | `false` |
+| `hovered-outline` | `false` |
+| `selected-bg` | `#fcee0a` |
+| `selected-fg` | `#000000` |
+| `selected-indicator` | `#fcee0a` |
+| `selected-has-bg` | `true` |
+| `selected-has-indicator` | `true` |
+| `selected-outline` | `false` |
+| `selected-hovered-bg` | `#fcee0a` |
+| `selected-hovered-fg` | `#000000` |
+| `selected-hovered-indicator` | `#fcee0a` |
+| `selected-hovered-has-bg` | `true` |
+| `selected-hovered-has-indicator` | `true` |
+| `selected-hovered-outline` | `false` |
 
 ## Button (35 variant/state looks)
 

@@ -539,19 +539,26 @@ function buildSystem(sys, label) {
     c.counterAxisAlignItems = 'CENTER';
     c.resize(120, h);
     c.paddingLeft = c.paddingRight = num('space/md');
-    const label = upper(text('Tab', tonal ? 14 : num('font/size/md'), on ? 'color/primary' : (tonal ? 'color/on-surface-variant' : 'color/text-muted')));
+    const state = on ? 'selected' : 'idle';
+    const label = upper(text('Tab', tonal ? 14 : num('font/size/md'), `tab/${state}-fg`));
     label.name = 'Label';
     if (tonal) label.lineHeight = { unit: 'PIXELS', value: 20 };
     c.appendChild(label);
-    // Material primary Tab uses a sliding, full-width 3px underline with rounded top corners.
-    // Other selected indicators/fills come from unexported Theme::tab hooks and are omitted.
-    if (tonal && on) {
+    // Only the existing tonal top-edge marker is modelled. Presence is not alpha:
+    // Some(transparent) background selects a shared fill, not a shared underline.
+    // This decision is baked from the default mode; selected fills and outlines remain omitted.
+    const selectedBg = num('tab/selected-has-bg');
+    const selectedIndicator = num('tab/selected-has-indicator');
+    const selectedOutline = num('tab/selected-outline');
+    if ([selectedBg, selectedIndicator, selectedOutline].some(x => typeof x !== 'boolean'))
+      throw new Error('tab presence and outline tokens must be boolean');
+    if (tonal && on && !selectedBg && selectedIndicator && !selectedOutline) {
       const ind = figma.createRectangle();
       ind.name = 'Indicator';
       ind.resize(120, Math.max(3, num('shape/border-width')));
       ind.topLeftRadius = ind.topRightRadius = ind.height;
       ind.bottomLeftRadius = ind.bottomRightRadius = 0;
-      bindFill(ind, 'color/primary');
+      bindFill(ind, 'tab/selected-indicator');
       c.appendChild(ind);
       ind.layoutPositioning = 'ABSOLUTE';
       ind.x = 0;
@@ -1464,16 +1471,23 @@ function buildSystem(sys, label) {
   // Menu::new default width and idle MenuItem geometry. MenuItem is data, so its standalone
   // fixture below is the same row preview at a chosen width, not an independently rendered widget.
   const menuHalf = num('space/xs') / 2;
-  const menuRowHeight = ctrl * (tonalLook ? 1.2 : 0.8);
+  const menuMinHeight = num('size/menu-row-min-height');
+  const menuProbe = upper(themedFont(T('Open', tonalLook ? 14 : num('font/size/md')), 'body'));
+  if (tonalLook) menuProbe.lineHeight = { unit: 'PIXELS', value: 20 };
+  else gpuiLine(menuProbe);
+  const menuRowHeight = Math.max(menuMinHeight, menuProbe.height + 2 * menuHalf);
+  menuProbe.remove();
   const menuRow = (title, width, shortcut = null) => {
     const slot = box({ w: (sz('icon-sm') + menuHalf) * 0.7, h: 1, gap: 0 });
     slot.name = 'Check slot';
     const label = upper(themedFont(T(title, tonalLook ? 14 : num('font/size/md')), 'body'));
     if (tonalLook) label.lineHeight = { unit: 'PIXELS', value: 20 }; // M3 LabelLarge
     else gpuiLine(label);
-    const row = box({ w: width, h: menuRowHeight, pad: [num('space/md'), menuHalf], gap: num('space/sm') }, slot, label);
+    const key = shortcut ? gpuiLine(themedFont(T(shortcut, num('font/size/sm'), 'color/text-muted'), 'body')) : null;
+    const h = Math.max(menuMinHeight, Math.max(slot.height, label.height, key?.height ?? 0) + 2 * menuHalf);
+    const row = box({ w: width, h, pad: [num('space/md'), menuHalf], gap: num('space/sm') }, slot, label);
     label.layoutSizingHorizontal = 'FILL';
-    if (shortcut) row.appendChild(gpuiLine(themedFont(T(shortcut, num('font/size/sm'), 'color/text-muted'), 'body')));
+    if (key) row.appendChild(key);
     return row;
   };
   put('Menu', (() => {
@@ -1488,8 +1502,8 @@ function buildSystem(sys, label) {
     return menu;
   })());
   // Open wrappers delegate to Menu with width 200; their trigger/placement is schematic.
-  const overlayMenuPanel = (labels) => {
-    const width = 200, pad = num('space/xs') + 2;
+  const overlayMenuPanel = (labels, width = 200) => {
+    const pad = num('space/xs') + 2;
     const shape = roleShape('menu', width, 2 * pad + labels.length * menuRowHeight + (labels.length - 1) * menuHalf);
     const inset = hasOutline('kit/popup-border') && !shape.cuts.some(x => x > 0) ? num('shape/border-width') : 0;
     const panel = box({ dir: 'V', align: 'MIN', w: width, pad: [pad + inset, pad + inset], gap: menuHalf },
@@ -1985,6 +1999,9 @@ function buildSystem(sys, label) {
     return box({ dir: 'V', align: 'MIN', w: width, pad: [md, md], gap: num('space/sm') }, input, empty);
   })());
   put('ContextMenu', overlayMenuPanel(['Open', 'Rename', 'Delete']));
+  // Submenus delegate to Menu with 80% of the parent width, at least 160px. This is
+  // the child panel for the default 220px parent; placement/parent trigger are not drawn.
+  put('Menu submenu panel preview', overlayMenuPanel(['First', 'Second'], 176));
   put('HoverCard', popupPreview('Hover content', 260));
   put('FullScreenDialog', sheetLayoutPreview('full'));
   // The panel is an example viewport (240×200), not a fixed gpui drawer width. The embedded
@@ -2035,18 +2052,18 @@ function buildSystem(sys, label) {
     return box({ dir: 'V', w: width, align: 'MIN', gap: 0 }, head);
   })());
   // SelectOption is data, not a widget: preview two idle unselected rows, without a popup.
-  // 200px row width and control-height minimum are placeholders; menu_row_height is unexported.
+  // 200px row width is an example; the row height is a minimum, not a fixed height.
   put('SelectOption', box({ dir: 'V', align: 'MIN', w: 200, gap: num('space/xs') / 2 }, ...['Beta', 'Gamma'].map(s => {
     const label = gpuiLine(themedFont(T(s, num('font/size/md'), 'kit/row-off-fg'), 'body')); label.name = 'Option label';
-    const row = box({ w: 200, h: ctrl, pad: [num('space/md'), num('space/xs') / 2], gap: num('space/sm'), fill: 'kit/row-off-bg' }, label);
+    const row = box({ w: 200, h: Math.max(menuMinHeight, label.height + num('space/xs')), pad: [num('space/md'), num('space/xs') / 2], gap: num('space/sm'), fill: 'kit/row-off-bg' }, label);
     row.name = 'Idle option preview';
     return row;
   })));
   // Highlighted, unselected Select row: source uses selected row paint but no selection marker.
-  // Width and height are examples; menu_row_height and selected outlines are not exported.
+  // Width is an example; selected outlines are not exported.
   put('SelectOption highlighted preview', (() => {
     const label = gpuiLine(themedFont(T('Alpha', num('font/size/md'), 'color/text'), 'body')); label.name = 'Option label';
-    return box({ w: 200, h: ctrl, pad: [num('space/md'), num('space/xs') / 2], gap: num('space/sm'), fill: 'kit/row-on-bg' }, label);
+    return box({ w: 200, h: Math.max(menuMinHeight, label.height + num('space/xs')), pad: [num('space/md'), num('space/xs') / 2], gap: num('space/sm'), fill: 'kit/row-on-bg' }, label);
   })());
   // Closed selected Select wrappers. Width is illustrative; DesignSystemSelector's first-family
   // swatches can differ from the active mode, so its current-mode colours are placeholders.

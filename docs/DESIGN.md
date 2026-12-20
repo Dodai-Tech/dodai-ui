@@ -283,9 +283,9 @@ default: gpui uses `w_full`, `min_h` and a flexible, clipped label. Child offset
 inferred from source, including the layout border on rounded/square shapes but not on canvas-painted
 chamfers; they have not been measured in a gpui render. Text metrics, clipping for long labels, fonts,
 effects, selected, focused, hovered, disabled and open states are not verified. The separate
-`SelectOption` fixture has a separate idle row-preview check. It is not the popup built by `Select`,
-whose row height comes from an unexported `menu_row_height` hook and differs between designs. Numeric checks
-use default modes; Neo-Brutalism paper modes change Input role corners but the shape remains baked from
+`SelectOption` fixture checks individual rows, not the popup built by `Select`. It uses the same
+exported `size/menu-row-min-height` minimum. Numeric checks use default modes; Neo-Brutalism paper
+modes change Input role corners but the shape remains baked from
 the default. Bound colours resolve per mode.
 
 Radio (Controls page): `check-radio.js` checks at-rest off and on Standard states. The non-tonal ring is
@@ -361,22 +361,19 @@ paper modes with zero radius are not represented by the baked geometry.
 
 Tab (Controls page): `check-tab.js` checks label-only primary, at-rest off/on examples, with a
 fixture width of 120px. gpui `Tabs::tab` uses a minimum height of `shape/control-height`, or six
-pixels less when `look/segmented-tabs` is true, and `space/md` horizontal padding. The fixture
-uses a fixed height because this one label fits; gpui grows for larger content. Non-tonal label
-size is `font/size/md` and `font/label-case` controls uppercasing. The tonal Material TitleSmall
-label uses 14px type on a 20px line, from the M3 type style; weight 500 and its font family are not
-represented by default Inter. Material's inactive label binds `color/on-surface-variant`; the
-selected Material example has a full-width primary-coloured indicator with top corners rounded,
-`max(3, shape/border-width)` high, as the default sliding `SelectionMarker` draws. Label-only
-tabs do not center text horizontally in gpui. The colours and presence of selected backgrounds,
-outlines and indicators are chosen by `Theme::tab`, which is not exported. For non-tonal examples
-these selected shapes and the segmented outer capsule are omitted rather than guessed. Label paints
-are placeholders except the Material inactive label. In particular, Material's selected ink is
-`legible(primary)` and falls back to text in four light pastel modes, so the primary binding does
-not match those modes. Full Tab visual alignment requires an exported tab-state contract. The
-checker verifies bound-variable identities, while dimensions and case read the default mode. No
-Tab render was measured; text metrics, border effects, motion, focus, hover, disabled, scrolling,
-icons, vertical position and secondary tabs are not checked.
+pixels less when `look/segmented-tabs` is true, and `space/md` horizontal padding; the fixed
+fixture height suits this label but gpui grows for larger content (`tabs.rs:267–304`). Non-tonal
+text uses `font/size/md`, while tonal TitleSmall uses 14px type on a 20px line; weight and font
+metrics are not represented. Label case follows `font/label-case`. The off and on inks bind to
+`tab/idle-fg` and `tab/selected-fg`, resolved by `Theme::tab` (`tabs.rs:17–30,213–257`).
+The existing Material top-edge indicator binds `tab/selected-indicator`; the static marker is drawn
+only when the default-mode selected background is absent, the indicator is present and the outline
+is false (`tabs.rs:526–532,581–586`; `selection.rs:234–241,265–298`). Presence is checked as a
+boolean, not inferred from alpha: Some(transparent) is not None. Switching modes recolours bound
+paints, but cannot change the default-mode-baked scene structure. Selected fills, outlines, other
+indicators and the segmented outer capsule are deliberately omitted, not asserted as gpui parity.
+Hover, disabled, motion, effects, text rendering, focus, scrolling, icons, vertical position and
+secondary tabs are not checked. No Tab render was measured.
 
 Toast (Components page): `check-toast.js` checks the single success message. `Toast::build` uses
 `shape/control-height`, content-sized width, `space/md + 4px` left padding, `space/md` right
@@ -440,8 +437,9 @@ a standalone `MenuItem` row preview with a shortcut, and `DodaiTooltip::view`. `
 not a standalone gpui renderer; the 200 px preview width is a fixture choice. `Menu::build` defaults to
 220 px width, `space/xs + 2` padding and `space/xs / 2` row gap. Its idle rows use `space/md` horizontal
 padding, `space/xs / 2` vertical padding, `space/sm` content gap, a blank check slot of
-`(size/icon-sm + space/xs / 2) × 0.7`, and a minimum height of `control-height × 0.8` (Material override
-`× 1.2`). These example rows are fixed at that minimum; longer labels or taller fonts can grow gpui rows.
+`(size/icon-sm + space/xs / 2) × 0.7`, and the resolved `size/menu-row-min-height` from
+`Theme::menu_row_height()`. Rows grow if fixture content plus padding exceeds that minimum
+(`crates/dodai-gpui/src/menu.rs`, `crates/dodai-core/src/component.rs`). Text heights are fixture metrics, not gpui measurements.
 Menu uses the Menu role shape and `kit/popup-{bg,border}`; its row ink is `color/text`, not the
 `kit/row-off-fg` value. Material labels use the 14 px / 20 px LabelLarge geometry; label weight is not
 reproduced. The shortcut is `font/size/sm` and `color/text-muted`.
@@ -650,9 +648,10 @@ non-default-mode geometry are unverified. No visual parity is claimed.
 
 ### Overlay menus, loading and PropertyGrid
 
-`check-overlay-menus.js`: open DropdownMenu and ContextMenu panels at gpui's 200 px default width, Menu role
-shape, exported popup paints and the existing idle menu-row recipe (`popover.rs:349–356,401–439,467–475,504–525`,
-`menu.rs:163–179`). The DropdownMenu trigger and placement stay schematic; `menu_row_height` is unexported.
+`check-overlay-menus.js`: open DropdownMenu and ContextMenu panels at gpui's 200 px default width,
+plus a standalone submenu panel at 176 px for a 220 px parent. All use the Menu role shape, popup
+paints and exported row minimum (`popover.rs:349–356,401–439,467–475,504–525`, `menu.rs:163–179`).
+The DropdownMenu trigger and placement stay schematic; the submenu parent trigger and placement are omitted.
 Command is gpui data, not a rendered widget. CommandPalette and SearchView have separate static
 layout checks; unexported row states and paints are not covered.
 
@@ -728,9 +727,9 @@ non-default-mode geometry are not visually verified.
   omitted because heading ink is unexported; wrapping and rich spans are unchecked. Sources:
   `crates/dodai-gpui/src/display.rs:623–720`, `markdown.rs:64–141`, `crates/dodai-core/src/markdown.rs:274–299`.
 - `check-menubar-selectoption.js` checks idle MenuBar Ghost triggers and an idle two-row SelectOption
-  preview. SelectOption is data, not a standalone widget. Trigger padding and option row height are
-  placeholders for unexported hooks; the 200 px preview width is an example. Shapes, selected and
-  highlighted states, and popup behaviour are unchecked. Sources: `crates/dodai-gpui/src/chrome.rs:69–108`,
+  preview. SelectOption is data, not a standalone widget. The 200 px preview width is an example;
+  the row uses `size/menu-row-min-height`. MenuBar trigger padding is still a placeholder. Shapes,
+  selected state and popup behaviour are unchecked here; the highlighted row has a separate check. Sources: `crates/dodai-gpui/src/chrome.rs:69–108`,
   `button.rs:440–470`, `select.rs:23–42,355–445`, `list.rs:14–32`, `crates/dodai-core/src/kit.rs:318–330`.
 
 Geometry is source-derived, not visually measured. Text metrics, interactions, effects and
@@ -842,8 +841,8 @@ sizes now have separate primary-idle checks; see the Button section above.
   for unexported placeholder ink. The Controls-page Input checker is unchanged
   (`crates/dodai-gpui/src/text_input.rs:843–960`).
 - `check-select-option-states.js` covers a highlighted, unselected row preview with
-  `kit/row-on-bg`, `color/text`, and source-derived spacing. Row dimensions are example choices;
-  the selected marker and outline are unchecked (`crates/dodai-gpui/src/select.rs:369–415`,
+  `kit/row-on-bg`, `color/text`, source-derived spacing and `size/menu-row-min-height`. Row width is
+  an example; the selected marker and outline are unchecked (`crates/dodai-gpui/src/select.rs:369–415`,
   `list.rs:14–29`; `crates/dodai-core/src/kit.rs:318–330`).
 - `check-adaptive-shell-narrow.js` covers closed and open layouts at an example 360 × 240 viewport,
   including the menu icon, full-width content and the open 220 px drawer. Header and resulting

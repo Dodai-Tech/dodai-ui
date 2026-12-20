@@ -316,6 +316,7 @@ Themes (modes): `swiss-cyan-dark`, `swiss-cyan`, `swiss-dark`, `swiss-signal-dar
 | `control-xl-padding` | `36px` |
 | `control-xl-text-size` | `26px` |
 | `button-default-padding` | `16px` |
+| `menu-row-min-height` | `32px` |
 
 ## Look switches
 
@@ -355,6 +356,35 @@ Themes (modes): `swiss-cyan-dark`, `swiss-cyan`, `swiss-dark`, `swiss-signal-dar
 | `bar-height` | `64px` |
 | `bar-indicator-width` | `72px` |
 | `pill` | `false` |
+
+## Tab state paints
+
+| token | value |
+| --- | --- |
+| `idle-bg` | `#00000000` |
+| `idle-fg` | `#4a4b50` |
+| `idle-indicator` | `#00000000` |
+| `idle-has-bg` | `false` |
+| `idle-has-indicator` | `false` |
+| `idle-outline` | `false` |
+| `hovered-bg` | `#00000000` |
+| `hovered-fg` | `#121316` |
+| `hovered-indicator` | `#00000000` |
+| `hovered-has-bg` | `false` |
+| `hovered-has-indicator` | `false` |
+| `hovered-outline` | `false` |
+| `selected-bg` | `#00000000` |
+| `selected-fg` | `#121316` |
+| `selected-indicator` | `#121316` |
+| `selected-has-bg` | `false` |
+| `selected-has-indicator` | `true` |
+| `selected-outline` | `false` |
+| `selected-hovered-bg` | `#00000000` |
+| `selected-hovered-fg` | `#121316` |
+| `selected-hovered-indicator` | `#121316` |
+| `selected-hovered-has-bg` | `false` |
+| `selected-hovered-has-indicator` | `true` |
+| `selected-hovered-outline` | `false` |
 
 ## Button (35 variant/state looks)
 
