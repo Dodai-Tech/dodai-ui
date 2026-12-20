@@ -105,7 +105,8 @@ locally or cached. It covers only the named fixtures, not the rest of the design
   FullScreenDialog, TopAppBar, BottomAppBar, SplitButton, FabMenu, TabItem, Tabs and ThemeSwitcherBar
   (static subsets), plus ResponsiveShell, SnapStack, SelectionTrack/Marker, SelectionMarker,
   TreeItem / TreeRow, TreeNavigation, TimelineEvent, Stat (CountUp), LoadingIndicator, CommandPalette
-  and SearchView. Other `put(...)` rows in `build.js` may still be schematic.
+  and SearchView. Clock, Knob, Icon, InputBox, ProgressBar and AxisGizmo now also have static subsets.
+  Other `put(...)` rows in `build.js` may still be schematic.
   The exported variable identities are verified; token values and component coverage are not complete checks.
 - **Components**: add the gpui widget first, then its recipe to `scripts/design/build.js` (read
   variables only, never literal values). Toolkit coverage shows in `docs/PARITY.md` and the spec.
@@ -679,8 +680,8 @@ readout typography and paint, control labels and heights, and spacing. Timer use
 with a 7 px ring and centred readout (`crates/dodai-gpui/src/time/stopwatch.rs:50–143` and
 `crates/dodai-gpui/src/time/timer.rs:41–215`). Controls are schematic, not Button recipes. The full
 ellipse approximates gpui's near-full arc, and its tone paint is a placeholder for the unexported
-progress recipe. Knob and Clock stay schematic; their canvas details and style paints are not fully
-represented. Motion, lap lists, other states, font metrics and non-default-mode geometry are
+progress recipe. Knob and Clock have separate static coverage below.
+Motion, lap lists, other states, font metrics and non-default-mode geometry are
 unverified. Neither checker establishes visual parity.
 
 ### Layout containers, TagField, selectors and TapTempo
@@ -785,3 +786,28 @@ non-default-mode geometry remain unverified.
 
 These checks are source-derived, not visually measured. Motion, interactions, text metrics and
 non-default-mode geometry remain unverified.
+
+### Clock, knob, icons, controls and orientation
+
+- `check-clock-knob-static.js` covers an explicit 180 px analog Clock preview frozen at `00:00:00`
+  and a settled 72 px Knob at 50%. Clock ticks and hub, and the Knob body and tick, are omitted;
+  the Knob toggle paints are unexported. Sources: `crates/dodai-gpui/src/time/clock.rs:31–155`,
+  `knob.rs:43–214`; `crates/dodai-core/src/clock_math.rs:31–42`, `knob.rs:10–36`.
+- `check-type-icon-previews.js` covers gpui's 16 px default Icon size and `color/text` binding for
+  three example glyphs, not their path fidelity (`crates/dodai-gpui/src/icons.rs:49–105,130–139`).
+  The legacy Heading/Text/Label fixtures and `check-text-tag.js` still need a coordinated update
+  to match `text.rs:11–61,83–218`; Mono/Muted keep their legacy check.
+- `check-compact-aliases.js` covers an unfocused InputBox with caller-supplied text and an example
+  ProgressBar at 140/220, including Material's gap and stop dot. Input border insets are inferred.
+  Pagination (compact) remains schematic: gpui Pagination has no compact mode. Sources:
+  `crates/dodai-gpui/src/panel.rs:243–319`, `controls/bars.rs:86–114,274–310`, `nav.rs:89–245`.
+- `check-axis-effects-static.js` checks AxisGizmo at yaw 0, pitch 0: projected positions and depth
+  order, ball and ring sizes, stems, home placement and exported paints. Axis label ink is a
+  placeholder. FrostLayer, GlowLayer, Scanlines and FrostedScene remain schematic; their GPU
+  effects and theme-dependent enablement are unverified. Sources:
+  `crates/dodai-core/src/orientation.rs:25–66,137–148,161–258` and
+  `crates/dodai-gpui/src/orientation.rs:47–53,68–87,117–216`.
+
+These are static structural checks, not render comparisons. The build evaluates up to four read-only
+fixture checks concurrently, reports failures in checker order, and copies the `.fig` only after
+all checks succeed.

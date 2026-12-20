@@ -2135,3 +2135,123 @@ x=pages[4].children[1].children[0].children[1];x.width=295;fail('Swiss','SearchV
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
 }
+
+def "test design build: analog clock and half knob static contracts" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-clock-knob-static.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+const sizes={Cyberpunk:{sm:8,xl:24},Dodai:{sm:12,xl:22},Material:{sm:8,xl:24},Neobrutalism:{sm:8,xl:26},Swiss:{sm:8,xl:26}};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=collections.flatMap(c=>Object.entries({'space/sm':sizes[c.id].sm,'font/size/xl':sizes[c.id].xl,'color/text':{},'color/primary':{},'kit/progress-track':{},'kit/progress-fill':{}}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const make=s=>({name:s+' / Components',children:[
+  {name:'Clock',type:'FRAME',layoutMode:'VERTICAL',itemSpacing:sizes[s].sm,children:[
+    {name:'Clock face',type:'FRAME',width:180,height:180,children:[
+      {name:'Hour hand',width:4,height:45,x:88,y:45,fills:paint(s,'color/text')},
+      {name:'Minute hand',width:3,height:66.6,x:88.5,y:23.4,fills:paint(s,'color/text')},
+      {name:'Second hand',width:1.5,height:90,x:89.25,y:12.6,fills:paint(s,'color/primary')}]},
+    {name:'Clock readout',type:'TEXT',characters:'00:00:00',fontSize:sizes[s].xl,fills:paint(s,'color/text')}]},
+  {name:'Knob',type:'FRAME',width:72,height:72,children:[
+    {name:'Knob track',type:'ELLIPSE',width:70,height:70,x:1,y:1,fills:[],strokes:paint(s,'kit/progress-track'),strokeWeight:6.48,strokeAlign:'INSIDE',arcData:{startingAngle:3*Math.PI/4,endingAngle:9*Math.PI/4}},
+    {name:'Knob value',type:'ELLIPSE',width:70,height:70,x:1,y:1,fills:[],strokes:paint(s,'kit/progress-fill'),strokeWeight:6.48,strokeAlign:'INSIDE',arcData:{startingAngle:3*Math.PI/4,endingAngle:3*Math.PI/2}}]}
+]});
+const pages=systems.map(make),figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:pages}};
+const ok=()=>{const out=check(figma);if(out.length)throw Error('valid '+JSON.stringify(out))};
+const fail=(s,n)=>{if(!check(figma).some(e=>e.startsWith(s+': '+n)))throw Error('mutation accepted '+s+' '+n)};
+ok();
+const hand=pages[0].children[0].children[0].children[1]; hand.y=24.4;fail('Cyberpunk','Clock');hand.y=23.4;
+const clock=pages[1].children[0];clock.itemSpacing++;fail('Dodai','Clock');clock.itemSpacing--;
+const arc=pages[2].children[1].children[1];arc.arcData.endingAngle=Math.PI;fail('Material','Knob');arc.arcData.endingAngle=3*Math.PI/2;
+const track=pages[3].children[1].children[0], old=track.strokes;track.strokes=paint('Neobrutalism','kit/progress-fill');fail('Neobrutalism','Knob');track.strokes=old;
+const face=pages[4].children[0].children[0];face.width=181;fail('Swiss','Clock');face.width=180;ok();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: icon default size and ink" [] {
+    let js = r#'
+const fs = require('fs');
+const check = new Function('figma', fs.readFileSync('scripts/design/check-type-icon-previews.js','utf8'));
+const systems = ['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+const cols = systems.map(s => ({name:s,id:s}));
+const vars = systems.map(s => ({name:'color/text',id:s+'-text',variableCollectionId:s}));
+const paint = s => ({boundVariables:{color:{id:s+'-text'}}});
+const pages = systems.map(s => ({name:s+' / Components',children:[{name:'Icon',type:'FRAME',layoutMode:'HORIZONTAL',itemSpacing:12,children:[0,1,2].map((_,i)=>({width:16,height:16,x:i*28,children:[{fills:[paint(s)],strokes:[]}]}))}]}));
+const figma = {variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const ok = () => { const out = check(figma); if(out.length) throw Error('valid '+JSON.stringify(out)); };
+const fail = system => { if(!check(figma).some(e=>e.startsWith(system+': Icon'))) throw Error('mutation accepted '+system); };
+ok();
+const a=pages[0].children[0].children[0]; a.width=26; fail('Cyberpunk'); a.width=16;
+const b=pages[1].children[0].children[1].children[0]; b.fills=[paint('Swiss')]; fail('Dodai'); b.fills=[paint('Dodai')];
+const c=pages[2].children[0].children[2]; c.x++; fail('Material'); c.x--;
+const d=pages[3].children[0].children[0].children[0]; d.fills=[]; fail('Neobrutalism'); d.fills=[paint('Neobrutalism')];
+ok();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: input box and progress bar rest contracts" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-compact-aliases.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const values={'shape/control-height':40,'shape/border-width':1,'shape/input-corner-tl':'square:0','shape/input-corner-tr':'square:0','shape/input-corner-br':'square:0','shape/input-corner-bl':'square:0','font/size/md':14,'space/sm':8,'look/tonal':false,'size/bar-thickness':6,'shape/chamfer':0,'shape/chamfered-corners':'0000','shape/radius':0,'look/progress-segments':0,'kit/select-bg':{a:1},'kit/select-border':{a:1},'kit/select-fg':{a:1},'kit/progress-track':{a:1},'kit/progress-fill':{a:1},'kit/progress-border':{a:1}};
+const vars=cols.flatMap(c=>Object.entries({...values,'look/tonal':c.id==='Material'}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const box=(s,name,w,h,bg,edge)=>({name,type:'FRAME',width:w,height:h,x:0,y:0,cornerRadius:0,children:[],fills:paint(s,bg),strokes:edge?paint(s,edge):[],strokeWeight:1,strokeAlign:'INSIDE'});
+const pages=systems.map(s=>{
+ const input=box(s,'InputBox',260,40,'kit/select-bg','kit/select-border');
+ input.children.push({name:'InputBox child',type:'TEXT',characters:'120.00',fontSize:14,height:20,x:9,y:10,fills:paint(s,'kit/select-fg')});
+ let root={name:'ProgressBar',type:'FRAME',width:220,height:s==='Material'?4:6,children:[]};
+ if(s==='Material'){
+  const rect=(name,type,x,w,ink)=>({name,type,x,y:0,width:w,height:4,fills:paint(s,ink),strokes:[]});
+  root.children=[rect('Fill','RECTANGLE',0,140,'kit/progress-fill'),rect('Track','RECTANGLE',144,76,'kit/progress-track'),rect('Stop','ELLIPSE',216,4,'kit/progress-fill')];
+ }else root.children=[box(s,'Track',220,6,'kit/progress-track','kit/progress-border'),box(s,'Fill',140,6,'kit/progress-fill')];
+ return {name:s+' / Components',children:[input,root]};
+});
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const ok=()=>{const errors=check(figma);if(errors.length)throw Error('valid '+JSON.stringify(errors))};
+const fail=(s,n)=>{if(!check(figma).some(e=>e.startsWith(s+': '+n)))throw Error('mutation accepted '+s+' '+n)};
+ok();
+const input=pages[0].children[0].children[0];input.x++;fail('Cyberpunk','InputBox');input.x--;
+const fill=pages[1].children[1].children[1];const old=fill.fills;fill.fills=paint('Dodai','kit/progress-track');fail('Dodai','ProgressBar');fill.fills=old;
+const track=pages[2].children[1].children[1];track.x++;fail('Material','ProgressBar');track.x--;
+ok();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: fixed camera axis gizmo" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-axis-effects-static.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=cols.flatMap(c=>['shape/border-width','color/surface','color/border-strong','color/surface-raised','color/border','color/primary','color/danger','color/success'].map(n=>({name:n,id:c.id+n,variableCollectionId:c.id,valuesByMode:{base:n==='shape/border-width'?2:{}}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const pages=systems.map(s=>{
+ const disc={name:'Gizmo disc',type:'ELLIPSE',x:0,y:0,width:130,height:130,fills:paint(s,'color/surface'),strokes:paint(s,'color/border-strong'),strokeWeight:2};
+ const rect=(name,x,y,width,height,ink)=>({name:'Gizmo stem '+name,type:'RECTANGLE',x,y,width,height,fills:paint(s,ink)});
+ const axis=(name,x,y,d,ink,positive)=>({name:'Gizmo axis '+name,type:'ELLIPSE',x,y,width:d,height:d,fills:positive?paint(s,ink):[],strokes:positive?[]:paint(s,ink),strokeWeight:positive?0:3.094});
+ const label=(n,x,y)=>({name:'Gizmo label '+n,type:'TEXT',characters:n[1],x,y,width:8,height:16,fontSize:14.3});
+ const children=[disc,rect('+X',65,63.05,37.7,3.9,'color/danger'),rect('+Z',63.05,27.3,3.9,37.7,'color/primary'),rect('-X',27.3,63.05,37.7,3.9,'color/danger'),
+ axis('+Y',52,52,26,'color/success',true),label('+Y',61,57),axis('+X',89.7,52,26,'color/danger',true),label('+X',98.7,57),axis('+Z',52,14.3,26,'color/primary',true),label('+Z',61,19.3),axis('-X',18.2,55.9,18.2,'color/danger',false),axis('-Y',55.9,55.9,18.2,'color/success',false),
+ {name:'Gizmo home',type:'ELLIPSE',x:4.08806,y:4.08806,width:29.9,height:29.9,fills:paint(s,'color/surface-raised'),strokes:paint(s,'color/border'),strokeWeight:2},
+ {name:'Gizmo home icon',type:'FRAME',x:10.81556,y:10.81556,width:16.445,height:16.445}];
+ return {name:s+' / Components',children:[{name:'AxisGizmo',type:'FRAME',width:130,height:130,clipsContent:false,children}]};
+});
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const ok=()=>{const out=check(figma);if(out.length)throw Error('valid '+JSON.stringify(out))};
+const fail=s=>{if(!check(figma).some(e=>e.startsWith(s+': AxisGizmo')))throw Error('mutation accepted')};
+ok();let axis=pages[0].children[0].children.find(n=>n.name==='Gizmo axis +Z');axis.y++;fail('Cyberpunk');axis.y--;
+axis=pages[1].children[0].children.find(n=>n.name==='Gizmo axis -X');const old=axis.strokes;axis.strokes=paint('Dodai','color/success');fail('Dodai');axis.strokes=old;
+const children=pages[2].children[0].children;[children[4],children[6]]=[children[6],children[4]];fail('Material');[children[4],children[6]]=[children[6],children[4]];ok();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}

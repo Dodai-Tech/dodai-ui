@@ -1716,7 +1716,16 @@ function buildSystem(sys, label) {
     });
     return box({ dir: 'V', align: 'MIN', gap: 0 }, ...rows);
   })());
-  put('Clock', (() => { const g = box({ w: 96, h: 96 }); g.layoutMode = 'NONE'; const f = dot(96, 'color/surface'); bindStroke(f, 'color/outline'); g.appendChild(f); const h1 = bar(3, 28, 'color/text', 2); const h2 = bar(2, 38, 'color/primary', 1); g.appendChild(h1); g.appendChild(h2); h1.x = 47; h1.y = 20; h2.x = 47; h2.y = 10; return g; })());
+  // Explicit analog face override at illustrative midnight; gpui's clock runs live.
+  put('Clock', (() => {
+    const face = box({ w: 180, h: 180 }); face.name = 'Clock face'; face.layoutMode = 'NONE';
+    const hand = (name, w, h, x, y, ink) => { const n = bar(w, h, ink, 0); n.name = name; face.appendChild(n); n.x = x; n.y = y; };
+    hand('Hour hand', 4, 45, 88, 45, 'color/text');
+    hand('Minute hand', 3, 66.6, 88.5, 23.4, 'color/text');
+    hand('Second hand', 1.5, 90, 89.25, 12.6, 'color/primary');
+    const readout = gpuiLine(themedFont(T('00:00:00', num('font/size/xl'), 'color/text'), 'display')); readout.name = 'Clock readout';
+    return box({ dir: 'V', gap: num('space/sm') }, face, readout);
+  })());
   // Fresh stopped stopwatch; buttons are schematic placeholders, not Button recipes.
   put('Stopwatch', (() => {
     const readout = gpuiLine(themedFont(T('00:00.00', num('font/size/xxl') * 1.4, 'color/text'), 'mono')); readout.name = 'Stopwatch readout';
@@ -1986,7 +1995,19 @@ function buildSystem(sys, label) {
     const btn = box({ h: ctrl, pad: [20, 0], gap: 0, fill: `button/${variant}-idle-bg` }, label); btn.name = 'Theme button'; return btn;
   })));
   put('DesignSystemSelector', themeSelectPreview({ cyberpunk: 'Cyberpunk', dodai: 'Dodai', material: 'Material', neobrutalism: 'Neobrutalism', swiss: 'Swiss Technical' }[sys]));
-  put('Knob', (() => { const g = box({ w: 72, h: 72 }); g.layoutMode = 'NONE'; const t = ring(64, 'color/surface-container-highest'); t.strokeWeight = 6; g.appendChild(t); t.x = 4; t.y = 4; const a = ring(64, 'color/primary'); a.strokeWeight = 6; a.arcData = { startingAngle: 2.2, endingAngle: 4.9, innerRadius: 0.9 }; g.appendChild(a); a.x = 4; a.y = 4; const v = T('64', 16); g.appendChild(v); v.x = 26; v.y = 26; return g; })());
+  // Static 50% Knob: progress arcs only; toggle-derived body and tick paints are unexported.
+  put('Knob', (() => {
+    const g = box({ w: 72, h: 72 }); g.layoutMode = 'NONE';
+    const arc = (name, ink, end) => {
+      const n = figma.createEllipse(); n.name = name; n.resize(70, 70); n.fills = [];
+      bindStroke(n, ink); n.strokeWeight = 6.48; n.strokeAlign = 'INSIDE';
+      n.arcData = { startingAngle: 3 * Math.PI / 4, endingAngle: end, innerRadius: 0 };
+      g.appendChild(n); n.x = n.y = 1;
+    };
+    arc('Knob track', 'kit/progress-track', 9 * Math.PI / 4);
+    arc('Knob value', 'kit/progress-fill', 3 * Math.PI / 2);
+    return g;
+  })());
   // Fresh stopped default timer; toned ring paint and buttons are schematic placeholders.
   put('Timer', (() => {
     const dial = box({ w: 160, h: 160, gap: 0 }); dial.name = 'Timer dial'; dial.layoutMode = 'NONE';
@@ -2083,7 +2104,8 @@ function buildSystem(sys, label) {
     gpuiLine(upper(themedFont(T('Body text', num('font/size/sm')), 'body'))),
     gpuiLine(themedFont(T('Label', num('font/size/sm'), 'color/text-muted'), 'body')),
     gpuiLine(themedFont(T('Mono 0x2A', num('font/size/sm')), 'mono'))));
-  put('Icon', box({ gap: 12 }, ico('heart', 26), ico('star', 26, 'color/warning'), ico('check', 26, 'color/success')));
+  // Three caller-selected icons with gpui Icon's default 16 px size and text colour.
+  put('Icon', box({ gap: 12 }, ico('heart'), ico('star'), ico('check')));
   // TreeItem and TreeRow are data; preview them as enabled, unselected TreeView rows.
   const treeEventPreview = (entries) => {
     const w = 220, icon = num('size/icon-sm'), sm = num('space/sm'), xs = num('space/xs');
@@ -2139,41 +2161,42 @@ function buildSystem(sys, label) {
   stateRow('Checkbox', (st) => { const n = sz('selection-box'); const g = box({ w: n, h: n, main: 'CENTER', stroke: st === 'Focus' ? 'color/primary' : 'color/outline', sw: st === 'Focus' ? 2 : 1, round: 4, fill: st === 'Hover' ? 'color/surface-container-high' : null }); return st === 'Disabled' ? dim(g) : g; });
   stateRow('Icon button', (st) => { const c = box({ w: sz('touch-target'), h: sz('touch-target'), main: 'CENTER', round: 999, stroke: st === 'Focus' ? 'color/primary' : null, sw: 2, fill: st === 'Hover' ? 'color/surface-container-high' : null }, ico('heart', 18)); return st === 'Disabled' ? dim(c) : c; });
   // Components added with the gizmo, dialogs and trees of the toolkits.
+  // Explicit camera yaw=0, pitch=0; positions follow GizmoLayout and Basis::from_orbit.
   put('AxisGizmo', (() => {
-    const S = 130, c = S / 2;
-    const g = box({ w: S, h: S });
-    g.layoutMode = 'NONE';
-    const disc = dot(S, 'color/surface');
-    bindStroke(disc, 'color/border-strong');
-    disc.opacity = 0.9;
-    g.appendChild(disc);
-    const stem = (x, y, fill) => { const l = figma.createVector(); l.vectorPaths = [{ windingRule: 'NONE', data: `M ${c} ${c} L ${x} ${y}` }]; l.fills = []; bindStroke(l, fill); l.strokeWeight = 2; g.appendChild(l); };
-    const ball = (x, y, fill, label, solid) => {
-      const d = 22;
-      stem(x, y, fill);
-      const b = dot(d, fill);
-      if (!solid) { b.fills = []; bindStroke(b, fill); b.strokeWeight = 2; }
+    const side = 130, c = side / 2, reach = side * 0.29, ballSize = side * 0.2;
+    const ringSize = side * 0.14, stemSize = Math.max(side * 0.03, 3), border = Math.max(num('shape/border-width'), 1);
+    const g = box({ w: side, h: side }); g.layoutMode = 'NONE'; g.clipsContent = false;
+    const disc = dot(side, 'color/surface'); disc.name = 'Gizmo disc'; bindStroke(disc, 'color/border-strong'); disc.strokeWeight = border;
+    disc.fills = disc.fills.map(p => ({ ...p, opacity: (p.opacity ?? 1) * 0.72 }));
+    disc.strokes = disc.strokes.map(p => ({ ...p, opacity: (p.opacity ?? 1) * 0.9 })); g.appendChild(disc);
+    // The projected ±Y stems have zero length at this camera, so only three stems are drawn.
+    for (const [name, x, y, w, h, color, alpha] of [
+      ['+X', c, c - stemSize / 2, reach, stemSize, 'color/danger', 1],
+      ['+Z', c - stemSize / 2, c - reach, stemSize, reach, 'color/primary', 1],
+      ['-X', c - reach, c - stemSize / 2, reach, stemSize, 'color/danger', 0.55],
+    ]) {
+      const stem = bar(w, h, color, 0); stem.name = 'Gizmo stem ' + name;
+      if (alpha !== 1) stem.fills = stem.fills.map(p => ({ ...p, opacity: (p.opacity ?? 1) * alpha }));
+      g.appendChild(stem); stem.x = x; stem.y = y;
+    }
+    // Sorted back-to-front for this basis: +Y, +X, +Z, -X, -Y.
+    for (const [name, x, y, color, positive] of [
+      ['+Y', c, c, 'color/success', true], ['+X', c + reach, c, 'color/danger', true],
+      ['+Z', c, c - reach, 'color/primary', true], ['-X', c - reach, c, 'color/danger', false],
+      ['-Y', c, c, 'color/success', false],
+    ]) {
+      const d = positive ? ballSize : ringSize, b = dot(d, color); b.name = 'Gizmo axis ' + name;
+      if (!positive) { b.fills = []; bindStroke(b, color); b.strokeWeight = Math.max(d * 0.17, 2); }
       g.appendChild(b); b.x = x - d / 2; b.y = y - d / 2;
-      if (label) { const t = T(label, 11, solid ? 'color/background' : fill); g.appendChild(t); t.x = x - t.width / 2; t.y = y - t.height / 2; }
-    };
-    // Negative ends first so the near ones paint over them.
-    ball(c - 34, c - 12, 'color/danger', '', false);
-    ball(c, c + 36, 'color/success', '', false);
-    ball(c - 16, c - 22, 'color/info', '', false);
-    ball(c + 34, c + 12, 'color/danger', 'X', true);
-    ball(c, c - 36, 'color/success', 'Y', true);
-    ball(c + 16, c + 22, 'color/info', 'Z', true);
-    const btn = (cx, cy, d, id) => {
-      const b = dot(d, 'color/surface-raised');
-      bindStroke(b, 'color/border');
-      g.appendChild(b); b.x = cx - d / 2; b.y = cy - d / 2;
-      const i = ico(id, Math.round(d * 0.62), 'color/text');
-      g.appendChild(i); i.x = cx - i.width / 2; i.y = cy - i.height / 2;
-    };
-    const r = (S / 2) * Math.SQRT1_2;
-    btn(c - r, c - r, 30, 'home');
-    btn(c - r, c + r, 26, 'minus');
-    btn(c + r, c + r, 26, 'plus');
+      if (positive) { // t.on(axis colour) is not exported; label ink is a placeholder.
+        const t = T(name[1], d * 0.55, 'color/text'); t.name = 'Gizmo label ' + name;
+        g.appendChild(t); t.x = x - t.width / 2; t.y = y - t.height / 2;
+      }
+    }
+    const hd = side * 0.23, hc = c - c * Math.SQRT1_2;
+    const home = dot(hd, 'color/surface-raised'); home.name = 'Gizmo home'; bindStroke(home, 'color/border'); home.strokeWeight = border;
+    home.fills = home.fills.map(p => ({ ...p, opacity: (p.opacity ?? 1) * 0.85 })); g.appendChild(home); home.x = hc - hd / 2; home.y = hc - hd / 2;
+    const icon = ico('home', hd * 0.55, 'color/text'); icon.name = 'Gizmo home icon'; g.appendChild(icon); icon.x = hc - icon.width / 2; icon.y = hc - icon.height / 2;
     return g;
   })());
   put('DialogCard', box({ dir: 'V', align: 'MIN', w: 300, pad: [20, 16], gap: 12, fill: 'color/surface-container-high', stroke: 'color/border-strong', round: true }, T('Dialog title', 18), T('Message body that explains the choice.', 14, 'color/text-muted'), box({ gap: 16, main: 'MAX', w: 260 }, T('Cancel', 14, 'color/text-muted'), T('OK', 14, 'color/primary'))));
@@ -2191,9 +2214,44 @@ function buildSystem(sys, label) {
     const main = box({ w: side, h: side, gap: 0, main: 'CENTER', fill: 'kit/fab-bg' }, close); main.name = 'Menu main';
     return box({ dir: 'V', align: 'MAX', gap: num('space/sm') + 2 }, ...actions, main);
   })());
-  put('InputBox', box({ w: 260, h: ctrl, pad: [12, 0], fill: 'color/surface', stroke: 'color/outline', round: true, gap: 8 }, T('$', 14, 'color/text-muted'), T('120.00', 14), bar(8, 1, 'color/surface', 0), T('USD', 12, 'color/text-muted')));
+  // Unfocused InputBox with caller-supplied text; 260px is an example width.
+  put('InputBox', (() => {
+    const w = 260, node = box({ w, h: ctrl, gap: 0 });
+    const shape = roleShape('input', w, ctrl);
+    paintShape(node, 'kit/select-bg', 'kit/select-border', shape.cuts, shape.radius);
+    const label = gpuiLine(themedFont(T('120.00', num('font/size/md'), 'kit/select-fg'), 'body')); label.name = 'InputBox child';
+    node.appendChild(label); label.layoutPositioning = 'ABSOLUTE';
+    label.x = num('space/sm') + (shape.cuts.some(x => x > 0) ? 0 : num('shape/border-width'));
+    label.y = (ctrl - label.height) / 2;
+    return node;
+  })());
   put('ListItem', listRow('Selected row', true));
-  put('ProgressBar', progressTrack(220, 140));
+  // ProgressBar at 140/220, with separate track and fill as in gpui bar()/m3_bar().
+  put('ProgressBar', (() => {
+    const w = 220, active = 140, h = tonalLook ? 4 : sz('bar-thickness');
+    const root = box({ w, h, gap: 0 });
+    if (tonalLook) {
+      const fill = bar(active, h, 'kit/progress-fill'); fill.name = 'Fill';
+      const track = bar(w - active - 4, h, 'kit/progress-track'); track.name = 'Track';
+      const stop = dot(4, 'kit/progress-fill'); stop.name = 'Stop';
+      for (const [part, x] of [[fill, 0], [track, active + 4], [stop, w - 4]]) {
+        root.appendChild(part); part.layoutPositioning = 'ABSOLUTE'; part.x = x; part.y = 0;
+      }
+    } else {
+      const part = (name, width, ink, edge) => {
+        const node = box({ w: width, h, gap: 0 }); node.name = name;
+        const shape = flatShape(width, h); paintShape(node, ink, edge, shape.cuts, shape.radius);
+        root.appendChild(node); node.layoutPositioning = 'ABSOLUTE'; node.x = node.y = 0;
+      };
+      part('Track', w, 'kit/progress-track', 'kit/progress-border');
+      part('Fill', active, 'kit/progress-fill', null);
+      for (let i = 1; i < num('look/progress-segments'); i++) {
+        const segment = bar(3, h, 'kit/progress-track', 0); segment.name = `Segment ${i}`;
+        root.appendChild(segment); segment.layoutPositioning = 'ABSOLUTE'; segment.x = w * i / num('look/progress-segments'); segment.y = 0;
+      }
+    }
+    return root;
+  })());
   put('Tag', box({ gap: 8 }, ...[['info', 'Info'], ['success', 'Done'], ['warning', 'Wait'], ['danger', 'Error']].map(([r, s]) => {
     const tag = box({ pad: [num('space/sm'), num('space/xs') / 2], fill: `color/${r}` }, gpuiLine(upper(themedFont(T(s, num('font/size/xs'), `color/on-${r}-solid`), 'body'))));
     const shape = roleShape('tag', tag.width, tag.height);

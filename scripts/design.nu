@@ -38,6 +38,33 @@ def "main check" [] {
     print "design catalog and spec: up to date"
 }
 
+# Each runner returns a `complete` record. Never write the output until every job has finished.
+# Four workers bound simultaneous OpenPencil processes and retain input-order diagnostics.
+export def run-fixture-checks [jobs: list<record>, runner: closure] {
+    let results = ($jobs | par-each --threads 4 --keep-order { |job|
+        try {
+            let result = (do $runner $job)
+            if $result.exit_code != 0 {
+                {name: $job.name, problem: $"process exited ($result.exit_code): ($result.stderr | str trim)"}
+            } else {
+                let parsed = (try { $result.stdout | from json } catch { null })
+                if (($parsed | describe) !~ '^list') or (($parsed | where { ($in | describe) != 'string' } | length) > 0) {
+                    {name: $job.name, problem: "checker did not return a JSON array of strings"}
+                } else if ($parsed | is-not-empty) {
+                    let detail = ($parsed | str join '; ' | str trim)
+                    {name: $job.name, problem: (if $detail == "" { "checker returned a blank mismatch" } else { $detail })}
+                } else {
+                    {name: $job.name, problem: ""}
+                }
+            }
+        } catch { |err|
+            {name: $job.name, problem: $"checker failed: ($err.msg)"}
+        }
+    })
+    let failures = ($results | where problem != "" | each { |r| $"($r.name) fixture mismatch: ($r.problem)" })
+    if ($failures | is-not-empty) { error make { msg: ($failures | str join "\n") } }
+}
+
 def "main build" [--out: string = "dist/design/dodai.fig", --font-system: string = ""] {
     if $font_system != "" {
         if ($out | path expand) == ("dist/design/dodai.fig" | path expand) { error make { msg: "--font-system requires an explicit --out, separate from the default design file" } }
@@ -82,14 +109,14 @@ def "main build" [--out: string = "dist/design/dodai.fig", --font-system: string
     } | str join ",")
     let js = $"const FONT_SYSTEM = ($font_system | to json --raw);\nconst SHADERS_BY = {($shaders)};\nconst SURFACES = {($surfaces)};\nconst ICONS = {($icons)};\nconst CATALOG = (open --raw dist/design/components.json);\nconst MOTION = (open --raw dist/design/motion.json);\nconst PLOTS = {($plots)};\n(open --raw scripts/design/build.js)"
     print ($js | ^bunx @open-pencil/cli eval $fig --stdin --write)
-    for check in [loading segmented kbd text-tag badge alert chip avatar switch checkbox slider progress radio tab input card snackbar toast dialog select menu lists button fields fabs toolbars navbars pickers data widgets overlays table-tree popup-sheets steps-pagination date-time-pickers range-drop-stepper overlay-menus loading-static widgets-static content-indicators time-readouts layout-containers picker-composites theme-selectors carousel-dialog-tap composed-calendars carousel-static image-markdown-static menubar-selectoption sheet-layout appbar-layout split-fab-menu tabs-theme-bar-layout adaptive-shell-snap selection-track tree-event-previews stat-loading-previews command-search-layout] {
-        let errors = (open --raw $"scripts/design/check-($check).js" | ^bunx @open-pencil/cli eval $fig --stdin | from json)
-        if ($errors | is-not-empty) { error make { msg: $"($check) fixture mismatch: ($errors | str join '; ')" } }
-    }
-    if $font_system != "" {
-        let check = $"const FONT_SYSTEM = ($font_system | to json --raw);\n(open --raw scripts/design/check-fonts.js)"
-        let errors = ($check | ^bunx @open-pencil/cli eval $fig --stdin | from json)
-        if ($errors | is-not-empty) { error make { msg: $"font fixture mismatch: ($errors | str join '; ')" } }
+    let checks = [loading segmented kbd text-tag badge alert chip avatar switch checkbox slider progress radio tab input card snackbar toast dialog select menu lists button fields fabs toolbars navbars pickers data widgets overlays table-tree popup-sheets steps-pagination date-time-pickers range-drop-stepper overlay-menus loading-static widgets-static content-indicators time-readouts layout-containers picker-composites theme-selectors carousel-dialog-tap composed-calendars carousel-static image-markdown-static menubar-selectoption sheet-layout appbar-layout split-fab-menu tabs-theme-bar-layout adaptive-shell-snap selection-track tree-event-previews stat-loading-previews command-search-layout clock-knob-static type-icon-previews compact-aliases axis-effects-static]
+    let jobs = ($checks | each { |check| {name: $check, path: $"scripts/design/check-($check).js", prefix: ""} })
+    let jobs = (if $font_system != "" {
+        $jobs | append {name: "font", path: "scripts/design/check-fonts.js", prefix: $"const FONT_SYSTEM = ($font_system | to json --raw);\n"}
+    } else { $jobs })
+    run-fixture-checks $jobs { |job|
+        let script = $"($job.prefix)(open --raw $job.path)"
+        do { $script | ^bunx @open-pencil/cli eval $fig --stdin } | complete
     }
     mkdir ($out | path expand | path dirname)
     let copied = (try { cp $fig $out; true } catch { false })
