@@ -2378,3 +2378,126 @@ n=pages[4].children[0].children[1];old=n.fills;n.fills=[];fail('Swiss');n.fills=
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
 }
+
+def "test design build: components text input rest geometry" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-components-text-input.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+// Independently transcribed default control tokens and expected serialized offsets.
+const data={Cyberpunk:{h:48,size:15,lh:22,pad:8,bw:2,corners:['square','square','cut:16','square'],radius:0,x:8},Dodai:{h:48,size:15,lh:22,pad:12,bw:1,corners:['round:16','round:16','round:16','round:16'],radius:16,x:13},Material:{h:40,size:14,lh:20,pad:8,bw:1,corners:['round:4','round:4','square','square'],radius:4,x:9},Neobrutalism:{h:40,size:16,lh:23,pad:8,bw:2,corners:['round:5','round:5','round:5','round:5'],radius:5,x:10},Swiss:{h:40,size:15,lh:22,pad:8,bw:1,corners:['square','square','square','square'],radius:0,x:9}};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=systems.flatMap(s=>{const d=data[s],v={'shape/control-height':d.h,'shape/border-width':d.bw,'space/sm':d.pad,'font/size/md':d.size,'kit/select-bg':{},'kit/select-border':{}};['tl','tr','br','bl'].forEach((q,i)=>v['shape/input-corner-'+q]=d.corners[i]);return Object.entries(v).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}))});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const make=s=>{const d=data[s],label={name:'Placeholder',type:'TEXT',characters:'Placeholder',layoutPositioning:'ABSOLUTE',fontSize:d.size,lineHeight:{unit:'PIXELS',value:d.lh},height:d.lh,x:d.x,y:(d.h-d.lh)/2,fills:paint(s,'unexported-placeholder')};const n={name:'TextInput',type:'FRAME',width:200,height:d.h,cornerRadius:d.radius,fills:paint(s,'kit/select-bg'),strokes:paint(s,'kit/select-border'),strokeWeight:d.bw,strokeAlign:'INSIDE',children:[label]};if(s==='Cyberpunk'){n.fills=[];n.strokes=[];n.children.unshift({type:'VECTOR',width:200,height:48,fills:paint(s,'kit/select-bg'),strokes:paint(s,'kit/select-border'),strokeWeight:2,strokeAlign:'INSIDE',vectorPaths:[{data:'M0 0L200 0L200 0L200 32L184 48L0 48L0 48L0 0Z'}]})}return n};
+const pages=systems.map(s=>({name:s+' / Components',children:[make(s)]}));
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const ok=()=>{const out=check(figma);if(out.length)throw Error('valid '+JSON.stringify(out))};
+const fail=s=>{if(!check(figma).some(e=>e.startsWith(s+':')))throw Error('mutation accepted '+s)};
+ok();let field=pages[0].children[0],vector=field.children[0],path=vector.vectorPaths[0].data;vector.vectorPaths[0].data='M0 0L200 0Z';fail('Cyberpunk');vector.vectorPaths[0].data=path;
+let label=pages[1].children[0].children[0];label.x++;fail('Dodai');label.x--;
+field=pages[2].children[0];field.strokes=paint('Material','kit/select-bg');fail('Material');field.strokes=paint('Material','kit/select-border');
+field=pages[3].children[0];field.cornerRadius=4;fail('Neobrutalism');field.cornerRadius=5;
+label=pages[4].children[0].children[0];label.lineHeight.value=20;fail('Swiss');label.lineHeight.value=22;
+const saved=pages[4].children.pop();fail('Swiss');pages[4].children.push(saved);ok();
+console.log('Components TextInput mock passed mutations and restoration');
+
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: highlighted select option bindings" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-select-option-states.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+const data={Cyberpunk:{md:16,xs:4,sm:8,font:15},Dodai:{md:16,xs:8,sm:8,font:15},Material:{md:16,xs:4,sm:8,font:14},Neobrutalism:{md:16,xs:4,sm:8,font:16},Swiss:{md:16,xs:4,sm:8,font:15}};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=cols.flatMap(c=>Object.entries({'space/md':data[c.id].md,'space/xs':data[c.id].xs,'space/sm':data[c.id].sm,'font/size/md':data[c.id].font,'kit/row-on-bg':{},'color/text':{}}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const pages=systems.map(s=>{const d=data[s];return {name:s+' / Components',children:[{name:'SelectOption highlighted preview',type:'FRAME',paddingLeft:d.md,paddingRight:d.md,paddingTop:d.xs/2,paddingBottom:d.xs/2,itemSpacing:d.sm,fills:paint(s,'kit/row-on-bg'),children:[{name:'Option label',type:'TEXT',characters:'Alpha',x:d.md,fontSize:d.font,fills:paint(s,'color/text')}]}]}});
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const ok=()=>{const out=check(figma);if(out.length)throw Error('valid '+JSON.stringify(out))};
+const fail=s=>{if(!check(figma).some(e=>e.startsWith(s+':')))throw Error('mutation accepted '+s)};
+ok();let row=pages[0].children[0];row.fills=paint('Cyberpunk','color/text');fail('Cyberpunk');row.fills=paint('Cyberpunk','kit/row-on-bg');
+row=pages[1].children[0];row.paddingLeft++;fail('Dodai');row.paddingLeft--;
+row=pages[2].children[0];row.children[0].fills=paint('Material','kit/row-on-bg');fail('Material');row.children[0].fills=paint('Material','color/text');
+row=pages[3].children[0];row.children[0].x++;fail('Neobrutalism');row.children[0].x--;
+row=pages[4].children[0];let label=row.children.pop();fail('Swiss');row.children.push(label);ok();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: responsive shell narrow open and closed layout" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-adaptive-shell-narrow.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+// Hand-entered example dimensions and two independent token values per collection.
+const data={Cyberpunk:[16,16],Dodai:[16,20],Material:[16,18],Neobrutalism:[20,20],Swiss:[16,16]};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=cols.flatMap(c=>Object.entries({'space/md':data[c.id][0],'size/icon-sm':data[c.id][1],'color/text':{}}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const paint=s=>[{boundVariables:{color:{id:s+'color/text'}}}];
+const frame=(name,x,y,width,height,children=[])=>({name,type:'FRAME',x,y,width,height,children});
+function shell(s,open){const [pad,sz]=data[s];const icon={name:'Shell menu icon',type:'FRAME',x:pad,y:(48-sz)/2,width:sz,height:sz,children:[{fills:paint(s)}]};
+ const bar=frame('Shell menu',0,0,360,48,[icon]);const content=frame('Shell content',0,48,360,192);const nodes=[bar,content];
+ if(open)nodes.push(frame('Shell overlay',0,0,360,240,[frame('Shell drawer',0,0,220,240),frame('Shell backdrop',220,0,140,240)]));
+ return frame('ResponsiveShell / Narrow '+(open?'open':'closed'),0,0,360,240,nodes)}
+const pages=systems.map(s=>({name:s+' / Components',children:[shell(s,false),shell(s,true)]}));
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const ok=()=>{const out=check(figma);if(out.length)throw Error('valid '+JSON.stringify(out))};
+const fail=(s,name)=>{if(!check(figma).some(e=>e.startsWith(s+': ResponsiveShell / Narrow '+name)))throw Error('mutation passed')};
+ok();let node=pages[0].children[1].children[2].children[0];node.width=219;fail('Cyberpunk','open');node.width=220;
+node=pages[1].children[0].children[1];node.y=47;fail('Dodai','closed');node.y=48;
+node=pages[2].children[1].children[0].children[0];node.children[0].fills=[];fail('Material','open');node.children[0].fills=paint('Material');
+node=pages[3].children[1].children;[node[1],node[2]]=[node[2],node[1]];fail('Neobrutalism','open');[node[1],node[2]]=[node[2],node[1]];ok();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: timeline status tones" [] {
+    let js = r#'
+const fs=require('fs'),check=new Function('figma',fs.readFileSync('scripts/design/check-timeline-statuses.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+// Hand-transcribed default-mode dimensions, independent of the fixture builder.
+const data={Cyberpunk:{md:16,f:15,h:24,ch:16,bits:'0010',r:0,upper:true},Dodai:{md:16,f:15,h:24,ch:0,bits:'0000',r:16,upper:false},Material:{md:16,f:14,h:23,ch:0,bits:'0000',r:12,upper:false},Neobrutalism:{md:16,f:16,h:26,ch:0,bits:'0000',r:5,upper:false},Swiss:{md:16,f:15,h:24,ch:0,bits:'0000',r:0,upper:true}};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=systems.flatMap(s=>{let d=data[s],v={'space/md':d.md,'font/size/md':d.f,'shape/chamfer':d.ch,'shape/chamfered-corners':d.bits,'shape/radius':d.r,'font/label-case':d.upper?'uppercase':'none'};for(const n of ['color/text','color/success','color/warning','color/danger','color/border-strong','color/background'])v[n]={a:1};return Object.entries(v).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}))});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const pages=systems.map(s=>{const d=data[s],height=d.h+d.md;const rows=[['Success','color/success'],['Warning','color/warning'],['Danger','color/danger']].map(([label,ink],i)=>{const text={name:'Event title',type:'TEXT',characters:label,fontSize:d.f,height:d.h,x:28,textCase:d.upper?'UPPER':'ORIGINAL',lineHeight:{unit:'PERCENT',value:161.80339887498948},fills:paint(s,'color/text')};const body={name:'Event body',x:0,y:0,height,paddingLeft:28,paddingBottom:16,children:[text]};const marker={name:'Event marker',x:0,y:0,width:12,height:12,cornerRadius:d.r?6:0,fills:d.ch?[]:paint(s,ink),strokes:[],children:[]};if(d.ch)marker.children.push({type:'VECTOR',x:0,y:0,width:12,height:12,vectorPaths:[{data:'M0 0 L12 0 L12 0 L12 8 L8 12 L0 12 L0 12 L0 0 Z'}],fills:paint(s,ink),strokes:[]});const rail={name:'Event rail',x:5,y:12,width:2,height:height-12,fills:paint(s,i<2?'color/border-strong':'color/background')};return {name:'Timeline row',x:0,y:i*height,height,itemSpacing:0,children:[body,marker,rail]}});return {name:s+' / Components',children:[{name:'Timeline / statuses',type:'FRAME',layoutMode:'VERTICAL',itemSpacing:0,children:rows}]}});
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const ok=()=>{const out=check(figma);if(out.length)throw Error('valid '+JSON.stringify(out))};const fail=s=>{if(!check(figma).some(e=>e.startsWith(s)))throw Error('mutation passed '+s)};
+ok();let marker=pages[0].children[0].children[0].children[1].children[0],old=marker.fills;marker.fills=paint('Cyberpunk','color/info');fail('Cyberpunk');marker.fills=old;
+marker=pages[1].children[0].children[1].children[1];old=marker.fills;marker.fills=paint('Dodai','color/danger');fail('Dodai');marker.fills=old;
+let rail=pages[2].children[0].children[2].children[2];old=rail.fills;rail.fills=paint('Material','color/border-strong');fail('Material');rail.fills=old;
+let row=pages[3].children[0].children[1];row.y++;fail('Neobrutalism');row.y--;
+let title=pages[4].children[0].children[2].children[0].children[0];title.textCase='ORIGINAL';fail('Swiss');title.textCase='UPPER';ok();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: hovered file drop zone bindings" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-file-drop-states.js','utf8'));
+const data={Cyberpunk:{xs:4,xl:40,sm:13,md:15,fsxl:24,upper:true,border:2},Dodai:{xs:8,xl:32,sm:13,md:15,fsxl:22,upper:false,border:1},Material:{xs:4,xl:32,sm:13,md:14,fsxl:24,upper:false,border:1},Neobrutalism:{xs:4,xl:40,sm:14,md:16,fsxl:26,upper:false,border:2},Swiss:{xs:4,xl:40,sm:13,md:15,fsxl:26,upper:true,border:1}};
+const names=Object.keys(data),cols=names.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=names.flatMap(s=>{const d=data[s];return Object.entries({'space/xs':d.xs,'space/xl':d.xl,'shape/border-width':d.border,'font/size/sm':d.sm,'font/size/md':d.md,'font/size/xl':d.fsxl,'font/label-case':d.upper?'uppercase':'none','color/primary':{},'color/text':{},'color/text-muted':{}}).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}))});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const page=s=>{const d=data[s];return {name:s+' / Components',children:[{name:'FileDropZone / Hover',type:'FRAME',layoutMode:'VERTICAL',itemSpacing:d.xs,paddingLeft:d.xl,paddingRight:d.xl,paddingTop:d.xl,paddingBottom:d.xl,fills:[],strokes:paint(s,'color/primary'),strokeWeight:d.border,children:[{name:'Drop glyph',type:'TEXT',characters:'⇪',fontSize:d.fsxl*1.6,fills:paint(s,'color/primary')},{name:'Drop title',type:'TEXT',characters:'Drop files here',fontSize:d.md,textCase:d.upper?'UPPER':'ORIGINAL',fills:paint(s,'color/text')},{name:'Drop hint',type:'TEXT',characters:'or click to browse',fontSize:d.sm,fills:paint(s,'color/text-muted')}]}]}};
+const pages=names.map(page),figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const pass=()=>{const out=check(figma);if(out.length)throw Error('valid '+JSON.stringify(out))};
+const fail=s=>{if(!check(figma).some(e=>e.startsWith(s+': FileDropZone')))throw Error('mutation missed '+s)};
+pass();let d=pages[0].children[0];d.strokes=paint('Cyberpunk','color/text');fail('Cyberpunk');d.strokes=paint('Cyberpunk','color/primary');
+d=pages[1].children[0];d.children[0].fills=paint('Dodai','color/text-muted');fail('Dodai');d.children[0].fills=paint('Dodai','color/primary');
+d=pages[2].children[0];d.paddingTop++;fail('Material');d.paddingTop--;
+d=pages[3].children[0];d.children[1].characters='changed';fail('Neobrutalism');d.children[1].characters='Drop files here';
+d=pages[4].children[0];d.children[1].textCase='ORIGINAL';fail('Swiss');d.children[1].textCase='UPPER';pass();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}

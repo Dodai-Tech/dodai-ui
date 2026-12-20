@@ -990,7 +990,20 @@ function buildSystem(sys, label) {
   const burger = (fill = 'color/text') => ico('menu', 20, fill);
 
   // Inputs
-  put('TextInput', field('Placeholder'));
+  // Unlabelled, empty single-line TextInput; 200 px is a preview choice. Placeholder ink is
+  // unexported and `color/text-muted` is only a placeholder. Border layout insets are inferred.
+  put('TextInput', (() => {
+    const node = box({ w: 200, h: ctrl, gap: 0 });
+    const shape = roleShape('input', node.width, node.height);
+    paintShape(node, 'kit/select-bg', 'kit/select-border', shape.cuts, shape.radius);
+    const size = num('font/size/md');
+    const label = T('Placeholder', size, 'color/text-muted'); label.name = 'Placeholder';
+    label.lineHeight = { unit: 'PIXELS', value: Math.round(size * 1.45) };
+    node.appendChild(label); label.layoutPositioning = 'ABSOLUTE';
+    label.x = num('space/sm') + (shape.cuts.some(x => x > 0) ? 0 : num('shape/border-width'));
+    label.y = (ctrl - label.height) / 2;
+    return node;
+  })());
   // Unselected, closed Select: gpui shares the Input role and unfocused input paint, but
   // uses text-disabled for the placeholder and text-muted for the chevron. The 200px width
   // is an example; the source uses w_full and min_h. Rounded borders consume layout space,
@@ -1126,6 +1139,13 @@ function buildSystem(sys, label) {
     const title = gpuiLine(upper(themedFont(T('Drop files here', num('font/size/md'), 'color/text'), 'body'))); title.name = 'Drop title';
     const hint = gpuiLine(themedFont(T('or click to browse', num('font/size/sm'), 'color/text-muted'), 'body')); hint.name = 'Drop hint';
     return box({ dir: 'V', pad: [num('space/xl')], gap: num('space/xs'), stroke: 'color/border-strong', sw: num('shape/border-width'), round: true }, glyph, title, hint);
+  })());
+  // Hovered FileDropZone: primary outline and glyph; shape and hover glow remain schematic.
+  put('FileDropZone / Hover', (() => {
+    const glyph = gpuiLine(themedFont(T('⇪', num('font/size/xl') * 1.6, 'color/primary'), 'body')); glyph.name = 'Drop glyph';
+    const title = gpuiLine(upper(themedFont(T('Drop files here', num('font/size/md'), 'color/text'), 'body'))); title.name = 'Drop title';
+    const hint = gpuiLine(themedFont(T('or click to browse', num('font/size/sm'), 'color/text-muted'), 'body')); hint.name = 'Drop hint';
+    return box({ dir: 'V', pad: [num('space/xl')], gap: num('space/xs'), stroke: 'color/primary', sw: num('shape/border-width'), round: true }, glyph, title, hint);
   })());
   // FormField supplies spacing and label/help only; the entered control is caller-supplied.
   const formLabel = gpuiLine(upper(themedFont(T('Label', num('font/size/sm'), 'color/text'), 'body')));
@@ -1723,6 +1743,22 @@ function buildSystem(sys, label) {
     });
     return box({ dir: 'V', align: 'MIN', gap: 0 }, ...rows);
   })());
+  // Explicit non-Info tones, with the same default Timeline geometry and no optional fields.
+  put('Timeline / statuses', (() => {
+    const md = num('space/md');
+    const rows = [['Success', 'color/success'], ['Warning', 'color/warning'], ['Danger', 'color/danger']].map(([s, ink], i) => {
+      const label = upper(gpuiLine(themedFont(T(s, num('font/size/md'), 'color/text'), 'body'))); label.name = 'Event title';
+      const body = box({ dir: 'V', align: 'MIN', gap: 0 }, label); body.paddingLeft = 12 + md; body.paddingBottom = md; body.name = 'Event body';
+      const row = box({ align: 'MIN', gap: 0 }, body); row.name = 'Timeline row';
+      const mark = box({ w: 12, h: 12, gap: 0 }); mark.name = 'Event marker';
+      const shape = flatShape(12, 12); paintShape(mark, ink, null, shape.cuts, shape.radius);
+      row.appendChild(mark); mark.layoutPositioning = 'ABSOLUTE'; mark.x = mark.y = 0;
+      const rail = bar(2, Math.max(0.01, row.height - 12), i < 2 ? 'color/border-strong' : 'color/background', 0); rail.name = 'Event rail';
+      row.appendChild(rail); rail.layoutPositioning = 'ABSOLUTE'; rail.x = 5; rail.y = 12;
+      return row;
+    });
+    return box({ dir: 'V', align: 'MIN', gap: 0 }, ...rows);
+  })());
   // Explicit analog face override at illustrative midnight; gpui's clock runs live.
   put('Clock', (() => {
     const face = box({ w: 180, h: 180 }); face.name = 'Clock face'; face.layoutMode = 'NONE';
@@ -1951,6 +1987,23 @@ function buildSystem(sys, label) {
     const content = box({ w: 580, h: 240 }); content.name = 'Shell content'; root.appendChild(content); content.x = 220; content.y = 0;
     return root;
   })());
+  // Narrow 360×240 examples: the 48px menu height is a placeholder for inherited text metrics.
+  // Surface, scrim and close control are deliberately omitted; open drawer is an overlay.
+  const narrowShellPreview = (open) => {
+    const width = 360, height = 240, barHeight = 48, pad = num('space/md'), iconSize = sz('icon-sm');
+    const root = box({ w: width, h: height }); root.layoutMode = 'NONE';
+    const bar = box({ w: width, h: barHeight }); bar.name = 'Shell menu'; bar.layoutMode = 'NONE'; root.appendChild(bar);
+    const icon = ico('menu', iconSize, 'color/text'); icon.name = 'Shell menu icon'; bar.appendChild(icon); icon.x = pad; icon.y = (barHeight - iconSize) / 2;
+    const content = box({ w: width, h: height - barHeight }); content.name = 'Shell content'; root.appendChild(content); content.x = 0; content.y = barHeight;
+    if (open) {
+      const overlay = box({ w: width, h: height }); overlay.name = 'Shell overlay'; overlay.layoutMode = 'NONE'; root.appendChild(overlay); overlay.x = overlay.y = 0;
+      const side = box({ w: 220, h: height }); side.name = 'Shell drawer'; overlay.appendChild(side); side.x = side.y = 0;
+      const backdrop = box({ w: width - 220, h: height }); backdrop.name = 'Shell backdrop'; overlay.appendChild(backdrop); backdrop.x = 220; backdrop.y = 0;
+    }
+    return root;
+  };
+  put('ResponsiveShell / Narrow closed', narrowShellPreview(false));
+  put('ResponsiveShell / Narrow open', narrowShellPreview(true));
   // Closed, empty, docked SearchView; caller input is an unpainted schematic slot.
   put('SearchView', (() => {
     const tonal = num('look/tonal'), width = 320, pad = tonal ? num('space/md') : 0;
@@ -1969,6 +2022,12 @@ function buildSystem(sys, label) {
     row.name = 'Idle option preview';
     return row;
   })));
+  // Highlighted, unselected Select row: source uses selected row paint but no selection marker.
+  // Width and height are examples; menu_row_height and selected outlines are not exported.
+  put('SelectOption highlighted preview', (() => {
+    const label = gpuiLine(themedFont(T('Alpha', num('font/size/md'), 'color/text'), 'body')); label.name = 'Option label';
+    return box({ w: 200, h: ctrl, pad: [num('space/md'), num('space/xs') / 2], gap: num('space/sm'), fill: 'kit/row-on-bg' }, label);
+  })());
   // Closed selected Select wrappers. Width is illustrative; DesignSystemSelector's first-family
   // swatches can differ from the active mode, so its current-mode colours are placeholders.
   const themeSelectPreview = (caption) => {

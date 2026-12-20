@@ -831,5 +831,28 @@ all checks succeed.
   `frosted.rs:102–153,191–303`, `paint.rs:58–70,443–450`).
 
 Activity feed remains a schematic example with no identified gpui counterpart. Explicit Button
-sizes remain unchecked because per-size `Theme::control_metrics` are not exported. The separate
-Components-page TextInput preview is not covered by the Controls-page `check-input.js`.
+sizes remain unchecked because per-size `Theme::control_metrics` are not exported.
+
+### Components TextInput and additional static states
+
+- `check-components-text-input.js` covers the separate Components-page idle, empty TextInput.
+  The 200 px width is an example, border insets are inferred, and `color/text-muted` substitutes
+  for unexported placeholder ink. The Controls-page Input checker is unchanged
+  (`crates/dodai-gpui/src/text_input.rs:843–960`).
+- `check-select-option-states.js` covers a highlighted, unselected row preview with
+  `kit/row-on-bg`, `color/text`, and source-derived spacing. Row dimensions are example choices;
+  the selected marker and outline are unchecked (`crates/dodai-gpui/src/select.rs:369–415`,
+  `list.rs:14–29`; `crates/dodai-core/src/kit.rs:318–330`).
+- `check-adaptive-shell-narrow.js` covers closed and open layouts at an example 360 × 240 viewport,
+  including the menu icon, full-width content and the open 220 px drawer. Header and resulting
+  content heights are placeholders; the scrim, surface, menu label and close control are omitted
+  (`crates/dodai-gpui/src/shell.rs:98–110,257–425`).
+- `check-timeline-statuses.js` covers Success, Warning and Danger marker shapes and exported
+  tone bindings, plus title typography, spacing and rails. Optional time and detail are unchecked
+  (`crates/dodai-gpui/src/extras.rs:533–650`; `crates/dodai-core/src/palette.rs:14–20,206–213`).
+- `check-file-drop-states.js` covers the hovered FileDropZone's `color/primary` outline and glyph
+  bindings, title and hint, and spacing. Outline geometry and hover glow remain schematic;
+  gpui exposes no disabled or active property (`crates/dodai-gpui/src/extras.rs:766–849`,
+  `paint.rs:238–283`).
+
+These are static previews, not interaction tests or visual comparisons.
