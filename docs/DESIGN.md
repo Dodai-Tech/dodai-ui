@@ -128,8 +128,8 @@ component without drawing it (or listing it as behaviour in `scripts/lib/parity.
 - Motion is drawn as curves and keyframe poses. The OpenPencil engine has no prototype
   interactions (no `reactions`), so nothing in the file can play; `motion.json` is the playable source.
 - The Surfaces & glass page bakes the glass (blur, saturation and tint, by `dodai-frost`, the code
-  the toolkits run) into pictures, so it shows in every export. The small `FrostLayer` and
-  `FrostedScene` frames on the Components page still use the native backdrop blur effect.
+  the toolkits run) into pictures, so it shows in every export. On the Components page, `FrostLayer`
+  remains a decorative preview; `FrostedScene` checks panel placement and padding, not backdrop blur.
 - Translucency is one choice per surface: **Solid** (the fill as designed, no blur), **Clear**
   (the fill at an opacity, nothing blurred) or **Frosted** (see-through fill over a blurred
   backdrop). In code `dodai_fx::Translucency::{Solid, Clear(opacity), Frosted(amount)}`, set with
@@ -795,19 +795,41 @@ non-default-mode geometry remain unverified.
   `knob.rs:43–214`; `crates/dodai-core/src/clock_math.rs:31–42`, `knob.rs:10–36`.
 - `check-type-icon-previews.js` covers gpui's 16 px default Icon size and `color/text` binding for
   three example glyphs, not their path fidelity (`crates/dodai-gpui/src/icons.rs:49–105,130–139`).
-  The legacy Heading/Text/Label fixtures and `check-text-tag.js` still need a coordinated update
-  to match `text.rs:11–61,83–218`; Mono/Muted keep their legacy check.
+  `check-text-tag.js` checks the Heading level-2 `font/size/xl` default and Label ink and casing
+  (`text.rs:11–61,83–218`). Body text preserves case, but its size and line height are placeholders
+  for the unexported `BodyMedium` role metrics. Mono/Muted and Tag retain their existing checks.
 - `check-compact-aliases.js` covers an unfocused InputBox with caller-supplied text and an example
   ProgressBar at 140/220, including Material's gap and stop dot. Input border insets are inferred.
   Pagination (compact) remains schematic: gpui Pagination has no compact mode. Sources:
   `crates/dodai-gpui/src/panel.rs:243–319`, `controls/bars.rs:86–114,274–310`, `nav.rs:89–245`.
 - `check-axis-effects-static.js` checks AxisGizmo at yaw 0, pitch 0: projected positions and depth
   order, ball and ring sizes, stems, home placement and exported paints. Axis label ink is a
-  placeholder. FrostLayer, GlowLayer, Scanlines and FrostedScene remain schematic; their GPU
-  effects and theme-dependent enablement are unverified. Sources:
+  placeholder. This checker does not cover GPU effects. Sources:
   `crates/dodai-core/src/orientation.rs:25–66,137–148,161–258` and
   `crates/dodai-gpui/src/orientation.rs:47–53,68–87,117–216`.
 
 These are static structural checks, not render comparisons. The build evaluates up to four read-only
 fixture checks concurrently, reports failures in checker order, and copies the `.fig` only after
 all checks succeed.
+
+### Dialog card, column header, idle navigation and stopped effects
+
+- `check-dialog-column-previews.js` checks the existing 420 px dialog-card recipe without a scrim and
+  an unsorted, non-last DataTable header cell at the default 140 px width. Column is configuration,
+  not a standalone widget. Dialog paints remain placeholders; sorting, clipping and resizing are
+  unchecked (`crates/dodai-gpui/src/overlay.rs:42–153`, `datatable.rs:94–129,348–465`).
+- `check-nav-item-idle.js` covers row, icon and label geometry for an idle unselected NavigationItem
+  alongside the selected fixture. The 200 px width is an example; state paints and type roles are
+  unexported placeholders (`crates/dodai-gpui/src/navigation.rs:19–45,104–108,220–294`).
+- `check-stopped-variant-previews.js` checks three caller-sized Skeleton examples using exported
+  flat shapes and paint; the 8 px group gap is an example choice. Shimmer and motion are unchecked
+  (`crates/dodai-gpui/src/feedback.rs:507–583`, `paint.rs:903–908`).
+- `check-effect-contract-previews.js` checks default-mode Scanlines enablement, 3 px stripe spacing
+  and 1 px stripe height, and a caller-placed FrostedScene panel's bounds, `space/md` radius and
+  padding. Scanline ink is a placeholder; mesh, crop, blur and tint are omitted. FrostLayer and
+  GlowLayer remain schematic internal paint previews (`crates/dodai-gpui/src/scanlines.rs:6–70`,
+  `frosted.rs:102–153,191–303`, `paint.rs:58–70,443–450`).
+
+Activity feed remains a schematic example with no identified gpui counterpart. Explicit Button
+sizes remain unchecked because per-size `Theme::control_metrics` are not exported. The separate
+Components-page TextInput preview is not covered by the Controls-page `check-input.js`.

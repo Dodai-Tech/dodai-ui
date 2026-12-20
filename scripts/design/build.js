@@ -1626,7 +1626,14 @@ function buildSystem(sys, label) {
   if (!skeletonShape.cuts.some(x => x > 0)) skeletonShape.radius = Math.min(num('shape/radius'), 14 / 4);
   paintShape(skeleton, 'color/surface-raised', null, skeletonShape.cuts, skeletonShape.radius);
   put('Skeleton', skeleton);
-  put('Skeleton examples', box({ dir: 'V', align: 'MIN', gap: 8 }, bar(200, 14, 'color/surface-raised', 3.5), bar(140, 14, 'color/surface-raised', 3.5), bar(200, 64, 'color/surface-raised', 8)));
+  // Caller-sized stopped Skeleton examples; the 8px group gap is a preview choice, not a gpui default.
+  put('Skeleton examples', box({ dir: 'V', align: 'MIN', gap: 8 }, ...[[200, 14], [140, 14], [200, 64]].map(([w, h], i) => {
+    const example = box({ w, h, gap: 0 }); example.name = `Skeleton example ${i + 1}`;
+    const shape = flatShape(w, h);
+    if (!shape.cuts.some(x => x > 0)) shape.radius = Math.min(num('shape/radius'), h / 4);
+    paintShape(example, 'color/surface-raised', null, shape.cuts, shape.radius);
+    return example;
+  })));
   // Divider uses gpui's literal HAIRLINE (1px), not the size/hairline token. Theme::divider
   // is not exported: color/border is a documented placeholder even where the values coincide.
   put('Divider', bar(200, 1, 'color/border', 0));
@@ -2096,13 +2103,29 @@ function buildSystem(sys, label) {
   // Effect layers (the full-surface effects the showcase applies over an app).
   put('FrostLayer', (() => { const g = box({ w: 220, h: 110, round: true }); g.layoutMode = 'NONE'; g.clipsContent = true; const a = bar(220, 110, 'color/primary-container', 0); g.appendChild(a); const d1 = dot(60, 'color/secondary'); g.appendChild(d1); d1.x = 30; d1.y = 30; const pane = figma.createRectangle(); pane.resize(140, 70); pane.cornerRadius = 12; bindFill(pane, 'color/surface'); pane.fills = pane.fills.map((p) => ({ ...p, opacity: 0.5 })); pane.effects = [{ type: 'BACKGROUND_BLUR', radius: 16, visible: true }]; g.appendChild(pane); pane.x = 40; pane.y = 20; return g; })());
   put('GlowLayer', (() => { const g = box({ w: 160, h: 80, main: 'CENTER', fill: 'color/surface', stroke: 'color/primary', round: true }, T('Glow', 16, 'color/primary')); g.effects = [{ type: 'DROP_SHADOW', color: { r: 0.2, g: 0.8, b: 1, a: 0.25 }, offset: { x: 0, y: 0 }, radius: 6, spread: 0, visible: true, blendMode: 'NORMAL' }]; return g; })());
-  put('Scanlines', (() => { const g = box({ w: 160, h: 80, fill: 'color/surface', round: true }); g.layoutMode = 'NONE'; g.clipsContent = true; for (let y = 0; y < 80; y += 4) { const l = bar(160, 1, 'color/text', 0); l.opacity = 0.18; g.appendChild(l); l.y = y; } const t = T('Scan', 18); g.appendChild(t); t.x = 16; t.y = 28; return g; })());
-  put('FrostedScene', (() => { const g = box({ w: 220, h: 110, round: true }); g.layoutMode = 'NONE'; g.clipsContent = true; const a = bar(220, 110, 'color/tertiary-container', 0); g.appendChild(a); const b = bar(220, 40, 'color/primary-container', 0); g.appendChild(b); b.y = 70; const pane = figma.createRectangle(); pane.resize(120, 60); pane.cornerRadius = 12; bindFill(pane, 'color/surface'); pane.fills = pane.fills.map((p) => ({ ...p, opacity: 0.45 })); pane.effects = [{ type: 'BACKGROUND_BLUR', radius: 20, visible: true }]; g.appendChild(pane); pane.x = 50; pane.y = 25; return g; })());
+  // A 160 x 80 caller-sized scanline overlay; paint is a placeholder for unexported effects.scanline.
+  put('Scanlines', (() => {
+    const g = box({ w: 160, h: 80, gap: 0 }); g.layoutMode = 'NONE'; g.clipsContent = true;
+    if (v('effect/scanlines').valuesByMode[collection.defaultModeId] === 'on') {
+      for (let y = 0; y < 80; y += 3) { const l = bar(160, 1, 'color/text', 0); l.name = 'Scanline placeholder'; g.appendChild(l); l.x = 0; l.y = y; }
+    }
+    return g;
+  })());
+  // FrostedScene panel geometry only: mesh, crop, tint and blur are deliberately omitted.
+  put('FrostedScene', (() => {
+    const g = box({ w: 220, h: 110, gap: 0 }); g.layoutMode = 'NONE'; g.clipsContent = true;
+    const pane = box({ w: 120, h: 60, gap: 0 }); pane.name = 'Scene panel'; pane.layoutMode = 'NONE'; pane.cornerRadius = num('space/md');
+    g.appendChild(pane); pane.x = 50; pane.y = 25;
+    const content = box({ w: 120, h: 60, pad: [num('space/md'), num('space/md')], gap: 0 }); content.name = 'Scene content';
+    pane.appendChild(content); content.x = 0; content.y = 0;
+    return g;
+  })());
   // Typography.
   put('Heading / Text / Label', box({ dir: 'V', align: 'MIN', gap: 0 },
-    gpuiLine(upper(themedFont(T('Heading', num('font/size/xxl')), 'display'))),
-    gpuiLine(upper(themedFont(T('Body text', num('font/size/sm')), 'body'))),
-    gpuiLine(themedFont(T('Label', num('font/size/sm'), 'color/text-muted'), 'body')),
+    gpuiLine(upper(themedFont(T('Heading', num('font/size/xl')), 'display'))),
+    // BodyMedium role metrics are not exported; sm is a placeholder for this Text example.
+    gpuiLine(themedFont(T('Body text', num('font/size/sm')), 'body')),
+    gpuiLine(upper(themedFont(T('Label', num('font/size/sm'), 'color/text'), 'body'))),
     gpuiLine(themedFont(T('Mono 0x2A', num('font/size/sm')), 'mono'))));
   // Three caller-selected icons with gpui Icon's default 16 px size and text colour.
   put('Icon', box({ gap: 12 }, ico('heart'), ico('star'), ico('check')));
@@ -2123,6 +2146,8 @@ function buildSystem(sys, label) {
   };
   put('TreeItem / TreeRow', treeEventPreview([['Folder', 0, 'chevron_down'], ['file.txt', 1, null]]));
   put('NavigationItem', navRow('Home', true, 200, true));
+  // Idle row geometry only; navigation-state paints and text roles are not exported.
+  put('NavigationItem / idle preview', navRow('Home', false, 200, true));
   put('MenuItem', menuRow('Copy', 200, '⌘ C'));
   // TimelineEvent is data; preview one default Info event in Timeline, with no optional time/detail.
   put('TimelineEvent', (() => {
@@ -2199,7 +2224,8 @@ function buildSystem(sys, label) {
     const icon = ico('home', hd * 0.55, 'color/text'); icon.name = 'Gizmo home icon'; g.appendChild(icon); icon.x = hc - icon.width / 2; icon.y = hc - icon.height / 2;
     return g;
   })());
-  put('DialogCard', box({ dir: 'V', align: 'MIN', w: 300, pad: [20, 16], gap: 12, fill: 'color/surface-container-high', stroke: 'color/border-strong', round: true }, T('Dialog title', 18), T('Message body that explains the choice.', 14, 'color/text-muted'), box({ gap: 16, main: 'MAX', w: 260 }, T('Cancel', 14, 'color/text-muted'), T('OK', 14, 'color/primary'))));
+  // DialogCard is the card already checked on the Feedback page; clone it, without a modal scrim.
+  put('DialogCard', dlg.clone());
   // Open FabMenu: Secondary extended FAB paints and all button shapes remain schematic.
   put('FabMenu', (() => {
     const side = tonal ? 56 : ctrl * 1.2, iconSize = tonal ? 24 : side * 0.42;
@@ -2259,7 +2285,20 @@ function buildSystem(sys, label) {
     return tag;
   })));
   put('TreeNavigation', treeEventPreview([['Designs', 0, 'chevron_down'], ['Dodai', 1, null], ['Material', 1, null], ['Settings', 0, 'chevron_right']]));
-  put('Column', box({ w: 260, h: 40, pad: [12, 0], fill: 'color/surface-container', stroke: 'color/border', gap: 6, main: 'SPACE_BETWEEN' }, box({ gap: 4 }, T('Name', 12, 'color/text-muted'), ico('chevron_up', 12, 'color/text-muted')), bar(2, 18, 'color/outline-variant', 1)));
+  // Column is configuration, not a standalone widget: preview a default unsorted, non-last
+  // DataTable header cell at its initial 140px width. The parent header supplies its background.
+  put('Column', (() => {
+    const w = 140, h = ctrl * 0.85, gripWidth = sz('bar-thickness');
+    const cell = box({ w, h, gap: 0, fill: 'color/surface-raised' }); cell.layoutMode = 'NONE';
+    const label = upper(gpuiLine(themedFont(T('Name', num('font/size/sm'), 'color/text-muted'), 'body')));
+    label.name = 'Column label'; cell.appendChild(label); label.x = num('space/xs'); label.y = (h - label.height) / 2;
+    const grip = bar(1, h - 10, 'color/border-strong', 0); grip.name = 'Column resize grip';
+    cell.appendChild(grip); grip.x = w - 3; grip.y = 5;
+    // The full draggable hit area has bar-thickness width; it is transparent and not visual ink.
+    const hit = box({ w: gripWidth, h, gap: 0 }); hit.name = 'Column grip hit area'; hit.layoutMode = 'NONE';
+    cell.appendChild(hit); hit.x = w - gripWidth; hit.y = 0;
+    return cell;
+  })());
   bg0.resize(1320, ky + krow + 160);
   parts2.push(`Components×${kcount}`);
 

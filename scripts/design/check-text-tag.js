@@ -22,9 +22,10 @@ for (const system of ['Cyberpunk', 'Dodai', 'Material', 'Neobrutalism', 'Swiss']
   const h = heading?.children || [];
   const m = mono?.children || [];
   if (heading?.itemSpacing !== 0 || h.length !== 4 ||
-      !normal(h[0], 'Heading', 'font/size/xxl', 'color/text', true) ||
-      !normal(h[1], 'Body text', 'font/size/sm', 'color/text', true) ||
-      !normal(h[2], 'Label', 'font/size/sm', 'color/text-muted') ||
+      !normal(h[0], 'Heading', 'font/size/xl', 'color/text', true) ||
+      // Text requires a type role; its unexported BodyMedium metrics use sm as a placeholder.
+      !normal(h[1], 'Body text', 'font/size/sm', 'color/text') ||
+      !normal(h[2], 'Label', 'font/size/sm', 'color/text', true) ||
       !normal(h[3], 'Mono 0x2A', 'font/size/sm', 'color/text') ||
       mono?.itemSpacing !== 0 || m.length !== 2 ||
       !normal(m[0], 'fn main()', 'font/size/sm', 'color/text') ||

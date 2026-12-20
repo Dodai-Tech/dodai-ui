@@ -68,12 +68,12 @@ const fs = require("fs");
 const check = new Function("figma", fs.readFileSync("scripts/design/check-text-tag.js", "utf8"));
 const systems = ["Cyberpunk", "Dodai", "Material", "Neobrutalism", "Swiss"];
 const collections = systems.map(s => ({name:s, id:s, defaultModeId:"base"}));
-const data = {"font/size/xxl":36, "font/size/sm":13, "font/size/xs":11, "font/label-case":"uppercase", "space/sm":8, "space/xs":4, "color/text":0, "color/text-muted":0, "color/info":0, "color/success":0, "color/warning":0, "color/danger":0, "color/on-info-solid":0, "color/on-success-solid":0, "color/on-warning-solid":0, "color/on-danger-solid":0, "shape/tag-corner-tl":"square", "shape/tag-corner-tr":"square", "shape/tag-corner-br":"square", "shape/tag-corner-bl":"square"};
+const data = {"font/size/xxl":36, "font/size/xl":24, "font/size/sm":13, "font/size/xs":11, "font/label-case":"uppercase", "space/sm":8, "space/xs":4, "color/text":0, "color/text-muted":0, "color/info":0, "color/success":0, "color/warning":0, "color/danger":0, "color/on-info-solid":0, "color/on-success-solid":0, "color/on-warning-solid":0, "color/on-danger-solid":0, "shape/tag-corner-tl":"square", "shape/tag-corner-tr":"square", "shape/tag-corner-br":"square", "shape/tag-corner-bl":"square"};
 const vars = collections.flatMap(c => Object.entries(data).map(([name,value]) => ({name, id:c.id+name, variableCollectionId:c.id, valuesByMode:{base:value}})));
 const paint = (s,n) => [{boundVariables:{color:{id:s+n}}}];
 const text = (s,characters,fontSize,color,upper=false) => ({type:"TEXT", characters, fontSize, textCase:upper?"UPPER":"ORIGINAL", lineHeight:{unit:"PERCENT",value:(1+Math.sqrt(5))*50}, fills:paint(s,color)});
 const page = s => ({name:s+" / Components",children:[
-  {type:"FRAME",name:"Heading / Text / Label",itemSpacing:0,children:[text(s,"Heading",36,"color/text",true),text(s,"Body text",13,"color/text",true),text(s,"Label",13,"color/text-muted"),text(s,"Mono 0x2A",13,"color/text")]},
+  {type:"FRAME",name:"Heading / Text / Label",itemSpacing:0,children:[text(s,"Heading",24,"color/text",true),text(s,"Body text",13,"color/text"),text(s,"Label",13,"color/text",true),text(s,"Mono 0x2A",13,"color/text")]},
   {type:"FRAME",name:"Mono / Muted",itemSpacing:0,children:[text(s,"fn main()",13,"color/text"),text(s,"muted caption",13,"color/text-muted")]},
   {type:"FRAME",name:"Tag",children:["info","success","warning","danger"].map((tone,i)=>({type:"FRAME",paddingLeft:8,paddingRight:8,paddingTop:2,paddingBottom:2,fills:paint(s,"color/"+tone),children:[text(s,["Info","Done","Wait","Error"][i],11,"color/on-"+tone+"-solid",true)]}))}
 ]});
@@ -81,6 +81,20 @@ const figma = {variables:{getLocalVariableCollections:()=>collections,getLocalVa
 if (check(figma).length) process.exit(1);
 figma.root.children[0].children[1].children[1].fontSize=12;
 if (!check(figma).some(e=>e.startsWith("Cyberpunk") && e.includes("text fixture"))) process.exit(2);
+figma.root.children[0].children[1].children[1].fontSize=13;
+const h=figma.root.children[0].children[0].children;
+h[0].fontSize=36; if (!check(figma).some(e=>e.startsWith("Cyberpunk") && e.includes("text fixture"))) process.exit(6); h[0].fontSize=24;
+h[1].textCase="UPPER"; if (!check(figma).some(e=>e.startsWith("Cyberpunk") && e.includes("text fixture"))) process.exit(7); h[1].textCase="ORIGINAL";
+h[2].fills=paint("Cyberpunk","color/text-muted"); if (!check(figma).some(e=>e.startsWith("Cyberpunk") && e.includes("text fixture"))) process.exit(8); h[2].fills=paint("Cyberpunk","color/text");
+h[2].textCase="ORIGINAL"; if (!check(figma).some(e=>e.startsWith("Cyberpunk") && e.includes("text fixture"))) process.exit(9); h[2].textCase="UPPER";
+if (check(figma).length) process.exit(10);
+const mode=vars.find(v=>v.id==="Cyberpunkfont/label-case"); mode.valuesByMode.base="normal";
+h[0].textCase="ORIGINAL"; h[2].textCase="ORIGINAL";
+const tagLabels=figma.root.children[0].children[2].children.map(t=>t.children[0]); tagLabels.forEach(t=>t.textCase="ORIGINAL");
+if (check(figma).length) process.exit(11);
+h[2].textCase="UPPER"; if (!check(figma).some(e=>e.startsWith("Cyberpunk") && e.includes("text fixture"))) process.exit(12);
+mode.valuesByMode.base="uppercase"; h[0].textCase="UPPER"; tagLabels.forEach(t=>t.textCase="UPPER");
+if (check(figma).length) process.exit(13);
 figma.root.children[1].children[2].children[0].paddingLeft=7;
 if (!check(figma).some(e=>e.startsWith("Dodai") && e.includes("tag fixture"))) process.exit(3);
 vars.find(v=>v.id==="Materialshape/tag-corner-br").valuesByMode.base="cut:6";
@@ -2251,6 +2265,115 @@ const fail=s=>{if(!check(figma).some(e=>e.startsWith(s+': AxisGizmo')))throw Err
 ok();let axis=pages[0].children[0].children.find(n=>n.name==='Gizmo axis +Z');axis.y++;fail('Cyberpunk');axis.y--;
 axis=pages[1].children[0].children.find(n=>n.name==='Gizmo axis -X');const old=axis.strokes;axis.strokes=paint('Dodai','color/success');fail('Dodai');axis.strokes=old;
 const children=pages[2].children[0].children;[children[4],children[6]]=[children[6],children[4]];fail('Material');[children[4],children[6]]=[children[6],children[4]];ok();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: dialog card and column header previews" [] {
+    let js = '
+const fs=require("fs");
+const check=new Function("figma",fs.readFileSync("scripts/design/check-dialog-column-previews.js","utf8"));
+const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"];
+// Default mode expectations are independent of the builder.
+const data={Cyberpunk:{corners:["square","square","cut:16","square"],radius:0,sm:8,lg:18,md:15,upper:true},Dodai:{corners:["round:28","round:28","round:28","round:28"],radius:28,sm:12,lg:18,md:15},Material:{corners:["round:28","round:28","round:28","round:28"],radius:28,sm:8,lg:18,md:14,tonal:true},Neobrutalism:{corners:["round:5","round:5","round:5","round:5"],radius:5,sm:8,lg:20,md:16},Swiss:{corners:["square","square","square","square"],radius:0,sm:8,lg:19,md:15}};
+const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
+const vars=systems.flatMap(s=>{const d=data[s];const vals={"look/tonal":!!d.tonal,"font/label-case":d.upper?"uppercase":"none","font/size/lg":d.lg,"font/size/md":d.md,"space/sm":d.sm,"space/xs":4,"space/md":16,"space/lg":24,"shape/control-height":40,"font/size/sm":12,"size/bar-thickness":6};["tl","tr","br","bl"].forEach((q,i)=>vals["shape/dialog-corner-"+q]=d.corners[i]);return [...Object.entries(vals).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}})),...["color/text","color/text-muted","color/on-surface-variant","color/surface-raised","color/border-strong"].map(name=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:{a:1}}}))]});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const make=s=>{const d=data[s],title={type:"TEXT",characters:"Dialog title",x:24,y:24,height:32,textCase:d.upper?"UPPER":"ORIGINAL",fontSize:d.tonal?24:d.lg,fills:paint(s,"color/text")};const bodyText={type:"TEXT",characters:"Dialog body text explaining the choice.",fontSize:d.tonal?14:d.md,fills:paint(s,d.tonal?"color/on-surface-variant":"color/text-muted")};if(d.tonal){title.lineHeight={unit:"PIXELS",value:32};bodyText.lineHeight={unit:"PIXELS",value:20}}const body={type:"FRAME",name:"Body",x:24,y:72,width:372,height:20,layoutMode:"VERTICAL",layoutSizingHorizontal:"FILL",layoutSizingVertical:"HUG",itemSpacing:d.sm,fills:[],children:[bodyText]};const a={type:"TEXT",characters:"Cancel",width:50,x:262-d.sm};const b={type:"TEXT",characters:"Confirm",width:60,x:312};const acts={type:"FRAME",name:"Actions",x:24,y:108,width:372,height:28,layoutMode:"HORIZONTAL",layoutSizingHorizontal:"FILL",layoutSizingVertical:"HUG",primaryAxisAlignItems:"MAX",itemSpacing:d.sm,fills:[],children:[a,b]};const dlg={type:"COMPONENT",name:"DialogCard",width:420,height:160,layoutMode:"VERTICAL",layoutSizingHorizontal:"FIXED",layoutSizingVertical:"HUG",itemSpacing:16,paddingLeft:24,paddingRight:24,paddingTop:24,paddingBottom:24,cornerRadius:d.radius,children:[title,body,acts]};if(s==="Cyberpunk")dlg.children.unshift({type:"VECTOR",width:420,height:160,vectorPaths:[{data:"M0 0L420 0L420 0L420 144L404 160L0 160L0 160L0 0Z"}]});return dlg;};
+// Expected default Column::new non-last header cell, independent fixture dimensions.
+const column=s=>({name:"Column",type:"FRAME",width:140,height:34,layoutMode:"NONE",fills:paint(s,"color/surface-raised"),children:[{name:"Column label",type:"TEXT",characters:"Name",fontSize:12,textCase:data[s].upper?"UPPER":"ORIGINAL",width:36,height:20,x:4,y:7,fills:paint(s,"color/text-muted")},{name:"Column resize grip",type:"RECTANGLE",width:1,height:24,x:137,y:5,fills:paint(s,"color/border-strong")},{name:"Column grip hit area",type:"FRAME",width:6,height:34,x:134,y:0,fills:[]}]});
+const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(s=>({name:s+" / Components",children:[make(s),column(s)]}))}};
+const dialog=i=>figma.root.children[i].children[0];const child=(i,n)=>dialog(i).children.find(x=>x.name===n);const title=i=>dialog(i).children.find(x=>x.type==="TEXT");const body=i=>child(i,"Body").children[0];const fail=(i,code)=>{if(!check(figma).some(e=>e.startsWith(systems[i]+":")))process.exit(code)};
+if(check(figma).length)process.exit(1);
+dialog(4).width=520;fail(4,2);dialog(4).width=420;
+dialog(0).children[0].vectorPaths[0].data="M0 0L420 0L420 0L420 140L400 160L0 160L0 160L0 0Z";fail(0,3);dialog(0).children[0].vectorPaths[0].data="M0 0L420 0L420 0L420 144L404 160L0 160L0 160L0 0Z";
+dialog(1).cornerRadius=16;fail(1,4);dialog(1).cornerRadius=28;
+dialog(3).paddingTop=16;fail(3,5);dialog(3).paddingTop=24;
+title(2).lineHeight.value=28;fail(2,6);title(2).lineHeight.value=32;
+body(2).fills=paint("Material","color/text-muted");fail(2,7);body(2).fills=paint("Material","color/on-surface-variant");
+child(1,"Actions").children[1].x-=3;fail(1,8);child(1,"Actions").children[1].x+=3;
+child(4,"Actions").primaryAxisAlignItems="MIN";fail(4,9);child(4,"Actions").primaryAxisAlignItems="MAX";
+title(0).textCase="ORIGINAL";fail(0,10);title(0).textCase="UPPER";
+child(3,"Body").itemSpacing=12;fail(3,11);child(3,"Body").itemSpacing=8;
+child(2,"Body").y+=4;fail(2,12);child(2,"Body").y-=4;
+const c=figma.root.children[2].children[1];c.children[0].x=5;fail(2,14);c.children[0].x=4;
+c.children[1].fills=paint("Material","color/text");fail(2,15);c.children[1].fills=paint("Material","color/border-strong");
+c.children[2].width=7;fail(2,16);c.children[2].width=6;
+if(check(figma).length)process.exit(13);
+'
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: effect structural preview contracts" [] {
+    let js = r#'
+const fs=require('fs');
+const check=new Function('figma',fs.readFileSync('scripts/design/check-effect-contract-previews.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'];
+// Hand-constructed token modes include both overlay states, independent of generator defaults.
+const data={Cyberpunk:{enabled:'on',md:16},Dodai:{enabled:'off',md:16},Material:{enabled:'off',md:16},Neobrutalism:{enabled:'off',md:16},Swiss:{enabled:'off',md:16}};
+const cols=systems.map(name=>({name,id:name,defaultModeId:'base'}));
+const vars=cols.flatMap(c=>Object.entries({'effect/scanlines':data[c.id].enabled,'space/md':data[c.id].md}).map(([name,value])=>({name,variableCollectionId:c.id,valuesByMode:{base:value}})));
+const pages=systems.map(s=>({name:s+' / Components',children:[
+ {name:'Scanlines',type:'FRAME',width:160,height:80,clipsContent:true,children:data[s].enabled==='on'?Array.from({length:27},(_,i)=>({name:'Scanline placeholder',type:'RECTANGLE',x:0,y:i*3,width:160,height:1})):[]},
+ {name:'FrostedScene',type:'FRAME',width:220,height:110,clipsContent:true,children:[{name:'Scene panel',type:'FRAME',x:50,y:25,width:120,height:60,cornerRadius:16,children:[{name:'Scene content',type:'FRAME',x:0,y:0,width:120,height:60,paddingLeft:16,paddingRight:16,paddingTop:16,paddingBottom:16}]}]}
+]}));
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const ok=()=>{const out=check(figma);if(out.length)throw Error('valid '+JSON.stringify(out))};
+const fail=(system,part)=>{if(!check(figma).some(e=>e.startsWith(system+': '+part)))throw Error('mutation passed')};ok();
+const line=pages[0].children[0].children[1];line.y=4;fail('Cyberpunk','Scanlines');line.y=3;
+const empty=pages[1].children[0].children;empty.push({});fail('Dodai','Scanlines');empty.pop();
+const panel=pages[2].children[1].children[0];panel.x=51;fail('Material','FrostedScene');panel.x=50;
+const content=pages[3].children[1].children[0].children[0];content.paddingLeft=15;fail('Neobrutalism','FrostedScene');content.paddingLeft=16;ok();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: idle navigation item geometry" [] {
+    let js = r#'
+const fs = require('fs');
+const check = new Function('figma', fs.readFileSync('scripts/design/check-nav-item-idle.js', 'utf8'));
+const systems = ['Cyberpunk', 'Dodai', 'Material', 'Neobrutalism', 'Swiss'];
+// Default mode token dimensions independently transcribed from the design contracts.
+const data = {Cyberpunk:[38.4,16,8,18], Dodai:[48,16,12,24], Material:[56,16,12,24], Neobrutalism:[32,16,8,18], Swiss:[32,16,12,18]};
+const cols = systems.map(s => ({name:s,id:s,defaultModeId:'base'}));
+const vars = systems.flatMap(s => Object.entries({'nav/item-height':data[s][0],'nav/item-padding':data[s][1],'nav/item-content-gap':data[s][2],'nav/icon-size':data[s][3]}).map(([name,value]) => ({name,variableCollectionId:s,valuesByMode:{base:value}})));
+const pages = systems.map(s => {const [h,p,g,i]=data[s]; return {name:s+' / Components',children:[{name:'NavigationItem / idle preview',type:'FRAME',layoutMode:'HORIZONTAL',width:200,height:h,paddingLeft:p,paddingRight:p,itemSpacing:g,children:[{name:'Navigation icon',type:'FRAME',width:i,height:i,x:p,y:(h-i)/2},{name:'Row label',type:'TEXT',characters:'Home',width:30,height:15,x:p+i+g,y:(h-15)/2}]}]}});
+const figma = {variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const valid = () => {const e=check(figma); if(e.length)throw Error('valid '+JSON.stringify(e));};
+const rejects = s => {if(!check(figma).some(e=>e.startsWith(s+':')))throw Error('mutation accepted '+s);};
+valid();
+const r=pages[0].children[0];r.itemSpacing++;rejects('Cyberpunk');r.itemSpacing--;
+const icon=pages[1].children[0].children[0];icon.y++;rejects('Dodai');icon.y--;
+const label=pages[2].children[0].children[1];label.x++;rejects('Material');label.x--;
+const saved=pages[3].children[0];pages[3].children=[];rejects('Neobrutalism');pages[3].children=[saved];
+valid();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: stopped skeleton examples" [] {
+    let js = r#'
+const fs=require('fs');const check=new Function('figma',fs.readFileSync('scripts/design/check-stopped-variant-previews.js','utf8'));
+// Default tokens and shapes independently transcribed; caller chooses sizes and 8px group gap.
+const data={Cyberpunk:{ch:16,bits:'0010',r:0,a:1},Dodai:{ch:0,bits:'0000',r:16,a:0.65882355},Material:{ch:0,bits:'0000',r:12,a:1},Neobrutalism:{ch:0,bits:'0000',r:5,a:1},Swiss:{ch:0,bits:'0000',r:0,a:1}};
+const cols=Object.keys(data).map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=cols.flatMap(c=>{const d=data[c.id];return Object.entries({'shape/chamfer':d.ch,'shape/chamfered-corners':d.bits,'shape/radius':d.r,'color/surface-raised':{a:d.a}}).map(([name,value])=>({name,id:c.id+name,variableCollectionId:c.id,valuesByMode:{base:value}}))});
+const paint=s=>[{opacity:data[s].a,boundVariables:{color:{id:s+'color/surface-raised'}}}];
+const dims=[[200,14,0],[140,14,22],[200,64,44]];
+const paths=['M0 0 L200 0 L200 0 L200 9.333333 L195.333333 14 L0 14 L0 14 L0 0 Z','M0 0 L140 0 L140 0 L140 9.333333 L135.333333 14 L0 14 L0 14 L0 0 Z','M0 0 L200 0 L200 0 L200 48 L184 64 L0 64 L0 64 L0 0 Z'];
+const rounded={Dodai:[3.5,3.5,16],Material:[3.5,3.5,12],Neobrutalism:[3.5,3.5,5],Swiss:[0,0,0]};
+const pages=cols.map(c=>({name:c.name+' / Components',children:[{name:'Skeleton examples',type:'FRAME',layoutMode:'VERTICAL',itemSpacing:8,children:dims.map(([w,h,y],i)=>{const n={name:'Skeleton example '+(i+1),type:'FRAME',x:0,y,width:w,height:h,cornerRadius:c.id==='Cyberpunk'?0:rounded[c.id][i],fills:c.id==='Cyberpunk'?[]:paint(c.id),strokes:[],children:[]};if(c.id==='Cyberpunk')n.children.push({type:'VECTOR',x:0,y:0,width:w,height:h,fills:paint(c.id),strokes:[],vectorPaths:[{data:paths[i]}]});return n})}]}));
+const figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const ok=()=>{const e=check(figma);if(e.length)throw Error('valid '+JSON.stringify(e))};const fail=s=>{if(!check(figma).some(e=>e.startsWith(s+':')))throw Error('mutation missed '+s)};
+ok();let n=pages[0].children[0].children[2].children[0];let old=n.vectorPaths[0].data;n.vectorPaths[0].data='M 0 0 Z';fail('Cyberpunk');n.vectorPaths[0].data=old;
+n=pages[1].children[0].children[0];n.fills[0].opacity=1;fail('Dodai');n.fills[0].opacity=data.Dodai.a;
+n=pages[2].children[0].children[1];n.y++;fail('Material');n.y--;
+n=pages[3].children[0].children[2];n.cornerRadius=8;fail('Neobrutalism');n.cornerRadius=5;
+n=pages[4].children[0].children[1];old=n.fills;n.fills=[];fail('Swiss');n.fills=old;ok();
 '#
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
