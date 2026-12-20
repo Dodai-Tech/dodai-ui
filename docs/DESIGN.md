@@ -470,13 +470,15 @@ when all modes export transparent borders. Where outline opacity changes across 
 an outline when any mode is opaque; exported alpha cannot distinguish `None` from `Some(transparent)`,
 so stroke width and layout can differ in those modes.
 
-**Button padding is not aligned:** gpui calls `Theme::button_padding`, which is not exported. The fixture
-retains its 20 px horizontal placeholder (plus inferred border inset) instead of guessing a design mapping;
-the checker only guards that placeholder, not gpui parity. Non-default explicit sizes are not illustrated:
-their per-size height, padding and font metrics are not exported as a reusable Button contract. Crop,
-icons, surface effects, glow, shadow, motion and pressed offsets are not drawn. States represent exported
-endpoint paints, not the animated transition. Inter, weight, text metrics and wrapping are unverified. No
-render was captured and no visual parity is claimed.
+The default Button uses `size/button-default-padding`, resolved separately through
+`Theme::button_padding()`. Its border inset remains inferred. `check-button-sizes.js` covers
+explicit XS–XL primary idle text buttons using `size/control-{xs,sm,md,lg,xl}-{height,padding,text-size}`
+from `Theme::control_metrics`. Explicit Small is not the unspecified default: Swiss is 36 px vs.
+40 px high, and Dodai uses 16 px vs. 24 px horizontal padding. Numeric geometry is baked from
+the default mode. Explicit sizes do not cover crop, square overrides or other states. Icons, surface
+effects, glow, shadow, motion and pressed offsets are not drawn. States represent exported endpoint
+paints, not the animated transition. Font metrics and wrapping remain unverified. No visual parity is
+claimed.
 
 FAB and IconButton (Components page): `check-fabs.js` checks the idle, default regular primary
 `Fab::new` and `Fab::extended("Create")`, plus an idle untoggled Ghost `IconButton`. FAB side is
@@ -831,7 +833,7 @@ all checks succeed.
   `frosted.rs:102–153,191–303`, `paint.rs:58–70,443–450`).
 
 Activity feed remains a schematic example with no identified gpui counterpart. Explicit Button
-sizes remain unchecked because per-size `Theme::control_metrics` are not exported.
+sizes now have separate primary-idle checks; see the Button section above.
 
 ### Components TextInput and additional static states
 

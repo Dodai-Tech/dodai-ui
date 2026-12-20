@@ -300,6 +300,22 @@ Themes (modes): `neobrutalism-dark`, `neobrutalism-green-dark`, `neobrutalism-gr
 | `sheet-handle-w` | `32px` |
 | `sheet-handle-h` | `4px` |
 | `dialog-width` | `520px` |
+| `control-xs-height` | `30px` |
+| `control-xs-padding` | `12px` |
+| `control-xs-text-size` | `14px` |
+| `control-sm-height` | `40px` |
+| `control-sm-padding` | `16px` |
+| `control-sm-text-size` | `16px` |
+| `control-md-height` | `50px` |
+| `control-md-padding` | `20px` |
+| `control-md-text-size` | `20px` |
+| `control-lg-height` | `64px` |
+| `control-lg-padding` | `28px` |
+| `control-lg-text-size` | `26px` |
+| `control-xl-height` | `80px` |
+| `control-xl-padding` | `36px` |
+| `control-xl-text-size` | `38px` |
+| `button-default-padding` | `16px` |
 
 ## Look switches
 

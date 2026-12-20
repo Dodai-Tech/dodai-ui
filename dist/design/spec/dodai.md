@@ -300,6 +300,22 @@ Themes (modes): `dodai-dark`, `dodai-forest-dark`, `dodai-forest`, `dodai-ocean-
 | `sheet-handle-w` | `32px` |
 | `sheet-handle-h` | `4px` |
 | `dialog-width` | `520px` |
+| `control-xs-height` | `36px` |
+| `control-xs-padding` | `12px` |
+| `control-xs-text-size` | `13px` |
+| `control-sm-height` | `48px` |
+| `control-sm-padding` | `16px` |
+| `control-sm-text-size` | `15px` |
+| `control-md-height` | `60px` |
+| `control-md-padding` | `20px` |
+| `control-md-text-size` | `18px` |
+| `control-lg-height` | `76.8px` |
+| `control-lg-padding` | `28px` |
+| `control-lg-text-size` | `22px` |
+| `control-xl-height` | `96px` |
+| `control-xl-padding` | `36px` |
+| `control-xl-text-size` | `28px` |
+| `button-default-padding` | `24px` |
 
 ## Look switches
 

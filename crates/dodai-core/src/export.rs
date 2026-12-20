@@ -238,13 +238,31 @@ fn shape_tokens(t: &Theme) -> Vec<(String, String)> {
     shape
 }
 
-/// The `size` group: every [`Sizes`](crate::Sizes) dimension of the theme. Pairs are written as
-/// `<name>-w` and `<name>-h`.
+/// The `size` group: [`Sizes`](crate::Sizes) dimensions and resolved button metrics.
+/// Pairs are written as `<name>-w` and `<name>-h`.
 fn size_tokens(t: &Theme) -> Vec<(String, String)> {
-    crate::size_entries(&t.sizes())
+    let mut values: Vec<_> = crate::size_entries(&t.sizes())
         .into_iter()
         .map(|(k, v)| (k.to_string(), px(v)))
-        .collect()
+        .collect();
+    for (name, size) in [
+        ("xs", crate::ControlSize::XSmall),
+        ("sm", crate::ControlSize::Small),
+        ("md", crate::ControlSize::Medium),
+        ("lg", crate::ControlSize::Large),
+        ("xl", crate::ControlSize::XLarge),
+    ] {
+        let metrics = t.control_metrics(size);
+        for (field, value) in [
+            ("height", metrics.height),
+            ("padding", metrics.padding),
+            ("text-size", metrics.text_size),
+        ] {
+            values.push((format!("control-{name}-{field}"), px(value)));
+        }
+    }
+    values.push(("button-default-padding".into(), px(t.button_padding())));
+    values
 }
 
 /// The `nav` group: drawer, rail and bar geometry (numbers in px; `pill` is a flag).
@@ -584,6 +602,65 @@ mod tests {
             "\"dodai.mode\":\"{}\"",
             if t.is_dark() { "dark" } else { "light" }
         )));
+    }
+
+    #[test]
+    fn exports_resolved_button_metrics_for_every_theme_and_density() {
+        let sizes = [
+            ("xs", crate::ControlSize::XSmall),
+            ("sm", crate::ControlSize::Small),
+            ("md", crate::ControlSize::Medium),
+            ("lg", crate::ControlSize::Large),
+            ("xl", crate::ControlSize::XLarge),
+        ];
+        for original in crate::themes::all() {
+            for density in [1.0, 0.8, 1.25] {
+                let theme = original.clone().with_density(density);
+                let entries = size_tokens(&theme);
+                let json = mode_tokens_json(&theme);
+                let check = |name: &str, value: f32| {
+                    let matches: Vec<_> = entries.iter().filter(|(key, _)| key == name).collect();
+                    assert_eq!(matches.len(), 1, "{} {density}: {name}", theme.id());
+                    let expected = format!(
+                        "{{\"$type\":\"dimension\",\"$value\":\"{}px\"}}",
+                        num(value)
+                    );
+                    assert_eq!(matches[0].1, expected, "{} {density}: {name}", theme.id());
+                    assert!(
+                        json.contains(&format!("\"{name}\":{expected}")),
+                        "{} {density}: JSON {name}",
+                        theme.id()
+                    );
+                };
+                for (name, size) in sizes {
+                    let metrics = theme.control_metrics(size);
+                    check(&format!("control-{name}-height"), metrics.height);
+                    check(&format!("control-{name}-padding"), metrics.padding);
+                    check(&format!("control-{name}-text-size"), metrics.text_size);
+                }
+                check("button-default-padding", theme.button_padding());
+            }
+        }
+    }
+
+    #[test]
+    fn explicit_small_button_is_not_the_unspecified_default() {
+        for theme in crate::themes::all() {
+            let small = theme.control_metrics(crate::ControlSize::Small);
+            let values = size_tokens(&theme);
+            let get = |name: &str| &values.iter().find(|(key, _)| key == name).unwrap().1;
+            if theme.meta.family == "swiss" {
+                assert_eq!(theme.shape.control_height, 40.0);
+                assert_eq!(small.height, 36.0);
+                assert_eq!(get("control-sm-height"), &px(36.0));
+            }
+            if theme.meta.family == "dodai" {
+                assert_eq!(small.padding, 16.0);
+                assert_eq!(theme.button_padding(), 24.0);
+                assert_eq!(get("control-sm-padding"), &px(16.0));
+                assert_eq!(get("button-default-padding"), &px(24.0));
+            }
+        }
     }
 
     #[test]

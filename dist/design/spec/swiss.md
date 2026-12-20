@@ -300,6 +300,22 @@ Themes (modes): `swiss-cyan-dark`, `swiss-cyan`, `swiss-dark`, `swiss-signal-dar
 | `sheet-handle-w` | `32px` |
 | `sheet-handle-h` | `4px` |
 | `dialog-width` | `520px` |
+| `control-xs-height` | `28px` |
+| `control-xs-padding` | `10px` |
+| `control-xs-text-size` | `11px` |
+| `control-sm-height` | `36px` |
+| `control-sm-padding` | `16px` |
+| `control-sm-text-size` | `13px` |
+| `control-md-height` | `44px` |
+| `control-md-padding` | `20px` |
+| `control-md-text-size` | `15px` |
+| `control-lg-height` | `56px` |
+| `control-lg-padding` | `28px` |
+| `control-lg-text-size` | `19px` |
+| `control-xl-height` | `72px` |
+| `control-xl-padding` | `36px` |
+| `control-xl-text-size` | `26px` |
+| `button-default-padding` | `16px` |
 
 ## Look switches
 

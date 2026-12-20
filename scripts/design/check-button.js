@@ -1,5 +1,5 @@
-// Default-size text-only Button states. Horizontal padding is an unexported placeholder;
-// effects, motion and non-default sizes are not checked.
+// Default-size text-only Button states, including exported default padding.
+// Effects, motion and non-default sizes are not checked.
 const errors = [];
 const collections = figma.variables.getLocalVariableCollections();
 const vars = figma.variables.getLocalVariables();
@@ -36,7 +36,7 @@ for (const system of ['Cyberpunk', 'Dodai', 'Material', 'Neobrutalism', 'Swiss']
     const inset=outlined && !isCut ? value('shape/border-width') : 0;
     if (!bound(shape,'fills',`button/${variant}-${state}-bg`) || !bound(shape,'strokes',edge) ||
         !near(shape.strokeWeight,outlined?value('shape/border-width'):0) || shape.strokeAlign!=='INSIDE' ||
-        !near(c.paddingLeft,20+inset) || !near(c.paddingRight,20+inset)) return false;
+        !near(c.paddingLeft,value('size/button-default-padding')+inset) || !near(c.paddingRight,value('size/button-default-padding')+inset)) return false;
     const labels=c.children.filter(n=>n.type==='TEXT'), label=labels[0];
     return labels.length===1 && label.characters==='Button' && bound(label,'fills',`button/${variant}-${state}-fg`) &&
       near(label.fontSize,value('font/size/md')) && label.textCase===(value('font/label-case')==='uppercase'?'UPPER':'ORIGINAL') &&

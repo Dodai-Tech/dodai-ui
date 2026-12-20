@@ -137,13 +137,13 @@ function buildSystem(sys, label) {
       c.primaryAxisAlignItems = 'CENTER';
       c.counterAxisAlignItems = 'CENTER';
       c.itemSpacing = 0;
-      // Theme::button_padding is not exported. 20 is the existing placeholder, not a gpui value.
+      // Default Button padding comes from Theme::button_padding; border layout inset is inferred.
       // A rounded/square border occupies layout space; a chamfer is painted on a canvas.
       const edge = `button/${variant}-${state}-border`;
       const outlined = Object.values(v(edge).valuesByMode).some(x => x.a > 0);
       const cut = ['tl', 'tr', 'br', 'bl'].some(q => String(v(`shape/button-corner-${q}`).valuesByMode[collection.defaultModeId]).startsWith('cut:'));
       const inset = outlined && !cut ? v('shape/border-width').valuesByMode[collection.defaultModeId] : 0;
-      c.paddingLeft = c.paddingRight = 20 + inset;
+      c.paddingLeft = c.paddingRight = v('size/button-default-padding').valuesByMode[collection.defaultModeId] + inset;
       c.paddingTop = c.paddingBottom = 0;
       c.fills = []; c.strokes = [];
       const label = text('Button', v('font/size/md').valuesByMode[collection.defaultModeId], `button/${variant}-${state}-fg`);
@@ -988,6 +988,26 @@ function buildSystem(sys, label) {
   // Inter has no ▾ ⌕ ⋮ ☰ ⌂ ≡, so the icons the spec needs are drawn or spelled with glyphs it has.
   const ring = (d = 14, fill = 'color/text-muted') => { const e = figma.createEllipse(); e.resize(d, d); e.fills = []; bindStroke(e, fill); e.strokeWeight = 2; return e; };
   const burger = (fill = 'color/text') => ico('menu', 20, fill);
+
+  // Explicit uncropped primary text Buttons: metrics resolve from Theme::control_metrics.
+  // Border layout insets are inferred; sizes are baked from the default token mode.
+  put('Button / explicit sizes', box({ dir: 'V', align: 'MIN', gap: num('space/sm') }, ...['xs', 'sm', 'md', 'lg', 'xl'].map(size => {
+    const h = num(`size/control-${size}-height`), pad = num(`size/control-${size}-padding`);
+    const label = upper(gpuiLine(themedFont(T('Button', num(`size/control-${size}-text-size`), 'button/primary-idle-fg'), 'body')));
+    label.name = 'Button label';
+    const c = box({ h, pad: [pad, 0], gap: 0, main: 'CENTER' }, label);
+    c.name = `Button ${size}`;
+    const shape = roleShape('button', c.width, h), edge = 'button/primary-idle-border';
+    const cut = shape.cuts.some(x => x > 0);
+    const inset = hasOutline(edge) && !cut ? num('shape/border-width') : 0;
+    c.paddingLeft = c.paddingRight = pad + inset;
+    // Calculate cut geometry after the final hug width, as in the Button state matrix.
+    const finalShape = roleShape('button', c.width, h);
+    paintShape(c, 'button/primary-idle-bg', edge, finalShape.cuts, finalShape.radius);
+    const painted = cut ? c.children.find(n => n.type === 'VECTOR') : c;
+    if (!hasOutline(edge)) { bindStroke(painted, edge); painted.strokeWeight = 0; painted.strokeAlign = 'INSIDE'; }
+    return c;
+  })));
 
   // Inputs
   // Unlabelled, empty single-line TextInput; 200 px is a preview choice. Placeholder ink is

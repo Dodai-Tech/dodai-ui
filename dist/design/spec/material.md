@@ -300,6 +300,22 @@ Themes (modes): `material-amber-dark`, `material-amber-light`, `material-dark`, 
 | `sheet-handle-w` | `32px` |
 | `sheet-handle-h` | `4px` |
 | `dialog-width` | `520px` |
+| `control-xs-height` | `32px` |
+| `control-xs-padding` | `12px` |
+| `control-xs-text-size` | `14px` |
+| `control-sm-height` | `40px` |
+| `control-sm-padding` | `16px` |
+| `control-sm-text-size` | `14px` |
+| `control-md-height` | `56px` |
+| `control-md-padding` | `24px` |
+| `control-md-text-size` | `16px` |
+| `control-lg-height` | `96px` |
+| `control-lg-padding` | `48px` |
+| `control-lg-text-size` | `24px` |
+| `control-xl-height` | `136px` |
+| `control-xl-padding` | `64px` |
+| `control-xl-text-size` | `32px` |
+| `button-default-padding` | `24px` |
 
 ## Look switches
 

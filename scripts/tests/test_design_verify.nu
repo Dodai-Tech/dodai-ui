@@ -1120,10 +1120,10 @@ const fs=require("fs");
 const check=new Function("figma",fs.readFileSync("scripts/design/check-button.js","utf8"));
 const systems=["Cyberpunk","Dodai","Material","Neobrutalism","Swiss"],variants=["primary","secondary","outline","outlinesecondary","danger","scrim","ghost"],states=["idle","hovered","pressed","focused","disabled"];
 // Default mode fixture values and expected dimensions, independently written from the builder.
-const data={Cyberpunk:{height:48,bw:2,font:15,upper:true,corners:["square","square","cut:16","square"],radius:0,w0:82,w1:82},Dodai:{height:48,bw:1,font:15,upper:false,corners:["round:16","round:16","round:16","round:16"],radius:16,w0:82,w1:84},Material:{height:40,bw:1,font:14,upper:false,corners:["round:9999","round:9999","round:9999","round:9999"],radius:20,w0:82,w1:84},Neobrutalism:{height:40,bw:2,font:16,upper:false,corners:["round:5","round:5","round:5","round:5"],radius:5,w0:82,w1:86},Swiss:{height:40,bw:1,font:15,upper:true,corners:["square","square","square","square"],radius:0,w0:82,w1:84}};
+const data={Cyberpunk:{height:48,bw:2,pad:16,font:15,upper:true,corners:["square","square","cut:16","square"],radius:0,w0:74,w1:74},Dodai:{height:48,bw:1,pad:24,font:15,upper:false,corners:["round:16","round:16","round:16","round:16"],radius:16,w0:90,w1:92},Material:{height:40,bw:1,pad:24,font:14,upper:false,corners:["round:9999","round:9999","round:9999","round:9999"],radius:20,w0:90,w1:92},Neobrutalism:{height:40,bw:2,pad:16,font:16,upper:false,corners:["round:5","round:5","round:5","round:5"],radius:5,w0:74,w1:78},Swiss:{height:40,bw:1,pad:16,font:15,upper:true,corners:["square","square","square","square"],radius:0,w0:74,w1:76}};
 const collections=systems.map(s=>({name:s,id:s,defaultModeId:"base"}));
-const vars=systems.flatMap(s=>{const c=data[s], vals={"shape/control-height":c.height,"shape/border-width":c.bw,"font/size/md":c.font,"font/label-case":c.upper?"uppercase":"none"};["tl","tr","br","bl"].forEach((q,i)=>vals["shape/button-corner-"+q]=c.corners[i]);for(const v of variants)for(const st of states){vals[`button/${v}-${st}-bg`]={a:1};vals[`button/${v}-${st}-fg`]={a:1};vals[`button/${v}-${st}-border`]={a:["outline","outlinesecondary","danger"].includes(v)?1:0}}return Object.entries(vals).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}));});
-const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}], make=(s,v,st)=>{const c=data[s],stroke=["outline","outlinesecondary","danger"].includes(v),cut=s==="Cyberpunk",w=stroke?c.w1:c.w0,pad=20+(stroke&&!cut?c.bw:0),edge=`button/${v}-${st}-border`,label={type:"TEXT",characters:"Button",width:42,height:24,x:pad,y:(c.height-24)/2,fontSize:c.font,textCase:c.upper?"UPPER":"ORIGINAL",lineHeight:{unit:"PERCENT",value:(1+Math.sqrt(5))*50},fills:paint(s,`button/${v}-${st}-fg`)};const node={type:"COMPONENT",name:`Variant=${v}, State=${st}`,width:w,height:c.height,cornerRadius:c.radius,layoutMode:"HORIZONTAL",layoutSizingHorizontal:"HUG",layoutSizingVertical:"FIXED",primaryAxisAlignItems:"CENTER",counterAxisAlignItems:"CENTER",paddingLeft:pad,paddingRight:pad,paddingTop:0,paddingBottom:0,fills:paint(s,`button/${v}-${st}-bg`),strokes:paint(s,edge),strokeWeight:stroke?c.bw:0,strokeAlign:"INSIDE",children:[label]};if(cut){node.fills=[];node.strokes=[];node.children.unshift({type:"VECTOR",width:82,height:48,vectorPaths:[{data:"M0 0L82 0L82 0L82 32L66 48L0 48L0 48L0 0Z"}],fills:paint(s,`button/${v}-${st}-bg`),strokes:paint(s,edge),strokeWeight:stroke?2:0,strokeAlign:"INSIDE"})}return node;};
+const vars=systems.flatMap(s=>{const c=data[s], vals={"shape/control-height":c.height,"shape/border-width":c.bw,"size/button-default-padding":c.pad,"font/size/md":c.font,"font/label-case":c.upper?"uppercase":"none"};["tl","tr","br","bl"].forEach((q,i)=>vals["shape/button-corner-"+q]=c.corners[i]);for(const v of variants)for(const st of states){vals[`button/${v}-${st}-bg`]={a:1};vals[`button/${v}-${st}-fg`]={a:1};vals[`button/${v}-${st}-border`]={a:["outline","outlinesecondary","danger"].includes(v)?1:0}}return Object.entries(vals).map(([name,value])=>({name,id:s+name,variableCollectionId:s,valuesByMode:{base:value}}));});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}], make=(s,v,st)=>{const c=data[s],stroke=["outline","outlinesecondary","danger"].includes(v),cut=s==="Cyberpunk",w=stroke?c.w1:c.w0,pad=c.pad+(stroke&&!cut?c.bw:0),edge=`button/${v}-${st}-border`,label={type:"TEXT",characters:"Button",width:42,height:24,x:pad,y:(c.height-24)/2,fontSize:c.font,textCase:c.upper?"UPPER":"ORIGINAL",lineHeight:{unit:"PERCENT",value:(1+Math.sqrt(5))*50},fills:paint(s,`button/${v}-${st}-fg`)};const node={type:"COMPONENT",name:`Variant=${v}, State=${st}`,width:w,height:c.height,cornerRadius:c.radius,layoutMode:"HORIZONTAL",layoutSizingHorizontal:"HUG",layoutSizingVertical:"FIXED",primaryAxisAlignItems:"CENTER",counterAxisAlignItems:"CENTER",paddingLeft:pad,paddingRight:pad,paddingTop:0,paddingBottom:0,fills:paint(s,`button/${v}-${st}-bg`),strokes:paint(s,edge),strokeWeight:stroke?c.bw:0,strokeAlign:"INSIDE",children:[label]};if(cut){node.fills=[];node.strokes=[];node.children.unshift({type:"VECTOR",width:74,height:48,vectorPaths:[{data:"M0 0L74 0L74 0L74 32L58 48L0 48L0 48L0 0Z"}],fills:paint(s,`button/${v}-${st}-bg`),strokes:paint(s,edge),strokeWeight:stroke?2:0,strokeAlign:"INSIDE"})}return node;};
 const figma={variables:{getLocalVariableCollections:()=>collections,getLocalVariables:()=>vars},root:{children:systems.map(s=>({name:s+" / Button",children:[{name:"Button",type:"COMPONENT_SET",children:variants.flatMap(v=>states.map(st=>make(s,v,st)))}]}))}};
 if(check(figma).length){console.log(check(figma));process.exit(1)}
 const btn=(i,v,st)=>figma.root.children[i].children[0].children.find(n=>n.name===`Variant=${v}, State=${st}`),fail=(i,n)=>{if(!check(figma).some(e=>e.startsWith(systems[i])))process.exit(n)};
@@ -1134,6 +1134,9 @@ const outline=btn(3,"outline","idle");outline.strokeWeight=1;fail(3,5);outline.s
 const lab=btn(4,"ghost","focused").children[0],fg=lab.fills;lab.fills=paint("Swiss","button/ghost-idle-fg");fail(4,6);lab.fills=fg;
 const border=btn(2,"primary","disabled"),paint0=border.strokes;border.strokes=[];fail(2,7);border.strokes=paint0;
 const nodes=figma.root.children[0].children[0].children,missing=nodes.pop();fail(0,8);nodes.push(missing);
+// Token mutation and a one-sided padding mutation must both be caught and restored.
+const token=vars.find(v=>v.id==="Dodaisize/button-default-padding");token.valuesByMode.base=20;fail(1,10);token.valuesByMode.base=24;
+const padded=btn(4,"primary","idle");padded.paddingRight=20;fail(4,11);padded.paddingRight=16;
 if(check(figma).length)process.exit(9);
 '
     let result = (do { ^node -e $js } | complete)
@@ -2497,6 +2500,42 @@ d=pages[1].children[0];d.children[0].fills=paint('Dodai','color/text-muted');fai
 d=pages[2].children[0];d.paddingTop++;fail('Material');d.paddingTop--;
 d=pages[3].children[0];d.children[1].characters='changed';fail('Neobrutalism');d.children[1].characters='Drop files here';
 d=pages[4].children[0];d.children[1].textCase='ORIGINAL';fail('Swiss');d.children[1].textCase='UPPER';pass();
+'#
+    let result = (do { ^node -e $js } | complete)
+    assert equal $result.exit_code 0
+}
+
+def "test design build: explicit button size metrics" [] {
+    let js = r#'
+const fs = require('fs');
+const check = new Function('figma', fs.readFileSync('scripts/design/check-button-sizes.js','utf8'));
+const systems=['Cyberpunk','Dodai','Material','Neobrutalism','Swiss'], sizes=['xs','sm','md','lg','xl'];
+// Independently transcribed resolved default-theme metrics, not computed from the fixture.
+const data={
+ Cyberpunk:{h:[36,48,60,76.8,96],p:[12,16,20,28,36],t:[13,15,18,24,36],corners:['square','square','cut:8','square'],bw:2,outline:true,upper:true},
+ Dodai:{h:[36,48,60,76.8,96],p:[12,16,20,28,36],t:[13,15,18,22,28],corners:['round:12','round:12','round:12','round:12'],bw:1,outline:false,upper:false},
+ Material:{h:[32,40,56,96,136],p:[12,16,24,48,64],t:[14,14,16,24,32],corners:['round:20','round:20','round:20','round:20'],bw:1,outline:false,upper:false},
+ Neobrutalism:{h:[30,40,50,64,80],p:[12,16,20,28,36],t:[14,16,20,26,38],corners:['square','square','square','square'],bw:3,outline:true,upper:false},
+ Swiss:{h:[28,36,44,56,72],p:[10,16,20,28,36],t:[11,13,15,19,26],corners:['square','square','square','square'],bw:1,outline:false,upper:true}
+};
+const cols=systems.map(s=>({name:s,id:s,defaultModeId:'base'}));
+const vars=cols.flatMap(({id})=>{const d=data[id], v={'shape/border-width':d.bw,'space/sm':8,'font/label-case':d.upper?'uppercase':'original','button/primary-idle-bg':{a:1},'button/primary-idle-fg':{a:1},'button/primary-idle-border':{a:d.outline?1:0}};sizes.forEach((s,i)=>{v[`size/control-${s}-height`]=d.h[i];v[`size/control-${s}-padding`]=d.p[i];v[`size/control-${s}-text-size`]=d.t[i]});['tl','tr','br','bl'].forEach((q,i)=>v[`shape/button-corner-${q}`]=d.corners[i]);return Object.entries(v).map(([name,value])=>({name,id:id+name,variableCollectionId:id,valuesByMode:{base:value}}))});
+const paint=(s,n)=>[{boundVariables:{color:{id:s+n}}}];
+const page=s=>{const d=data[s];return {name:s+' / Components',children:[{name:'Button / explicit sizes',type:'FRAME',layoutMode:'VERTICAL',primaryAxisAlignItems:'MIN',itemSpacing:8,children:sizes.map((size,i)=>{
+ const h=d.h[i], cut=d.corners.some(c=>c.startsWith('cut:')), inset=d.outline&&!cut?d.bw:0, pad=d.p[i]+inset,w=50+2*pad;
+ const label={name:'Button label',type:'TEXT',characters:'Button',width:50,height:10,x:pad,y:(h-10)/2,fontSize:d.t[i],textCase:d.upper?'UPPER':'ORIGINAL',lineHeight:{unit:'PERCENT',value:(1+Math.sqrt(5))*50},fills:paint(s,'button/primary-idle-fg')};
+ const c={name:'Button '+size,type:'FRAME',width:w,height:h,layoutMode:'HORIZONTAL',layoutSizingHorizontal:'HUG',layoutSizingVertical:'FIXED',primaryAxisAlignItems:'CENTER',counterAxisAlignItems:'CENTER',paddingTop:0,paddingBottom:0,paddingLeft:pad,paddingRight:pad,fills:paint(s,'button/primary-idle-bg'),strokes:paint(s,'button/primary-idle-border'),strokeWeight:d.outline?d.bw:0,strokeAlign:'INSIDE',cornerRadius:Math.min(h/2,Math.max(0,...d.corners.filter(x=>x.startsWith('round:')).map(x=>Number(x.split(':')[1])))),children:[label]};
+ if(cut){const [tl,tr,br,bl]=d.corners.map(x=>x.startsWith('cut:')?Math.min(Number(x.split(':')[1]),Math.min(w,h)/3):0);c.fills=[];c.strokes=[];c.children.unshift({type:'VECTOR',width:w,height:h,fills:paint(s,'button/primary-idle-bg'),strokes:paint(s,'button/primary-idle-border'),strokeWeight:d.bw,strokeAlign:'INSIDE',vectorPaths:[{data:`M ${tl} 0 L ${w-tr} 0 L ${w} ${tr} L ${w} ${h-br} L ${w-br} ${h} L ${bl} ${h} L 0 ${h-bl} L 0 ${tl} Z`}]})} return c;
+})}]}};
+const pages=systems.map(page),figma={variables:{getLocalVariableCollections:()=>cols,getLocalVariables:()=>vars},root:{children:pages}};
+const valid=()=>{const out=check(figma);if(out.length)throw Error('valid '+JSON.stringify(out))};
+const fail=s=>{if(!check(figma).some(e=>e.startsWith(s+':')))throw Error('mutation accepted '+s)};
+valid();
+const metric=vars.find(v=>v.id==='Swisssize/control-sm-height');metric.valuesByMode.base=40;fail('Swiss');metric.valuesByMode.base=36;
+let c=pages[1].children[0].children[2];c.paddingLeft++;fail('Dodai');c.paddingLeft--;
+c=pages[2].children[0].children[3];c.children[0].fontSize++;fail('Material');c.children[0].fontSize--;
+c=pages[3].children[0].children[0];const old=c.fills;c.fills=paint('Neobrutalism','button/primary-idle-fg');fail('Neobrutalism');c.fills=old;
+const all=pages[0].children[0].children, removed=all.pop();fail('Cyberpunk');all.push(removed);valid();
 '#
     let result = (do { ^node -e $js } | complete)
     assert equal $result.exit_code 0
