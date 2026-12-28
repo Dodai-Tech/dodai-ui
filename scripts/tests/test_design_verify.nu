@@ -2270,9 +2270,9 @@ const box=(s,name,w,h,bg,edge)=>({name,type:'FRAME',width:w,height:h,x:0,y:0,cor
 const pages=systems.map(s=>{
  const input=box(s,'InputBox',260,40,'kit/select-bg','kit/select-border');
  input.children.push({name:'InputBox child',type:'TEXT',characters:'120.00',fontSize:14,height:20,x:9,y:10,fills:paint(s,'kit/select-fg')});
- let root={name:'ProgressBar',type:'FRAME',width:220,height:s==='Material'?4:6,children:[]};
+ let root={name:'ProgressBar',type:'FRAME',width:220,height:s==='Material'?4:6,children:[],fills:[]};
  if(s==='Material'){
-  const rect=(name,type,x,w,ink)=>({name,type,x,y:0,width:w,height:4,fills:paint(s,ink),strokes:[]});
+  const rect=(name,type,x,w,ink)=>({name,type,x,y:0,width:w,height:4,cornerRadius:type==='RECTANGLE'?2:undefined,fills:paint(s,ink),strokes:[]});
   root.children=[rect('Fill','RECTANGLE',0,140,'kit/progress-fill'),rect('Track','RECTANGLE',144,76,'kit/progress-track'),rect('Stop','ELLIPSE',216,4,'kit/progress-fill')];
  }else root.children=[box(s,'Track',220,6,'kit/progress-track','kit/progress-border'),box(s,'Fill',140,6,'kit/progress-fill')];
  return {name:s+' / Components',children:[input,root]};
@@ -2283,7 +2283,11 @@ const fail=(s,n)=>{if(!check(figma).some(e=>e.startsWith(s+': '+n)))throw Error(
 ok();
 const input=pages[0].children[0].children[0];input.x++;fail('Cyberpunk','InputBox');input.x--;
 const fill=pages[1].children[1].children[1];const old=fill.fills;fill.fills=paint('Dodai','kit/progress-track');fail('Dodai','ProgressBar');fill.fills=old;
-const track=pages[2].children[1].children[1];track.x++;fail('Material','ProgressBar');track.x--;
+const material=pages[2].children[1];const [active,track,stop]=material.children;
+track.x++;fail('Material','ProgressBar');track.x--;
+for(const pill of [active,track]){pill.cornerRadius=0;fail('Material','ProgressBar');pill.cornerRadius=2;}
+material.children=[active,stop,track];fail('Material','ProgressBar');material.children=[active,track,stop];
+material.fills=paint('Material','kit/progress-track');fail('Material','ProgressBar');material.fills=[];
 ok();
 '#
     let result = (do { ^node -e $js } | complete)

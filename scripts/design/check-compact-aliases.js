@@ -39,7 +39,11 @@ for (const system of ['Cyberpunk','Dodai','Material','Neobrutalism','Swiss']) {
   if (tonal) {
     const stop = root?.children?.find(n=>n.name==='Stop');
     const rect = (n,x,w,ink,type) => n?.type===type && near(n.x,x) && near(n.y,0) && near(n.width,w) && near(n.height,4) && bound(n.fills,ink) && n.strokes?.length===0;
-    ok = ok && root.children.length===3 && rect(fill,0,140,'kit/progress-fill','RECTANGLE') && rect(track,144,76,'kit/progress-track','RECTANGLE') && rect(stop,216,4,'kit/progress-fill','ELLIPSE');
+    ok = ok && root.fills?.length===0 && root.children.length===3 &&
+      root.children[0]?.name==='Fill' && root.children[1]?.name==='Track' && root.children[2]?.name==='Stop' &&
+      rect(fill,0,140,'kit/progress-fill','RECTANGLE') && near(fill.cornerRadius,2) &&
+      rect(track,144,76,'kit/progress-track','RECTANGLE') && near(track.cornerRadius,2) &&
+      rect(stop,216,4,'kit/progress-fill','ELLIPSE');
   } else {
     const bits=String(val('shape/chamfered-corners')), chamfer=val('shape/chamfer'), radius=val('shape/radius');
     const flat = bits.split('').map(b=>b==='1' && chamfer>0 ? ['cut',chamfer] : radius>0 ? ['round',ph/2] : ['square',0]);

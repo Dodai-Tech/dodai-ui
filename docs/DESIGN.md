@@ -66,18 +66,13 @@ coverage. CI fails on a stale catalog or spec.
 
 For font-specific comparisons, build an alternate file without replacing the default. The opt-in
 font checker covers Kbd, Tag, the two typography fixtures, the primary-idle Button label and the
-Components-page TextInput placeholder:
-
-```sh
-nu scripts/design.nu build --font-system material --out /tmp/dodai-material-fonts.fig
-nu scripts/compare-frames.nu --design material --fig /tmp/dodai-material-fonts.fig
-```
+Components-page TextInput placeholder.
 
 This selects the first family of each default-theme stack, as gpui does, and fails if OpenPencil
 cannot load a face. It does not silently substitute another family. OpenPencil may load local or web
 fonts; the file does not make the font available to another machine. Install the same faces for gpui
-and OpenPencil before comparing: gpui can fall back when a face is missing, and font versions and
-renderers can differ. The alternate build is not reproducible offline unless those faces are available
+and OpenPencil before comparing (get approval before installing fonts): gpui can fall back when a
+face is missing, and font versions and renderers can differ. The alternate build is not reproducible offline unless those faces are available
 locally or cached. The checker covers the named fixtures, not the rest of the design file or other
 modes. Material gpui Button and TextInput use the body family (first family `Roboto`) and 14 px at
 their unspecified default sizes (`crates/dodai-gpui/src/button.rs:439–461`, `text_input.rs:843–876`,
@@ -86,17 +81,116 @@ their unspecified default sizes (`crates/dodai-gpui/src/button.rs:439–461`, `t
 The font checker verifies the requested family and Regular style, not the actual installed font file,
 gpui's inherited weight, glyph shaping, fallback in gpui, text metrics or visual parity.
 
-For the proposed Material Button/TextInput pilot, run `nu scripts/design/material-font-preflight.nu`
-first. It checks macOS inventory for exactly one enabled, valid Roboto Regular and Roboto Mono Regular;
-it cannot confirm either renderer's choice. `scripts/design/material-pilot-targets.json` maps the two
-nested design targets. Pass it as `--targets-json` to `scripts/compare-frames.nu` to compare only those
-manifest entries. Other explicit mappings filter the comparison, not the gpui window layout.
-With the supplied Material mapping, the gpui harness limits the actual grid to an idle
-Primary Button and an empty, unfocused 200 px TextInput. The placeholder binds the resolved
-`kit/input-placeholder` paint. After confirming the fonts and allowing macOS Screen Recording, run
-`--probe` first to check crop coordinates, then rerun without it for the comparison. Keep the pointer
-away from the Button and run only one `frames` window at a time: capture finds the window by title,
-not process. The probe verifies alignment, not widget appearance.
+### Material Button/TextInput comparison pilot
+
+This pilot uses the default Material theme, an idle Primary Button and an empty, unfocused 200 px
+TextInput. The placeholder binds `kit/input-placeholder`. The exact
+`scripts/design/material-pilot-targets.json` mapping selects only these two cells in the gpui grid;
+other explicit mappings filter the comparison but not the window layout. These are instructions for a
+future capture, not a claim that one has passed.
+
+First check free disk space, a macOS display, Screen Recording permission, ImageMagick, the Rust
+and OpenPencil tools, and the two font faces. **Get approval before installing anything**; do not
+silently substitute faces. The preflight requires exactly one enabled, valid Roboto Regular and Roboto
+Mono Regular in macOS inventory, but does not prove which files gpui or OpenPencil actually render:
+
+```sh
+nu scripts/design/material-font-preflight.nu
+```
+
+Stop if it fails; establish matching installed font files, versions and inherited weight on both sides
+before comparing. After approval to build and capture, run the following from the repo root. Keep the
+pointer away from the Button and close other `frames` windows. The script requires a single visible
+window with the expected owner name and checks that its owner PID matches the launched process,
+including immediately before capture. The lookup and capture are not atomic.
+**Each comparison invocation deletes `dist/compare/material`**, so save any prior evidence
+elsewhere first. The `.fig` remains local and is not synced to Figma.
+
+```sh
+nu scripts/design.nu build --font-system material --out /tmp/dodai-material-fonts.fig
+```
+
+Stop if the build fails. Then run the probe:
+
+```sh
+# Preserve both the probe output and its log outside the next invocation's output directory.
+probe_dir=$(mktemp -d /tmp/dodai-material-probe.XXXXXX)
+nu scripts/compare-frames.nu --design material \
+  --fig /tmp/dodai-material-fonts.fig \
+  --targets-json scripts/design/material-pilot-targets.json --probe > "$probe_dir/probe.log" 2>&1
+probe_status=$?
+cat "$probe_dir/probe.log"
+printf 'Probe exit: %s\n' "$probe_status"
+cp -R dist/compare/material "$probe_dir/output"
+printf 'Probe evidence: %s\n' "$probe_dir"
+```
+
+Proceed only if the probe exits successfully and reports both squares in place. A probe checks the
+16-point magenta square origins and crop alignment on that display, not widget appearance. Preserve
+its screenshot, manifests, sizes and log before the next command removes the output directory:
+
+```sh
+comparison_dir=$(mktemp -d /tmp/dodai-material-comparison.XXXXXX)
+nu scripts/compare-frames.nu --design material \
+  --fig /tmp/dodai-material-fonts.fig \
+  --targets-json scripts/design/material-pilot-targets.json > "$comparison_dir/compare.log" 2>&1
+comparison_status=$?
+cat "$comparison_dir/compare.log"
+printf 'Comparison exit: %s\n' "$comparison_status"
+cp -R dist/compare/material "$comparison_dir/output"
+printf 'Comparison evidence: %s\n' "$comparison_dir"
+```
+
+Save the alternate `.fig`, font identities/versions, theme, state, display scale and tool versions
+with the logs and `output` directories. They include the screenshot, manifests, sizes and, for the
+comparison, the exported design PNGs and diff images. Inspect them by eye. Reported pixel percentage
+and 8×8 mean-colour block percentage describe differences in the design-sized crop; they do not prove
+font fidelity or interaction parity. The printed gpui/design content bounds describe detected
+non-background pixels, not necessarily widget bounds. `outside` counts non-background gpui pixels
+right or below the crop within the cell, including shadows and glow; left/above and background-blending
+content are missed, and a cell-edge warning indicates possible clipping. `--fail-overflow` makes any
+reported outside pixel fail. The default 100% block threshold is exploratory, not a parity gate, and
+neither a successful probe nor a successful comparison establishes visual parity.
+
+To check the diff tool without a display or fonts, run this opt-in smoke test with a `dodai-diff`
+binary built from the current revision. It uses ImageMagick to exercise 2× scaling, top inset,
+clipping and overflow. It does not test capture.
+
+```sh
+nu scripts/tests/smoke_design_diff.nu ./target/debug/dodai-diff
+```
+
+### Material ProgressBar-only pilot
+
+`scripts/design/material-progressbar-targets.json` maps `ProgressBar` to the drawable node under
+`Material / Components`; the local default `dist/design/dodai.fig` resolved it uniquely at 220 × 4 px,
+excluding the same-name text caption. `check-compact-aliases.js` checks its source-derived 140/220
+fill, 4 px gap, stop dot, paint bindings, rounded ends, child order and transparent root. These are
+structural checks, not a rendered comparison (`crates/dodai-gpui/src/controls/bars.rs:207–269`,
+`scripts/design/build.js`).
+
+The exact Material mapping selects `DODAI_FRAME_PILOT=material-progressbar`, which limits the gpui
+window and manifest to the matching 220 px, 140/220 bar. Other arbitrary maps filter the comparison,
+not the window layout. The Button/TextInput pilot is separate. Use the default `.fig`; the cropped bar
+contains no text, so matching Roboto faces is not required for its pixels. This does not establish font
+independence for document loading or the Button/TextInput pilot.
+
+After checking the display, Screen Recording permission, tools and capture approval, probe first:
+
+```sh
+nu scripts/compare-frames.nu --design material --fig dist/design/dodai.fig \
+  --targets-json scripts/design/material-progressbar-targets.json --probe
+```
+
+Save the screenshot, manifests, sizes and probe log outside `dist/compare/material` before comparing:
+each invocation replaces that directory. If the probe passes, rerun without `--probe`. A probe
+checks origin alignment, not the bar's thin geometry. Inspect the exported design, screenshot crop,
+diff image and printed sampled `bg` before interpreting overflow: the bottom-right cell pixel supplies
+the background, and contamination can distort both transparency flattening and the outside count.
+Overflow only detects sufficiently different pixels right or below the crop within the cell.
+`--fail-overflow` makes detected overflow fail; `--max-blocks 0` is still not pixel parity because
+8 × 8 mean-colour blocks can hide individual changed pixels. Inspect the pixel percentage as well,
+and account for scale, antialiasing and crop rounding. No ProgressBar capture has been performed.
 
 ## Keeping it aligned
 

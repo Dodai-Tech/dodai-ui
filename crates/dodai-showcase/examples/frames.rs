@@ -4,7 +4,8 @@
 //!
 //! `DODAI_THEME=<theme id>` picks the design. Add a component by adding one entry to [`frames`]:
 //! the name must be the design frame's name. `DODAI_FRAME_PILOT=material` selects only the
-//! default Material Button and TextInput comparison frames.
+//! default Material Button and TextInput comparison frames; `material-progressbar` selects only
+//! the Material ProgressBar.
 
 use dodai_core::Tone;
 use dodai_gpui::{
@@ -23,7 +24,32 @@ const SLACK: f32 = 40.0;
 /// The grid wraps to a new row past this width.
 const MAX_WIDTH: f32 = 1600.0;
 
-type Make = fn(&Entity<TextInput>) -> AnyElement;
+type Make = fn(Option<&Entity<TextInput>>) -> AnyElement;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FrameMode {
+    Legacy,
+    Material,
+    MaterialProgressBar,
+}
+
+impl FrameMode {
+    fn parse(value: Option<&str>) -> Result<Self, &str> {
+        match value {
+            None => Ok(Self::Legacy),
+            Some("material") => Ok(Self::Material),
+            Some("material-progressbar") => Ok(Self::MaterialProgressBar),
+            Some(value) => Err(value),
+        }
+    }
+}
+
+fn progress_bar(_: Option<&Entity<TextInput>>) -> AnyElement {
+    div()
+        .w(px(220.0))
+        .child(ProgressBar::new(140.0 / 220.0))
+        .into_any_element()
+}
 
 /// Every component of the grid, by design-frame name.
 fn frames() -> Vec<(&'static str, Make)> {
@@ -109,12 +135,7 @@ fn frames() -> Vec<(&'static str, Make)> {
                 .child(SearchBar::new("sb"))
                 .into_any_element()
         }),
-        ("ProgressBar", |_| {
-            div()
-                .w(px(220.0))
-                .child(ProgressBar::new(140.0 / 220.0))
-                .into_any_element()
-        }),
+        ("ProgressBar", progress_bar),
         ("Tag", |_| {
             div()
                 .flex()
@@ -187,7 +208,10 @@ fn material_pilot_frames() -> Vec<(&'static str, Make)> {
             Button::new("pilot-button", "Button").into_any_element()
         }),
         ("TextInput", |input| {
-            div().w(px(200.0)).child(input.clone()).into_any_element()
+            div()
+                .w(px(200.0))
+                .child(input.expect("Material pilot needs its input").clone())
+                .into_any_element()
         }),
     ]
 }
@@ -200,7 +224,7 @@ struct Layout {
     height: f32,
 }
 
-fn layout(pilot: bool) -> Layout {
+fn layout(mode: FrameMode) -> Layout {
     let sizes: std::collections::HashMap<String, (f32, f32)> = std::env::var("DODAI_SIZES")
         .ok()
         .and_then(|p| std::fs::read_to_string(p).ok())
@@ -214,17 +238,21 @@ fn layout(pilot: bool) -> Layout {
             ))
         })
         .collect();
-    layout_with_sizes(pilot, &sizes)
+    layout_with_sizes(mode, &sizes)
 }
 
-fn layout_with_sizes(pilot: bool, sizes: &std::collections::HashMap<String, (f32, f32)>) -> Layout {
+fn layout_with_sizes(
+    mode: FrameMode,
+    sizes: &std::collections::HashMap<String, (f32, f32)>,
+) -> Layout {
     let (mut x, mut y, mut row_h, mut width) = (GAP, GAP, 0.0f32, 0.0f32);
     let mut cells = Vec::new();
-    for (name, make) in if pilot {
-        material_pilot_frames()
-    } else {
-        frames()
-    } {
+    let selected = match mode {
+        FrameMode::Legacy => frames(),
+        FrameMode::Material => material_pilot_frames(),
+        FrameMode::MaterialProgressBar => vec![("ProgressBar", progress_bar as Make)],
+    };
+    for (name, make) in selected {
         // room beyond the design frame, so a component that comes out bigger is shown whole
         let (w, h) = sizes.get(name).copied().unwrap_or((300.0, 140.0));
         let (w, h) = (w + SLACK, h + SLACK);
@@ -244,8 +272,8 @@ fn layout_with_sizes(pilot: bool, sizes: &std::collections::HashMap<String, (f32
 }
 
 struct Grid {
-    input: Entity<TextInput>,
-    pilot: bool,
+    input: Option<Entity<TextInput>>,
+    mode: FrameMode,
 }
 
 impl Render for Grid {
@@ -253,7 +281,7 @@ impl Render for Grid {
         let bg = hsla(theme_of(cx).palette.background);
         let mut root = div().size_full().bg(bg).relative();
         let probe = std::env::var("DODAI_PROBE").is_ok_and(|v| v == "1");
-        for (_, make, x, y, w, h) in layout(self.pilot).cells {
+        for (_, make, x, y, w, h) in layout(self.mode).cells {
             if probe {
                 // alignment self-test: a magenta square at each cell origin, read by `dodai-diff probe`
                 root = root.child(
@@ -273,7 +301,7 @@ impl Render for Grid {
                     .top(px(y))
                     .w(px(w))
                     .h(px(h))
-                    .child(div().flex().child(make(&self.input))),
+                    .child(div().flex().child(make(self.input.as_ref()))),
             );
         }
         root
@@ -281,13 +309,14 @@ impl Render for Grid {
 }
 
 fn main() {
-    let pilot = match std::env::var("DODAI_FRAME_PILOT") {
-        Ok(value) if value == "material" => true,
-        Ok(value) => panic!("unsupported DODAI_FRAME_PILOT: {value}"),
-        Err(std::env::VarError::NotPresent) => false,
+    let selector = match std::env::var("DODAI_FRAME_PILOT") {
+        Ok(value) => Some(value),
+        Err(std::env::VarError::NotPresent) => None,
         Err(err) => panic!("invalid DODAI_FRAME_PILOT: {err}"),
     };
-    let lay = layout(pilot);
+    let mode = FrameMode::parse(selector.as_deref())
+        .unwrap_or_else(|value| panic!("unsupported DODAI_FRAME_PILOT: {value}"));
+    let lay = layout(mode);
     let (w, h) = (lay.width, lay.height);
     println!("window\t{w}\t{h}");
     for (name, _, x, y, w, h) in &lay.cells {
@@ -318,8 +347,9 @@ fn main() {
             },
             move |_, cx| {
                 cx.new(|cx| Grid {
-                    input: cx.new(|cx| TextInput::new(cx).placeholder("Placeholder")),
-                    pilot,
+                    input: (mode == FrameMode::Material)
+                        .then(|| cx.new(|cx| TextInput::new(cx).placeholder("Placeholder"))),
+                    mode,
                 })
             },
         )
@@ -339,7 +369,7 @@ mod tests {
             ("TextInput".to_string(), (200.0, 40.0)),
             ("Tag".to_string(), (20.0, 20.0)),
         ]);
-        let pilot = layout_with_sizes(true, &sizes);
+        let pilot = layout_with_sizes(FrameMode::Material, &sizes);
         assert_eq!(pilot.cells.len(), 2);
         assert_eq!(pilot.cells[0].0, "Button");
         assert_eq!(pilot.cells[1].0, "TextInput");
@@ -351,9 +381,38 @@ mod tests {
     }
 
     #[test]
+    fn progressbar_pilot_has_one_cell_with_expected_bounds() {
+        let sizes = std::collections::HashMap::from([
+            ("ProgressBar".to_string(), (220.0, 4.0)),
+            ("Button".to_string(), (92.0, 40.0)),
+        ]);
+        let pilot = layout_with_sizes(FrameMode::MaterialProgressBar, &sizes);
+        assert_eq!(pilot.cells.len(), 1);
+        let (name, make, x, y, w, h) = pilot.cells[0];
+        assert_eq!(name, "ProgressBar");
+        assert!(std::ptr::fn_addr_eq(make, progress_bar as Make));
+        assert_eq!((x, y, w, h), (24.0, 24.0, 260.0, 44.0));
+        assert_eq!((pilot.width, pilot.height), (308.0, 92.0));
+        let legacy = frames().into_iter().find(|frame| frame.0 == name).unwrap();
+        assert!(std::ptr::fn_addr_eq(legacy.1, make));
+    }
+
+    #[test]
+    fn selector_accepts_only_supported_modes() {
+        assert_eq!(FrameMode::parse(None), Ok(FrameMode::Legacy));
+        assert_eq!(FrameMode::parse(Some("material")), Ok(FrameMode::Material));
+        assert_eq!(
+            FrameMode::parse(Some("material-progressbar")),
+            Ok(FrameMode::MaterialProgressBar)
+        );
+        assert_eq!(FrameMode::parse(Some("")), Err(""));
+        assert_eq!(FrameMode::parse(Some("other")), Err("other"));
+    }
+
+    #[test]
     fn default_layout_keeps_all_legacy_frames() {
         let expected: Vec<_> = frames().iter().map(|(name, _)| *name).collect();
-        let actual: Vec<_> = layout_with_sizes(false, &Default::default())
+        let actual: Vec<_> = layout_with_sizes(FrameMode::Legacy, &Default::default())
             .cells
             .iter()
             .map(|cell| cell.0)

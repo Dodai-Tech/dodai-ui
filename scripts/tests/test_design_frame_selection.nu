@@ -80,6 +80,48 @@ def "test design frame paths: target file is not deleted with comparison output"
 }
 
 # The external commands below are stand-ins, not Cargo, the gpui GUI, or screenshot tools.
+def "test design frame paths: progressbar pilot selects dedicated grid" [] {
+    let root = (mktemp --directory)
+    let script = ("scripts/compare-frames.nu" | path expand)
+    let scripts = ("scripts" | path expand)
+    mkdir $"($root)/bin" $"($root)/target/debug/examples"
+    ^ln -s $scripts $"($root)/scripts"
+    "fig" | save $"($root)/input.fig"
+    # The checked-in map and equivalent JSON must select the same grid.
+    '{ "ProgressBar" : [ "Material / Components" , "ProgressBar" ] }' | save $"($root)/targets.json"
+    '#!/bin/sh
+if [ "$6" = size ]; then echo "2000 1000"; elif [ "$6" = probe ]; then cat "$8" > probe-manifest; fi
+' | save $"($root)/bin/cargo"
+    '#!/bin/sh
+echo '{"targets":{"ProgressBar":{"id":"p","w":220,"h":4}},"errors":[]}'
+' | save $"($root)/bin/bunx"
+    '#!/bin/sh
+printf "[{\"id\":123,\"pid\":%s}]\n" "$(cat frame.pid)"
+' | save $"($root)/bin/osascript"
+    '#!/bin/sh
+exit 0
+' | save $"($root)/bin/screencapture"
+    '#!/bin/sh
+exit 0
+' | save $"($root)/bin/magick"
+    '#!/bin/sh
+echo $$ > frame.pid
+printf "%s" "$DODAI_FRAME_PILOT" > frame-pilot
+printf "window\t1000\t500\nOther\t0\t0\t100\t40\nProgressBar\t0\t50\t260\t44\n"
+exec sleep 30
+' | save $"($root)/target/debug/examples/frames"
+    ^chmod +x $"($root)/bin/cargo" $"($root)/bin/bunx" $"($root)/bin/osascript" $"($root)/bin/screencapture" $"($root)/bin/magick" $"($root)/target/debug/examples/frames"
+    for target in ['targets.json' 'scripts/design/material-progressbar-targets.json'] {
+        let result = (do { cd $root; with-env { PATH: ($env.PATH | prepend $"($root)/bin") } { ^nu $script --design material --fig input.fig --targets-json $target --wait 2sec --probe } } | complete)
+        assert equal $result.exit_code 0 $result.stderr
+        assert equal (open --raw $"($root)/frame-pilot") 'material-progressbar'
+        let selected = (open --raw $"($root)/probe-manifest")
+        assert ($selected | str contains 'ProgressBar')
+        assert (not ($selected | str contains 'Other'))
+    }
+    rm -rf $root
+}
+
 def "test design frame paths: missing gpui entry fails before capture and kills job" [] {
     let root = (mktemp --directory)
     let script = ("scripts/compare-frames.nu" | path expand)
@@ -95,13 +137,13 @@ exit 0
 echo '{"targets":{"Button":{"id":"b","w":100,"h":40},"TextInput":{"id":"i","w":200,"h":40}},"errors":[]}'
 ' | save $"($root)/bin/bunx"
     '#!/bin/sh
-echo 123
+printf "[{\"id\":123,\"pid\":%s}]\n" "$(cat frame.pid)"
 ' | save $"($root)/bin/osascript"
     '#!/bin/sh
 touch captured
 ' | save $"($root)/bin/screencapture"
     '#!/bin/sh
-echo $ > frame.pid
+echo $$ > frame.pid
 printf "window\t1000\t500\nButton\t0\t0\t100\t40\n"
 exec sleep 30
 ' | save $"($root)/target/debug/examples/frames"
@@ -113,6 +155,154 @@ exec sleep 30
     let alive = (do { ^sh -c 'kill -0 "$(cat "$1")" 2>/dev/null' -- $"($root)/frame.pid" } | complete)
     assert ($alive.exit_code != 0) 'frame subprocess leaked after manifest validation failed'
     rm -rf $root
+}
+
+def "test design frame paths: ambiguous windows fail before capture and clean job" [] {
+    let root = (mktemp --directory)
+    let script = ("scripts/compare-frames.nu" | path expand)
+    let scripts = ("scripts" | path expand)
+    mkdir $"($root)/bin" $"($root)/target/debug/examples"
+    ^ln -s $scripts $"($root)/scripts"
+    "fig" | save $"($root)/input.fig"
+    '#!/bin/sh
+exit 0
+' | save $"($root)/bin/cargo"
+    '#!/bin/sh
+echo '{"Button":{"id":"b","w":100,"h":40}}'
+' | save $"($root)/bin/bunx"
+    '#!/bin/sh
+pid=$(cat frame.pid)
+if [ "$MOCK_LATE" = 1 ] && [ ! -f window-seen ]; then
+  touch window-seen; printf "[{\"id\":123,\"pid\":%s}]\n" "$pid"
+elif [ "$MOCK_LATE" = foreign ]; then
+  printf "[{\"id\":123,\"pid\":%s}]\n" "$((pid + 1))"
+else
+  printf "[{\"id\":123,\"pid\":%s},{\"id\":456,\"pid\":%s}]\n" "$pid" "$pid"
+fi
+' | save $"($root)/bin/osascript"
+    '#!/bin/sh
+touch captured
+' | save $"($root)/bin/screencapture"
+    '#!/bin/sh
+echo $$ > frame.pid
+printf "window\t1000\t500\nButton\t0\t0\t100\t40\n"
+exec sleep 30
+' | save $"($root)/target/debug/examples/frames"
+    ^chmod +x $"($root)/bin/cargo" $"($root)/bin/bunx" $"($root)/bin/osascript" $"($root)/bin/screencapture" $"($root)/target/debug/examples/frames"
+    for late in ['0' '1' 'foreign'] {
+        let result = (do { cd $root; with-env { PATH: ($env.PATH | prepend $"($root)/bin"), MOCK_LATE: $late } { ^nu $script --fig input.fig --wait 2sec } } | complete)
+        assert ($result.exit_code != 0)
+        let expected = if $late == 'foreign' { 'does not belong to the launched process' } else { 'multiple frames windows' }
+        assert ($result.stderr | str contains $expected) $result.stderr
+        assert (not ($"($root)/captured" | path exists))
+        let alive = (do { ^sh -c 'kill -0 "$(cat "$1")" 2>/dev/null' -- $"($root)/frame.pid" } | complete)
+        assert ($alive.exit_code != 0) 'frame subprocess leaked after ambiguous window lookup'
+    }
+    rm -rf $root
+}
+
+# A matching ID is insufficient if its process changes between lookup and capture.
+def "test design frame paths: changed or invalid owner pid fails closed" [] {
+    for mode in ['changed' 'zero' 'negative' 'string' 'missing' 'null'] {
+        let root = (mktemp --directory)
+        let script = ("scripts/compare-frames.nu" | path expand)
+        let scripts = ("scripts" | path expand)
+        mkdir $"($root)/bin" $"($root)/target/debug/examples"
+        ^ln -s $scripts $"($root)/scripts"
+        "fig" | save $"($root)/input.fig"
+        '#!/bin/sh
+exit 0
+' | save $"($root)/bin/cargo"
+        '#!/bin/sh
+echo '{"Button":{"id":"b","w":100,"h":40}}'
+' | save $"($root)/bin/bunx"
+        '#!/bin/sh
+pid=$(cat frame.pid)
+echo lookup >> lookup-count
+case "$MOCK_OWNER" in
+  changed)
+    if [ "$(wc -l < lookup-count)" -eq 1 ]; then
+      printf "[{\"id\":123,\"pid\":%s}]\n" "$pid"
+    else
+      printf "[{\"id\":123,\"pid\":%s}]\n" "$((pid + 1))"
+    fi ;;
+  zero) echo "[{\"id\":123,\"pid\":0}]" ;;
+  negative) echo "[{\"id\":123,\"pid\":-1}]" ;;
+  string) echo "[{\"id\":123,\"pid\":\"invalid\"}]" ;;
+  missing) echo "[{\"id\":123}]" ;;
+  null) echo "[{\"id\":123,\"pid\":null}]" ;;
+esac
+' | save $"($root)/bin/osascript"
+        '#!/bin/sh
+touch captured
+' | save $"($root)/bin/screencapture"
+        '#!/bin/sh
+echo $$ > frame.pid
+printf "window\t1000\t500\nButton\t0\t0\t100\t40\n"
+exec sleep 30
+' | save $"($root)/target/debug/examples/frames"
+        ^chmod +x $"($root)/bin/cargo" $"($root)/bin/bunx" $"($root)/bin/osascript" $"($root)/bin/screencapture" $"($root)/target/debug/examples/frames"
+        let result = (do { cd $root; with-env { PATH: ($env.PATH | prepend $"($root)/bin"), MOCK_OWNER: $mode } { ^nu $script --fig input.fig --wait 2sec } } | complete)
+        assert ($result.exit_code != 0) $"($mode): unexpected success"
+        let expected = if $mode == 'changed' { 'does not belong to the launched process' } else { 'invalid frame window lookup response' }
+        assert ($result.stderr | str contains $expected) $"($mode): ($result.stderr)"
+        let lookups = (open --raw $"($root)/lookup-count" | lines | length)
+        assert equal $lookups (if $mode == 'changed' { 2 } else { 1 }) $"($mode): wrong number of lookups"
+        assert (not ($"($root)/captured" | path exists)) $"($mode): screenshot was taken"
+        let alive = (do { ^sh -c 'kill -0 "$(cat "$1")" 2>/dev/null' -- $"($root)/frame.pid" } | complete)
+        assert ($alive.exit_code != 0) $"($mode): frame subprocess leaked"
+        rm -rf $root
+    }
+}
+
+# The shell stand-in below replaces only the PID-publishing wrapper, never the gpui process.
+# Neither an absent nor a malformed handshake may trigger a window lookup or capture.
+def "test design frame paths: missing or invalid handshake fails before lookup and cleans job" [] {
+    for mode in ['missing' 'invalid' 'zero' 'negative'] {
+        let root = (mktemp --directory)
+        let script = ("scripts/compare-frames.nu" | path expand)
+        let scripts = ("scripts" | path expand)
+        mkdir $"($root)/bin" $"($root)/tmp"
+        ^ln -s $scripts $"($root)/scripts"
+        "fig" | save $"($root)/input.fig"
+        '#!/bin/sh
+exit 0
+' | save $"($root)/bin/cargo"
+        '#!/bin/sh
+echo '{"Button":{"id":"b","w":100,"h":40}}'
+' | save $"($root)/bin/bunx"
+        '#!/bin/sh
+echo $$ > wrapper.pid
+case "$MOCK_HANDSHAKE" in
+  missing) ;;
+  invalid) printf "not-a-pid\n" > "$4" ;;
+  zero) printf "0\n" > "$4" ;;
+  negative) printf -- "-4\n" > "$4" ;;
+esac
+exec /bin/sleep 30
+' | save $"($root)/bin/sh"
+        '#!/bin/sh
+touch lookup
+' | save $"($root)/bin/osascript"
+        '#!/bin/sh
+touch captured
+' | save $"($root)/bin/screencapture"
+        ^chmod +x $"($root)/bin/cargo" $"($root)/bin/bunx" $"($root)/bin/sh" $"($root)/bin/osascript" $"($root)/bin/screencapture"
+        let result = (do { cd $root; with-env {
+            PATH: ($env.PATH | prepend $"($root)/bin")
+            TMPDIR: $"($root)/tmp"
+            MOCK_HANDSHAKE: $mode
+        } { ^nu $script --fig input.fig --wait 1sec } } | complete)
+        assert ($result.exit_code != 0) $"($mode): unexpected success"
+        let expected = if $mode == 'missing' { 'frames process did not publish its PID' } else { 'invalid frames process PID' }
+        assert ($result.stderr | str contains $expected) $"($mode): ($result.stderr)"
+        assert (not ($"($root)/lookup" | path exists)) $"($mode): window lookup was attempted"
+        assert (not ($"($root)/captured" | path exists)) $"($mode): screenshot was taken"
+        let alive = (do { ^/bin/sh -c 'kill -0 "$(cat "$1")" 2>/dev/null' -- $"($root)/wrapper.pid" } | complete)
+        assert ($alive.exit_code != 0) $"($mode): wrapper subprocess leaked"
+        assert equal (ls -a $"($root)/tmp" | length) 0 $"($mode): handshake directory was not removed"
+        rm -rf $root
+    }
 }
 
 def "test design frame paths: unknown design preserves previous output" [] {
@@ -137,6 +327,7 @@ def "test design frame paths: default and explicit probe routes" [] {
     ^ln -s $scripts $"($root)/scripts"
     "fig" | save $"($root)/input.fig"
     '{"Button":["Material / Button","Button","Variant=primary, State=idle"],"TextInput":["Material / Components","TextInput"]}' | save $"($root)/targets.json"
+    '{"Button":["Material / Components","Button"],"TextInput":["Material / Components","TextInput"]}' | save $"($root)/generic-targets.json"
     '#!/bin/sh
 if [ "$6" = size ]; then echo "2000 1000"; elif [ "$6" = probe ]; then cat "$8" > probe-manifest; fi
 ' | save $"($root)/bin/cargo"
@@ -144,7 +335,7 @@ if [ "$6" = size ]; then echo "2000 1000"; elif [ "$6" = probe ]; then cat "$8" 
 if [ "$MOCK_EXPLICIT" = 1 ]; then echo '{"targets":{"Button":{"id":"b","w":100,"h":40},"TextInput":{"id":"i","w":200,"h":40}},"errors":[]}'; else echo '{"Other":{"id":"o","w":100,"h":40},"Button":{"id":"b","w":100,"h":40}}'; fi
 ' | save $"($root)/bin/bunx"
     '#!/bin/sh
-echo 123
+printf "[{\"id\":123,\"pid\":%s}]\n" "$(cat frame.pid)"
 ' | save $"($root)/bin/osascript"
     '#!/bin/sh
 exit 0
@@ -153,6 +344,7 @@ exit 0
 exit 0
 ' | save $"($root)/bin/magick"
     '#!/bin/sh
+echo $$ > frame.pid
 printf "%s" "$DODAI_FRAME_PILOT" > frame-pilot
 printf "window\t1000\t500\nOther\t0\t0\t100\t40\nButton\t0\t50\t100\t40\nTextInput\t0\t100\t200\t40\n"
 exec sleep 30
@@ -170,6 +362,9 @@ exec sleep 30
     assert (not ($selected | str contains 'Other'))
     assert ($selected | str contains 'Button')
     assert ($selected | str contains 'TextInput')
+    let generic = (do { cd $root; with-env ($mock_env | merge {MOCK_EXPLICIT: '1'}) { ^nu $script --fig input.fig --targets-json generic-targets.json --wait 2sec --probe } } | complete)
+    assert equal $generic.exit_code 0 $generic.stderr
+    assert equal (open --raw $"($root)/frame-pilot") ''
     rm -rf $root
 }
 
@@ -207,7 +402,7 @@ exit 0
 echo '{"Button":{"id":"b","w":100,"h":40}}'
 ' | save $"($root)/bin/bunx"
     '#!/bin/sh
-exit 0
+echo "[]"
 ' | save $"($root)/bin/osascript"
     '#!/bin/sh
 echo $$ > frame.pid
