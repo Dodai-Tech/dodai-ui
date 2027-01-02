@@ -5,7 +5,7 @@
 //! `DODAI_THEME=<theme id>` picks the design. Add a component by adding one entry to [`frames`]:
 //! the name must be the design frame's name. `DODAI_FRAME_PILOT=material` selects only the
 //! default Material Button and TextInput comparison frames; `material-progressbar` selects only
-//! the Material ProgressBar.
+//! the Material ProgressBar; `material-iconbutton` selects only the default idle Ghost IconButton.
 
 use dodai_core::Tone;
 use dodai_gpui::{
@@ -31,6 +31,7 @@ enum FrameMode {
     Legacy,
     Material,
     MaterialProgressBar,
+    MaterialIconButton,
 }
 
 impl FrameMode {
@@ -39,6 +40,7 @@ impl FrameMode {
             None => Ok(Self::Legacy),
             Some("material") => Ok(Self::Material),
             Some("material-progressbar") => Ok(Self::MaterialProgressBar),
+            Some("material-iconbutton") => Ok(Self::MaterialIconButton),
             Some(value) => Err(value),
         }
     }
@@ -216,6 +218,15 @@ fn material_pilot_frames() -> Vec<(&'static str, Make)> {
     ]
 }
 
+/// Default idle Ghost icon button with the design file's vector heart, as in the Components page.
+/// The glyph is the accessible text fallback; the vector icon replaces it visually, so no text is
+/// drawn. The legacy `IconButton` frame above stays on its documented Outline variant.
+fn icon_button(_: Option<&Entity<TextInput>>) -> AnyElement {
+    IconButton::new("pilot-iconbutton", "Heart")
+        .icon(dodai_gpui::icons::IconName::Heart)
+        .into_any_element()
+}
+
 /// Where each component sits: a shelf layout of cells the size of the design frame (read from the
 /// tab-separated `name w h` file in `DODAI_SIZES`), `GAP` apart, so nothing overlaps.
 struct Layout {
@@ -251,6 +262,7 @@ fn layout_with_sizes(
         FrameMode::Legacy => frames(),
         FrameMode::Material => material_pilot_frames(),
         FrameMode::MaterialProgressBar => vec![("ProgressBar", progress_bar as Make)],
+        FrameMode::MaterialIconButton => vec![("IconButton", icon_button as Make)],
     };
     for (name, make) in selected {
         // room beyond the design frame, so a component that comes out bigger is shown whole
@@ -398,12 +410,39 @@ mod tests {
     }
 
     #[test]
+    fn iconbutton_pilot_has_one_cell_and_matches_the_fixture_size() {
+        let sizes = std::collections::HashMap::from([
+            ("IconButton".to_string(), (40.0, 40.0)),
+            ("ProgressBar".to_string(), (220.0, 4.0)),
+        ]);
+        let pilot = layout_with_sizes(FrameMode::MaterialIconButton, &sizes);
+        assert_eq!(pilot.cells.len(), 1);
+        let (name, make, x, y, w, h) = pilot.cells[0];
+        assert_eq!(name, "IconButton");
+        assert!(std::ptr::fn_addr_eq(make, icon_button as Make));
+        assert_eq!((x, y, w, h), (GAP, GAP, 80.0, 80.0));
+        assert_eq!((pilot.width, pilot.height), (128.0, 128.0));
+        let legacy = frames()
+            .into_iter()
+            .find(|frame| frame.0 == "IconButton")
+            .unwrap();
+        assert!(
+            !std::ptr::fn_addr_eq(legacy.1, make),
+            "pilot must not reuse the Outline frame"
+        );
+    }
+
+    #[test]
     fn selector_accepts_only_supported_modes() {
         assert_eq!(FrameMode::parse(None), Ok(FrameMode::Legacy));
         assert_eq!(FrameMode::parse(Some("material")), Ok(FrameMode::Material));
         assert_eq!(
             FrameMode::parse(Some("material-progressbar")),
             Ok(FrameMode::MaterialProgressBar)
+        );
+        assert_eq!(
+            FrameMode::parse(Some("material-iconbutton")),
+            Ok(FrameMode::MaterialIconButton)
         );
         assert_eq!(FrameMode::parse(Some("")), Err(""));
         assert_eq!(FrameMode::parse(Some("other")), Err("other"));

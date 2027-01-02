@@ -190,7 +190,45 @@ the background, and contamination can distort both transparency flattening and t
 Overflow only detects sufficiently different pixels right or below the crop within the cell.
 `--fail-overflow` makes detected overflow fail; `--max-blocks 0` is still not pixel parity because
 8 × 8 mean-colour blocks can hide individual changed pixels. Inspect the pixel percentage as well,
-and account for scale, antialiasing and crop rounding. No ProgressBar capture has been performed.
+and account for scale, antialiasing and crop rounding.
+
+**First capture baseline (`c6383a56`, OpenPencil CLI 0.19.0):** the default Material ProgressBar at
+140/220 passed the macOS probe (1/1 marker) at 2×. Both crops measured 440 × 8 pixels on sampled
+background `#fef7ff`; the comparison reported 0.00% changed pixels, 0.00% changed blocks and zero
+outside pixels. This is a match **within the tool's default 24/255 per-channel tolerance**, not exact
+pixel equality. Comparing the captured RGB crop to the design composited over that same background
+found 66 of 3,520 pixels with a nonzero channel difference, with a maximum difference of 17/255.
+ImageMagick warned while reading the capture's PNG color profile; the conversion succeeded and the
+normalized output was tagged sRGB. This result covers only this widget, state, scale and capture;
+it does not validate the Button/TextInput pilot or other themes.
+
+### Material IconButton pilot
+
+`scripts/design/material-iconbutton-targets.json` maps `IconButton` to the drawable node under
+`Material / Components`; the local default `dist/design/dodai.fig` resolved it uniquely at 40 × 40 px,
+excluding the same-name text caption. The exact map selects `DODAI_FRAME_PILOT=material-iconbutton`,
+which limits the gpui window and manifest to one default idle Ghost icon button with the vector heart
+(`crates/dodai-gpui/src/surfaces.rs:234,337–383`). The constructor's glyph text is the accessible
+fallback; the vector icon replaces it, so no text is drawn. The legacy `IconButton` frame keeps its
+documented Outline variant. The fixture's icon ink is `color/on-surface-variant` for Material, inferred
+from the palette role because `Theme::icon_button` is unexported: the exported
+`button/ghost-idle-fg` is the primary role, not this ink.
+
+```sh
+nu scripts/compare-frames.nu --design material --fig dist/design/dodai.fig \
+  --targets-json scripts/design/material-iconbutton-targets.json --probe
+```
+
+Run `--probe` first, save its evidence, then rerun without it as for the ProgressBar. **First capture
+baseline (local IconButton changes on `c6383a56`, OpenPencil CLI 0.19.0):** the probe found its marker.
+Both crops measured
+80 × 80 px at 2× with identical content bounds of 34 × 31 px at (23, 24), and the comparison reported
+0.09% changed pixels, 0.00% changed blocks, zero outside pixels and sampled background `#fef7ff`.
+Comparing the captured RGB crop to the design composited over that background found 216 of 6,400
+pixels differing at all, 6 of them beyond the tool's 24/255 tolerance and at most 36/255 apart:
+sub-pixel edge differences in the icon, not pixel parity. This covers only this widget, state, scale
+and capture. Icon ink, shape and icon selection remain inferred from source, not verified against a
+second renderer.
 
 ## Keeping it aligned
 

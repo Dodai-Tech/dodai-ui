@@ -122,6 +122,48 @@ exec sleep 30
     rm -rf $root
 }
 
+def "test design frame paths: iconbutton pilot selects dedicated grid" [] {
+    let root = (mktemp --directory)
+    let script = ("scripts/compare-frames.nu" | path expand)
+    let scripts = ("scripts" | path expand)
+    mkdir $"($root)/bin" $"($root)/target/debug/examples"
+    ^ln -s $scripts $"($root)/scripts"
+    "fig" | save $"($root)/input.fig"
+    # The checked-in map and an equivalently formatted JSON must select the same grid.
+    '{ "IconButton" : [ "Material / Components" , "IconButton" ] }' | save $"($root)/targets.json"
+    '#!/bin/sh
+if [ "$6" = size ]; then echo "2000 1000"; elif [ "$6" = probe ]; then cat "$8" > probe-manifest; fi
+' | save $"($root)/bin/cargo"
+    '#!/bin/sh
+echo '{"targets":{"IconButton":{"id":"i","w":40,"h":40}},"errors":[]}'
+' | save $"($root)/bin/bunx"
+    '#!/bin/sh
+printf "[{\"id\":123,\"pid\":%s}]\n" "$(cat frame.pid)"
+' | save $"($root)/bin/osascript"
+    '#!/bin/sh
+exit 0
+' | save $"($root)/bin/screencapture"
+    '#!/bin/sh
+exit 0
+' | save $"($root)/bin/magick"
+    '#!/bin/sh
+echo $$ > frame.pid
+printf "%s" "$DODAI_FRAME_PILOT" > frame-pilot
+printf "window\t1000\t500\nOther\t0\t0\t100\t40\nIconButton\t0\t50\t80\t80\n"
+exec sleep 30
+' | save $"($root)/target/debug/examples/frames"
+    ^chmod +x $"($root)/bin/cargo" $"($root)/bin/bunx" $"($root)/bin/osascript" $"($root)/bin/screencapture" $"($root)/bin/magick" $"($root)/target/debug/examples/frames"
+    for target in ['targets.json' 'scripts/design/material-iconbutton-targets.json'] {
+        let result = (do { cd $root; with-env { PATH: ($env.PATH | prepend $"($root)/bin") } { ^nu $script --design material --fig input.fig --targets-json $target --wait 2sec --probe } } | complete)
+        assert equal $result.exit_code 0 $result.stderr
+        assert equal (open --raw $"($root)/frame-pilot") 'material-iconbutton'
+        let selected = (open --raw $"($root)/probe-manifest")
+        assert ($selected | str contains 'IconButton')
+        assert (not ($selected | str contains 'Other'))
+    }
+    rm -rf $root
+}
+
 def "test design frame paths: missing gpui entry fails before capture and kills job" [] {
     let root = (mktemp --directory)
     let script = ("scripts/compare-frames.nu" | path expand)

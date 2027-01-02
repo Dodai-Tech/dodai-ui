@@ -71,7 +71,8 @@ def main [
         let requested = ($target_literal | from json | from json)
         let material = (open scripts/design/material-pilot-targets.json)
         let progressbar = (open scripts/design/material-progressbar-targets.json)
-        if $requested == $material { 'material' } else if $requested == $progressbar { 'material-progressbar' } else { null }
+        let iconbutton = (open scripts/design/material-iconbutton-targets.json)
+        if $requested == $material { 'material' } else if $requested == $progressbar { 'material-progressbar' } else if $requested == $iconbutton { 'material-iconbutton' } else { null }
     } else { null }
     rm -rf $out
     mkdir $"($out)/design" $"($out)/diff"
