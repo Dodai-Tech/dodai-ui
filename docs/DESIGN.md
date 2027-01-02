@@ -230,6 +230,30 @@ sub-pixel edge differences in the icon, not pixel parity. This covers only this 
 and capture. Icon ink, shape and icon selection remain inferred from source, not verified against a
 second renderer.
 
+### Material Divider-only pilot
+
+`scripts/design/material-divider-targets.json` selects one drawable Divider under
+`Material / Components`, excluding the same-named text caption. The exact mapping enables
+`DODAI_FRAME_PILOT=material-divider`, which reuses the legacy 200 px horizontal Divider in a
+single-cell gpui window. The local `.fig` exported a 400 × 2 px image at 2×, uniformly opaque
+`#cac4d0`. The fixture binds `color/border`, which matches the resolved Material divider paint;
+this is not a cross-theme divider token contract.
+
+```sh
+nu scripts/compare-frames.nu --design material --fig dist/design/dodai.fig \
+  --targets-json scripts/design/material-divider-targets.json --probe
+```
+
+Save the probe evidence outside `dist/compare/material` before rerunning without `--probe`.
+Inspect the physical row count and pixel differences as well as overflow: a one-point line is
+sensitive to backing scale and crop rounding, and a zero block score can hide changes.
+
+**First capture baseline (local Divider changes on `7b2d866e`):** macOS gave the window a 288 × 90
+point viewport instead of the requested 288 × 89. The initial probe failed by two physical pixels
+at 2×. After the harness began reporting the actual viewport, the probe passed (1/1 marker), and
+both 400 × 2 px crops matched exactly in decoded 8-bit RGB with zero overflow. The line measured
+`#cac4d0` on both sides. This verifies only this Material state and capture setup.
+
 ## Keeping it aligned
 
 - **Tokens** are the contract: `verify` compares collection-qualified variable names in the `.fig`

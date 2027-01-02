@@ -72,7 +72,8 @@ def main [
         let material = (open scripts/design/material-pilot-targets.json)
         let progressbar = (open scripts/design/material-progressbar-targets.json)
         let iconbutton = (open scripts/design/material-iconbutton-targets.json)
-        if $requested == $material { 'material' } else if $requested == $progressbar { 'material-progressbar' } else if $requested == $iconbutton { 'material-iconbutton' } else { null }
+        let divider = (open scripts/design/material-divider-targets.json)
+        if $requested == $material { 'material' } else if $requested == $progressbar { 'material-progressbar' } else if $requested == $iconbutton { 'material-iconbutton' } else if $requested == $divider { 'material-divider' } else { null }
     } else { null }
     rm -rf $out
     mkdir $"($out)/design" $"($out)/diff"

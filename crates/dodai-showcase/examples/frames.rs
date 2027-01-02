@@ -32,6 +32,7 @@ enum FrameMode {
     Material,
     MaterialProgressBar,
     MaterialIconButton,
+    MaterialDivider,
 }
 
 impl FrameMode {
@@ -41,6 +42,7 @@ impl FrameMode {
             Some("material") => Ok(Self::Material),
             Some("material-progressbar") => Ok(Self::MaterialProgressBar),
             Some("material-iconbutton") => Ok(Self::MaterialIconButton),
+            Some("material-divider") => Ok(Self::MaterialDivider),
             Some(value) => Err(value),
         }
     }
@@ -51,6 +53,12 @@ fn progress_bar(_: Option<&Entity<TextInput>>) -> AnyElement {
         .w(px(220.0))
         .child(ProgressBar::new(140.0 / 220.0))
         .into_any_element()
+}
+
+/// A 200 px horizontal rule, the width the Components page uses. The pilot reuses this factory so a
+/// capture and the legacy grid cannot drift apart.
+fn divider(_: Option<&Entity<TextInput>>) -> AnyElement {
+    div().w(px(200.0)).child(Divider::new()).into_any_element()
 }
 
 /// Every component of the grid, by design-frame name.
@@ -197,9 +205,7 @@ fn frames() -> Vec<(&'static str, Make)> {
         ("IconBadge", |_| {
             Badge::new("3", Tone::Danger).into_any_element()
         }),
-        ("Divider", |_| {
-            div().w(px(200.0)).child(Divider::new()).into_any_element()
-        }),
+        ("Divider", divider),
     ]
 }
 
@@ -263,6 +269,7 @@ fn layout_with_sizes(
         FrameMode::Material => material_pilot_frames(),
         FrameMode::MaterialProgressBar => vec![("ProgressBar", progress_bar as Make)],
         FrameMode::MaterialIconButton => vec![("IconButton", icon_button as Make)],
+        FrameMode::MaterialDivider => vec![("Divider", divider as Make)],
     };
     for (name, make) in selected {
         // room beyond the design frame, so a component that comes out bigger is shown whole
@@ -330,10 +337,6 @@ fn main() {
         .unwrap_or_else(|value| panic!("unsupported DODAI_FRAME_PILOT: {value}"));
     let lay = layout(mode);
     let (w, h) = (lay.width, lay.height);
-    println!("window\t{w}\t{h}");
-    for (name, _, x, y, w, h) in &lay.cells {
-        println!("{name}\t{x}\t{y}\t{w}\t{h}");
-    }
     dodai_showcase::application().run(move |cx: &mut App| {
         let mut sw = dodai_core::switcher();
         if let Ok(id) = std::env::var("DODAI_THEME") {
@@ -357,7 +360,14 @@ fn main() {
                 display_id: big,
                 ..Default::default()
             },
-            move |_, cx| {
+            move |window, cx| {
+                // The platform can adjust the requested size. Crop against the actual viewport.
+                let viewport = window.viewport_size();
+                let (width, height) = (f32::from(viewport.width), f32::from(viewport.height));
+                println!("window\t{width}\t{height}");
+                for (name, _, x, y, w, h) in &lay.cells {
+                    println!("{name}\t{x}\t{y}\t{w}\t{h}");
+                }
                 cx.new(|cx| Grid {
                     input: (mode == FrameMode::Material)
                         .then(|| cx.new(|cx| TextInput::new(cx).placeholder("Placeholder"))),
@@ -433,6 +443,23 @@ mod tests {
     }
 
     #[test]
+    fn divider_pilot_has_one_cell_and_reuses_the_legacy_factory() {
+        let sizes = std::collections::HashMap::from([
+            ("Divider".to_string(), (200.0, 1.0)),
+            ("ProgressBar".to_string(), (220.0, 4.0)),
+        ]);
+        let pilot = layout_with_sizes(FrameMode::MaterialDivider, &sizes);
+        assert_eq!(pilot.cells.len(), 1);
+        let (name, make, x, y, w, h) = pilot.cells[0];
+        assert_eq!(name, "Divider");
+        assert!(std::ptr::fn_addr_eq(make, divider as Make));
+        assert_eq!((x, y, w, h), (GAP, GAP, 240.0, 41.0));
+        assert_eq!((pilot.width, pilot.height), (288.0, 89.0));
+        let legacy = frames().into_iter().find(|frame| frame.0 == name).unwrap();
+        assert!(std::ptr::fn_addr_eq(legacy.1, make));
+    }
+
+    #[test]
     fn selector_accepts_only_supported_modes() {
         assert_eq!(FrameMode::parse(None), Ok(FrameMode::Legacy));
         assert_eq!(FrameMode::parse(Some("material")), Ok(FrameMode::Material));
@@ -443,6 +470,10 @@ mod tests {
         assert_eq!(
             FrameMode::parse(Some("material-iconbutton")),
             Ok(FrameMode::MaterialIconButton)
+        );
+        assert_eq!(
+            FrameMode::parse(Some("material-divider")),
+            Ok(FrameMode::MaterialDivider)
         );
         assert_eq!(FrameMode::parse(Some("")), Err(""));
         assert_eq!(FrameMode::parse(Some("other")), Err("other"));
